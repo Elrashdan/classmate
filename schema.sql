@@ -7723,3 +7723,37 @@ do $$ begin
   end if;
 end $$;
 create index if not exists research_validation_course_id on public.research_validation(course_id);
+
+-- b191: تسجيل الحضور — «موقع خاطئ مشترك» (اتطبّق على Supabase في migrations اسمها b191_shared_bad_location_fix و b191_shared_fix_backcompat)
+-- يوم 29/11 طلبة كتير في القاعة اترفضوا على مسافة 880 م بالظبط: الهواتف قرت نفس الموقع الغلط (غالبًا من قاعدة بيانات شبكات الواي فاي).
+-- 1) المحاولات المرفوضة بقت بتحفظ الإحداثيات والدقة اللي بعتها الهاتف، للتشخيص.
+-- 2) لو طالبين آخرين على الأقل اترفضوا في نفس المحاضرة خلال 30 دقيقة على نفس المسافة تقريبًا (±15 م)، الرد بيرجع shared = عددهم
+--    (السبب لسه too_far عشان النسخ القديمة من الواجهة)، والواجهة الجديدة بتقول للطالب إن موقع هاتفه غلط وإزاي يصلّحه. الرفض نفسه مستمر.
+alter table public.attempts add column if not exists lat double precision;
+alter table public.attempts add column if not exists lng double precision;
+alter table public.attempts add column if not exists acc int;
+do $do$
+declare d text; o1 text; n1 text; o2 text; n2 text;
+begin
+  d := pg_get_functiondef('public.student_check_in(text,uuid,text,double precision,double precision,double precision,text)'::regprocedure);
+  if position('shared int' in d) > 0 then return; end if;  -- متطبّقة قبل كده
+  o1 := $p$  other text;
+begin$p$;
+  n1 := $p$  other text; shared int;
+begin$p$;
+  o2 := $p$  if s.lat is not null and dist > s.radius then
+    insert into attempts(session_id, student_code, reason) values (sid, code, 'too_far:' || dist);
+    return json_build_object('result', 'rejected', 'reason', 'too_far', 'dist', dist, 'radius', s.radius);
+  end if;$p$;
+  n2 := $p$  if s.lat is not null and dist > s.radius then
+    select count(distinct a2.student_code) into shared from attempts a2
+      where a2.session_id = sid and a2.student_code <> code and a2.at > now() - interval '30 minutes'
+        and a2.reason ~ '^(too_far|shared_fix):[0-9]+$' and abs(split_part(a2.reason, ':', 2)::int - dist) <= 15;
+    insert into attempts(session_id, student_code, reason, lat, lng, acc)
+      values (sid, code, case when shared >= 2 then 'shared_fix:' else 'too_far:' end || dist, p_lat, p_lng, acc);
+    return json_build_object('result', 'rejected', 'reason', 'too_far',
+      'dist', dist, 'radius', s.radius, 'shared', coalesce(shared, 0));
+  end if;$p$;
+  if position(o1 in d) = 0 or position(o2 in d) = 0 then raise exception 'patch_target_not_found'; end if;
+  execute replace(replace(d, o1, n1), o2, n2);
+end $do$;

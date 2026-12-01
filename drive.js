@@ -14,10 +14,20 @@
   HD.canCheck = !!HD.apiKey;         // فريق المادة يفحص الملفات وينزّلها
   HD.MAX = 1024 * 1024 * 1024;       // 1 جيجابايت حدًّا أقصى للملف الواحد
 
-  const load = (src, test) => test() ? Promise.resolve() : new Promise((ok, bad) => {
-    const s = document.createElement("script"); s.src = src; s.async = true; s.onload = ok;
-    s.onerror = () => bad({ message: "drive_script" }); document.head.appendChild(s);
-  });
+  // b191: تحميل واحد في نفس الوقت لكل مكتبة، ولو فشل نشيل السكربت الفاشل ونعيد مرة تلقائيًّا بعد ثانية ونص.
+  // قبل كده: لو التحميل لسه شغال أو فشل مرة، كل ضغطة «سلّم» كانت بترجع «تعذّر الاتصال بـ Google» فورًا، والطالب يحس إن البرنامج معلّق.
+  const inflight = {};
+  const load = (src, test) => {
+    if (test()) return Promise.resolve();
+    if (inflight[src]) return inflight[src];
+    const once = () => new Promise((ok, bad) => {
+      const s = document.createElement("script"); s.src = src; s.async = true; s.onload = () => test() ? ok() : bad({ message: "drive_script" });
+      s.onerror = () => { s.remove(); bad({ message: "drive_script" }); }; document.head.appendChild(s);
+    });
+    return inflight[src] = once().catch(() => new Promise(r => setTimeout(r, 1500)).then(once))
+      .finally(() => { delete inflight[src]; });
+  };
+  HD.gisLoading = () => !!inflight["https://accounts.google.com/gsi/client"];
   HD.loadGis = () => load("https://accounts.google.com/gsi/client", () => window.google && google.accounts && google.accounts.oauth2);
   HD.loadPdfLib = () => load("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", () => window.PDFLib);
 
@@ -27,7 +37,11 @@
   // تُستدعى مباشرة من ضغطة زر (وإلا يمنع المتصفح النافذة المنبثقة)، بعد تحميل مكتبة Google مسبقًا
   HD.authorize = () => new Promise((resolve, reject) => {
     if (HD.hasToken()) return resolve(tok);
-    if (!(window.google && google.accounts && google.accounts.oauth2)) return reject({ message: "drive_script" });
+    if (!(window.google && google.accounts && google.accounts.oauth2)) {
+      // المكتبة لسه بتتحمّل (أو فشلت): نبدأ/نكمل التحميل، ونقول للطالب يستنى ثانيتين بدل رسالة «تعذّر الاتصال»
+      const was = HD.gisLoading(); HD.loadGis().catch(() => {});
+      return reject({ message: was || HD.gisLoading() ? "drive_loading" : "drive_script" });
+    }
     if (!client) client = google.accounts.oauth2.initTokenClient({
       client_id: HD.clientId,
       scope: "https://www.googleapis.com/auth/drive.file",

@@ -139,6 +139,7 @@
     bad_link: "الرابط غير صحيح. انسخ رابطًا كاملًا يبدأ بـ https://",
     bad_file: "تعذّر حفظ بيانات الملف. أعد المحاولة.",
     drive_script: "تعذّر الاتصال بـ Google. تأكّد من الاتصال بالإنترنت، أو سلّم رابطًا بدلًا من ذلك.",
+    drive_loading: "جارٍ تجهيز الاتصال بـ Google… انتظر ثانيتين ثم اضغط «سلّم» مرة أخرى.",
     drive_closed: "أُغلقت نافذة Google قبل الموافقة. اضغط «سلّم» مرة أخرى واختر حسابك.",
     drive_denied: "لم يُسمح للتطبيق بالرفع إلى Google Drive. اضغط «سلّم» مرة أخرى ووافق، أو سلّم رابطًا.",
     drive_expired: "انتهت صلاحية إذن Google. اضغط «سلّم» مرة أخرى.",
@@ -240,13 +241,23 @@
   };
 
   // GPS: resolves {lat,lng,acc} or {error:'denied'|'unavailable'|'timeout'|'unsupported'}
-  CM.getPosition = (timeout = 15000) => new Promise(resolve => {
+  // b191: أول قراءة جوه المباني غالبًا جاية من قاعدة بيانات شبكات الواي فاي، وممكن تكون غلط بمئات الأمتار
+  // (يوم 29/11 طلبة كتير جالهم نفس الـ 880 م بالظبط وهما في القاعة). بدل أول قراءة: نتابع الموقع لحد settle ms
+  // بعد أول قراءة ونرجّع الأدق، ونقف فورًا لو وصلنا لدقة 25 م أو أحسن.
+  CM.getPosition = (timeout = 15000, settle = 4000) => new Promise(resolve => {
     if (!navigator.geolocation) return resolve({ error: "unsupported" });
-    navigator.geolocation.getCurrentPosition(
-      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
-      e => resolve({ error: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
-      { enableHighAccuracy: true, timeout, maximumAge: 0 }
-    );
+    let best = null, done = false, id = null, tSettle = null;
+    const finish = r => { if (done) return; done = true; clearTimeout(tAll); clearTimeout(tSettle); if (id != null) try { navigator.geolocation.clearWatch(id); } catch (e) {} resolve(r); };
+    const tAll = setTimeout(() => finish(best || { error: "timeout" }), timeout);
+    try {
+      id = navigator.geolocation.watchPosition(p => {
+        const f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, n: ((best && best.n) || 0) + 1 };
+        if (!best || f.acc < best.acc) best = f; else best.n = f.n;
+        if (f.acc <= 25) return finish(best);
+        if (!tSettle) tSettle = setTimeout(() => finish(best), settle);
+      }, e => { if (e.code === 1 || !best) finish(best || { error: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }); },
+      { enableHighAccuracy: true, timeout, maximumAge: 0 });
+    } catch (e) { finish({ error: "unavailable" }); }
   });
 
   // personal attendance QR: "CM1:<code>:<step>:<first 16 hex of HMAC-SHA256(key, code:step)>"
@@ -266,7 +277,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b190)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b191)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;

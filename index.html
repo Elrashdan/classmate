@@ -20,8 +20,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b190">
-<link rel="stylesheet" href="ui-legacy.css?v=b190">
+<link rel="stylesheet" href="ui.css?v=b191">
+<link rel="stylesheet" href="ui-legacy.css?v=b191">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -29,12 +29,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b190"></script>
-<script src="config.js?v=b190"></script>
-<script src="common.js?v=b190"></script>
-<script src="drive.js?v=b190"></script>
-<script src="catalog.js?v=b190"></script>
-<script src="regform.js?v=b190"></script>
+<script src="vendor/qrcode.js?v=b191"></script>
+<script src="config.js?v=b191"></script>
+<script src="common.js?v=b191"></script>
+<script src="drive.js?v=b191"></script>
+<script src="catalog.js?v=b191"></script>
+<script src="regform.js?v=b191"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -81,6 +81,17 @@
     return j;
   }
   const pkErr = e => e && (e.name === "NotAllowedError" || e.name === "AbortError") ? "لم يكتمل الدخول بالبصمة. غالبًا لم تفعّل البصمة لحسابك على هذا الهاتف من قبل (وهذا معنى رسالة «No passkey found»)، أو ألغيت العملية. ادخل بكودك وكلمة السر، وبعد الدخول يمكنك تفعيل البصمة من صفحتك." : e && e.name === "InvalidStateError" ? "البصمة مفعّلة لهذا الحساب على هذا الهاتف من قبل." : errText(e);
+  /* b191: Safari على آيفون بيمسح بيانات الموقع لو الطالب ما فتحهوش 7 أيام (ومحاضرة المادة أسبوعية)، فيظهر إن الحساب «مرتبط بهاتف آخر».
+     مفتاح المرور محفوظ في iCloud Keychain ومش بيتمسح، والدخول بيه بيرجّع الحساب للهاتف فورًا من غير «نقل» ولا موافقة المحاضر.
+     فبدل ما الزرار مستخبي في القائمة: كارت واضح في الرئيسية لكل طالب ما فعّلهوش (وبصياغة أقوى على آيفون). */
+  const pkCard = () => {
+    if (limited || !pk.ok || pk.count !== 0) return "";
+    const skip = +(store.get("cm_pk_skip") || 0); if (skip && Date.now() - skip < 14 * 864e5) return "";
+    const ios = isIOS && !standalone;
+    return `<section class="msg ${ios ? "warn" : "ok"} pk-card"><b>${ios ? "احمِ حسابك من رسالة «مرتبط بهاتف آخر»" : "ادخل ببصمتك بدل كلمة السر"}</b>
+      <span class="small">${ios ? "Safari على آيفون يمسح بيانات المواقع التي لا تُفتح لأسبوع، فيظهر لك أن حسابك على هاتف آخر وتحتاج موافقة المحاضر. فعّل الدخول ببصمة الوجه أو الإصبع مرة واحدة الآن، وحينها يرجع حسابك إلى هاتفك بلمسة دون موافقة أحد." : "فعّل الدخول ببصمة الوجه أو الإصبع مرة واحدة، فإن مُسحت بيانات المتصفح يومًا رجع حسابك إلى هاتفك بلمسة دون موافقة المحاضر."}</span>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn primary sm" id="pkCardOn">فعّل البصمة الآن</button><button type="button" class="btn ghost sm" id="pkCardLater">لاحقًا</button></div></section>`;
+  };
   async function pkRegister() {
     const ch = await rpc("passkey_begin", { p_token: token });
     const cred = await navigator.credentials.create({ publicKey: {
@@ -224,17 +235,23 @@
     const i = move.info || {}, when = d => d ? CM.fmtD(d) : "";
     const can = !i.next_at, old = esc(i.label || "هاتفك الآخر");
     // b178: الاختيار الآمن (الدخول دون نقل) هو الزرار الأساسي، والنقل — اللي بيوقف الحساب على الهاتف القديم — جوّه «غيّرت هاتفك؟» ومحتاج ضغطتين
+    // b191: نفس اسم المتصفح والهاتف (مثلًا Safari · iPhone و Safari · iPhone) = غالبًا نفس الهاتف والمتصفح مسح بيانات الموقع
+    // (Safari بيعمل كده مع المواقع اللي ما اتفتحتش أسبوع). الشاشة كانت بتقول «فتحت من متصفح مختلف زي واتساب» وده غلط هنا،
+    // وزرار البصمة (اللي بيحل المشكلة فورًا من غير موافقة المحاضر) كان في النص. دلوقتي: السبب الصح، والبصمة أولًا.
+    const wiped = !!i.label && i.label === devLabel;
     app.innerHTML = header() + `<section class="panel col">
-      <h2>الحساب مرتبط بمتصفح آخر</h2>
-      <p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وأنت تفتح الآن من <b>${esc(devLabel)}</b>.</p>
+      <h2>${wiped ? (isIOS ? "مسح Safari بيانات الموقع من هاتفك" : "مُسحت بيانات الموقع من هذا المتصفح") : "الحساب مرتبط بمتصفح آخر"}</h2>
+      ${wiped ? `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وهو نوع المتصفح نفسه الذي تفتح منه الآن. غالبًا هذا هاتفك نفسه، لكن ${isIOS ? "Safari يمسح بيانات المواقع التي لا تُفتح لأسبوع" : "بيانات الموقع مُسحت من المتصفح"}، فلم يعد يتعرّف عليه.</p>`
+        : `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وأنت تفتح الآن من <b>${esc(devLabel)}</b>.</p>`}
       ${inAppWarn()}
-      <div class="msg"><b>نفس هاتفك؟</b> غالبًا فتحت الموقع من متصفح مختلف، مثل رابط في واتساب أو كاميرا الهاتف. افتحه من ${old} وسيعمل مباشرة.</div>
+      ${wiped && pk.ok ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها الآن، فيرجع حسابك إلى هاتفك فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
+      ${wiped ? "" : `<div class="msg"><b>نفس هاتفك؟</b> غالبًا فتحت الموقع من متصفح مختلف، مثل رابط في واتساب أو كاميرا الهاتف. افتحه من ${old} وسيعمل مباشرة.</div>`}
       ${authMsg ? `<div class="msg bad">${esc(authMsg)}</div>` : ""}
       <button class="btn primary block" id="mvWeb" ${busy ? "disabled" : ""}>${busy && !move.sure ? `<span class="spinner"></span>` : "ادخل لتسليم التكليفات ومتابعة الدرجات"}</button>
       <p class="muted small mv-note">يبقى حسابك مرتبطًا بهاتفك، وتسجّل حضورك منه كالمعتاد.</p>
-      ${pk.ok ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها، فينتقل حسابك إلى هنا فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
-      <details class="mv-more" ${move.sure ? "open" : ""}>
-        <summary>غيّرت هاتفك أو مسحت بيانات المتصفح؟</summary>
+      ${pk.ok && !wiped ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها، فينتقل حسابك إلى هنا فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
+      <details class="mv-more" ${move.sure || wiped ? "open" : ""}>
+        <summary>${wiped ? "لم تفعّل البصمة من قبل؟ أرجِع حسابك إلى هذا المتصفح" : "غيّرت هاتفك أو مسحت بيانات المتصفح؟"}</summary>
         <ul class="mv-list"><li>سيتوقف حسابك على ${old}.</li><li>يظهر النقل للمحاضر، وحضورك خلال 12 ساعة بعده يحتاج موافقته.</li><li>يمكنك النقل مرة واحدة كل 3 أيام.</li></ul>
         ${can ? `<button class="btn danger block" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي وأوقفه على الهاتف الآخر" : "انقل حسابي إلى هذا المتصفح"}</button>`
           : `<div class="msg warn">نقلت حسابك مؤخرًا، ويمكنك نقله مرة أخرى يوم ${esc(when(i.next_at))}. وإن احتجت قبل ذلك فاطلب من المحاضر فك ربط الهاتف.</div>`}
@@ -910,6 +927,7 @@
         ${fixAlert()}
         ${qrFlash ? `<div class="msg ${qrFlash.k}">${esc(qrFlash.t)}</div>` : ""}
         ${limited ? `<div class="msg warn"><b>دخلت من هذا الجهاز لتسليم التكليفات ومتابعة الدرجات فقط.</b> تسجيل الحضور وبطاقة الحضور من هاتفك المرتبط${limited.label ? " (" + esc(limited.label) + ")" : ""}.</div>` : ""}
+        ${pkCard()}
         ${homeCards()}
         ${pushCta()}
         ${pushGate()}
@@ -939,6 +957,8 @@
     app.querySelectorAll("[data-rf-due]").forEach(b => b.onclick = () => openForm("sync"));
     if ($("#gLink")) HD.loadGis().catch(() => {});
     const gl = $("#gLink"); if (gl) gl.onclick = () => { const auth = HD.authorize(); auth.then(at => pkCall({ action: "google_link", token, access_token: at })).then(() => { store.set("cm_glink_" + home.code, "1"); pwMsg = "رُبط حساب Google. إن نسيت كلمة السر فاختر «نسيت كلمة السر؟» ثم «تأكيد بحساب Google»."; renderHome(); }).catch(e => { pwMsg = "!" + errText(e); renderHome(); }); };
+    const pkc = $("#pkCardOn"); if (pkc) pkc.onclick = async () => { pkc.disabled = true; try { await pkRegister(); pkMsg = "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; } catch (e) { pkMsg = "!" + pkErr(e); } renderHome(); };
+    const pkl = $("#pkCardLater"); if (pkl) pkl.onclick = () => { store.set("cm_pk_skip", String(Date.now())); renderHome(); };
     const po = $("#pkOn"); if (po) po.onclick = async () => { po.disabled = true; try { await pkRegister(); pkMsg = "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; } catch (e) { pkMsg = "!" + pkErr(e); } renderHome(); };
     const ps2 = $("#pkSkip"); if (ps2) ps2.onclick = () => { store.set("cm_pk_skip", "1"); renderHome(); };
     $("#pwBtn").onclick = () => { pwOpen = !pwOpen; pwMsg = ""; renderHome(); };
@@ -1510,11 +1530,16 @@
       case "locked": return { k: "bad", title: "استُنفدت محاولاتك في هذه المحاضرة", checks: [["x", "تواصل مع المحاضر"]] };
       case "closed": return { k: "bad", title: "أُغلق التسجيل", checks: [] };
       default: {
+        // b191: نفس الموقع الخاطئ عند أكتر من طالب = موقع الهاتف غلط (غالبًا من الواي فاي)، مش إن الطالب بعيد
+        if (r.reason === "too_far" && r.shared >= 2) return { k: "bad", title: "موقع هاتفك غير دقيق الآن", checks: [
+          ["x", "هاتفك وهواتف " + CM.n(r.shared, CM.W.student) + " من زملائك يقرؤون الموقع نفسه تقريبًا (على بعد " + CM.dist(r.dist) + ")، وهذا غالبًا موقع شبكة الواي فاي لا موقعك الحقيقي"],
+          ["q", "أوقف الواي فاي لثوانٍ (أو شغّل وضع الطيران ثم أوقفه)، ثم اضغط «سجّل حضوري» مرة أخرى. هذه المحاولة لا تُحسب عليك"],
+          ["q", "على آيفون: تأكّد أن «الموقع الدقيق» مفعّل لـ Safari من الإعدادات ← الخصوصية والأمان ← خدمات الموقع"], QR] };
         const left = r.tries_left != null ? (r.tries_left > 0 ? [["q", "متبقٍّ لك " + r.tries_left + " محاولات"]] : [["x", "استُنفدت محاولاتك"]]) : [];
         const m = {
           wrong_code: ["الرمز غير صحيح", [["x", "اكتب الرمز الظاهر على الشاشة كما هو"], ...left]],
           expired_code: ["انتهت صلاحية هذا الرمز", [["x", "يتغيّر الرمز كل 3 دقائق. اكتب الرمز الظاهر على الشاشة الآن"], ...left]],
-          too_far: [kind === "outdoor" ? "أنت بعيد عن مكان المحاضرة" : "أنت لست في القاعة", [["x", "تبعد مسافة " + CM.dist(r.dist) + (kind === "outdoor" ? " عن المحاضر" : " عن القاعة") + "، والمسموح به " + r.radius + " م"], QR]],
+          too_far: [kind === "outdoor" ? "أنت بعيد عن مكان المحاضرة" : "أنت لست في القاعة", [["x", "تبعد مسافة " + CM.dist(r.dist) + (kind === "outdoor" ? " عن المحاضر" : " عن القاعة") + "، والمسموح به " + r.radius + " م"], ["q", "إن كنت في القاعة فعلًا: انتظر لحظات حتى يحدد هاتفك موقعك بدقة، ثم أعد المحاولة (لا تُحسب عليك)"], QR]],
           device_used: ["لا يمكنك التسجيل من هذا الهاتف", [["x", "سُجِّل من هذا الهاتف حضور طالب آخر في هذه المحاضرة"]]],
           other_group: ["ليست محاضرة مجموعتك", [["x", "هذه المحاضرة للمجموعة " + r.session_grp]]],
           not_enrolled: ["أنت غير مسجَّل في ملف هذه المادة", []],
