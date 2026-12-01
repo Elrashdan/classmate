@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b191">
-<link rel="stylesheet" href="ui-tools.css?v=b191">
-<link rel="stylesheet" href="ui-legacy.css?v=b191">
-<link rel="stylesheet" href="ui-staff.css?v=b191">
+<link rel="stylesheet" href="ui.css?v=b192">
+<link rel="stylesheet" href="ui-tools.css?v=b192">
+<link rel="stylesheet" href="ui-legacy.css?v=b192">
+<link rel="stylesheet" href="ui-staff.css?v=b192">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b191"></script>
-<script src="vendor/qrcode.js?v=b191"></script>
-<script src="config.js?v=b191"></script>
-<script src="common.js?v=b191"></script>
-<script src="drive.js?v=b191"></script>
-<script src="pack.js?v=b191"></script>
-<script src="catalog.js?v=b191"></script>
-<script src="voice.js?v=b191"></script>
-<script src="timetable.js?v=b191"></script>
-<script src="research.js?v=b191"></script>
+<script src="vendor/supabase.js?v=b192"></script>
+<script src="vendor/qrcode.js?v=b192"></script>
+<script src="config.js?v=b192"></script>
+<script src="common.js?v=b192"></script>
+<script src="drive.js?v=b192"></script>
+<script src="pack.js?v=b192"></script>
+<script src="catalog.js?v=b192"></script>
+<script src="voice.js?v=b192"></script>
+<script src="timetable.js?v=b192"></script>
+<script src="research.js?v=b192"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -5069,10 +5069,25 @@
     if (ev === "SIGNED_OUT" && me) { me = null; renderLogin(); }
     if (ev === "SIGNED_IN" && !me && login.step === "code" && !login.busy) setTimeout(() => viaEmail(session), 0); // فتح رابط البريد في تبويب آخر
   });
+  /* b192: البداية كانت getSession().then(...) من غير مهلة ولا catch: لو علقت (قفل المتصفح) أو فشلت (شبكة أو خطأ في viaEmail)
+     الشاشة كانت تفضل «جارٍ التحميل» للأبد. دلوقتي: لو ما خلصتش في 12 ثانية أو حصل خطأ، رسالة واضحة + «أعد المحاولة»،
+     ونسجّل المرحلة اللي علقت عندها في client_errors (بطلب عادي ما بيعديش على القفل). */
+  let bootStage = "session", bootDone = false;
+  const bootFail = (why, e) => {
+    if (bootDone) return; bootDone = true;
+    CM.rpcFetch("client_log", { p_token: null, p_where: "staff_boot", p_msg: why + " @" + bootStage + (e ? " · " + String((e && e.message) || e).slice(0, 200) : ""),
+      p_info: { ua: navigator.userAgent, online: navigator.onLine, standalone: !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches), build: CM.BUILD } }).catch(() => {});
+    app.innerHTML = `<section class="panel col" role="alert"><h2>تعذّر فتح البرنامج</h2>
+      <p>${navigator.onLine === false ? "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة." : "استغرق الاتصال وقتًا أطول من المعتاد. أغلق أي نافذة أخرى مفتوحة للبرنامج، ثم أعد المحاولة."}</p>
+      <button class="btn primary block" id="bootRetry">أعد المحاولة</button></section>`;
+    $("#bootRetry").onclick = () => location.reload();
+  };
+  const bootWatch = setTimeout(() => bootFail("timeout"), 12000);
   sb.auth.getSession().then(({ data }) => {
-    if (data.session) return viaEmail(data.session);
+    bootStage = data && data.session ? "staff_me" : "login";
+    if (data && data.session) return viaEmail(data.session);
     renderLogin();
-  });
+  }).then(() => { bootDone = true; clearTimeout(bootWatch); }, e => { clearTimeout(bootWatch); bootFail("error", e); });
 })();
 </script>
 </body>

@@ -9,7 +9,24 @@
   const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("YOUR-PROJECT") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.includes("YOUR-ANON");
   const CM = window.CM = {};
   CM.configured = configured;
-  CM.sb = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true }, window.HADRO_AUTH_KEY ? { storageKey: window.HADRO_AUTH_KEY } : {}) }) : null;
+  /* b192: مكتبة Supabase (2.45.4) بتاخد قفل المتصفح (navigator.locks) وهي بتقرا الجلسة، ومن غير مهلة (‎_acquireLock(-1)‎ في 14 مكان).
+     لو تبويب تاني للبرنامج، أو نسخة نايمة في الخلفية على الموبايل، ماسكة القفل، الصفحة الجديدة كانت بتستنى للأبد
+     والشاشة تفضل «جارٍ التحميل» من غير ما يتبعت أي طلب للسيرفر. دلوقتي: نستنى القفل 5 ثواني بس، وبعدها ناخده من الماسك العالق. */
+  const authLock = async (name, acquireTimeout, fn) => {
+    const L = typeof navigator !== "undefined" && navigator.locks;
+    if (!L || !L.request) return fn();
+    const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const wait = ac ? setTimeout(() => ac.abort(), acquireTimeout > 0 ? Math.min(acquireTimeout, 5000) : 5000) : null;
+    let ran = false;
+    try {
+      return await L.request(name, ac ? { mode: "exclusive", signal: ac.signal } : { mode: "exclusive" }, async () => { ran = true; clearTimeout(wait); return await fn(); });
+    } catch (e) {
+      clearTimeout(wait);
+      if (ran || !e || e.name !== "AbortError") throw e;           // خطأ من الدالة نفسها: نرجّعه زي ما هو
+      return await L.request(name, { steal: true }, async () => await fn());   // القفل عالق: ناخده
+    }
+  };
+  CM.sb = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true, lock: authLock }, window.HADRO_AUTH_KEY ? { storageKey: window.HADRO_AUTH_KEY } : {}) }) : null;
 
   CM.$ = s => document.querySelector(s);
   CM.$$ = s => Array.from(document.querySelectorAll(s));
@@ -277,7 +294,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b191)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b192)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
