@@ -7703,3 +7703,10 @@ grant execute on function public.course_locked_students(uuid), public.student_un
 create index if not exists tickets_course_id on public.tickets(course_id);
 create index if not exists tt_slots_cohort_id on public.tt_slots(cohort_id);
 create index if not exists research_validation_session_id on public.research_validation(session_id);
+
+-- b189: رمز التفعيل (enrollments.pin) ممكن يكون جزء من الرقم القومي، وكان أي معيد في المادة يقدر يقراه.
+-- الصلاحية على مستوى الجدول بتغطي كل الأعمدة، فبنشيلها ونرجّع القراءة لأعمدة محددة من غير pin.
+-- دوال السيرفر (security definer) لسه بتقرا pin عادي، فتفعيل الطالب مش بيتأثر.
+-- ⚠ ده لازم يتشغّل بعد ما نسخة b189 من staff.html تتنشر (النسخ الأقدم كانت بتطلب select("*") وهتقف).
+revoke select on public.enrollments from authenticated;
+grant select (course_id, student_code, name, grp, source, added_at) on public.enrollments to authenticated;

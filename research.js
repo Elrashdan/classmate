@@ -150,9 +150,9 @@
   function wireSv() {
     const go = X.el.querySelector("#rsSvGo"); if (go) go.onclick = async () => {
       const aud = X.el.querySelector("#rsAud").value, dec = X.el.querySelector("#rsDec").checked;
-      if (!confirm("إطلاق الاستطلاع لـ" + AUD[aud] + "؟ سيظهر لكل منهم عند فتح البرنامج" + (dec ? "، ويقدر يعتذر." : "، ولن يستطيع المتابعة حتى يجيب."))) return;
+      if (!(await CM.confirm("إطلاق الاستطلاع لـ" + AUD[aud] + "؟ سيظهر لكل منهم عند فتح البرنامج" + (dec ? "، ويستطيع الاعتذار." : "، ولن يستطيع المتابعة حتى يجيب."), { ok: "إطلاق الاستطلاع" }))) return;
       go.disabled = true; try { await X.ctx.rpc("admin_survey_start", { p_audience: aud, p_allow_decline: dec }); X.opt.sv = null; optSet(X.opt); await loadSurveys(); msg("أُطلق الاستطلاع."); } catch (e) { go.disabled = false; msg("!" + X.ctx.errText(e)); } };
-    X.el.querySelectorAll("[data-svclose]").forEach(b => b.onclick = async () => { if (!confirm("إيقاف الاستطلاع؟ لن يظهر لأحد بعد ذلك.")) return; b.disabled = true; try { await X.ctx.rpc("admin_survey_close", { sid: b.dataset.svclose }); await loadSurveys(); } catch (e) { b.disabled = false; msg("!" + X.ctx.errText(e)); } });
+    X.el.querySelectorAll("[data-svclose]").forEach(b => b.onclick = async () => { if (!(await CM.confirm("إيقاف الاستطلاع؟ لن يظهر لأحد بعد ذلك.", { ok: "إيقاف", danger: true }))) return; b.disabled = true; try { await X.ctx.rpc("admin_survey_close", { sid: b.dataset.svclose }); await loadSurveys(); } catch (e) { b.disabled = false; msg("!" + X.ctx.errText(e)); } });
     X.el.querySelectorAll('[name="rsSvPick"]').forEach(r => r.onchange = () => { X.opt.sv = r.value; optSet(X.opt); });
   }
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;

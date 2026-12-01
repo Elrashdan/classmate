@@ -364,6 +364,23 @@
     into(); requestAnimationFrame(into); setTimeout(into, 250);
   };
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-look-btn]"); if (b) CM.appearance(); });
+  /* b189: بدل alert() و confirm() بتوع المتصفح (شكلهم غريب عن البرنامج وبيتجاهلوا الاتجاه والألوان):
+     نافذة البرنامج نفسها. CM.confirm(نص, {ok, danger}) ترجع Promise<boolean>، و CM.alert(نص) ترجع Promise. */
+  const dlg = (text, o) => new Promise(res => {
+    const d = document.createElement("div"); d.className = "ap-dlg cm-dlg"; d.style.zIndex = "400"; d.setAttribute("role", o.cancel ? "alertdialog" : "dialog"); d.setAttribute("aria-modal", "true");
+    const id = "cmDlg" + Date.now(); d.setAttribute("aria-describedby", id + "t"); if (o.title) d.setAttribute("aria-labelledby", id + "h");
+    d.innerHTML = `<div class="ap-box">${o.title ? `<b id="${id}h">${CM.esc(o.title)}</b>` : ""}<p id="${id}t" style="white-space:pre-line;margin:0">${CM.esc(text)}</p>
+      <div class="row" style="justify-content:flex-end;gap:8px">${o.cancel ? `<button type="button" class="btn ghost" data-no>${CM.esc(o.cancel)}</button>` : ""}<button type="button" class="btn ${o.danger ? "danger" : "primary"}" data-yes>${CM.esc(o.ok || "حسنًا")}</button></div></div>`;
+    const done = v => { d.remove(); document.removeEventListener("keydown", esc, true); res(v); };
+    const esc = e => { if (e.key === "Escape") { e.stopPropagation(); done(false); } };
+    d.querySelector("[data-yes]").onclick = () => done(true); const n = d.querySelector("[data-no]"); if (n) n.onclick = () => done(false);
+    d.onclick = e => { if (e.target === d) done(false); };
+    document.addEventListener("keydown", esc, true); document.body.appendChild(d);
+    // في أفعال الحذف التركيز يبدأ على «إلغاء» عشان Enter بالغلط ما يمسحش حاجة
+    const f = (o.danger && n) || d.querySelector("[data-yes]"); requestAnimationFrame(() => f.focus());
+  });
+  CM.confirm = (text, o = {}) => dlg(text, { ok: o.ok || "تأكيد", cancel: o.cancel || "إلغاء", danger: !!o.danger, title: o.title });
+  CM.alert = (text, o = {}) => dlg(text, { ok: o.ok || "حسنًا", title: o.title });
   applyLook();
 
   /* ---------- الحركة مع التمرير (الواجهة الحديثة بس) ---------- */
@@ -714,6 +731,9 @@
     document.querySelectorAll(".hd-flt:not([data-said]), .msg[role=status]:not([data-said]), .msg[role=alert]:not([data-said])").forEach(m => { m.dataset.said = "1"; CM.announce(m.textContent); });
     const app = document.getElementById("app");
     if (app && !app.hasAttribute("role")) { app.setAttribute("role", "main"); app.id = "app"; }
+    // b189: الشريط العلوي مرسوم جوه #app (المحتوى الرئيسي)، وقارئ الشاشة كان بيشوفه «رأس صفحة» متداخل جوه المحتوى (axe: landmark-banner-is-top-level).
+    // بقى مجموعة مسمّاة («الشريط العلوي») جوه المحتوى من غير تداخل غلط.
+    document.querySelectorAll('[role="main"] header:not([role])').forEach(h => { h.setAttribute("role", "group"); h.setAttribute("aria-label", "الشريط العلوي"); });
     if (app && !document.querySelector(".skip-link")) {
       const a = document.createElement("a"); a.href = "#app"; a.className = "skip-link"; a.textContent = "تخطَّ إلى المحتوى";
       a.addEventListener("click", ev => { ev.preventDefault(); const h = [...app.querySelectorAll("h1,h2")].find(x => !x.closest("header.top") && x.getBoundingClientRect().height) || app; if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1"); h.focus(); });

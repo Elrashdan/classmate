@@ -224,7 +224,7 @@
     on("#ttPub", () => act(() => rpc("tt_update", { tid: X.cur.tt.id, p: { published: !X.cur.tt.published } }), X.cur.tt.published ? "أُخفي الجدول عن الطلبة." : "نُشر الجدول: سيرى كل طالب مواده المسجّلة مع فريق مجموعته ومكانها."));
     on("#ttSet", () => { X.setOpen = true; X.newOpen = false; X.cohortEdit = null; draw(); });
     on("#ttNew", () => { X.newOpen = true; X.setOpen = false; draw(); });
-    on("#ttDel", () => { if (!confirm("حذف هذا الجدول نهائيًّا بكل مواده؟")) return; act(() => rpc("tt_delete", { tid: X.cur.tt.id }), "حُذف الجدول.", true); });
+    on("#ttDel", async () => { if (!(await CM.confirm("حذف هذا الجدول نهائيًّا بكل مواده؟", { ok: "حذف الجدول", danger: true }))) return; act(() => rpc("tt_delete", { tid: X.cur.tt.id }), "حُذف الجدول.", true); });
     const addC = () => { X.cohortEdit = { level: 1, track: "", students: null, groups: ["1", "2", "3", "4"], off_days: [] }; X.setOpen = false; draw(); };
     on("#ttAddC", addC); on("#ttAddC2", addC);
     on("#ttXls", () => exportTT(false)); on("#ttPdf", () => exportTT(true)); on("#ttXlsWho", () => exportWho());
@@ -249,7 +249,7 @@
       el.querySelectorAll("[data-tco]").forEach(b => b.onclick = () => { const d = +b.dataset.tco; c.off_days = c.off_days.includes(d) ? c.off_days.filter(x => x !== d) : [...c.off_days, d]; b.setAttribute("aria-pressed", c.off_days.includes(d)); });
       const g = $("#tcG"); g.oninput = () => { const n = Math.max(1, Math.min(20, +g.value || 1)); $("#tcGN").value = Array.from({ length: n }, (_, i) => String(i + 1)).join("، "); };
       on("#tcX", () => { X.cohortEdit = null; draw(); });
-      on("#tcDel", () => { if (!confirm("حذف الفرقة وكل موادها من الجدول؟")) return; X.cohortEdit = null; act(() => rpc("tt_cohort_delete", { cid: c.id }), "حُذفت الفرقة."); });
+      on("#tcDel", async () => { if (!(await CM.confirm("حذف الفرقة وكل موادها من الجدول؟", { ok: "حذف الفرقة", danger: true }))) return; X.cohortEdit = null; act(() => rpc("tt_cohort_delete", { cid: c.id }), "حُذفت الفرقة."); });
       on("#tcGo", () => { const p = { id: c.id || "", level: +$("#tcL").value, track: $("#tcT").value, students: $("#tcN").value, groups: $("#tcGN").value.split(/[،,]/).map(s => s.trim()).filter(Boolean), off_days: c.off_days };
         X.cohortEdit = null; act(() => rpc("tt_cohort_save", { tid: X.cur.tt.id, p }), "حُفظت الفرقة."); });
     }
@@ -284,9 +284,9 @@
       inp.onblur = () => { if (inp.value.trim()) add(); };
     });
     on("#tseCopy", () => { const c = X.cur.cohorts.find(x => x.id === e.cohort_id), gs = e.groups.length ? e.groups : c.groups, f = tFor(gs[0]); e.team = gs.map(g => ({ g, staff: f.staff.map(p => ({ ...p })), room: f.room })); redraw(); });
-    on("#tseDel", () => { if (!confirm("حذف «" + e.title + "» من الجدول؟")) return; const id = e.id; X.edit = null; act(() => rpc("tt_slot_delete", { sid: id }), "حُذفت المادة من الجدول."); });
+    on("#tseDel", async () => { if (!(await CM.confirm("حذف «" + e.title + "» من الجدول؟", { ok: "حذف", danger: true }))) return; const id = e.id; X.edit = null; act(() => rpc("tt_slot_delete", { sid: id }), "حُذفت المادة من الجدول."); });
     on("#tseGo", async () => {
-      keep(); if (!e.course_id && !e.title.trim()) return alert("اختر المادة أو اكتب اسمها.");
+      keep(); if (!e.course_id && !e.title.trim()) return void CM.alert("اختر المادة أو اكتب اسمها.");
       const c = X.cur.cohorts.find(x => x.id === e.cohort_id), gs = e.groups.length ? e.groups : c.groups;
       const team = e.same ? [{ g: "", staff: (e.team[0] || { staff: [] }).staff, room: "" }] : e.team.filter(t => gs.includes(t.g) && (t.staff.length || t.room));
       X.busy = true; draw();
@@ -297,7 +297,7 @@
   }
   function showSlot(s) {
     const tt = X.cur.tt; const c = X.cur.cohorts.find(x => x.id === s.cohort_id);
-    alert(`${s.title}\n${cohortName(c)}\n${DAY[s.day]} ${pTime(tt, s.p_from, s.p_to)}${s.room ? "\n" + s.room : ""}\n\n` + s.team.map(t => (t.g ? "مجموعة " + gName(t.g) + ": " : "") + t.staff.map(p => p.n).join("، ") + (t.room ? " (" + t.room + ")" : "")).join("\n"));
+    CM.alert(`${s.title}\n${cohortName(c)}\n${DAY[s.day]} ${pTime(tt, s.p_from, s.p_to)}${s.room ? "\n" + s.room : ""}\n\n` + s.team.map(t => (t.g ? "مجموعة " + gName(t.g) + ": " : "") + t.staff.map(p => p.n).join("، ") + (t.room ? " (" + t.room + ")" : "")).join("\n"));
   }
   async function act(fn, ok, reloadList) {
     try { await fn(); if (reloadList) { await loadList(); X.cur = null; if (X.list.length) await loadTT(X.list[0].id); } else await loadTT(X.cur.tt.id); await loadList(); say(ok); } catch (e) { fail(e); }
