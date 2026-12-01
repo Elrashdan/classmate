@@ -7710,3 +7710,16 @@ create index if not exists research_validation_session_id on public.research_val
 -- ⚠ ده لازم يتشغّل بعد ما نسخة b189 من staff.html تتنشر (النسخ الأقدم كانت بتطلب select("*") وهتقف).
 revoke select on public.enrollments from authenticated;
 grant select (course_id, student_code, name, grp, source, added_at) on public.enrollments to authenticated;
+
+-- b190: تنظيف بعد التدقيق (اتطبّق على Supabase في migration اسمها b190_drop_dead_overloads_and_fk)
+-- النسختين ذات الأربع مدخلات اتستبدلوا بنسخ الخمس مدخلات (b ... prog)، وكل الدوال الشغالة بتنادي الخمسة بس.
+drop function if exists public.course_label(text, int, int, text);
+drop function if exists public.check_classification(text, int, int, text);
+-- research_validation.course_id كان uuid من غير ربط، فممكن يشاور على مادة اتمسحت
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'research_validation_course_id_fkey') then
+    alter table public.research_validation add constraint research_validation_course_id_fkey
+      foreign key (course_id) references public.courses(id) on delete set null;
+  end if;
+end $$;
+create index if not exists research_validation_course_id on public.research_validation(course_id);
