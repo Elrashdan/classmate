@@ -7757,3 +7757,28 @@ begin$p$;
   if position(o1 in d) = 0 or position(o2 in d) = 0 then raise exception 'patch_target_not_found'; end if;
   execute replace(replace(d, o1, n1), o2, n2);
 end $do$;
+
+-- b193: محاولات رفع التكليفات اللي فشلت لفريق المادة (اتطبّق على Supabase في migration اسمها b193_course_upload_failures).
+-- الواجهة بقت بتبعت رقم التكليف مع كل محاولة فاشلة (client_errors.info->>'task'). القديمة مالهاش رقم، فبتتربط تقريبيًّا بالموعد.
+create index if not exists client_errors_student_at on public.client_errors(student_code, at);
+create or replace function public.course_upload_failures(cid uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if course_role(cid) is null then raise exception 'not_allowed'; end if;
+  return coalesce((select json_agg(json_build_object(
+      'student_code', x.student_code, 'task_id', x.task_id, 'exact', x.exact,
+      'at', x.at, 'stage', x.stage, 'err', x.err, 'size', x.size) order by x.at)
+    from (
+      select ce.student_code, t.id task_id, (ce.info ? 'task') exact, ce.at,
+             replace(ce."where", 'submit_', '') stage, split_part(ce.msg, ' |', 1) err,
+             nullif(ce.info->>'size', '')::bigint size
+      from client_errors ce
+      join enrollments e on e.course_id = cid and e.student_code = ce.student_code
+      join tasks t on t.course_id = cid and t.mode = 'submit' and (
+             ce.info->>'task' = t.id::text
+          or (not (ce.info ? 'task') and t.due_at is not null and ce.at between t.due_at - interval '5 days' and t.due_at + interval '1 day'))
+      where ce."where" like 'submit\_%' and ce.at > now() - interval '180 days'
+    ) x), '[]'::json);
+end $$;
+revoke all on function public.course_upload_failures(uuid) from public, anon;
+grant execute on function public.course_upload_failures(uuid) to authenticated;

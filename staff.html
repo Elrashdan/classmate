@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b192">
-<link rel="stylesheet" href="ui-tools.css?v=b192">
-<link rel="stylesheet" href="ui-legacy.css?v=b192">
-<link rel="stylesheet" href="ui-staff.css?v=b192">
+<link rel="stylesheet" href="ui.css?v=b193">
+<link rel="stylesheet" href="ui-tools.css?v=b193">
+<link rel="stylesheet" href="ui-legacy.css?v=b193">
+<link rel="stylesheet" href="ui-staff.css?v=b193">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b192"></script>
-<script src="vendor/qrcode.js?v=b192"></script>
-<script src="config.js?v=b192"></script>
-<script src="common.js?v=b192"></script>
-<script src="drive.js?v=b192"></script>
-<script src="pack.js?v=b192"></script>
-<script src="catalog.js?v=b192"></script>
-<script src="voice.js?v=b192"></script>
-<script src="timetable.js?v=b192"></script>
-<script src="research.js?v=b192"></script>
+<script src="vendor/supabase.js?v=b193"></script>
+<script src="vendor/qrcode.js?v=b193"></script>
+<script src="config.js?v=b193"></script>
+<script src="common.js?v=b193"></script>
+<script src="drive.js?v=b193"></script>
+<script src="pack.js?v=b193"></script>
+<script src="catalog.js?v=b193"></script>
+<script src="voice.js?v=b193"></script>
+<script src="timetable.js?v=b193"></script>
+<script src="research.js?v=b193"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -477,7 +477,7 @@
     const sessions = se.data, ids = sessions.map(s => s.id);
     const focus = sessions.find(s => !s.ended) || sessions[sessions.length - 1];
     const tasks = tk.error ? [] : tk.data, subs = {}, excuses = {}, exts = {}, tids = tasks.map(t => t.id);
-    const [rows, atq, bnd, nr, rsq, apq, anq, psq, ptq, lkq, sr, xr, er] = await Promise.all([
+    const [rows, atq, bnd, nr, rsq, apq, anq, psq, ptq, lkq, sr, xr, er, ufq] = await Promise.all([
       ids.length ? CM.fetchPages(() => sb.from("attendance").select("*").in("session_id", ids).order("at"), ids.length * en.length) : [],
       focus ? sb.from("attempts").select("*").eq("session_id", focus.id).order("at", { ascending: false }).limit(300) : null,
       safe(rpc("course_bindings2", { cid: c.id }).catch(() => rpc("course_bindings", { cid: c.id }))),
@@ -490,7 +490,8 @@
       canRun(c) ? safe(rpc("course_locked_students", { cid: c.id })) : null,
       tids.length ? CM.fetchPages(() => sb.from("submissions").select("*").in("task_id", tids).order("task_id"), tids.length * en.length) : [],
       tids.length ? safe(sb.from("task_excuses").select("*").in("task_id", tids)) : null,
-      tids.length ? safe(sb.from("task_extensions").select("*").in("task_id", tids)) : null
+      tids.length ? safe(sb.from("task_extensions").select("*").in("task_id", tids)) : null,
+      tids.length ? safe(rpc("course_upload_failures", { cid: c.id })) : null
     ]);
     if (atq && atq.error) throw atq.error;
     const att = {}; rows.forEach(r => { (att[r.session_id] = att[r.session_id] || {})[r.student_code] = r; });
@@ -504,7 +505,7 @@
     if (tkSel && !tasks.some(t => t.id === tkSel)) tkSel = null;
     const resets = rsq || [], appeals = apq || [];
     pushRecent(c.id);
-    D = { cid: c.id, enroll: en, sessions, tas: ta.data, audit: au.data, att, attempts, bindings, notices, announced, push: new Set(psq || []), tasks, subs, excuses, resets, exts, appeals, petitions: ptq || [], locked: new Set((lkq || []).map(x => typeof x === "string" ? x : x.course_locked_students)) };
+    D = { cid: c.id, enroll: en, sessions, tas: ta.data, audit: au.data, att, attempts, bindings, notices, announced, push: new Set(psq || []), tasks, subs, excuses, resets, exts, appeals, petitions: ptq || [], upfails: ufq || [], locked: new Set((lkq || []).map(x => typeof x === "string" ? x : x.course_locked_students)) };
     clearInterval(rsPollT); if (canRun(c)) rsPollT = setInterval(pollResets, 10000);
     if (scan && !sessions.some(x => x.id === scan.sid && !x.ended)) closeScanner();
     render();
@@ -3002,6 +3003,7 @@
           : !dueSessions(t).length ? `<p class="small muted" style="margin-top:6px">لا توجد محاضرة مسجّلة في ${DL(t)} (${esc(dayStr(cmpDate(t)))})، لذا لا يمكن معرفة من سلّم متأخرًا من الحضور.</p>` : "") : ""}</div>
       ${appealCtl(c, t)}
       ${msgHtml("tasks")}
+      ${ufTaskHtml(t)}
       ${tkForm === t.id ? taskFormHtml(t) : ""}
       ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
         ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b>${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
@@ -3849,6 +3851,33 @@
   /* ---------- التماسات التسليم: الطالب فاته الموعد وعنده عذر ---------- */
   let ptShowOld = false, ptDec = null;   // ptDec = { id, accept }
   const PT_K = { sick: "عذر مرضي", other: "سبب آخر" };
+  /* b193: محاولات رفع التكليف اللي فشلت (course_upload_failures): كام مرة، اليوم والساعة، في أي خطوة، وليه.
+     دليل للمحاضر لما الطالب يقول «حاولت أرفع والبرنامج علّق». المحاولات قبل b193 مش متسجل معاها التكليف، فبتظهر «تقريبي». */
+  const UF_ERR = [["drive_full", "مساحة Google Drive عند الطالب ممتلئة"], ["drive_loading", "مكتبة Google لم تكتمل بعد"], ["drive_script", "لم تُحمَّل مكتبة Google على هاتفه"],
+    ["drive_closed", "أُغلقت نافذة Google قبل الموافقة"], ["drive_denied", "لم يوافق على إذن Google"], ["drive_no_share", "تعذّرت إتاحة الملف"], ["drive_forbidden", "رفضت Google الطلب"]];
+  const UF_ST = { auth: "الاتصال بـ Google", folder: "تجهيز المجلد", upload: "رفع الملف", share: "إتاحة الملف", submit: "تسجيل التسليم" };
+  const ufErr = e => { e = String(e || ""); const k = UF_ERR.find(([x]) => e.includes(x)); if (k) return k[1];
+    if (/Failed to fetch|Load failed|NetworkError|network|drive_http_0/i.test(e)) return "انقطع الإنترنت"; const m = e.match(/drive_http_(\d+)/); return m ? "خطأ من Google (" + m[1] + ")" : (e.slice(0, 70) || "خطأ غير معروف"); };
+  const ufWhen = d => new Date(d).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" });
+  const ufOf = (code, tid) => ((D && D.upfails) || []).filter(f => f.student_code === code && f.task_id === tid);
+  const ufMB = n => n ? " · " + (n / 1048576).toFixed(1) + " م.ب" : "";
+  function ufHtml(code, tid, open) {
+    const L = ufOf(code, tid);
+    if (!L.length) return `<div class="small muted uf-none">لا توجد محاولات رفع فاشلة مسجَّلة لهذا الطالب على هذا التكليف.</div>`;
+    const approx = L.some(f => !f.exact), last = L[L.length - 1], t = D.tasks.find(x => x.id === tid), due = t && t.due_at ? new Date(t.due_at) : null;
+    const before = due ? L.filter(f => new Date(f.at) <= due).length : null;
+    return `<details class="uf"${open ? " open" : ""}><summary><span class="chip warn">${L.length === 1 ? "حاول الرفع مرة واحدة وفشل" : "حاول الرفع " + CM.n(L.length, CM.W.attempt) + " وفشل"}</span> <span class="small">آخر محاولة ${esc(ufWhen(last.at))}${due ? (before === L.length ? " · كلها قبل الموعد" : before ? " · " + CM.n(before, CM.W.attempt) + " قبل الموعد" : " · بعد الموعد") : ""}</span></summary>
+      <ol class="uf-list small">${L.map(f => `<li><b>${esc(ufWhen(f.at))}</b> · ${esc(UF_ST[f.stage] || f.stage)}: ${esc(ufErr(f.err))}${ufMB(f.size)}${f.exact ? "" : ` <span class="muted">(تقريبي)</span>`}</li>`).join("")}</ol>
+      ${approx ? `<small class="muted">«تقريبي»: محاولات قبل 2 ديسمبر لم يُسجَّل معها اسم التكليف، فتظهر لكل تكليف رفع موعده قريب من وقتها.</small>` : ""}</details>`;
+  }
+  function ufTaskHtml(t) {
+    if (isManual(t)) return "";
+    const by = {}; ((D && D.upfails) || []).filter(f => f.task_id === t.id).forEach(f => { (by[f.student_code] = by[f.student_code] || []).push(f); });
+    const codes = Object.keys(by); if (!codes.length) return "";
+    const nm = code => { const e = D.enroll.find(x => x.student_code === code); return e ? e.name : code; };
+    return `<details class="ap-box uf-box"><summary><b>محاولات رفع فشلت</b> <span class="chip warn">${CM.n(codes.length, CM.W.student)}</span> <span class="small muted">مفيدة عند مراجعة التماس أو شكوى «حاولت أرفع»</span></summary>
+      ${codes.sort((a, b) => by[b].length - by[a].length).map(code => `<div class="uf-row"><b>${esc(nm(code))}</b> <span class="mono small muted" dir="ltr">${esc(code)}</span>${(subOf(t, code) || {}).submitted_at ? ' <span class="chip ok">سلّم لاحقًا</span>' : ' <span class="chip bad">لم يسلّم</span>'}${ufHtml(code, t.id)}</div>`).join("")}</details>`;
+  }
   function petitionsHtml(c) {
     const all = D.petitions || [], open = all.filter(p => p.status === "pending"), old = all.filter(p => p.status !== "pending");
     if (!all.length) return "";
@@ -3857,6 +3886,7 @@
         <div class="ap-who"><b>${esc(p.name || p.student_code)}</b><span class="small muted"><span class="mono" dir="ltr">${esc(p.student_code)}</span>${p.grp ? "، مجموعة " + esc(p.grp) : ""}</span></div>
         <div class="ap-what"><span class="chip">${esc(p.task)}</span><span class="chip ${p.kind === "sick" ? "warn" : ""}">${PT_K[p.kind]}</span><span class="small muted">${CM.fmtD(p.created_at)}</span></div>
         ${p.note ? `<p class="ap-note">«${esc(p.note)}»</p>` : ""}
+        ${p.task_id ? ufHtml(p.student_code, p.task_id, p.status === "pending") : ""}
         ${p.file_url ? `<a class="btn sm pt-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${ICO('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')} عرض الشهادة الطبية</a>` : p.kind === "sick" ? `<span class="chip bad">لا توجد شهادة مرفقة</span>` : ""}
         ${p.status !== "pending" ? `<div class="small ${p.status === "accepted" ? "ok-t" : "bad-t"}">${p.status === "accepted" ? "قُبل · التسليم مفتوح له حتى " + fmtDT(p.until) : "رُفض · " + esc(p.reply)}${p.decided_by ? " · " + esc(p.decided_by) : ""}</div>`
         : !can ? "" : ptDec && ptDec.id === p.id ? (ptDec.accept
