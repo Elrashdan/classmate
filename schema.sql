@@ -7697,3 +7697,9 @@ begin
 end $$;
 revoke all on function public.course_locked_students(uuid), public.student_unlock(uuid, text) from public, anon;
 grant execute on function public.course_locked_students(uuid), public.student_unlock(uuid, text) to authenticated;
+
+-- b189: فهارس للمفاتيح الأجنبية التي لم يكن لها فهرس (تدقيق قاعدة البيانات).
+-- بدونها يفحص الحذف المتتالي (on delete cascade / set null) الجدولَ كاملًا. آمن للتشغيل أكثر من مرة.
+create index if not exists tickets_course_id on public.tickets(course_id);
+create index if not exists tt_slots_cohort_id on public.tt_slots(cohort_id);
+create index if not exists research_validation_session_id on public.research_validation(session_id);

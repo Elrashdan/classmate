@@ -266,7 +266,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b188)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b189)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
@@ -321,9 +321,11 @@
     const d = document.createElement("div"); d.className = "ap-dlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "المظهر");
     const prev = (c, nx) => `<span class="ap-prev" style="background:${nx ? c[0] : "#eef2f0"}">${nx ? `<i style="background:${c[2]}"></i><i style="background:${c[1]}"></i><i style="background:#fff"></i><i style="background:#fff"></i><i style="background:${c[2]}"></i>` : `<i style="background:#122320"></i><i style="background:#fff"></i><i style="background:#dcece6"></i><i style="background:#fff"></i><i style="background:#1d6b58"></i>`}</span>`;
     const draw = () => {
+      // b189: إعادة الرسم كانت تُضيّع التركيز (يرجع لأول الصفحة بعد كل ضغطة). نحفظ الزر المركَّز ونرجع له.
+      const fa = document.activeElement, fk = fa && d.contains(fa) ? [...fa.attributes].find(x => /^data-ap/.test(x.name)) : null;
       const c = palColors(L), own = L.own || c;
       d.innerHTML = `<div class="ap-box"><div class="ap-h"><b>المظهر</b><button class="btn sm ghost" data-apx aria-label="إغلاق">✕</button></div>
-        <div class="ap-sec"><span>فاتح ولا غامق</span><div class="ap-th">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-thb" data-apt="${t}" aria-pressed="${CM.theme() === t}">${ICONS[t]}<b>${THEMES[t]}</b></button>`).join("")}</div></div>
+        <div class="ap-sec"><span>فاتح أم داكن</span><div class="ap-th">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-thb" data-apt="${t}" aria-pressed="${CM.theme() === t}">${ICONS[t]}<b>${THEMES[t]}</b></button>`).join("")}</div></div>
         <div class="ap-sec"><span>شكل الواجهة</span><div class="ap-skins">
           <button type="button" class="ap-skin" data-aps="classic" aria-pressed="${L.skin === "classic"}">${prev(null, false)}<b>Hadro الكلاسيكي</b><small>الشكل المعتاد بالأخضر والزجاج</small></button>
           <button type="button" class="ap-skin" data-aps="nx" aria-pressed="${L.skin === "nx"}">${prev(c, true)}<b>الواجهة الحديثة</b><small>كروت كبيرة، شريط داكن، وحركة مع التمرير</small></button></div></div>
@@ -336,14 +338,30 @@
       d.querySelectorAll("[data-apt]").forEach(b => b.onclick = () => { const t = b.dataset.apt; if (t === "auto") CM.store.del("cm_theme"); else CM.store.set("cm_theme", t); applyTheme(); draw(); });
       d.querySelectorAll("[data-aps]").forEach(b => b.onclick = () => { L.skin = b.dataset.aps; lookSet(L); draw(); });
       d.querySelectorAll("[data-app]").forEach(b => b.onclick = () => { L.pal = b.dataset.app; if (L.pal === "own" && !L.own) L.own = palColors({ pal: "lime" }).slice(); lookSet(L); draw(); });
-      d.querySelectorAll("[data-apo]").forEach(i => i.oninput = () => { L.own[+i.dataset.apo] = i.value; lookSet(L); const dots = d.querySelector('[data-app="own"] .ap-dots'); if (dots) dots.children[+i.dataset.apo].style.background = i.value; });
+      d.querySelectorAll("[data-apo]").forEach(i => i.oninput = () => { L.own[+i.dataset.apo] = i.value; lookSet(L); const dots = d.querySelector('[data-app="own"] .ap-dots'); if (dots) dots.children[+i.dataset.apo].style.background = i.value; ownCheck(); });
       const m = d.querySelector("[data-apm]"); if (m) m.onchange = () => { L.motion = m.checked; lookSet(L); };
+      if (fk) { const back = d.querySelector(`[${fk.name}="${CSS.escape(fk.value)}"]`); if (back) back.focus(); }
+      ownCheck();
+    };
+    // b189: «ألواني» تسمح بأي لونين، فقد يصبح الكلام غير مقروء. نحسب التباين (WCAG 1.4.3) وننبّه تحت الألوان.
+    const lum = h => { const v = (h || "#000").replace("#", ""), n = v.length === 3 ? v.split("").map(x => x + x).join("") : v; return [0, 2, 4].map(i => parseInt(n.substr(i, 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0); };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const ownCheck = () => {
+      const box = d.querySelector(".ap-own"); if (!box || L.pal !== "own" || !L.own) return;
+      let w = d.querySelector(".ap-cw"); if (!w) { w = document.createElement("small"); w.className = "ap-cw"; w.setAttribute("role", "status"); box.after(w); }
+      const r = ratio(L.own[0], L.own[2]);
+      w.textContent = r < 4.5 ? `⚠︎ التباين بين الخلفية والداكن ${r.toFixed(1)}:1 فقط، والحد الأدنى للقراءة المريحة 4.5:1. اختر خلفية أفتح أو لونًا داكنًا أغمق.` : `التباين ${r.toFixed(1)}:1 · مقروء.`;
+      w.style.color = r < 4.5 ? "var(--bad, #b3261e)" : "";
     };
     const close = () => { d.remove(); document.removeEventListener("keydown", esc); };
     const esc = e => { if (e.key === "Escape") close(); };
     d.onclick = e => { if (e.target === d) close(); };
     document.addEventListener("keydown", esc);
-    draw(); document.body.appendChild(d); const f = d.querySelector(".ap-skin[aria-pressed=true]"); if (f) f.focus();
+    // b189: نافذة واحدة فقط (كان Enter على الزر يفتح نسخة فوق نسخة)، والتركيز ينتقل داخلها فعلًا بعد انتهاء حركة الظهور
+    document.querySelectorAll(".ap-dlg").forEach(x => x.remove());
+    draw(); document.body.appendChild(d);
+    const into = () => { if (d.contains(document.activeElement)) return; const f = [...d.querySelectorAll(".ap-skin[aria-pressed=true], [data-apt][aria-pressed=true], [data-app][aria-pressed=true], [data-apx]")].find(x => x.getClientRects().length); if (f) f.focus(); };
+    into(); requestAnimationFrame(into); setTimeout(into, 250);
   };
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-look-btn]"); if (b) CM.appearance(); });
   applyLook();
@@ -703,6 +721,25 @@
     }
   };
   new MutationObserver(() => { if (!a11yQ) a11yQ = setTimeout(a11yPass, 60); }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(a11yPass, 0);
+  /* b189: النوافذ (WCAG 2.4.3 / 2.1.2): Tab يدور داخل النافذة المفتوحة ولا يهرب للصفحة خلفها،
+     وعند إغلاقها يرجع التركيز إلى الزر الذي فتحها بدل أن يضيع في أول الصفحة. يعمل على كل [aria-modal=true] تلقائيًّا. */
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),summary';
+  const topModal = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(m => !m.hidden && m.isConnected && m.getClientRects().length && !m.closest("[hidden]")).pop();
+  const openers = new WeakMap(); let lastModal = null, lastFocus = null;
+  document.addEventListener("focusin", e => { if (!e.target.closest || !e.target.closest('[aria-modal="true"]')) lastFocus = e.target; }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return; const m = topModal(); if (!m) return;
+    const f = [...m.querySelectorAll(FOCUSABLE)].filter(x => x.getClientRects().length); if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (!m.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
+  new MutationObserver(() => {
+    const m = topModal();
+    if (m && m !== lastModal) { if (!openers.has(m)) openers.set(m, lastFocus); lastModal = m; }
+    else if (!m && lastModal) { const o = openers.get(lastModal); lastModal = null; if (o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus(); }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-modal"] });
   CM.copyright = () => `© ${CM.APP.year} ${CM.APP.author}. جميع الحقوق محفوظة.`;
   function legal() {
     if (document.querySelector("footer.legal")) return;
