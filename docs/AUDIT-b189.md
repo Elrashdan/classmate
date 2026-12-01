@@ -1,59 +1,82 @@
-# Hadro: UI/UX, workflow, accessibility and database audit (b189)
+# Hadro: تقرير مراجعة الشكل وسهولة الاستخدام وسهولة الوصول وقاعدة البيانات (b189)
 
-Date: 2026-12-01 · Scope: `index.html` (students), `staff.html` (staff), `pg.html` / `pg-admin.html` (postgraduate), `share.html`, `privacy.html`, `common.js`, CSS layers, `schema.sql`.
+التاريخ: 1 ديسمبر 2026 · اللي اتراجع: `index.html` (الطلبة)، `staff.html` (هيئة التدريس)، `pg.html` و `pg-admin.html` (الدراسات العليا)، `share.html`، `privacy.html`، `common.js`، ملفات الـ CSS، و`schema.sql`.
 
-How it was checked: every page loaded in headless Chromium at 390 px and 1366 px, axe-core 4.10 (WCAG 2.0/2.1/2.2 A+AA + best practice), scripted keyboard tests of dialogs, and a scripted parse of `schema.sql` for overloads, duplicate columns, RLS coverage and foreign keys with no index.
+**عملنا المراجعة إزاي:**
+- فتحنا كل صفحة في متصفح Chromium على مقاس موبايل (390px) ومقاس كمبيوتر (1366px).
+- شغّلنا عليها أداة axe-core 4.10، اللي بتفحص معايير WCAG 2.0 و2.1 و2.2 (مستوى A وAA) وأفضل الممارسات.
+- جرّبنا النوافذ المنبثقة بالكيبورد بسكريبت.
+- حللنا `schema.sql` بسكريبت عشان نطلّع الدوال المتكررة، والأعمدة المتضافة مرتين، وتغطية RLS، والمفاتيح الأجنبية اللي مالهاش فهرس.
 
-**Limit:** the live Supabase backend was not reachable from the test machine, so only the signed-out screens (landing, login, onboarding) were exercised in the browser. Signed-in screens were reviewed from source only.
-
----
-
-## Fixed in this change (b189)
-
-| # | Area | Problem | Fix |
-|---|------|---------|-----|
-| 1 | A11y: WCAG 2.4.3, 2.1.2 | Modal dialogs (`aria-modal="true"`) did not trap focus: Tab escaped to the page behind. On close, focus fell to the top of the document. | One app-wide handler in `common.js`. Tab and Shift+Tab cycle inside the top-most open modal, and focus returns to the control that opened it. This covers every existing and future dialog with no per-dialog code. |
-| 2 | A11y | Opening **Appearance** (المظهر) never moved focus into the dialog: it tried a button that is hidden in this layout. Pressing Enter again opened a second copy on top. | Focus goes to the first *visible* relevant control. Any existing copy is removed before opening. |
-| 3 | A11y | Each click inside Appearance redraws its contents, which threw keyboard focus back to the top of the page. | The focused control is remembered and focused again after the redraw. |
-| 4 | Accessibility / UX | The "my colours" palette accepted any background/dark pair, so a user could make the whole UI unreadable (for example 1.3:1). | Live WCAG contrast ratio under the colour pickers, with a warning below 4.5:1. |
-| 5 | Copy | «فاتح ولا غامق» is colloquial, left over after the b188 move to Modern Standard Arabic. | «فاتح أم داكن». |
-| 6 | Database | Three foreign keys had no index, so cascades and joins scan the whole table: `tickets.course_id`, `tt_slots.cohort_id` (the existing index leads with `tt_id`), `research_validation.session_id`. | Idempotent `create index if not exists` block at the end of `schema.sql`. **Run that block once in the Supabase SQL editor.** |
-| 7 | Release | — | Asset version bumped b188 → b189 (HTML `?v=`, `sw.js` `VER`, `CM.BUILD`) so installed PWAs pick up the change. |
-
-Verified after the fix: Tab stays inside the dialog for 40 presses, focus survives a redraw, the contrast warning appears (1.3:1), Escape returns focus to the opener, and there are no page errors.
+**حدود المراجعة:** ماقدرناش نوصل لقاعدة بيانات Supabase الحقيقية من جهاز الاختبار. فالشاشات اللي اتجربت في المتصفح هي بتاعة قبل تسجيل الدخول بس (الصفحة الأولى، الدخول، التعريف بالبرنامج). أما الشاشات اللي بعد الدخول فاتراجعت من الكود بس.
 
 ---
 
-## Open findings (not changed: they need a decision or a wider refactor)
+## اللي اتصلّح في النسخة دي (b189)
 
-### P1: privacy and data integrity
-1. **Activation PIN is visible to every TA.** `enrollments.pin` (described in the schema as e.g. the last 4 digits of the national ID) is covered by `enroll_read` RLS plus `grant select … enrollments`. `staff.html:470` loads it with `select("*")`. Recommendation: change that call to an explicit column list without `pin`, then `revoke select (pin) on public.enrollments from authenticated` (or move the PIN to a locked table such as `student_tokens`).
-2. **`attendance.student_code` and `submissions` have no FK to `enrollments`.** Removing a student from the roster leaves attendance rows that no longer join to a name. If keeping history is intended, document it and show "removed student" in reports. Otherwise use `on delete cascade` through a composite FK `(course_id, student_code)`.
-3. **`research_validation.course_id`** is a plain `uuid` with no `references`, so it can point at deleted courses.
+| # | المجال | المشكلة | الحل |
+|---|--------|---------|------|
+| 1 | سهولة الوصول (WCAG 2.4.3 و2.1.2) | في النوافذ المنبثقة (`aria-modal="true"`) زرار Tab كان بيهرب من النافذة ويروح للصفحة اللي وراها، ولما النافذة تتقفل التركيز كان بيضيع ويرجع لأول الصفحة. | كود واحد في `common.js` بيشتغل على البرنامج كله: Tab وShift+Tab بيلفّوا جوه النافذة المفتوحة بس، ولما تتقفل التركيز بيرجع للزرار اللي فتحها. بيغطي كل النوافذ الموجودة واللي هتتعمل بعدين من غير ما نكتب حاجة لكل نافذة. |
+| 2 | سهولة الوصول | نافذة **المظهر** لما بتتفتح التركيز ماكانش بيدخلها خالص، لأنها كانت بتحاول تركّز على زرار مستخبي في التصميم ده. فلو دوست Enter تاني كانت بتتفتح نسخة تانية فوق الأولى. | التركيز بقى بيروح لأول زرار ظاهر ومناسب، ولو فيه نسخة مفتوحة بتتشال قبل ما تتفتح الجديدة. |
+| 3 | سهولة الوصول | كل ضغطة جوه نافذة المظهر بتعيد رسمها من الأول، فالتركيز كان بيترمي لأول الصفحة. | بقينا نفتكر الزرار اللي كان عليه التركيز ونرجعله بعد إعادة الرسم. |
+| 4 | سهولة الوصول وسهولة الاستخدام | اختيار «ألواني» كان بيقبل أي لونين للخلفية والداكن، فممكن المستخدم يخلّي الكلام كله مش مقروء (زي تباين 1.3:1). | بقت نسبة التباين بتظهر تحت الألوان وبتتحسب وهو بيغيّر (حسب WCAG)، ولو أقل من 4.5:1 بيظهر تحذير. |
+| 5 | النصوص | «فاتح ولا غامق» كانت فاضلة بالعامية بعد ما الواجهة اتحولت للفصحى في b188. | بقت «فاتح أم داكن». |
+| 6 | قاعدة البيانات | تلات مفاتيح أجنبية مالهاش فهرس، فالحذف المتتالي والـ join بيفحصوا الجدول كله: `tickets.course_id`، و`tt_slots.cohort_id` (الفهرس الموجود بيبدأ بـ `tt_id`)، و`research_validation.session_id`. | ضفنا في آخر `schema.sql` جزء بـ `create index if not exists` ينفع يتشغّل أكتر من مرة من غير مشاكل. **لازم تشغّل الجزء ده مرة واحدة في SQL Editor بتاع Supabase**، ومن غيره مفيش حاجة هتتغير في قاعدة البيانات. |
+| 7 | إصدار النسخة | — | رقم النسخة اتغير من b188 لـ b189 (في `?v=` جوه صفحات HTML، و`VER` في `sw.js`، و`CM.BUILD`)، عشان البرنامج المتثبت على الموبايلات ياخد التعديل. |
 
-### P2: database debt and conflicts
-4. **Overloaded functions kept as compatibility wrappers.** `student_login` (3/4 args), `student_register` (4/5), `create_course` (5/6), `update_course_info` (6/7), `create_task` (7/8), `grade_many` (2/3). None are ambiguous today because no parameter has a `default`. But adding a default to any of them later will raise *"function is not unique"* at runtime. Plan: once no cached PWA is still calling the old signatures (check `client_errors`), drop the short versions.
-5. **Stale functions still defined:** `course_label(text,int,int,text)` and `check_classification(text,int,int,text)` are superseded by the 5-argument versions. They are already revoked from clients (line 876), so they are dead code.
-6. **`student_submit` is defined four times** with the same signature (lines ~1877, 2746, 3385, 5987), and `grade_many(uuid,jsonb,text)` twice. The last one wins, but anyone reading the file can easily edit the wrong copy.
-7. **`schema.sql` is a 7.7k-line cumulative script that cannot be re-run.** The first `create table` statements have no `if not exists`. Move to `supabase/migrations/<timestamp>_*.sql` (one file per build) so each change is reviewable and the Supabase CLI can apply it.
-8. **RLS policies call `course_role(session_course(session_id))` per row.** That is fine at department scale but grows linearly. If the attendance tables get large, add a `security definer` view or cache the role in a `(select …)` sub-query.
-
-### P2: accessibility
-9. **Banner nested in main.** `common.js` gives `#app` `role="main"`, and every page renders `<header class="top">` inside it (axe `landmark-banner-is-top-level` on index, pg-admin, share). Render the header before `#app`, or put `role="main"` on the content wrapper below the header.
-10. **Native `alert()` / `confirm()`** in `timetable.js` (5) and `research.js` (2). They ignore the theme and RTL styling, and their wording can't be styled for destructive actions. Route them through the app's own dialog, which now gets focus handling for free.
-11. **Onboarding pager dots:** the inactive dot is almost invisible on the light background (see the staff onboarding screenshot). Non-text contrast (1.4.11) needs 3:1.
-
-### P3: UI/UX, workflow and ease of access
-12. **CSS is stacked in layers:** `ui.css` → `ui-tools.css` → `ui-legacy.css` → `ui-staff.css` on staff pages, with about 914 `!important` across all CSS (670 in `style.css`). The b182–b188 history is mostly layout fixes, which matches this. Recommendation: freeze `ui-legacy.css`, move tokens (colour, spacing, radius) into one `:root` layer, and use `@layer` so order replaces `!important`.
-13. **`style.css` (327 KB) is loaded only by `share.html` and `privacy.html`,** two small pages. Point them at `ui.css` and delete the legacy sheet, which also saves cache space in the service worker.
-14. **Page weight:** `staff.html` is 628 KB of inline HTML and JS, and `index.html` 167 KB. On campus mobile data the staff first load is slow. Split staff views (timetable, research and pack are already separate files; do the same for grading and roster) and lazy-load them.
-15. **Workflow:** the landing page's three-way role choice (student / staff / a postgrad link) is clear. The postgrad entry is a small text link under two large buttons. If postgrad students are a meaningful group, make it a third, quieter button so it is not missed.
-16. **Signed-in flows** (taking attendance, grading, warnings) were not exercised live (see the limit above). A follow-up pass against a staging Supabase project with seeded data would cover them.
+**اتأكدنا بعد التصليح:**
+- التركيز فضل جوه النافذة لمدة 40 ضغطة Tab.
+- التركيز فضل في مكانه بعد إعادة الرسم.
+- تحذير التباين ظهر (1.3:1).
+- Escape قفل النافذة ورجّع التركيز للزرار اللي فتحها.
+- مفيش أي أخطاء ظهرت في الصفحة.
 
 ---
 
-## Next steps, in order
-1. Run the new index block from the end of `schema.sql` in Supabase.
-2. Fix P1-1 (PIN exposure): a small code change plus one `revoke`.
-3. Fix P2-9 (landmark) and P2-10 (native dialogs).
-4. Plan the CSS layering and migrations split as a separate piece of work.
+## ملاحظات لسه مفتوحة (ماغيرناهاش لأنها محتاجة قرار منك أو شغل أكبر)
+
+### أولوية أولى: الخصوصية وسلامة البيانات
+1. **رمز التفعيل باين لأي معيد.** العمود `enrollments.pin` (اللي مكتوب في الـ schema إنه ممكن يكون مثلًا آخر 4 أرقام من الرقم القومي) داخل في `enroll_read` RLS ومعاه `grant select … enrollments`. وصفحة هيئة التدريس بتجيبه في `staff.html:470` بـ `select("*")`.
+   **المقترح:** نغيّر الاستعلام ده لقايمة أعمدة محددة من غير `pin`، وبعدين نعمل `revoke select (pin) on public.enrollments from authenticated` (أو ننقل الرمز لجدول مقفول زي `student_tokens`).
+2. **`attendance.student_code` و`submissions` مش مربوطين بمفتاح أجنبي بـ `enrollments`.** لو طالب اتشال من الكشف، سجلات حضوره بتفضل موجودة بس مش بتتربط باسم.
+   - لو الاحتفاظ بالتاريخ ده مقصود: نوثّقه ونكتب «طالب محذوف» في التقارير.
+   - لو مش مقصود: نستخدم `on delete cascade` بمفتاح مركّب `(course_id, student_code)`.
+3. **`research_validation.course_id`** عمود `uuid` عادي من غير `references`، فممكن يشاور على مواد اتمسحت.
+
+### أولوية تانية: تعارضات وديون في قاعدة البيانات
+4. **دوال ليها أكتر من نسخة متسابة عشان النسخ القديمة من البرنامج تفضل شغالة:** `student_login` (3 و4 مدخلات)، `student_register` (4 و5)، `create_course` (5 و6)، `update_course_info` (6 و7)، `create_task` (7 و8)، `grade_many` (2 و3).
+   - النهارده مفيش تعارض، لأن مفيش مدخل فيهم ليه قيمة افتراضية (`default`).
+   - بس لو حد ضاف قيمة افتراضية لأي واحدة فيهم بعدين، البرنامج هيضرب الخطأ *"function is not unique"* وهو شغال.
+   - **الخطة:** لما نتأكد إن مفيش نسخة قديمة متخزنة على أي موبايل لسه بتنادي النسخ دي (نبص في `client_errors`)، نمسح النسخ القصيرة.
+5. **دوال قديمة لسه متعرّفة:** `course_label(text,int,int,text)` و`check_classification(text,int,int,text)`. النسخ اللي بـ 5 مدخلات حلّت محلهم، وهما أصلًا مقفولين عن البرنامج (سطر 876)، يعني كود ميت.
+6. **`student_submit` متعرّفة 4 مرات** بنفس المدخلات (حوالي السطور 1877 و2746 و3385 و5987)، و`grade_many(uuid,jsonb,text)` متعرّفة مرتين. آخر واحدة هي اللي بتشتغل، بس اللي بيقرا الملف سهل يعدّل في النسخة الغلط.
+7. **`schema.sql` ملف واحد متراكم 7700 سطر، وماينفعش يتشغّل مرتين.** أول أوامر `create table` مافيهاش `if not exists`.
+   **المقترح:** ننقل لـ `supabase/migrations/<timestamp>_*.sql` (ملف لكل نسخة)، عشان كل تعديل يتراجع لوحده ويتطبّق بـ Supabase CLI.
+8. **سياسات RLS بتنادي `course_role(session_course(session_id))` لكل صف.** ده مقبول على حجم قسم واحد، بس بيكبر مع حجم البيانات. لو جداول الحضور كبرت، نعمل `view` بـ `security definer` أو نحفظ الدور في استعلام فرعي `(select …)`.
+
+### أولوية تانية: سهولة الوصول
+9. **رأس الصفحة جوه المحتوى الرئيسي.** `common.js` بيدي `#app` الدور `role="main"`، وكل الصفحات بترسم `<header class="top">` جواه (أداة axe طلّعت `landmark-banner-is-top-level` في index وpg-admin وshare).
+   **الحل:** نرسم الرأس قبل `#app`، أو نحط `role="main"` على الجزء اللي تحت الرأس بس.
+10. **رسايل المتصفح العادية `alert()` و`confirm()`** موجودة في `timetable.js` (5 مرات) و`research.js` (مرتين). مش بتمشي مع ألوان البرنامج ولا مع الكتابة من اليمين للشمال، وماينفعش نميّز فيها أفعال الحذف الخطيرة.
+    **الحل:** نستخدم نافذة البرنامج نفسه، وهي دلوقتي واخدة التحكم في التركيز ببلاش.
+11. **نقط التنقل في شاشة التعريف بتاعة هيئة التدريس:** النقطة الغير نشطة تقريبًا مش باينة على الخلفية الفاتحة. التباين للعناصر اللي مش نص (1.4.11) لازم يكون 3:1 على الأقل.
+
+### أولوية تالتة: الشكل وطريقة الشغل وسهولة الوصول للحاجات
+12. **ملفات الـ CSS فوق بعض:** صفحات هيئة التدريس بتحمّل `ui.css` ثم `ui-tools.css` ثم `ui-legacy.css` ثم `ui-staff.css`. وفي كل الـ CSS حوالي 914 مرة `!important`، منهم 670 في `style.css` لوحده. وده مفسّر ليه معظم تعديلات b182 لـ b188 كانت تصليحات تنسيق.
+    **المقترح:**
+    - نوقف أي تعديل في `ui-legacy.css`.
+    - نجمع القيم الأساسية (الألوان والمسافات والانحناءات) في طبقة `:root` واحدة.
+    - نستخدم `@layer`، عشان ترتيب الطبقات هو اللي يحسم بدل `!important`.
+13. **`style.css` (327 كيلوبايت) مستخدم بس في `share.html` و`privacy.html`**، ودول صفحتين صغيرين. نخليهم يستخدموا `ui.css` ونمسح الملف القديم، وده كمان بيوفر مساحة في كاش الـ service worker.
+14. **حجم الصفحات:** `staff.html` حجمه 628 كيلوبايت من HTML وJS جوه الصفحة، و`index.html` حجمه 167 كيلوبايت. فأول تحميل لصفحة هيئة التدريس على باقة موبايل بيبقى بطيء.
+    **المقترح:** نقسّم شاشات هيئة التدريس لملفات بتتحمّل وقت الحاجة. الجدول والبحث والـ pack متقسمين فعلًا في ملفات لوحدهم، فنعمل نفس الحكاية للتصحيح وكشف الطلبة.
+15. **طريقة الشغل:** اختيار الدور في الصفحة الأولى واضح (طالب / هيئة تدريس / لينك للدراسات العليا). بس مدخل الدراسات العليا لينك صغير تحت زرارين كبار. لو طلبة الدراسات العليا عددهم مش قليل، يبقى نخليه زرار تالت أهدى شوية عشان محدش يفوّته.
+16. **الشاشات اللي بعد تسجيل الدخول** (تسجيل الحضور، التصحيح، الإنذارات) ماتجربتش وهي شغالة (شوف حدود المراجعة فوق). محتاجين مراجعة تانية على مشروع Supabase تجريبي فيه بيانات تجريبية.
+
+---
+
+## الخطوات الجاية بالترتيب
+1. شغّل جزء الفهارس الجديد اللي في آخر `schema.sql` على Supabase.
+2. صلّح النقطة 1 (ظهور رمز التفعيل): تعديل صغير في الكود و`revoke` واحد.
+3. صلّح النقطة 9 (رأس الصفحة) والنقطة 10 (رسايل المتصفح العادية).
+4. خطّط لترتيب طبقات الـ CSS وتقسيم ملف قاعدة البيانات لـ migrations كشغلانة لوحدها.
