@@ -7963,3 +7963,26 @@ drop trigger if exists enrollments_warn on public.enrollments;
 create trigger enrollments_warn after update of grp on public.enrollments for each row execute function public.trg_warn_enrollment();
 select cron.unschedule(jobid) from cron.job where jobname = 'hadro-warn-due';
 select cron.schedule('hadro-warn-due', '*/5 * * * *', 'select public.warn_due()');
+
+-- b197: إعادة فتح آخر محاضرة في المادة خلال 7 أيام، وأي محاضرة تانية خلال 12 ساعة (اتطبّق على Supabase في migration اسمها b197_reopen_last_within_week)
+create or replace function public.reopen_session(sid uuid, p_minutes int default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare s sessions; fixed int; is_last boolean; lim interval;
+begin
+  select * into s from sessions where id = sid for update;
+  if s.id is null then raise exception 'not_found'; end if;
+  if coalesce(course_role(s.course_id), '') not in ('owner', 'ta') then raise exception 'not_allowed'; end if;
+  if s.cancelled is not null then raise exception 'session_cancelled'; end if;
+  is_last := not exists (select 1 from sessions x where x.course_id = s.course_id and x.id <> sid and x.cancelled is null and x.started_at > s.started_at);
+  lim := case when is_last then interval '7 days' else interval '12 hours' end;
+  if s.started_at < now() - lim then raise exception 'reopen_too_late'; end if;
+  if not s.ended and s.closed_at is null and now() < s.ends_at then raise exception 'session_open'; end if;
+  if exists (select 1 from sessions x where x.course_id = s.course_id and not x.ended and x.id <> sid) then raise exception 'other_running'; end if;
+  update sessions set ended = false, closed_at = null, ends_at = greatest(ends_at, now() + interval '12 hours') where id = sid;
+  fixed := warn_retract(s.course_id);
+  perform log_audit(s.course_id, 'أعاد فتح المحاضرة ' || s.n || ' (التسجيل مفتوح حتى ينهيها)'
+    || case when fixed > 0 then '، وسُحبت إنذارات ' || fixed || ' طالب أُرسلت بسبب إغلاقها' else '' end);
+  return json_build_object('ok', true, 'retracted', fixed);
+end $$;
+revoke all on function public.reopen_session(uuid, int) from public, anon;
+grant execute on function public.reopen_session(uuid, int) to authenticated;

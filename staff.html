@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b196">
-<link rel="stylesheet" href="ui-tools.css?v=b196">
-<link rel="stylesheet" href="ui-legacy.css?v=b196">
-<link rel="stylesheet" href="ui-staff.css?v=b196">
+<link rel="stylesheet" href="ui.css?v=b197">
+<link rel="stylesheet" href="ui-tools.css?v=b197">
+<link rel="stylesheet" href="ui-legacy.css?v=b197">
+<link rel="stylesheet" href="ui-staff.css?v=b197">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b196"></script>
-<script src="vendor/qrcode.js?v=b196"></script>
-<script src="config.js?v=b196"></script>
-<script src="common.js?v=b196"></script>
-<script src="drive.js?v=b196"></script>
-<script src="pack.js?v=b196"></script>
-<script src="catalog.js?v=b196"></script>
-<script src="voice.js?v=b196"></script>
-<script src="timetable.js?v=b196"></script>
-<script src="research.js?v=b196"></script>
+<script src="vendor/supabase.js?v=b197"></script>
+<script src="vendor/qrcode.js?v=b197"></script>
+<script src="config.js?v=b197"></script>
+<script src="common.js?v=b197"></script>
+<script src="drive.js?v=b197"></script>
+<script src="pack.js?v=b197"></script>
+<script src="catalog.js?v=b197"></script>
+<script src="voice.js?v=b197"></script>
+<script src="timetable.js?v=b197"></script>
+<script src="research.js?v=b197"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1513,12 +1513,16 @@
   /* b194: إعادة فتح محاضرة اتقفلت بالغلط (reopen_session): نفس المحاضرة ونفس رقمها ونفس الحضور، والتسجيل يتفتح تاني.
      كانت الطريقة الوحيدة الحذف وبدء محاضرة جديدة، والإنهاء بيبعت إنذارات الغياب فورًا والحذف ماكانش بيرجّعها
      (29/11 في «دراسة المرئيات 5» طلبة جالهم إنذار وهما غايبين مرة واحدة). الإعادة بتسحب الإنذارات اللي بقت غلط. */
-  const reopenable = s => s && !s.cancelled && (s.ended || s.closed_at || Date.now() >= new Date(s.ends_at).getTime()) && Date.now() - new Date(s.started_at).getTime() < 12 * 3600e3;
+  // b197: آخر محاضرة في المادة تتفتح خلال 7 أيام (لحد قبل محاضرة الأسبوع اللي بعده)، وأي محاضرة تانية خلال 12 ساعة (زي السيرفر بالظبط)
+  const isLastSess = s => !D.sessions.some(x => x.id !== s.id && !x.cancelled && new Date(x.started_at) > new Date(s.started_at));
+  const reopenable = s => s && !s.cancelled && (s.ended || s.closed_at || Date.now() >= new Date(s.ends_at).getTime())
+    && Date.now() - new Date(s.started_at).getTime() < (isLastSess(s) ? 7 * 864e5 : 12 * 3600e3);
   function reopenBar() {
     const c = course(); if (!c || !canRun(c) || running()) return "";
     const last = [...D.sessions].filter(x => !x.cancelled).sort((a, b) => new Date(b.started_at) - new Date(a.started_at))[0];
     if (!reopenable(last)) return "";
     const at = last.closed_at || last.ends_at;
+    if (Date.now() - new Date(at).getTime() > 12 * 3600e3) return "";   // الشريط أول 12 ساعة بعد القفل بس؛ بعدها الزرار في مربع تعديل المحاضرة
     return `<div class="msg ro-bar"><span>أنهيت المحاضرة ${last.n}${last.grp ? " (مجموعة " + esc(last.grp) + ")" : ""} الساعة <bdi>${esc(CM.fmtT(at))}</bdi>. هل أنهيتها بالخطأ؟</span><button type="button" class="btn sm" data-reopen="${last.id}">إعادة فتحها</button></div>`;
   }
   async function reopenSess(sid) {
