@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b193">
-<link rel="stylesheet" href="ui-tools.css?v=b193">
-<link rel="stylesheet" href="ui-legacy.css?v=b193">
-<link rel="stylesheet" href="ui-staff.css?v=b193">
+<link rel="stylesheet" href="ui.css?v=b194">
+<link rel="stylesheet" href="ui-tools.css?v=b194">
+<link rel="stylesheet" href="ui-legacy.css?v=b194">
+<link rel="stylesheet" href="ui-staff.css?v=b194">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b193"></script>
-<script src="vendor/qrcode.js?v=b193"></script>
-<script src="config.js?v=b193"></script>
-<script src="common.js?v=b193"></script>
-<script src="drive.js?v=b193"></script>
-<script src="pack.js?v=b193"></script>
-<script src="catalog.js?v=b193"></script>
-<script src="voice.js?v=b193"></script>
-<script src="timetable.js?v=b193"></script>
-<script src="research.js?v=b193"></script>
+<script src="vendor/supabase.js?v=b194"></script>
+<script src="vendor/qrcode.js?v=b194"></script>
+<script src="config.js?v=b194"></script>
+<script src="common.js?v=b194"></script>
+<script src="drive.js?v=b194"></script>
+<script src="pack.js?v=b194"></script>
+<script src="catalog.js?v=b194"></script>
+<script src="voice.js?v=b194"></script>
+<script src="timetable.js?v=b194"></script>
+<script src="research.js?v=b194"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1509,6 +1509,26 @@
   async function act(fn, after) { try { await fn(); } catch (e) { showErr(e); } if (after) await after().catch(showErr); }
 
   /* ---------- lecture panel ---------- */
+  /* b194: إعادة فتح محاضرة اتقفلت بالغلط (reopen_session): نفس المحاضرة ونفس رقمها ونفس الحضور، والتسجيل يتفتح تاني.
+     كانت الطريقة الوحيدة الحذف وبدء محاضرة جديدة، والإنهاء بيبعت إنذارات الغياب فورًا والحذف ماكانش بيرجّعها
+     (29/11 في «دراسة المرئيات 5» طلبة جالهم إنذار وهما غايبين مرة واحدة). الإعادة بتسحب الإنذارات اللي بقت غلط. */
+  const reopenable = s => s && !s.cancelled && (s.ended || s.closed_at || Date.now() >= new Date(s.ends_at).getTime()) && Date.now() - new Date(s.started_at).getTime() < 12 * 3600e3;
+  function reopenBar() {
+    const c = course(); if (!c || !canRun(c) || running()) return "";
+    const last = [...D.sessions].filter(x => !x.cancelled).sort((a, b) => new Date(b.started_at) - new Date(a.started_at))[0];
+    if (!reopenable(last)) return "";
+    const at = last.closed_at || last.ends_at;
+    return `<div class="msg ro-bar"><span>أنهيت المحاضرة ${last.n}${last.grp ? " (مجموعة " + esc(last.grp) + ")" : ""} الساعة <bdi>${esc(CM.fmtT(at))}</bdi>. هل أنهيتها بالخطأ؟</span><button type="button" class="btn sm" data-reopen="${last.id}">إعادة فتحها</button></div>`;
+  }
+  async function reopenSess(sid) {
+    const s = D.sessions.find(x => x.id === sid); if (!s) return;
+    if (running()) return showErr({ message: "other_running" });
+    const ok = await CM.confirm(`إعادة فتح المحاضرة ${s.n}؟\n• يُفتح التسجيل 15 دقيقة بالرمز نفسه.\n• يبقى الحضور المسجَّل فيها كما هو.\n• تُسحب من الطلبة إنذارات الغياب التي أُرسلت بسبب إغلاقها.`, { ok: "إعادة فتح المحاضرة", title: "إعادة فتح المحاضرة" });
+    if (!ok) return;
+    let r = null; await act(async () => { r = await rpc("reopen_session", { sid, p_minutes: 15 }); }, loadCourse);
+    if (r && r.ok) CM.announce("أُعيد فتح المحاضرة " + s.n + (r.retracted ? "، وسُحبت إنذارات " + r.retracted + " طالب" : ""));
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-reopen]"); if (b) { ev.preventDefault(); reopenSess(b.dataset.reopen); } });
   function renderSession() {
     const c = course(), s = running(), el = $("#sessionArea");
     if (!canRun(c)) {
@@ -1522,7 +1542,7 @@
       let sugg = "", why = "";
       if (gs.length > 1) { const last = [...D.sessions].reverse().find(x => x.grp); sugg = last ? gs[(gs.indexOf(last.grp) + 1) % gs.length] : gs[0]; why = last ? `كانت آخر محاضرة للمجموعة ${last.grp}، فالدور الآن على المجموعة ${sugg}.` : ""; }
       // b180: كل الاختيارات والتنبيه المهم قبل زرار البدء (كانوا تحته)، والحقول القصيرة جنب بعض، والفورم بعرض معقول
-      el.innerHTML = `<section class="panel ss-form">
+      el.innerHTML = reopenBar() + `<section class="panel ss-form">
         <div><div class="eyebrow">المحاضرة ${n}</div><h2>ابدأ محاضرة جديدة</h2></div>
         ${!D.enroll.length ? `<div class="msg warn">ارفع ملف الطلبة أولًا من تبويب «الطلبة».</div>` : ""}
         <div class="ss-grid">
@@ -1570,7 +1590,14 @@
     }
     $("#bScan").onclick = () => openScanner(s);
     paintQr();
-    $("#bEnd").onclick = () => { if (confirmKey !== "end") { confirmKey = "end"; renderSession(); setTimeout(() => { if (confirmKey === "end") { confirmKey = null; renderSession(); } }, 4000); return; } confirmKey = null; act(() => rpc("end_session", { sid: s.id }), loadCourse); };
+    $("#bEnd").onclick = async () => {
+      // b194: إنهاء المحاضرة بيبعت إنذارات الغياب فورًا لكل اللي ماسجّلوش؛ لو بدأت من أقل من 5 دقايق غالبًا ده ضغط بالغلط
+      if (Date.now() - new Date(s.started_at).getTime() < 5 * 60e3) {
+        const left = D.enroll.filter(e => isOwn(s, e) && !counted((D.att[s.id] || {})[e.student_code])).length;
+        const ok = await CM.confirm(`المحاضرة بدأت من أقل من 5 دقائق، و${CM.n(left, CM.W.student)} لم يسجّلوا بعد.\nإنهاؤها الآن يحتسبهم غائبين ويرسل إنذارات الغياب فورًا.`, { ok: "إنهاء المحاضرة", cancel: "رجوع", danger: true, title: "إنهاء المحاضرة الآن؟" });
+        if (!ok) return; confirmKey = null; return act(() => rpc("end_session", { sid: s.id }), loadCourse);
+      }
+      if (confirmKey !== "end") { confirmKey = "end"; renderSession(); setTimeout(() => { if (confirmKey === "end") { confirmKey = null; renderSession(); } }, 4000); return; } confirmKey = null; act(() => rpc("end_session", { sid: s.id }), loadCourse); };
     tick();
   }
 
@@ -1729,7 +1756,7 @@
       <div class="se-r"><label><input type="radio" name="seM" value="0" ${s.cancelled ? "" : "checked"}> محاضرة عادية (تُحتسب في الغياب)</label><label><input type="radio" name="seM" value="1" ${s.cancelled ? "checked" : ""}> إجازة أو محاضرة ملغاة (لا تُحتسب في الغياب)</label></div>
       <div id="seOff" ${s.cancelled ? "" : "hidden"}>${offPick("se", s.cancelled || OFF_R[0])}</div>
       <span class="small muted">تغيير التاريخ ينقل المحاضرة بالساعة نفسها، ويُعاد ترقيم المحاضرات حسب التاريخ. وتبقى الإجازة عمودًا في الكشف لكنها لا تُحتسب غيابًا على أحد. ويُسجَّل كل تعديل في السجل.</span>
-      <div class="row"><button class="btn sm primary" id="seGo">حفظ</button><button class="btn sm ghost" id="seNo">إلغاء</button></div></div>`;
+      <div class="row"><button class="btn sm primary" id="seGo">حفظ</button><button class="btn sm ghost" id="seNo">إلغاء</button>${reopenable(s) && canRun(course()) && !running() ? `<button type="button" class="btn sm" data-reopen="${s.id}">إعادة فتح المحاضرة</button>` : ""}</div></div>`;
   }
   function offBox() {
     if (!offOpen) return ""; const gs = groupsOf();

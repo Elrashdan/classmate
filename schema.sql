@@ -7782,3 +7782,54 @@ begin
 end $$;
 revoke all on function public.course_upload_failures(uuid) from public, anon;
 grant execute on function public.course_upload_failures(uuid) to authenticated;
+
+-- b194: إعادة فتح محاضرة اتقفلت بالغلط + سحب الإنذارات الغلط (اتطبّق على Supabase في migration اسمها b194_reopen_session_and_warn_retract).
+-- إنهاء المحاضرة بيبعت إنذارات الغياب فورًا (trg_warn_session)، والحذف ماكانش بيرجّعها، وكانت بتفضل متسجّلة في warning_pushed.
+create or replace function public.warn_retract(cid uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; l int; cn text := (select name from courses where id = cid); n int := 0;
+begin
+  for r in select p.student_code, max(p.level) pushed from warning_pushed p where p.course_id = cid group by 1 loop
+    l := warn_level(course_absences(cid, r.student_code));
+    if r.pushed > l then
+      delete from warning_pushed where course_id = cid and student_code = r.student_code and level > l;
+      delete from warning_notices where course_id = cid and student_code = r.student_code and level > l;
+      update notifications set hidden_at = now()
+        where student_code = r.student_code and kind = 'warning' and hidden_at is null
+          and title in (select t || ' في ' || cn from unnest(array['إنذار أول', 'إنذار ثانٍ', 'إنذار ثالث ونهائي', 'انسحاب إجباري']) with ordinality u(t, lv) where lv > l);
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.warn_retract(uuid) from public, anon, authenticated;
+create or replace function public.reopen_session(sid uuid, p_minutes int default 15) returns json
+language plpgsql security definer set search_path = public as $$
+declare s sessions; m int := least(greatest(coalesce(p_minutes, 15), 5), 120); fixed int;
+begin
+  select * into s from sessions where id = sid for update;
+  if s.id is null then raise exception 'not_found'; end if;
+  if coalesce(course_role(s.course_id), '') not in ('owner', 'ta') then raise exception 'not_allowed'; end if;
+  if s.cancelled is not null then raise exception 'session_cancelled'; end if;
+  if s.started_at < now() - interval '12 hours' then raise exception 'reopen_too_late'; end if;
+  if not s.ended and s.closed_at is null and now() < s.ends_at then raise exception 'session_open'; end if;
+  if exists (select 1 from sessions x where x.course_id = s.course_id and not x.ended and x.id <> sid) then raise exception 'other_running'; end if;
+  update sessions set ended = false, closed_at = null, ends_at = greatest(ends_at, now() + make_interval(mins => m)) where id = sid;
+  fixed := warn_retract(s.course_id);
+  perform log_audit(s.course_id, 'أعاد فتح المحاضرة ' || s.n || ' (التسجيل مفتوح ' || m || ' دقيقة)'
+    || case when fixed > 0 then '، وسُحبت إنذارات ' || fixed || ' طالب أُرسلت بسبب إغلاقها' else '' end);
+  return json_build_object('ok', true, 'retracted', fixed, 'minutes', m);
+end $$;
+revoke all on function public.reopen_session(uuid, int) from public, anon;
+grant execute on function public.reopen_session(uuid, int) to authenticated;
+do $do$
+declare d text; o text; n text;
+begin
+  d := pg_get_functiondef('public.delete_session(uuid)'::regprocedure);
+  if position('warn_retract' in d) > 0 then return; end if;
+  o := 'get diagnostics later = row_count;';
+  n := 'get diagnostics later = row_count;' || E'\r\n' || '  perform warn_retract(s.course_id);  -- b194: الإنذارات اللي اتبعتت بسبب المحاضرة دي بتتسحب';
+  if position(o in d) = 0 then raise exception 'patch_target_not_found'; end if;
+  execute replace(d, o, n);
+end $do$;
+-- اتشغّلت مرة واحدة لتصحيح «دراسة المرئيات 5» (29/11): select public.warn_retract('60e0b49d-997f-49d6-b540-0feb26d3baa8'); → صُحّح 39 طالبًا
