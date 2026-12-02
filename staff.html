@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b198">
-<link rel="stylesheet" href="ui-tools.css?v=b198">
-<link rel="stylesheet" href="ui-legacy.css?v=b198">
-<link rel="stylesheet" href="ui-staff.css?v=b198">
+<link rel="stylesheet" href="ui.css?v=b199">
+<link rel="stylesheet" href="ui-tools.css?v=b199">
+<link rel="stylesheet" href="ui-legacy.css?v=b199">
+<link rel="stylesheet" href="ui-staff.css?v=b199">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b198"></script>
-<script src="vendor/qrcode.js?v=b198"></script>
-<script src="config.js?v=b198"></script>
-<script src="common.js?v=b198"></script>
-<script src="drive.js?v=b198"></script>
-<script src="pack.js?v=b198"></script>
-<script src="catalog.js?v=b198"></script>
-<script src="voice.js?v=b198"></script>
-<script src="timetable.js?v=b198"></script>
-<script src="research.js?v=b198"></script>
+<script src="vendor/supabase.js?v=b199"></script>
+<script src="vendor/qrcode.js?v=b199"></script>
+<script src="config.js?v=b199"></script>
+<script src="common.js?v=b199"></script>
+<script src="drive.js?v=b199"></script>
+<script src="pack.js?v=b199"></script>
+<script src="catalog.js?v=b199"></script>
+<script src="voice.js?v=b199"></script>
+<script src="timetable.js?v=b199"></script>
+<script src="research.js?v=b199"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -380,7 +380,9 @@
   const nowYear = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`; };
   const nowTerm = () => { const m = new Date().getMonth() + 1; return m >= 9 || m === 1 ? 1 : m <= 6 ? 2 : 3; };
   const yearList = () => { const b = +nowYear().split("/")[0], ys = new Set(); for (let y = b - 2; y <= b + 1; y++) ys.add(`${y}/${y + 1}`); courses.forEach(c => c.academic_year && ys.add(c.academic_year)); return [...ys].sort().reverse(); };
-  const clsLabel = c => [progOf(c) === "خاص" ? PROGRAMS["خاص"] : "", LEVELS[c.level] || "", c.track || "", TERMS[c.term] || "", c.academic_year || ""].filter(Boolean).join(" · ") || "غير مصنَّفة";
+  // b199: البرنامج (عام / خاص) بيتكتب دايمًا، عشان مادتين بنفس الاسم ماتتلخبطش («تصميمات العمارة الداخلية 5» عام وخاص)
+  const progTag = c => `<span class="ptag ${progOf(c) === "خاص" ? "ptag-k" : ""}" title="${PROGRAMS[progOf(c)]}">${progOf(c)}</span>`;
+  const clsLabel = c => [PROGRAMS[progOf(c)], LEVELS[c.level] || "", c.track || "", TERMS[c.term] || "", c.academic_year || ""].filter(Boolean).join(" · ") || "غير مصنَّفة";
   const groupLabel = c => c.level ? (progOf(c) === "خاص" || courses.some(x => progOf(x) === "خاص") ? PROGRAMS[progOf(c)] + " · " : "") + LEVELS[c.level] + (c.track ? " · " + c.track : (c.level <= 2 ? " · تخصص عام" : "")) : "غير مصنَّفة";
   let fYear = store.get("cm_year") || nowYear(), fTerm = store.get("cm_term") || String(nowTerm());
   const inFilter = c => (fYear === "all" || !c.academic_year || c.academic_year === fYear) && (fTerm === "all" || !c.term || String(c.term) === fTerm);
@@ -851,16 +853,16 @@
     return `<div class="cpk ${pk.open ? "open" : ""}" data-where="${where}">
       ${where === "dash" ? `<button type="button" class="dh-chip dh-all" data-pk="toggle" aria-expanded="${pk.open}">${courses.length > 1 ? "كل المواد" : "المادة"} (${courses.length})${CHEV}</button>` : `<button type="button" class="cpk-cur" data-pk="toggle" aria-expanded="${pk.open}">
         <span class="cpk-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg></span>
-        <span class="cpk-t"><small>${c ? "المادة المفتوحة" : "اختر المادة"}</small><b>${c ? esc(c.name) : courses.length ? "لم تُختر مادة" : "لا توجد مواد بعد"}</b>${c ? `<span>${esc(clsLabel(c))}</span>` : ""}</span>${CHEV}</button>`}
+        <span class="cpk-t"><small>${c ? "المادة المفتوحة" : "اختر المادة"}</small><b>${c ? esc(c.name) + " " + progTag(c) : courses.length ? "لم تُختر مادة" : "لا توجد مواد بعد"}</b>${c ? `<span>${esc(clsLabel(c))}</span>` : ""}</span>${CHEV}</button>`}
       ${pk.open ? `<div class="cpk-pop" role="dialog" aria-label="اختيار المادة">
         <div class="cpk-hd"><div class="cpk-find"><input type="search" id="pkQ" placeholder="ابحث باسم المادة" autocomplete="off" aria-label="ابحث عن مادة"></div><button type="button" class="cpk-x" data-pk="close" aria-label="إغلاق قائمة المواد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           ${nArch ? `<div class="seg cpk-tabs" role="tablist"><button type="button" role="tab" data-pka="0" aria-selected="${!pk.arch}">المواد الحالية</button><button type="button" role="tab" data-pka="1" aria-selected="${!!pk.arch}">المؤرشفة <small>${nArch}</small></button></div>` : ""}</div>
-        ${(() => { const rc = recentCourses().filter(x => !c || x.id !== c.id).slice(0, 4); return rc.length ? `<div class="cpk-rec"><b>فتحتها مؤخرًا</b><div class="cchips">${rc.map(x => `<button type="button" class="cchip" data-pkc="${x.id}">${esc(x.name)}</button>`).join("")}</div></div>` : ""; })()}
+        ${(() => { const rc = recentCourses().filter(x => !c || x.id !== c.id).slice(0, 4); return rc.length ? `<div class="cpk-rec"><b>فتحتها مؤخرًا</b><div class="cchips">${rc.map(x => `<button type="button" class="cchip" data-pkc="${x.id}">${esc(x.name)} ${progTag(x)}</button>`).join("")}</div></div>` : ""; })()}
         ${step("العام الدراسي", `<div class="cchips">${chip("data-pky", "all", fYear, "كل الأعوام")}${yearList().map(v => chip("data-pky", v, fYear, v + (v === nowYear() ? " · الحالي" : ""))).join("")}</div>`)}
         ${step("الفصل الدراسي", `<div class="cchips">${chip("data-pkt", "all", fTerm, "كل الفصول")}${Object.entries(TERMS).map(([k, v]) => chip("data-pkt", k, fTerm, v.replace("الفصل الدراسي ", "").replace("الفصل ", ""))).join("")}</div>`)}
         ${lvls.length ? step("المستوى", `<div class="cchips">${chip("data-pkl", "all", pk.lvl, "كل المستويات")}${lvls.map(k => chip("data-pkl", k, pk.lvl, lvLabel(k))).join("")}</div>`) : ""}
         ${trs.length ? step("الشعبة", `<div class="cchips">${chip("data-pkr", "all", pk.tr, "كل الشعب")}${trs.map(t => chip("data-pkr", t, pk.tr, esc(t))).join("")}</div>`) : ""}
-        ${step("المادة" + (pk.arch ? " (المؤرشفة)" : ""), shown.length ? `<div class="cpk-list" id="pkList">${(pk.lvl === "all" && lvls.length > 1 ? lvls.map(k => [lvLabel(k), shown.filter(x => lvKey(x) === k)]) : [["", shown]]).filter(([, a]) => a.length).map(([h, a]) => `${h ? `<div class="cpk-gh">${esc(h)} <small>${a.length}</small></div>` : ""}${a.map(x => `<button type="button" class="cpk-c ${c && x.id === c.id ? "on" : ""}" data-pkc="${x.id}" data-nm="${esc(normAr(x.name))}"><b>${esc(x.name)}</b><span>${sub(x)}</span></button>`).join("")}`).join("")}<p class="small muted" id="pkNone" hidden>لا توجد مادة بهذا الاسم.</p></div>` : `<p class="small muted">لا توجد مواد بهذه الاختيارات.</p>`)}
+        ${step("المادة" + (pk.arch ? " (المؤرشفة)" : ""), shown.length ? `<div class="cpk-list" id="pkList">${(pk.lvl === "all" && lvls.length > 1 ? lvls.map(k => [lvLabel(k), shown.filter(x => lvKey(x) === k)]) : [["", shown]]).filter(([, a]) => a.length).map(([h, a]) => `${h ? `<div class="cpk-gh">${esc(h)} <small>${a.length}</small></div>` : ""}${a.map(x => `<button type="button" class="cpk-c ${c && x.id === c.id ? "on" : ""}" data-pkc="${x.id}" data-nm="${esc(normAr(x.name))}"><b>${esc(x.name)} ${progTag(x)}</b><span>${sub(x)}</span></button>`).join("")}`).join("")}<p class="small muted" id="pkNone" hidden>لا توجد مادة بهذا الاسم.</p></div>` : `<p class="small muted">لا توجد مواد بهذه الاختيارات.</p>`)}
       </div>` : ""}
     </div>`;
   }
@@ -1586,7 +1588,7 @@
     }
     const open = isOpen(s);
     el.innerHTML = `<section class="board">
-      <div class="row between"><div><div class="lbl">${esc(c.name)} · المحاضرة ${s.n}${s.kind === "outdoor" ? " · خارجية" : ""} · ${s.grp ? "مجموعة " + esc(s.grp) + (s.allow_makeup ? " · التعويض متاح" : " · التعويض غير متاح") : "الدفعة كاملة"}</div><h2>${open ? "رمز الحضور" : "التسجيل مغلق"}</h2></div>
+      <div class="row between"><div><div class="lbl">${esc(c.name)} ${progTag(c)} · المحاضرة ${s.n}${s.kind === "outdoor" ? " · خارجية" : ""} · ${s.grp ? "مجموعة " + esc(s.grp) + (s.allow_makeup ? " · التعويض متاح" : " · التعويض غير متاح") : "الدفعة كاملة"}</div><h2>${open ? "رمز الحضور" : "التسجيل مغلق"}</h2></div>
         <div class="row"><button class="btn sm" id="bScan">مسح بطاقات الطلبة</button>${open ? `<button class="btn sm" id="bProj">${s.kind === "outdoor" ? "عرض الرمز ملء الشاشة" : "العرض على جهاز العرض"}</button><button class="btn sm" id="bClose">إغلاق التسجيل</button>` : ""}<button class="btn sm" id="bEnd">${confirmKey === "end" ? "متأكد؟ اضغط مرة أخرى" : "إنهاء المحاضرة"}</button></div></div>
       ${open ? `<div class="bgrid"><div class="bqr"><div class="qrimg" id="bQr"></div><div class="qbar"><i id="bQbar"></i></div><span class="lbl">رمز QR · يتغيّر كل 15 ثانية</span></div>
         <div class="bcode"><div class="code" id="bCode">··· ···</div><div class="bar"><i id="bBar"></i></div><div class="row between lbl"><span id="bNext"></span><span id="bLeft"></span></div></div></div>`
@@ -2385,7 +2387,7 @@
     const KS = ["ok", "w1", "w2", "w3", "w4"];
     const seg = [0, 1, 2, 3, 4].filter(i => lv[i]).map(i => `<button class="seg ${KS[i]} ${rpLevel === i ? "on" : ""}" style="flex:${lv[i]}" data-lvl="${i}" title="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}"><span>${lv[i]}</span></button>`).join("");
     const next = CM.nextWarn;
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${esc(c.name)} · ${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</div><h2>تقرير الغياب والإنذارات</h2></div>
+    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${esc(c.name)} ${progTag(c)} · ${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</div><h2>تقرير الغياب والإنذارات</h2></div>
       <div class="row no-print">${gs.length > 1 ? `<div class="tabs">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button data-rpg="${esc(k)}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
         <button class="btn sm" id="rpXls" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">تصدير التقرير إلى إكسل</button><button class="btn sm ghost" id="rpPrint">طباعة</button></div></div>
       ${msgHtml("report")}
