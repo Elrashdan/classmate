@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b197">
-<link rel="stylesheet" href="ui-tools.css?v=b197">
-<link rel="stylesheet" href="ui-legacy.css?v=b197">
-<link rel="stylesheet" href="ui-staff.css?v=b197">
+<link rel="stylesheet" href="ui.css?v=b198">
+<link rel="stylesheet" href="ui-tools.css?v=b198">
+<link rel="stylesheet" href="ui-legacy.css?v=b198">
+<link rel="stylesheet" href="ui-staff.css?v=b198">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b197"></script>
-<script src="vendor/qrcode.js?v=b197"></script>
-<script src="config.js?v=b197"></script>
-<script src="common.js?v=b197"></script>
-<script src="drive.js?v=b197"></script>
-<script src="pack.js?v=b197"></script>
-<script src="catalog.js?v=b197"></script>
-<script src="voice.js?v=b197"></script>
-<script src="timetable.js?v=b197"></script>
-<script src="research.js?v=b197"></script>
+<script src="vendor/supabase.js?v=b198"></script>
+<script src="vendor/qrcode.js?v=b198"></script>
+<script src="config.js?v=b198"></script>
+<script src="common.js?v=b198"></script>
+<script src="drive.js?v=b198"></script>
+<script src="pack.js?v=b198"></script>
+<script src="catalog.js?v=b198"></script>
+<script src="voice.js?v=b198"></script>
+<script src="timetable.js?v=b198"></script>
+<script src="research.js?v=b198"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1387,17 +1387,21 @@
     wireClass("nc");
     const ncc = $("#ncCat"); if (ncc) { ncRefresh(); ncc.onchange = ncChose; }
     $("#ncSave").onclick = async () => {
+      const sv = $("#ncSave"); if (sv.disabled) return;   // b198: ضغطة واحدة بس (3 ضغطات كانت بتعمل 3 نسخ من المادة)
       const e = ncManual ? null : CAT[+$("#ncCat").value];
       if (!ncManual && !e) return showErr({ message: "اختر المادة من القائمة، أو «مادة غير موجودة في اللائحة»." });
       const n = (e && e.l ? e.n.replace(/\*$/, "").trim() : $("#ncName").value.trim()); if (!n) return showErr({ message: "name_required" });
+      sv.disabled = true;
       try {
         const cls = readClass("nc");
+        const known = new Set(courses.map(c => c.id));
         curId = await rpc("create_course", { p_name: n, ...cls });
+        if (known.has(curId)) { ncManual = false; await loadBase(); say("roster", "هذه المادة موجودة بالفعل بالاسم والتصنيف نفسيهما، فُتحت لك بدل إنشاء نسخة ثانية."); await loadCourse(); return; }
         if (e) await rpc("set_course_bylaw", { cid: curId, ...bylawOf(e) }).catch(() => {});
         ncManual = false;
         fYear = cls.p_year; fTerm = String(cls.p_term); store.set("cm_year", fYear); store.set("cm_term", fTerm);
         await loadBase(); say("roster", "أُضيفت المادة. ارفع ملف طلبتها."); await loadCourse();
-      } catch (err) { showErr(err); }
+      } catch (err) { showErr(err); } finally { const b = $("#ncSave"); if (b) b.disabled = false; }
     };
     const onFilter = () => {
       fYear = $("#fYear").value; fTerm = $("#fTerm").value; store.set("cm_year", fYear); store.set("cm_term", fTerm);
@@ -1903,6 +1907,7 @@
     const list = rows.filter(e => !q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, "ar"));
     const can = mng || (canRun(course()) && !regDone(s)), chg = Object.keys(rgm.chg).length;
     return `<label class="rgm-sel"><span class="muted small">المحاضرة</span><select id="rgmS">${done.map(x => `<option value="${x.id}" ${x.id === s.id ? "selected" : ""}>المحاضرة ${x.n} · ${CM.fmtD(x.started_at)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!regDone(x) ? " · جارية" : ""}</option>`).join("")}</select></label>
+      ${reopenable(s) && canRun(course()) && !running() ? `<div class="rgm-ro"><button type="button" class="btn sm" data-reopen="${s.id}">إعادة فتح المحاضرة ${s.n}</button><small class="muted">يُفتح التسجيل بالرمز نفسه حتى تنهيها، ويبقى حضورها كما هو.</small></div>` : ""}
       <div class="rgm-k"><div><b class="ok-t">${n.p}</b><small>حاضر</small></div><div><b class="bad-t">${n.a}</b><small>غائب</small></div><div><b class="warn-t">${n.q}</b><small>بانتظارك</small></div></div>
       <input type="search" class="rgm-q" id="rgmQ" placeholder="ابحث في كشف هذه المحاضرة" value="${esc(rgm.q)}" autocomplete="off">
       ${can ? (() => { const left = rows.filter(e => !(D.att[s.id] || {})[e.student_code] && !rgm.chg[e.student_code]).length;

@@ -7986,3 +7986,25 @@ begin
 end $$;
 revoke all on function public.reopen_session(uuid, int) from public, anon;
 grant execute on function public.reopen_session(uuid, int) to authenticated;
+
+-- b198: منع المواد المكررة (اتطبّق على Supabase في migration اسمها b198_no_duplicate_courses).
+-- «دراسة المرئيات 7» كان ليها 4 نسخ فاضية (3 منهم في نفس الثانية من ضغط زرار «إنشاء» كذا مرة) واتحذفت.
+-- create_course: لو فيه مادة شغالة بنفس الاسم والتصنيف بالظبط → صاحبها / فريقها / المسؤول بيتفتحلهم الموجودة، وغير كده course_exists.
+do $do$
+declare d text; o1 text; n1 text; o2 text; n2 text;
+begin
+  d := pg_get_functiondef('public.create_course(text,text,integer,integer,text,text)'::regprocedure);
+  if position('course_exists' in d) > 0 then return; end if;
+  o1 := 'declare cid uuid;';
+  n1 := 'declare cid uuid; ex uuid;';
+  o2 := '  insert into courses(name, owner_email, academic_year, term, level, track, program)';
+  n2 := '  select c.id into ex from courses c where not c.archived and trim(c.name) = trim(p_name) and c.academic_year = p_year and c.term = p_term'
+     || E'\r\n' || '    and c.level = p_level and coalesce(c.track, '''') = coalesce(tr, '''') and coalesce(c.program, ''عام'') = prog order by c.created_at limit 1;'
+     || E'\r\n' || '  if ex is not null then'
+     || E'\r\n' || '    if course_role(ex) is not null then return ex; end if;'
+     || E'\r\n' || '    raise exception ''course_exists'';'
+     || E'\r\n' || '  end if;'
+     || E'\r\n' || o2;
+  if position(o1 in d) = 0 or position(o2 in d) = 0 then raise exception 'patch_target_not_found'; end if;
+  execute replace(replace(d, o1, n1), o2, n2);
+end $do$;
