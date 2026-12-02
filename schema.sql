@@ -7855,3 +7855,111 @@ begin
 end $$;
 revoke all on function public.reopen_session(uuid, int) from public, anon;
 grant execute on function public.reopen_session(uuid, int) to authenticated;
+
+-- b196: إنذارات الغياب أوتوماتيك وصح في كل المواد (اتطبّق على Supabase في migrations اسمها b196_auto_warning_delay_and_retract و b196_correction_stays_current)
+-- (1) قفل المحاضرة مابيبعتش إنذارات فورًا: warn_due (pg_cron كل 5 دقايق) بتبعت إنذارات المحاضرات اللي عدّى على قفلها 15 دقيقة.
+--     لو المحاضرة اتفتحت تاني أو اتحذفت قبلها، مفيش حاجة بتوصل للطلبة.
+-- (2) أي تغيير يقلّل غياب طالب (حذف/إعادة فتح/إجازة/حضور يدوي أو موافقة بعد المحاضرة/نقل مجموعة) بيسحب الإنذار اللي بقى غلط فورًا،
+--     ولو كان وصله، بيوصله إشعار تصحيح بغيابه الحقيقي (تصحيح واحد ظاهر لكل مادة، دايمًا بآخر حالة).
+create extension if not exists pg_cron;
+alter table public.sessions add column if not exists warned_at timestamptz;
+update public.sessions set warned_at = now() where warned_at is null and (ended or closed_at is not null or now() >= ends_at or cancelled is not null);
+create or replace function public.warn_retract_student(cid uuid, code text) returns int
+language plpgsql security definer set search_path = public as $$
+declare ab int; l int; pushed int; cn text; hid int := 0;
+begin
+  select coalesce(max(level), 0) into pushed from warning_pushed where course_id = cid and student_code = code;
+  if pushed = 0 then return 0; end if;
+  ab := course_absences(cid, code); l := warn_level(ab);
+  if pushed <= l then return 0; end if;
+  cn := (select name from courses where id = cid);
+  delete from warning_pushed where course_id = cid and student_code = code and level > l;
+  delete from warning_notices where course_id = cid and student_code = code and level > l;
+  update notifications set hidden_at = now()
+    where student_code = code and kind = 'warning' and hidden_at is null
+      and title in (select t || ' في ' || cn from unnest(array['إنذار أول', 'إنذار ثانٍ', 'إنذار ثالث ونهائي', 'انسحاب إجباري']) with ordinality u(t, lv) where lv > l);
+  get diagnostics hid = row_count;
+  if hid > 0 or exists (select 1 from notifications where student_code = code and kind = 'warning' and hidden_at is null and title = 'تصحيح: إنذار الغياب في ' || cn) then
+    update notifications set hidden_at = now() where student_code = code and kind = 'warning' and hidden_at is null and title = 'تصحيح: إنذار الغياب في ' || cn;
+    insert into notifications(student_code, kind, title, body, url)
+    values (code, 'warning', 'تصحيح: إنذار الغياب في ' || cn,
+      'إنذار الغياب الذي وصلك في هذه المادة لم يعد صحيحًا بعد تعديل في سجل الحضور. '
+        || case when ab = 0 then 'ليس لديك أي غياب فيها' else 'غيابك الفعلي ' || case ab when 1 then 'مرة واحدة' when 2 then 'مرتان' else ab || ' مرات' end end
+        || '، وحالتك الآن: ' || case l when 0 then 'منتظم' when 1 then 'إنذار أول' when 2 then 'إنذار ثانٍ' when 3 then 'إنذار ثالث ونهائي' else 'انسحاب إجباري' end || '.',
+      'https://elrashdan.github.io/classmate/');
+  end if;
+  return 1;
+exception when others then return 0;
+end $$;
+revoke all on function public.warn_retract_student(uuid, text) from public, anon, authenticated;
+create or replace function public.warn_retract(cid uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select distinct student_code from warning_pushed where course_id = cid loop
+    n := n + warn_retract_student(cid, r.student_code);
+  end loop;
+  return n;
+end $$;
+revoke all on function public.warn_retract(uuid) from public, anon, authenticated;
+create or replace function public.warn_due() returns int
+language plpgsql security definer set search_path = public as $$
+declare s record; r record; n int := 0;
+begin
+  for s in select id, course_id, grp from sessions
+           where warned_at is null and cancelled is null and started_at > now() - interval '7 days'
+             and (ended or closed_at is not null or now() >= ends_at)
+             and coalesce(closed_at, ends_at) <= now() - interval '15 minutes'
+           for update skip locked loop
+    for r in select student_code from enrollments where course_id = s.course_id and (s.grp is null or grp = s.grp) loop
+      perform warn_push(s.course_id, r.student_code);
+    end loop;
+    update sessions set warned_at = now() where id = s.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.warn_due() from public, anon, authenticated;
+create or replace function public.trg_warn_session() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then perform warn_retract(old.course_id); return null; end if;
+  if (not new.ended and new.closed_at is null and (old.ended or old.closed_at is not null))
+     or (new.cancelled is not null and old.cancelled is null)
+     or (new.grp is distinct from old.grp) then
+    perform warn_retract(new.course_id);
+  end if;
+  return null;
+end $$;
+create or replace function public.trg_warn_session_due() returns trigger
+language plpgsql as $$
+begin
+  if not new.ended and new.closed_at is null and (old.ended or old.closed_at is not null) then new.warned_at := null; end if;
+  return new;
+end $$;
+drop trigger if exists sessions_warn on public.sessions;
+create trigger sessions_warn after update or delete on public.sessions for each row execute function public.trg_warn_session();
+drop trigger if exists sessions_warn_due on public.sessions;
+create trigger sessions_warn_due before update on public.sessions for each row execute function public.trg_warn_session_due();
+create or replace function public.trg_warn_attendance() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s sessions; code text := coalesce(new.student_code, old.student_code);
+begin
+  select * into s from sessions where id = coalesce(new.session_id, old.session_id);
+  if s.id is null then return null; end if;
+  perform warn_retract_student(s.course_id, code);
+  if tg_op <> 'INSERT' and s.warned_at is not null then perform warn_push(s.course_id, code); end if;
+  return null;
+end $$;
+drop trigger if exists attendance_warn on public.attendance;
+create trigger attendance_warn after insert or delete or update on public.attendance for each row execute function public.trg_warn_attendance();
+create or replace function public.trg_warn_enrollment() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.grp is distinct from old.grp then perform warn_retract_student(new.course_id, new.student_code); perform warn_push(new.course_id, new.student_code); end if;
+  return null;
+end $$;
+drop trigger if exists enrollments_warn on public.enrollments;
+create trigger enrollments_warn after update of grp on public.enrollments for each row execute function public.trg_warn_enrollment();
+select cron.unschedule(jobid) from cron.job where jobname = 'hadro-warn-due';
+select cron.schedule('hadro-warn-due', '*/5 * * * *', 'select public.warn_due()');

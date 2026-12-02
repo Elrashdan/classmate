@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b195">
-<link rel="stylesheet" href="ui-tools.css?v=b195">
-<link rel="stylesheet" href="ui-legacy.css?v=b195">
-<link rel="stylesheet" href="ui-staff.css?v=b195">
+<link rel="stylesheet" href="ui.css?v=b196">
+<link rel="stylesheet" href="ui-tools.css?v=b196">
+<link rel="stylesheet" href="ui-legacy.css?v=b196">
+<link rel="stylesheet" href="ui-staff.css?v=b196">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b195"></script>
-<script src="vendor/qrcode.js?v=b195"></script>
-<script src="config.js?v=b195"></script>
-<script src="common.js?v=b195"></script>
-<script src="drive.js?v=b195"></script>
-<script src="pack.js?v=b195"></script>
-<script src="catalog.js?v=b195"></script>
-<script src="voice.js?v=b195"></script>
-<script src="timetable.js?v=b195"></script>
-<script src="research.js?v=b195"></script>
+<script src="vendor/supabase.js?v=b196"></script>
+<script src="vendor/qrcode.js?v=b196"></script>
+<script src="config.js?v=b196"></script>
+<script src="common.js?v=b196"></script>
+<script src="drive.js?v=b196"></script>
+<script src="pack.js?v=b196"></script>
+<script src="catalog.js?v=b196"></script>
+<script src="voice.js?v=b196"></script>
+<script src="timetable.js?v=b196"></script>
+<script src="research.js?v=b196"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1595,7 +1595,7 @@
       // b194: إنهاء المحاضرة بيبعت إنذارات الغياب فورًا لكل اللي ماسجّلوش؛ لو بدأت من أقل من 5 دقايق غالبًا ده ضغط بالغلط
       if (Date.now() - new Date(s.started_at).getTime() < 5 * 60e3) {
         const left = D.enroll.filter(e => isOwn(s, e) && !counted((D.att[s.id] || {})[e.student_code])).length;
-        const ok = await CM.confirm(`المحاضرة بدأت من أقل من 5 دقائق، و${CM.n(left, CM.W.student)} لم يسجّلوا بعد.\nإنهاؤها الآن يحتسبهم غائبين ويرسل إنذارات الغياب فورًا.`, { ok: "إنهاء المحاضرة", cancel: "رجوع", danger: true, title: "إنهاء المحاضرة الآن؟" });
+        const ok = await CM.confirm(`المحاضرة بدأت من أقل من 5 دقائق، و${CM.n(left, CM.W.student)} لم يسجّلوا بعد.\nإنهاؤها الآن يحتسبهم غائبين، وتُرسل إنذارات الغياب بعد 15 دقيقة إن لم تُعِد فتحها.`, { ok: "إنهاء المحاضرة", cancel: "رجوع", danger: true, title: "إنهاء المحاضرة الآن؟" });
         if (!ok) return; confirmKey = null; return act(() => rpc("end_session", { sid: s.id }), loadCourse);
       }
       if (confirmKey !== "end") { confirmKey = "end"; renderSession(); setTimeout(() => { if (confirmKey === "end") { confirmKey = null; renderSession(); } }, 4000); return; } confirmKey = null; act(() => rpc("end_session", { sid: s.id }), loadCourse); };
