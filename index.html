@@ -20,8 +20,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b194">
-<link rel="stylesheet" href="ui-legacy.css?v=b194">
+<link rel="stylesheet" href="ui.css?v=b195">
+<link rel="stylesheet" href="ui-legacy.css?v=b195">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -29,12 +29,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b194"></script>
-<script src="config.js?v=b194"></script>
-<script src="common.js?v=b194"></script>
-<script src="drive.js?v=b194"></script>
-<script src="catalog.js?v=b194"></script>
-<script src="regform.js?v=b194"></script>
+<script src="vendor/qrcode.js?v=b195"></script>
+<script src="config.js?v=b195"></script>
+<script src="common.js?v=b195"></script>
+<script src="drive.js?v=b195"></script>
+<script src="catalog.js?v=b195"></script>
+<script src="regform.js?v=b195"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -743,6 +743,53 @@
       <div class="pgate-a">${k === "off" ? `<button class="btn primary block" id="pgOn" ${nt.busy ? "disabled" : ""}>تفعيل الإشعارات</button>` : ""}<button class="btn ghost block" id="pgLater" disabled>لاحقًا (<span id="pgN">5</span>)</button></div>
     </div></div>`;
   }
+  /* b195: إجباري أول ما الطالب يفتح صفحته: البصمة (مفتاح مرور) + الإشعارات، ومايكملش في البرنامج غير بعدهم.
+     - البصمة الأول: على الآيفون الإشعارات بتشتغل من أيقونة الشاشة الرئيسية بس، والأيقونة ليها تخزين منفصل عن Safari،
+       فلما يفتحها أول مرة البرنامج بيشوفه «هاتف جديد»؛ البصمة بترجّع حسابه ليها فورًا من غير موافقة المحاضر.
+     - مابيقفلش البرنامج على طالب جهازه مابيدعمش الخطوة (pk.ok / pushNeed() === "none" بتعدّيها).
+     - لو فيه محاضرة شغالة: يسجّل حضوره الأول، والبوابة تظهر بعدها.
+     - لو الإشعارات مرفوضة من إعدادات المتصفح أو فشلت الخطوة مرتين: رابط «لا أستطيع الآن» يعدّيه للجلسة دي بس، ويرجع يظهر المرة الجاية. */
+  let sgFails = 0, sgMsg = "";
+  function setupNeed() {
+    if (limited || !home || !token) return null;
+    if (pk.ok && pk.count == null) return null;          // لسه بنسأل السيرفر
+    const pkNeed = pk.ok && pk.count === 0, k = pushNeed();
+    if (!pkNeed && k === "none") return null;
+    return { pk: pkNeed, push: k };
+  }
+  function setupGate() {
+    const n = setupNeed(); if (!n || tkId) return "";
+    try { if (sessionStorage.getItem("cm_sg_skip")) return ""; } catch (e) {}
+    if (home.courses.some(c => c.session)) return "";
+    const done = t => `<li class="sg-s ok"><span class="sg-n" aria-hidden="true">✓</span><div><b>${t}</b></div></li>`;
+    const pkStep = !pk.ok ? "" : n.pk
+      ? `<li class="sg-s"><span class="sg-n" aria-hidden="true">1</span><div><b>فعّل الدخول ببصمة الوجه أو الإصبع</b><span class="small">يحمي حسابك: إن ظهر لك يومًا أن حسابك «مرتبط بهاتف آخر» رجع إلى هاتفك بلمسة دون موافقة المحاضر.</span><button class="btn primary block" id="sgPk">فعّل البصمة الآن</button></div></li>`
+      : done("الدخول بالبصمة مفعّل");
+    const pushBody = n.push === "off" ? `<span class="small">${PUSH_WHY}</span><button class="btn primary block" id="sgPush" ${nt.busy || n.pk ? "disabled" : ""}>${nt.busy ? `<span class="spinner"></span>` : "تفعيل الإشعارات"}</button>`
+      : n.push === "install" ? `<span class="small">على الآيفون تعمل الإشعارات من أيقونة الشاشة الرئيسية فقط${n.pk ? "، فابدأ بالبصمة أولًا" : ""}:</span>${iosSteps}<span class="small"><b>في الأيقونة:</b> ادخل بزر «الدخول ببصمة الوجه أو الإصبع»، فيرجع حسابك إليها مباشرة.</span>`
+      : n.push === "denied" ? `<span class="small">الإشعارات مرفوضة لهذا الموقع. افتح إعدادات المتصفح ← إعدادات المواقع ← الإشعارات، واسمح لموقع Hadro، ثم اضغط «تحقّقت».</span><button class="btn block" id="sgRecheck">تحقّقت</button>` : "";
+    const pushStep = n.push === "none" ? done("الإشعارات مفعّلة") : `<li class="sg-s${n.pk ? " sg-wait" : ""}"><span class="sg-n" aria-hidden="true">${pk.ok ? 2 : 1}</span><div><b>${n.push === "install" ? "أضف Hadro إلى الشاشة الرئيسية وفعّل الإشعارات" : "فعّل الإشعارات"}</b>${pushBody}</div></li>`;
+    const canSkip = n.push === "denied" || sgFails >= 2;
+    return `<div class="pgate sgate" id="sgate" role="dialog" aria-modal="true" aria-labelledby="sgT"><div class="pgate-c">
+      <div class="pgate-ic">${BELL}</div>
+      <h2 id="sgT">خطوتان قبل أن تبدأ</h2>
+      <p class="small">مطلوبتان من كل الطلبة، مرة واحدة على هذا الهاتف.</p>
+      <ol class="sg-steps">${pkStep}${pushStep}</ol>
+      ${sgMsg || nt.msg ? `<p class="small bad-t" role="alert">${esc(sgMsg || nt.msg)}</p>` : ""}
+      ${canSkip ? `<button type="button" class="linkish small" id="sgSkip">لا أستطيع إكمال هذه الخطوات الآن</button>` : ""}
+    </div></div>`;
+  }
+  function wireSetup() {
+    const g = $("#sgate"); if (!g) return;
+    const p = $("#sgPk"); if (p) p.onclick = async () => { p.disabled = true; sgMsg = "";
+      try { await pkRegister(); sgFails = 0; } catch (e) { sgFails++; sgMsg = pkErr(e); } renderHome(); };
+    const u = $("#sgPush"); if (u) u.onclick = async () => { sgMsg = ""; await enablePush(); if (nt.sub !== "on") sgFails++; };
+    const r = $("#sgRecheck"); if (r) r.onclick = async () => { await checkSub(); if (nt.sub === "denied") { sgFails++; sgMsg = "ما زالت الإشعارات مرفوضة في إعدادات المتصفح."; } renderHome(); };
+    const k = $("#sgSkip"); if (k) k.onclick = () => {
+      try { sessionStorage.setItem("cm_sg_skip", "1"); } catch (e) {}
+      rpc("client_log", { p_token: token, p_where: "setup_skip", p_msg: "pk=" + (pk.count || 0) + " push=" + pushNeed(), p_info: { ua: navigator.userAgent.slice(0, 200), standalone } }).catch(() => {});
+      renderHome(); };
+  }
   let pgStart = 0, pgTick = null;
   function wireGate() {
     const g = $("#pgate"); if (!g) return;
@@ -827,7 +874,7 @@
     const ra = $("#ntReadAll"); if (ra) ra.onclick = () => { (nt.items || []).forEach(n => n.read_at = n.read_at || new Date().toISOString()); nt.unread = 0; renderHome(); rpc("student_notifications_read", { p_token: token }).catch(() => {}); };
     if (ntL) ntL.querySelectorAll("[data-ntgo]").forEach(li => { const go = () => ntOpen(+li.dataset.ntgo); li.addEventListener("click", e => { if (e.target.closest("button")) return; go(); }); li.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
     const on = $("#pushOn"), on2 = $("#ntPush"); [on, on2].forEach(x => { if (x) x.onclick = enablePush; });
-    wireGate(); wireTT();
+    wireSetup(); wireGate(); wireTT();
     const hb = $("#helpBtn"); if (hb) hb.onclick = () => openHelp(hcUnread ? "list" : "ask");
     if (!wireNotifs.hc) { wireNotifs.hc = true; rpc("student_ticket_unread", { p_token: token }).then(n => { hcUnread = n || 0; if (hcUnread) renderHome(); }).catch(() => {}); if (location.hash === "#help") setTimeout(() => openHelp("list"), 300); }
     if (!ntTimer) { ntTimer = setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 60000); loadNotifs(); checkSub(); }
@@ -930,7 +977,7 @@
         ${pkCard()}
         ${homeCards()}
         ${pushCta()}
-        ${pushGate()}
+        ${setupGate() || pushGate()}
         ${iosTip()}`;
     CM.html(app, stHeader() + `
       <section class="col sh t-${stab}">

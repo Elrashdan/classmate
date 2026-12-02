@@ -7833,3 +7833,25 @@ begin
   execute replace(d, o, n);
 end $do$;
 -- اتشغّلت مرة واحدة لتصحيح «دراسة المرئيات 5» (29/11): select public.warn_retract('60e0b49d-997f-49d6-b540-0feb26d3baa8'); → صُحّح 39 طالبًا
+
+-- b195: إعادة فتح المحاضرة من غير مدة: التسجيل مفتوح لحد ما المحاضر ينهيها (حد أمان 12 ساعة بس لو نسيها).
+-- (اتطبّق على Supabase في migration اسمها b195_reopen_until_ended)
+create or replace function public.reopen_session(sid uuid, p_minutes int default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare s sessions; fixed int;
+begin
+  select * into s from sessions where id = sid for update;
+  if s.id is null then raise exception 'not_found'; end if;
+  if coalesce(course_role(s.course_id), '') not in ('owner', 'ta') then raise exception 'not_allowed'; end if;
+  if s.cancelled is not null then raise exception 'session_cancelled'; end if;
+  if s.started_at < now() - interval '12 hours' then raise exception 'reopen_too_late'; end if;
+  if not s.ended and s.closed_at is null and now() < s.ends_at then raise exception 'session_open'; end if;
+  if exists (select 1 from sessions x where x.course_id = s.course_id and not x.ended and x.id <> sid) then raise exception 'other_running'; end if;
+  update sessions set ended = false, closed_at = null, ends_at = greatest(ends_at, now() + interval '12 hours') where id = sid;
+  fixed := warn_retract(s.course_id);
+  perform log_audit(s.course_id, 'أعاد فتح المحاضرة ' || s.n || ' (التسجيل مفتوح حتى ينهيها)'
+    || case when fixed > 0 then '، وسُحبت إنذارات ' || fixed || ' طالب أُرسلت بسبب إغلاقها' else '' end);
+  return json_build_object('ok', true, 'retracted', fixed);
+end $$;
+revoke all on function public.reopen_session(uuid, int) from public, anon;
+grant execute on function public.reopen_session(uuid, int) to authenticated;

@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b194">
-<link rel="stylesheet" href="ui-tools.css?v=b194">
-<link rel="stylesheet" href="ui-legacy.css?v=b194">
-<link rel="stylesheet" href="ui-staff.css?v=b194">
+<link rel="stylesheet" href="ui.css?v=b195">
+<link rel="stylesheet" href="ui-tools.css?v=b195">
+<link rel="stylesheet" href="ui-legacy.css?v=b195">
+<link rel="stylesheet" href="ui-staff.css?v=b195">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b194"></script>
-<script src="vendor/qrcode.js?v=b194"></script>
-<script src="config.js?v=b194"></script>
-<script src="common.js?v=b194"></script>
-<script src="drive.js?v=b194"></script>
-<script src="pack.js?v=b194"></script>
-<script src="catalog.js?v=b194"></script>
-<script src="voice.js?v=b194"></script>
-<script src="timetable.js?v=b194"></script>
-<script src="research.js?v=b194"></script>
+<script src="vendor/supabase.js?v=b195"></script>
+<script src="vendor/qrcode.js?v=b195"></script>
+<script src="config.js?v=b195"></script>
+<script src="common.js?v=b195"></script>
+<script src="drive.js?v=b195"></script>
+<script src="pack.js?v=b195"></script>
+<script src="catalog.js?v=b195"></script>
+<script src="voice.js?v=b195"></script>
+<script src="timetable.js?v=b195"></script>
+<script src="research.js?v=b195"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -609,7 +609,8 @@
     const bar = $("#bBar"); if (bar) bar.style.width = pct + "%";
     $("#ovBar").style.width = pct + "%";
     set("#bNext", "الرمز التالي بعد " + (left >= 60000 ? CM.mmss(left) : Math.max(0, Math.ceil(left / 1000)) + " ثانية"));
-    set("#bLeft", "يُغلق التسجيل بعد " + CM.mmss(codeState.ends - Date.now()));
+    // b195: المحاضرة المعاد فتحها مفتوحة لحد ما المحاضر ينهيها (حد أمان 12 ساعة)، فبدل «بعد 719:59»
+    set("#bLeft", codeState.ends - Date.now() > 3 * 3600e3 ? "التسجيل مفتوح حتى تنهي المحاضرة" : "يُغلق التسجيل بعد " + CM.mmss(codeState.ends - Date.now()));
     set("#ovLeft", "يُغلق التسجيل بعد " + CM.mmss(codeState.ends - Date.now()));
     set("#ovCount", "حضر " + pres + " من " + exp.length);
     if (s && c) set("#ovTitle", c.name + " · المحاضرة " + s.n + (s.kind === "outdoor" ? " (خارجية)" : "") + " · " + (s.grp ? "مجموعة " + s.grp : "الدفعة كاملة"));
@@ -1523,9 +1524,9 @@
   async function reopenSess(sid) {
     const s = D.sessions.find(x => x.id === sid); if (!s) return;
     if (running()) return showErr({ message: "other_running" });
-    const ok = await CM.confirm(`إعادة فتح المحاضرة ${s.n}؟\n• يُفتح التسجيل 15 دقيقة بالرمز نفسه.\n• يبقى الحضور المسجَّل فيها كما هو.\n• تُسحب من الطلبة إنذارات الغياب التي أُرسلت بسبب إغلاقها.`, { ok: "إعادة فتح المحاضرة", title: "إعادة فتح المحاضرة" });
+    const ok = await CM.confirm(`إعادة فتح المحاضرة ${s.n}؟\n• يُفتح التسجيل بالرمز نفسه، ويبقى مفتوحًا حتى تنهي المحاضرة بنفسك.\n• يبقى الحضور المسجَّل فيها كما هو.\n• تُسحب من الطلبة إنذارات الغياب التي أُرسلت بسبب إغلاقها.`, { ok: "إعادة فتح المحاضرة", title: "إعادة فتح المحاضرة" });
     if (!ok) return;
-    let r = null; await act(async () => { r = await rpc("reopen_session", { sid, p_minutes: 15 }); }, loadCourse);
+    let r = null; await act(async () => { r = await rpc("reopen_session", { sid }); }, loadCourse);
     if (r && r.ok) CM.announce("أُعيد فتح المحاضرة " + s.n + (r.retracted ? "، وسُحبت إنذارات " + r.retracted + " طالب" : ""));
   }
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-reopen]"); if (b) { ev.preventDefault(); reopenSess(b.dataset.reopen); } });
@@ -2702,7 +2703,15 @@
   const tkKey = t => { let k = " " + toNum(t.title).replace(/[أإآ]/g, "ا").replace(/ة(?=\s|$)/g, "ه") + " "; ORDW.forEach(([w, n]) => { const w2 = w.replace(/[أإآ]/g, "ا").replace(/ة$/, "ه"); k = k.split(" " + w2 + " ").join(" " + n + " "); }); return k.replace(/\s+/g, " ").trim(); };
   const tkCmp = { az: (a, b) => tkKey(a).localeCompare(tkKey(b), "ar", { numeric: true, sensitivity: "base" }), new: (a, b) => new Date(b.created_at) - new Date(a.created_at), old: (a, b) => new Date(a.created_at) - new Date(b.created_at), due: (a, b) => (a.due_at ? new Date(a.due_at) : 8e15) - (b.due_at ? new Date(b.due_at) : 8e15) };
   const tkOrdered = list => list.slice().sort((a, b) => (tkCmp[tkSort] || tkCmp.az)(a, b) || tkCmp.az(a, b));
+  /* b195: فلتر «تكليفات مجموعة أ بس / ب بس» في بطاقات التكليفات. تكليفات الدفعة كلها بتظهر مع أي مجموعة. الاختيار محفوظ لكل مادة. */
+  const tkGrpKey = () => "cm_tkgrp_" + (D && D.cid);
+  const tkGrpNow = () => { const g = store.get(tkGrpKey()) || "all"; return g === "all" || courseGroups().includes(g) ? g : "all"; };
   function tkSections() {
+    const g = tkGrpNow();
+    if (g !== "all") {
+      const all = tkOrdered(D.tasks), own = all.filter(t => t.grp === g), common = all.filter(t => !t.grp || !courseGroups().includes(t.grp));
+      return [[`مجموعة ${esc(g)}`, own], ...(common.length ? [["لكل المجموعات", common]] : [])].filter(x => x[1].length);
+    }
     const all = tkOrdered(D.tasks), gs = courseGroups();
     if (!tkSplit || gs.length < 2 || !all.some(t => t.grp)) return [["", all]];
     const out = [];
@@ -2711,7 +2720,8 @@
     return out;
   }
   const tkToolbar = () => `<div class="tk-sortbar no-print"><div class="cchips seg">${[["cards", "بطاقات التكليفات"], ["sheet", "كشف الدرجات"]].map(([k, l]) => `<button type="button" class="cchip" data-tklay="${k}" aria-pressed="${tkLay === k}">${l}</button>`).join("")}</div><div class="tk-sortrow"><span class="small muted">ترتيب</span><div class="cchips">${[["az", "أبجدي"], ["new", "الأحدث"], ["old", "الأقدم"], ["due", "موعد التسليم"]].map(([k, l]) => `<button type="button" class="cchip" data-tksort="${k}" aria-pressed="${tkSort === k}">${l}</button>`).join("")}</div></div>
-    ${tkLay !== "sheet" && courseGroups().length > 1 && D.tasks.some(t => t.grp) ? `<label class="row small tk-splitl"><input type="checkbox" id="tkSplit" ${tkSplit ? "checked" : ""}> تقسيم حسب المجموعة</label>` : ""}</div>`;
+    ${tkLay !== "sheet" && courseGroups().length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "كل المجموعات"], ...courseGroups().map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${tkGrpNow() === k}">${esc(l)}</button>`).join("")}</div>
+      ${tkGrpNow() === "all" ? `<label class="row small tk-splitl"><input type="checkbox" id="tkSplit" ${tkSplit ? "checked" : ""}> تقسيم حسب المجموعة</label>` : ""}` : ""}</div>`;
   /* ---------- كشف الدرجات: الطلبة صفوف والتكليفات أعمدة، والرصد في الخانة مباشرة ويُحفظ تلقائيًّا ---------- */
   const gbAvg = e => { let got = 0, den = 0, any = false; D.tasks.forEach(t => { if (!(inTaskGrp(t, e) || hasWork(t, e.student_code))) return; den += Number(t.max_grade); const sb = subOf(t, e.student_code); if (sb && sb.grade != null) { any = true; got += totalOf(sb); } }); return any && den ? Math.round(got / den * 100) : null; };
   function gbHtml() {
@@ -2984,6 +2994,7 @@
     el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
     wireGb(el);
     el.querySelectorAll("[data-tksort]").forEach(b => b.onclick = () => { tkSort = b.dataset.tksort; store.set("cm_tksort", tkSort); renderTasks(); });
+    el.querySelectorAll("[data-tkgrp]").forEach(b => b.onclick = () => { store.set(tkGrpKey(), b.dataset.tkgrp); renderTasks(); });
     const sp = $("#tkSplit"); if (sp) sp.onchange = () => { tkSplit = sp.checked; store.set("cm_tksplit", tkSplit ? "1" : "0"); renderTasks(); };
     const xb = $("#tkXls"); if (xb) xb.onclick = () => exportGrades(false);
     const xp = $("#tkPdf"); if (xp) xp.onclick = () => exportGrades(true);
