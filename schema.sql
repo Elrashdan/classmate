@@ -8008,3 +8008,16 @@ begin
   if position(o1 in d) = 0 or position(o2 in d) = 0 then raise exception 'patch_target_not_found'; end if;
   execute replace(replace(d, o1, n1), o2, n2);
 end $do$;
+
+-- b200: مدّ مهلة التماس اتقبل وانتهت مهلته والطالب ماسلّمش (اتطبّق على Supabase في migration اسمها b200_petition_extend)
+do $do$
+declare d text; o text; n text;
+begin
+  d := pg_get_functiondef('public.petition_decide(uuid,boolean,timestamp with time zone,text)'::regprocedure);
+  if position('مدّ مهلة' in d) > 0 then return; end if;
+  o := 'if p.status <> ''pending'' then raise exception ''appeal_decided''; end if;';
+  n := 'if p.status <> ''pending'' and not (p_accept and p.status = ''accepted'') then raise exception ''appeal_decided''; end if;'
+    || E'\n  if p.status = ''accepted'' and exists (select 1 from submissions s where s.task_id = p.task_id and s.student_code = p.student_code and s.submitted_at is not null) then raise exception ''appeal_decided''; end if;  -- مدّ مهلة: بس لو لسه ماسلّمش';
+  if position(o in d) = 0 then raise exception 'patch_target_not_found'; end if;
+  execute replace(d, o, n);
+end $do$;

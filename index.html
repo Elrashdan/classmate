@@ -20,8 +20,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b199">
-<link rel="stylesheet" href="ui-legacy.css?v=b199">
+<link rel="stylesheet" href="ui.css?v=b200">
+<link rel="stylesheet" href="ui-legacy.css?v=b200">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -29,12 +29,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b199"></script>
-<script src="config.js?v=b199"></script>
-<script src="common.js?v=b199"></script>
-<script src="drive.js?v=b199"></script>
-<script src="catalog.js?v=b199"></script>
-<script src="regform.js?v=b199"></script>
+<script src="vendor/qrcode.js?v=b200"></script>
+<script src="config.js?v=b200"></script>
+<script src="common.js?v=b200"></script>
+<script src="drive.js?v=b200"></script>
+<script src="catalog.js?v=b200"></script>
+<script src="regform.js?v=b200"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -1210,9 +1210,13 @@
     if (limited || t.mode === "manual" || m.grade != null || m.fix || canSubmit(t) || (m.submitted_at && !t.refused)) return "";
     const mine = petitions.filter(p => p.task_id === t.id), last = mine[0];
     let out = "";
-    if (last && last.status !== "withdrawn") out += `<div class="ap-st ${last.status}"><div class="row between"><b>التماس التسليم: ${last.status === "pending" ? "قيد المراجعة" : last.status === "accepted" ? "قُبل" : "رُفض"}</b><span class="small muted">${esc(CM.fmtD(last.created_at))}</span></div>
+    // b200: «قُبل» لوحدها كانت بتلخبط لما مهلة التسليم الاستثنائي تخلص: نقول كانت لحد إمتى، وإيه الحل
+    const lapsed = last && last.status === "accepted" && last.until && new Date(last.until) < new Date();
+    const fmtU = d => new Date(d).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    if (last && last.status !== "withdrawn") out += `<div class="ap-st ${lapsed ? "rejected" : last.status}"><div class="row between"><b>التماس التسليم: ${last.status === "pending" ? "قيد المراجعة" : last.status === "accepted" ? (lapsed ? "قُبل، وانتهت مهلته" : "قُبل") : "رُفض"}</b><span class="small muted">${esc(CM.fmtD(last.created_at))}</span></div>
       <span class="small">${last.kind === "sick" ? "عذر مرضي" : esc(last.note)}</span>
       ${last.status === "rejected" ? `<span>سبب الرفض: ${esc(last.reply)}</span>` : ""}
+      ${lapsed ? `<span>كان التسليم مفتوحًا لك حتى <b>${esc(fmtU(last.until))}</b>، وانتهت المهلة قبل أن تسلّم. تواصل مع أستاذ المادة ليمدّها لك.</span>` : ""}
       ${last.status === "pending" ? `<span class="small muted">أستاذ المادة هيراجعه، ويوصلك تنبيه بالقرار.</span><button class="btn sm ghost" id="ptWd" style="justify-self:start">سحب الالتماس</button>` : ""}</div>`;
     if (last && last.status === "pending") return out;
     if (mine.filter(p => p.status !== "withdrawn").length >= 3) return out;

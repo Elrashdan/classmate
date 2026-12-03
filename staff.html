@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b199">
-<link rel="stylesheet" href="ui-tools.css?v=b199">
-<link rel="stylesheet" href="ui-legacy.css?v=b199">
-<link rel="stylesheet" href="ui-staff.css?v=b199">
+<link rel="stylesheet" href="ui.css?v=b200">
+<link rel="stylesheet" href="ui-tools.css?v=b200">
+<link rel="stylesheet" href="ui-legacy.css?v=b200">
+<link rel="stylesheet" href="ui-staff.css?v=b200">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -49,16 +49,16 @@
   <div class="foot"><span id="scanCount"></span><button class="btn" id="scanClose">إغلاق الكاميرا</button></div>
 </div>
 
-<script src="vendor/supabase.js?v=b199"></script>
-<script src="vendor/qrcode.js?v=b199"></script>
-<script src="config.js?v=b199"></script>
-<script src="common.js?v=b199"></script>
-<script src="drive.js?v=b199"></script>
-<script src="pack.js?v=b199"></script>
-<script src="catalog.js?v=b199"></script>
-<script src="voice.js?v=b199"></script>
-<script src="timetable.js?v=b199"></script>
-<script src="research.js?v=b199"></script>
+<script src="vendor/supabase.js?v=b200"></script>
+<script src="vendor/qrcode.js?v=b200"></script>
+<script src="config.js?v=b200"></script>
+<script src="common.js?v=b200"></script>
+<script src="drive.js?v=b200"></script>
+<script src="pack.js?v=b200"></script>
+<script src="catalog.js?v=b200"></script>
+<script src="voice.js?v=b200"></script>
+<script src="timetable.js?v=b200"></script>
+<script src="research.js?v=b200"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -3928,7 +3928,9 @@
       ${codes.sort((a, b) => by[b].length - by[a].length).map(code => `<div class="uf-row"><b>${esc(nm(code))}</b> <span class="mono small muted" dir="ltr">${esc(code)}</span>${(subOf(t, code) || {}).submitted_at ? ' <span class="chip ok">سلّم لاحقًا</span>' : ' <span class="chip bad">لم يسلّم</span>'}${ufHtml(code, t.id)}</div>`).join("")}</details>`;
   }
   function petitionsHtml(c) {
-    const all = D.petitions || [], open = all.filter(p => p.status === "pending"), old = all.filter(p => p.status !== "pending");
+    // b200: التماس اتقبل والمهلة خلصت والطالب ماسلّمش: بيطلع مع المنتظرة، ومعاه «مدّ المهلة»
+    const lapsed = p => p.status === "accepted" && p.until && new Date(p.until) < new Date() && !((D.subs[p.task_id] || {})[p.student_code] || {}).submitted_at;
+    const all = D.petitions || [], open = all.filter(p => p.status === "pending" || lapsed(p)), old = all.filter(p => p.status !== "pending" && !lapsed(p));
     if (!all.length) return "";
     const can = canRun(c), until = d => { const u = new Date(Date.now() + d * 864e5); u.setHours(23, 59, 0, 0); return u; };
     const card = p => `<article class="ap-c pt-c" data-pt="${p.id}">
@@ -3937,8 +3939,9 @@
         ${p.note ? `<p class="ap-note">«${esc(p.note)}»</p>` : ""}
         ${p.task_id ? ufHtml(p.student_code, p.task_id, p.status === "pending") : ""}
         ${p.file_url ? `<a class="btn sm pt-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${ICO('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')} عرض الشهادة الطبية</a>` : p.kind === "sick" ? `<span class="chip bad">لا توجد شهادة مرفقة</span>` : ""}
-        ${p.status !== "pending" ? `<div class="small ${p.status === "accepted" ? "ok-t" : "bad-t"}">${p.status === "accepted" ? "قُبل · التسليم مفتوح له حتى " + fmtDT(p.until) : "رُفض · " + esc(p.reply)}${p.decided_by ? " · " + esc(p.decided_by) : ""}</div>`
-        : !can ? "" : ptDec && ptDec.id === p.id ? (ptDec.accept
+        ${p.status !== "pending" && !(lapsed(p) && can) ? `<div class="small ${p.status === "accepted" ? "ok-t" : "bad-t"}">${p.status === "accepted" ? (lapsed(p) ? "قُبل · انتهت المهلة " + fmtDT(p.until) + " ولم يسلّم" : "قُبل · التسليم مفتوح له حتى " + fmtDT(p.until)) : "رُفض · " + esc(p.reply)}${p.decided_by ? " · " + esc(p.decided_by) : ""}</div>`
+        : !can ? "" : lapsed(p) && !(ptDec && ptDec.id === p.id) ? `<div class="small bad-t">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div><div class="row"><button class="btn sm primary" data-pta="${p.id}">مدّ المهلة</button></div>`
+        : ptDec && ptDec.id === p.id ? (ptDec.accept
           ? `<div class="pt-dec"><b>افتح له التسليم حتى:</b><div class="row">${[1, 2, 3, 7].map(d => `<button class="btn sm" data-ptu="${d}">${d === 1 ? "غدًا" : d === 7 ? "أسبوع" : CM.n(d, CM.W.day) + ""}<small class="muted">${CM.fmtD(until(d))}</small></button>`).join("")}</div><button class="btn sm ghost" id="ptX">إلغاء</button></div>`
           : `<div class="pt-dec"><label class="f"><span>سبب الرفض (هيوصل للطالب)</span><input type="text" id="ptWhy" maxlength="300" placeholder="مثلًا: الشهادة غير واضحة أو ليست في يوم التسليم"></label><div class="row"><button class="btn sm danger" id="ptNo">رفض الالتماس</button><button class="btn sm ghost" id="ptX">إلغاء</button></div></div>`)
           : `<div class="row"><button class="btn sm primary" data-pta="${p.id}">قبول وفتح التسليم</button><button class="btn sm ghost" data-ptr="${p.id}">رفض</button></div>`}
