@@ -8021,3 +8021,10 @@ begin
   if position(o in d) = 0 then raise exception 'patch_target_not_found'; end if;
   execute replace(d, o, n);
 end $do$;
+
+-- b201: دمج الطالب المكرر تلقائيًا (اتطبّق على Supabase في migration اسمها b201_merge_duplicate_students).
+-- طالب اتضاف بكود مؤقت من غير حساب، وبعدين انضم بكوده الحقيقي، والنسختين فضلوا في الكشف («مريم محمد سيد» 8000002 / 122401863 في «دراسة المرئيات 5»).
+-- name_tokens: كلمات الاسم بعد التوحيد. merge_student_core: ينقل الحضور والتسليمات والطلبات ويشيل النسخة. merge_student: دمج يدوي لصاحب المادة.
+-- auto_merge_dups + تريجر على enrollments و students: كود من غير حساب + كود بحساب، والاسم القصير بداية الاسم الطويل بالظبط، ومرشّح واحد بس.
+-- (نص الدوال بالكامل في الـ migration على Supabase؛ الملخص هنا عشان ملف قاعدة البيانات يفضل بيوصف الحالة الحالية)
+-- اتشغّل مرة: select public.merge_student_core('60e0b49d-997f-49d6-b540-0feb26d3baa8', '8000002', '122401863', '…');  ← غيابها بقى 1
