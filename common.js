@@ -100,7 +100,10 @@
   // اختيار اللغة: بيتحفظ على الجهاز وبنعيد تحميل الصفحة (من غير ?lang= عشان مايرجّعهاش)
   CM.setLang = l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
     const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
-  CM.i18nOn = () => { if (!window.HADRO_I18N) return false; try { return CM.lang === "en" || localStorage.getItem("cm_i18n") === "1"; } catch (e) { return false; } };   // HADRO_I18N: الصفحة مترجمة (صفحة الطلبة بس لحد دلوقتي)
+  CM.i18nOn = () => !!window.HADRO_I18N;   // b203: اختيار اللغة ظاهر للكل في الصفحات المترجمة
+  // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
+  CM.langBtn = cls => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; return `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}">${o === "en" ? "English" : "العربية"}</button>`; };
+  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-lang-btn]"); if (b) CM.setLang(b.dataset.langBtn); });
 
   CM.$ = s => document.querySelector(s);
   CM.$$ = s => Array.from(document.querySelectorAll(s));
@@ -382,7 +385,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b202)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b203)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
