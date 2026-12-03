@@ -110,7 +110,9 @@
   CM.sep = CM.lang === "en" ? ", " : "، ";
   CM.ML = CM.lang === "en" ? "L" : "م"; CM.MG = CM.lang === "en" ? "Grp " : "مج ";   // اختصار «محاضرة» و«مجموعة» في الكشف
   // اختيار اللغة: بيتحفظ على الجهاز وبنعيد تحميل الصفحة (من غير ?lang= عشان مايرجّعهاش)
-  CM.setLang = l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
+  CM.setLang = async l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
+    // إشعارات الموبايل تتغير لغتها مع الصفحة (بحد أقصى ثانيتين عشان التحميل مايتأخرش)
+    if (CM.pushLangSync) await Promise.race([CM.pushLangSync(l), new Promise(r => setTimeout(r, 2000))]);
     const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
   CM.i18nOn = () => !!window.HADRO_I18N;   // b204: اختيار اللغة ظاهر للكل في الصفحات المترجمة
   // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
@@ -397,7 +399,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b204)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b205)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
@@ -727,6 +729,19 @@
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     return sub.toJSON();
   };
+  // b205: لغة الإشعارات على الموبايل = لغة الجهاز. بنبعتها للسيرفر مع كل فتح للصفحة (طلب صغير واحد) وبعد تفعيل الإشعارات،
+  // عشان لو اشتراك الجهاز اتعمل من جديد مايرجعش للعربي. لو مفيش اشتراك مابنبعتش حاجة.
+  CM.pushLangSync = async (lang) => {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || Notification.permission !== "granted") return false;
+      const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription();
+      if (!sub) return false;
+      return !!(await CM.rpc("push_set_lang", { p_endpoint: sub.endpoint, p_lang: (lang || CM.lang) === "en" ? "en" : "ar" }));
+    } catch (e) { return false; }
+  };
+  { const ps = CM.pushSubscribe; CM.pushSubscribe = async () => { const r = await ps(); setTimeout(() => CM.pushLangSync(), 3000); return r; }; }
+  // اللي عمره ما غيّر اللغة اشتراكه عربي من الأول، فمش محتاجين نبعت له حاجة
+  try { if (window.HADRO_I18N && localStorage.getItem("cm_i18n") === "1") setTimeout(() => CM.pushLangSync(), 6000); } catch (e) {}
   CM.IOS_STEPS = `<ol class="pg-steps"><li>اضغط زر المشاركة <b>⬆︎</b> أسفل Safari.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح <b>Hadro</b> من الأيقونة الجديدة وأكمل من هناك.</li></ol>`;
 
   // نافذة المساعدة: who = student | staff ، api = { list(), create(cat, subject, body, course), reply(id, body) } ، courses = [{id, name}]
