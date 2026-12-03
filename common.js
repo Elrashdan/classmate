@@ -45,10 +45,11 @@
     const ISO = v => AR.test(v) ? "⁨" + v + "⁩" : v;
     // الجمل اللي فيها متغيرات: الأطول (الأدق) الأول. المطابقة بالبحث عن الأجزاء الثابتة بالترتيب (من غير regex عشان مايبطّأش)
     const pats = Object.keys(EN).filter(k => /\{\d+\}/.test(k)).map(k => {
+      // متغيرين جنب بعض ({2}{3}) يتعاملوا كمتغير واحد: الأول ياخد القيمة والتاني فاضي
       const parts = k.split(/\{(\d+)\}/), lits = [], idx = [];
-      parts.forEach((p, i) => { if (i % 2) idx.push(+p); else lits.push(p.trim()); });
-      return { lits, idx, en: EN[k], w: lits.join("").length };
-    }).filter(p => p.lits.slice(1, -1).every(l => l)).sort((a, b) => b.w - a.w);
+      let skip = false; parts.forEach((p, i) => { if (i % 2) { if (skip) skip = false; else idx.push(+p); } else if (i && !p && i < parts.length - 1) skip = true; else lits.push(p); });   // المسافات حوالين الجزء الثابت جزء منه: «يا» جوه اسم زي «زكريا» مايتطابقش
+      return { lits, idx, en: EN[k], w: lits.join("").trim().length };
+    }).filter(p => p.lits.slice(1, -1).every(l => l.trim())).sort((a, b) => b.w - a.w);
     const match = (s, L) => {
       if (!s.startsWith(L[0]) || !s.endsWith(L[L.length - 1])) return null;
       const caps = []; let pos = L[0].length;
@@ -57,14 +58,24 @@
       caps.push(s.slice(pos, end)); return caps;
     };
     const cache = new Map();
+    const segs = (s, depth) => {
+      if (depth > 1 || !s.includes(" · ")) return null;
+      let any = false; const out = s.split(" · ").map(x => { const t = x && AR.test(x) ? tr(x, depth + 1) : null; if (t != null) { any = true; return t; } return AR.test(x) ? ISO(x) : x; });
+      return any ? out.join(" · ") : null;
+    };
     const tr = (s, depth = 0) => {
       if (cache.has(s)) return cache.get(s);
       let r = EN[s];
-      if (r == null) for (const P of pats) {
-        const m = match(s, P.lits); if (!m) continue;
-        r = norm(P.en.replace(/\{(\d+)\}/g, (x, d) => { const v = norm(m[P.idx.indexOf(+d)] || ""); if (!AR.test(v)) return v; const t = depth < 2 ? tr(v, depth + 1) : null; return t != null ? t : ISO(v); }));
-        break;
-      }
+      // أول نمط كل أجزائه العربي اتترجمت يكسب؛ لو مفيش، أول نمط اتطابق والعربي فيه يفضل زي ما هو (اسم مادة أو طالب)
+      if (r == null) { let fb = null; for (const P of pats) {
+        const m = match(s, P.lits); if (!m) continue; let ok = true;
+        const out = norm(P.en.replace(/\{(\d+)\}/g, (x, d) => { const j = P.idx.indexOf(+d); const v = j < 0 ? "" : norm(m[j] || ""); if (!AR.test(v)) return v; const t = depth < 2 ? tr(v, depth + 1) : null; if (t == null) ok = false; return t != null ? t : ISO(v); }));
+        if (ok) { r = out; break; } if (fb == null) fb = out;
+      } if (r == null && fb != null) r = segs(s, depth) || fb; }
+      // جملة مركّبة بـ « · »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
+      if (r == null) r = segs(s, depth);
+      // عداد أو سهم في آخر الزرار («الكل 6»، «الكود ↑»)
+      if (r == null) { const mm = /^(.*[^\s\d]) ([\d٠-٩]+|[↑↓▲▼])$/.exec(s); if (mm) { const t = tr(mm[1], depth + 1); if (t != null) r = t + " " + mm[2]; } }
       if (r === undefined) r = null;
       cache.set(s, r); return r;
     };
@@ -97,10 +108,11 @@
   })();
   CM.t = CM.t || (s => s);
   CM.sep = CM.lang === "en" ? ", " : "، ";
+  CM.ML = CM.lang === "en" ? "L" : "م"; CM.MG = CM.lang === "en" ? "Grp " : "مج ";   // اختصار «محاضرة» و«مجموعة» في الكشف
   // اختيار اللغة: بيتحفظ على الجهاز وبنعيد تحميل الصفحة (من غير ?lang= عشان مايرجّعهاش)
   CM.setLang = l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
     const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
-  CM.i18nOn = () => !!window.HADRO_I18N;   // b203: اختيار اللغة ظاهر للكل في الصفحات المترجمة
+  CM.i18nOn = () => !!window.HADRO_I18N;   // b204: اختيار اللغة ظاهر للكل في الصفحات المترجمة
   // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
   CM.langBtn = cls => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; return `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}">${o === "en" ? "English" : "العربية"}</button>`; };
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-lang-btn]"); if (b) CM.setLang(b.dataset.langBtn); });
@@ -385,7 +397,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b203)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b204)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;

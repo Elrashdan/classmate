@@ -107,7 +107,7 @@
     const c = X.cur.cohorts.find(x => x.id === s.cohort_id) || { groups: [] }, gs = slotGroups(s, c);
     const same = s.team.length <= 1 && (!s.team[0] || !s.team[0].g);
     const hit = whoHas(s), rooms = [...new Set([s.room, ...s.team.map(t => t.room)].filter(Boolean))];
-    const teamLines = same ? (s.team[0] ? [s.team[0].staff.map(p => p.n).join("، ")] : []) : s.team.filter(t => t.staff.length).map(t => `<b>${gName(t.g)}</b> ${t.staff.map(p => p.n).join("، ")}`);
+    const teamLines = same ? (s.team[0] ? [s.team[0].staff.map(p => p.n).join(CM.sep)] : []) : s.team.filter(t => t.staff.length).map(t => `<b>${gName(t.g)}</b> ${t.staff.map(p => p.n).join(CM.sep)}`);
     return `<button class="tt-s ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}" style="grid-column:${s.p_from} / span ${s.p_to - s.p_from + 1}">
       <b>${esc(s.title)}</b>
       <span class="tt-meta">${s.groups && s.groups.length ? `مج ${s.groups.map(gName).join("،")}` : `${CM.n(gs.length, CM.W.group)}`}${rooms.length ? ` · <i class="tt-room">${esc(rooms.join(" / "))}</i>` : ""}</span>
@@ -122,7 +122,7 @@
       ${X.ctx.isAdmin ? `<div class="tt-bg">${Array.from({ length: P }, (_, i) => `<button class="tt-add" data-tta="${c.id}|${d}|${i + 1}" aria-label="إضافة مادة ${DAY[d]} الفترة ${PN[i]}" title="إضافة مادة">+</button>`).join("")}</div>` : ""}
       <div class="tt-fg">${ss.map(s => slotHtml(s, cf, compact) + (X.ctx.isAdmin && s.groups && s.groups.length && c.groups.some(g => !s.groups.includes(g)) ? `<button class="tt-add2" data-tta="${c.id}|${d}|${s.p_from}|${s.p_to}|${c.groups.filter(g => !s.groups.includes(g) && !ss.some(o => o !== s && o.p_from <= s.p_to && o.p_to >= s.p_from && o.groups.includes(g))).join(",")}" style="grid-column:${s.p_from} / span ${s.p_to - s.p_from + 1}">+ مادة لباقي المجموعات</button>` : "")).join("")}</div></div>`;
   }
-  const cohortTh = c => `<th class="tt-c" scope="row"><button class="tt-cb" data-ttc="${c.id}" ${X.ctx.isAdmin ? "" : "disabled"}><b>${esc(cohortName(c))}</b><small>${c.students ? `${CM.n(ar(c.students), CM.W.student)} · ` : ""}${CM.n(c.groups.length, CM.W.group)}</small>${(c.off_days || []).length ? `<small>إجازة: ${c.off_days.map(d => DAY[d]).join("، ")}</small>` : ""}</button></th>`;
+  const cohortTh = c => `<th class="tt-c" scope="row"><button class="tt-cb" data-ttc="${c.id}" ${X.ctx.isAdmin ? "" : "disabled"}><b>${esc(cohortName(c))}</b><small>${c.students ? `${CM.n(ar(c.students), CM.W.student)} · ` : ""}${CM.n(c.groups.length, CM.W.group)}</small>${(c.off_days || []).length ? `<small>إجازة: ${c.off_days.map(d => DAY[d]).join(CM.sep)}</small>` : ""}</button></th>`;
   function dayGrid(cf) {
     const tt = X.cur.tt, d = X.day;
     return `<div class="tt-scroll"><table class="ttg day"><thead><tr><th class="tt-c">${DAY[d]}</th><th><div class="tt-ph" style="--P:${tt.periods.length}">${tt.periods.map((p, i) => `<span><b>${PN[i]}</b><small>${rng(p.from, p.to)}</small></span>`).join("")}</div></th></tr></thead>
@@ -297,7 +297,7 @@
   }
   function showSlot(s) {
     const tt = X.cur.tt; const c = X.cur.cohorts.find(x => x.id === s.cohort_id);
-    CM.alert(`${s.title}\n${cohortName(c)}\n${DAY[s.day]} ${pTime(tt, s.p_from, s.p_to)}${s.room ? "\n" + s.room : ""}\n\n` + s.team.map(t => (t.g ? "مجموعة " + gName(t.g) + ": " : "") + t.staff.map(p => p.n).join("، ") + (t.room ? " (" + t.room + ")" : "")).join("\n"));
+    CM.alert(`${s.title}\n${cohortName(c)}\n${DAY[s.day]} ${pTime(tt, s.p_from, s.p_to)}${s.room ? "\n" + s.room : ""}\n\n` + s.team.map(t => (t.g ? "مجموعة " + gName(t.g) + ": " : "") + t.staff.map(p => p.n).join(CM.sep) + (t.room ? " (" + t.room + ")" : "")).join("\n"));
   }
   async function act(fn, ok, reloadList) {
     try { await fn(); if (reloadList) { await loadList(); X.cur = null; if (X.list.length) await loadTT(X.list[0].id); } else await loadTT(X.cur.tt.id); await loadList(); say(ok); } catch (e) { fail(e); }
@@ -392,7 +392,7 @@
       <div class="tw-list">${slots.filter(s => s.day === sel).map(s => {
         const a = (tt.periods[s.p_from - 1] || {}).from, b = (tt.periods[s.p_to - 1] || {}).to, live = sel === today && hm >= toM(a) && hm < toM(b), next = sel === today && hm < toM(a);
         return `<div class="tw-s ${live ? "live" : ""}"><div class="tw-t"><b dir="ltr">${t12(a)}</b><small dir="ltr">${t12(b)}</small></div><div class="tw-b"><b>${CM.esc(s.title)}</b>${live ? `<span class="chip ok">الآن</span>` : ""}
-          <div class="small">${[s.myRoom || s.room ? `📍 ${CM.esc(s.myRoom || s.room)}` : "", opts.staff ? `${CM.esc(cohortName(s.cohort || { level: 0 }))}${s.myGroups && s.myGroups.length ? " · مجموعة " + s.myGroups.map(gName).join("، ") : ""}` : (s.staff || []).map(p => CM.esc(p.n)).join("، ")].filter(Boolean).join(" · ")}</div>
+          <div class="small">${[s.myRoom || s.room ? `📍 ${CM.esc(s.myRoom || s.room)}` : "", opts.staff ? `${CM.esc(cohortName(s.cohort || { level: 0 }))}${s.myGroups && s.myGroups.length ? " · مجموعة " + s.myGroups.map(gName).join(CM.sep) : ""}` : (s.staff || []).map(p => CM.esc(p.n)).join(CM.sep)].filter(Boolean).join(" · ")}</div>
           ${s.note ? `<div class="small muted">${CM.esc(s.note)}</div>` : ""}</div></div>`; }).join("")}</div></div>`;
   };
 })();
