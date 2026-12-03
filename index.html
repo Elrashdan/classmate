@@ -13,6 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="Hadro: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b202"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -20,8 +21,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b200">
-<link rel="stylesheet" href="ui-legacy.css?v=b200">
+<link rel="stylesheet" href="ui.css?v=b202">
+<link rel="stylesheet" href="ui-legacy.css?v=b202">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -29,12 +30,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b200"></script>
-<script src="config.js?v=b200"></script>
-<script src="common.js?v=b200"></script>
-<script src="drive.js?v=b200"></script>
-<script src="catalog.js?v=b200"></script>
-<script src="regform.js?v=b200"></script>
+<script src="vendor/qrcode.js?v=b202"></script>
+<script src="config.js?v=b202"></script>
+<script src="common.js?v=b202"></script>
+<script src="drive.js?v=b202"></script>
+<script src="catalog.js?v=b202"></script>
+<script src="regform.js?v=b202"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -652,7 +653,7 @@
   }
 
   /* ---------------- إشعار الإنذار ---------------- */
-  const missedTxt = c => (c.missed || []).length ? "، في " + (c.missed.length > 1 ? "المحاضرات " : "المحاضرة ") + c.missed.map(m => m.n + " (" + CM.fmtD(m.at) + ")").join("، ") : "";
+  const missedTxt = c => (c.missed || []).length ? "، في " + (c.missed.length > 1 ? "المحاضرات " : "المحاضرة ") + c.missed.map(m => m.n + " (" + CM.fmtD(m.at) + ")").join(CM.sep) : "";
   function afterTxt(ab) {
     const l = CM.lvl(ab);
     if (l >= 4) return "بلغت حد الانسحاب الإجباري؛ راجع المحاضر أو شؤون الطلاب.";
@@ -667,7 +668,7 @@
       <p>غبت ${CM.times(c.absences)} في هذه المادة. ${afterTxt(c.absences)}</p>
       <details class="more"><summary>التفاصيل</summary>
         <p>بلغ عدد مرات غيابك في هذه المادة ${CM.times(c.absences)}، ولذلك صدر لك ${w.t}.</p>
-        ${(c.missed || []).length ? `<p class="small">المحاضرات التي غبت عنها: ${c.missed.map(m => `${m.n} (${CM.fmtD(m.at)})`).join("، ")}.</p>` : ""}
+        ${(c.missed || []).length ? `<p class="small">المحاضرات التي غبت عنها: ${c.missed.map(m => `${m.n} (${CM.fmtD(m.at)})`).join(CM.sep)}.</p>` : ""}
         <p class="small">إذا كنت حاضرًا في إحدى هذه المحاضرات وسُجّلت غائبًا، فراجع المحاضر لتصحيح الكشف. ويُسجَّل اطّلاعك على الإنذار ويظهر لفريق المادة.</p></details>
       ${ackErr[c.id] ? `<div class="msg bad">${esc(ackErr[c.id])}</div>` : ""}
       <button class="btn primary" data-ack="${c.id}">اطّلعت على الإنذار</button>
@@ -702,7 +703,7 @@
     if (!pushOk()) return;
     try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); const was = nt.sub; nt.sub = s ? "on" : (Notification.permission === "denied" ? "denied" : "off"); if (was !== nt.sub && home) renderHome(); } catch (e) {}
   }
-  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "الآن" : m < 60 ? "منذ " + CM.n(m, CM.W.minute) + "" : m < 1440 ? "منذ " + CM.n(Math.round(m / 60), CM.W.hour) + "" : new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }); };
+  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "الآن" : m < 60 ? "منذ " + CM.n(m, CM.W.minute) + "" : m < 1440 ? "منذ " + CM.n(Math.round(m / 60), CM.W.hour) + "" : new Date(t).toLocaleDateString(CM.LOC, { day: "numeric", month: "short" }); };
   function ntPanel() {
     const TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
     const has = nt.items && nt.items.length;
@@ -812,7 +813,7 @@
     const tm = s => [(T.periods[s.p_from - 1] || {}).from, (T.periods[s.p_to - 1] || {}).to];
     const card = (s, d) => { const [a, b] = tm(s), live = d === today && hm >= toMin(a) && hm < toMin(b), done = d === today && hm >= toMin(b);
       return `<div class="tw-s ${live ? "live" : ""} ${done ? "done" : ""}"><div class="tw-t"><b dir="ltr">${t12(a)}</b><small dir="ltr">${t12(b)}</small></div><div class="tw-b"><b>${esc(s.title)}</b>${live ? `<span class="chip ok">الآن</span>` : ""}
-        <div class="small">${s.room ? `📍 <b>${esc(s.room)}</b>` : ""}${s.room && s.staff.length ? " · " : ""}${s.staff.map(p => esc(p.n)).join("، ")}</div>${s.note ? `<div class="small muted">${esc(s.note)}</div>` : ""}</div></div>`; };
+        <div class="small">${s.room ? `📍 <b>${esc(s.room)}</b>` : ""}${s.room && s.staff.length ? " · " : ""}${s.staff.map(p => esc(p.n)).join(CM.sep)}</div>${s.note ? `<div class="small muted">${esc(s.note)}</div>` : ""}</div></div>`; };
     if (!ttAll) {
       const todays = T.slots.filter(s => s.day === today), left = todays.filter(s => hm < toMin(tm(s)[1]));
       let nd = null; if (!left.length) { for (let i = 1; i <= 7 && nd == null; i++) { const d = (today + i) % 7; if (days.includes(d)) nd = d; } }
@@ -918,7 +919,7 @@
     return `<section class="st-sec"><div class="st-h"><h2>درجاتي</h2>${wait ? `<span class="small muted">${wait} ${wait === 1 ? "تسليم مستني" : "تسليمات مستنية"} التصحيح</span>` : ""}</div>
       ${tasks == null ? `<p class="muted small"><span class="spinner"></span> جارٍ التحميل…</p>` : g.length ? g.map((t, i) => { const m = t.mine, v = tot(m), w = Math.min(100, v / Math.max(1, Number(t.max)) * 100), win = apWins[t.id];
         return `<button type="button" class="st-gr" data-task="${t.id}" style="--i:${i}"><span class="st-gh"><span><b>${esc(t.title)}</b><small>${esc(cn(t))}</small></span><b class="st-gv">${gNum(v)}<small> من ${gNum(t.max)}</small></b></span>
-          <span class="st-gb"><i class="${w >= 75 ? "" : "lo"}" style="--w:${w.toFixed(1)}%"></i></span>${win && limited ? `<span class="st-more">التظلم من هاتفك المرتبط بحسابك<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>` : win ? `<span class="st-ap"><span>تظلّم على الدرجة${win.until ? " · متاح حتى " + esc(new Date(win.until).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })) : ""}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>` : `<span class="st-more">التفاصيل<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>`}</button>`; }).join("")
+          <span class="st-gb"><i class="${w >= 75 ? "" : "lo"}" style="--w:${w.toFixed(1)}%"></i></span>${win && limited ? `<span class="st-more">التظلم من هاتفك المرتبط بحسابك<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>` : win ? `<span class="st-ap"><span>تظلّم على الدرجة${win.until ? " · متاح حتى " + esc(new Date(win.until).toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" })) : ""}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>` : `<span class="st-more">التفاصيل<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>`}</button>`; }).join("")
       : CM.empty("لم تُعلَن لك أي درجات بعد.", "think")}</section>`;
   }
   // ملفات طلب الفريق إعادة رفعها: تنبيه واضح فوق في الرئيسية لحد ما الطالب يرفعها
@@ -1052,11 +1053,11 @@
     const span = a < 36e5 ? Math.max(1, Math.round(a / 6e4)) + " دقيقة" : a < 864e5 * 2 ? (h === 1 ? "ساعة" : h === 2 ? "ساعتين" : CM.n(h, CM.W.hour) + "") : (d === 2 ? "يومين" : CM.n(d, CM.W.day) + "");
     return ms >= 0 ? "باقٍ " + span : "مضى " + span;
   }
-  const dueTxt = t => new Date(t.due_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  const dueTxt = t => new Date(t.due_at).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const gNum = n => Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
   const tot = m => Math.max(0, Number(m.grade) + Number(m.bonus || 0) - Number(m.minus || 0));
   const sDL = t => t.present_day ? "يوم طرح المشروع" : t.mode === "manual" ? "يوم الاستلام" : "يوم التسليم";
-  const presTxt = t => new Date(t.present_day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+  const presTxt = t => new Date(t.present_day + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" });
   function tkState(t) {
     const m = t.mine || {}, past = new Date(t.due_at).getTime() < nowS();
     if (m.fix) return ["bad", "مشكلة في ملفك · أعد رفعه"];
@@ -1084,7 +1085,7 @@
   }
   const TKC = { todo: "مطلوب منك", done: "سلّمته · بانتظار التصحيح", graded: "درجاتك", wait: "سيرصدها المحاضر", missed: "فات موعده" };
   const tkOrder = (a, b) => new Date(a.due_at) - new Date(b.due_at);
-  const dueShort = t => new Date(t.due_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const dueShort = t => new Date(t.due_at).toLocaleString(CM.LOC, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   function tkRow(t, withCourse) {
     const [k, s] = tkState(t), cat = tkCat(t), soon = cat === "todo" && new Date(t.due_at).getTime() - nowS() < 864e5;
     const cn = withCourse ? ((home.courses.find(c => c.id === t.course_id) || {}).name || "") : "";
@@ -1110,7 +1111,7 @@
     const ab = home.courses.reduce((a, c) => a + (c.absences || 0), 0), lv = Math.max(0, ...home.courses.map(c => CM.lvl(c.absences)));
     const todo = (tasks || []).filter(t => home.courses.some(c => c.id === t.course_id) && tkCat(t) === "todo").sort(tkOrder);
     return `<div class="hc2">
-      <button type="button" class="hc2-c" data-stab="abs"><span>غيابي هذا الفصل</span><b>${ab}<small> ${ab === 1 || ab > 10 || ab === 0 ? "مرة" : ab === 2 ? "مرتان" : "مرات"}</small></b><i class="chip ${lv >= 2 ? "bad" : lv === 1 ? "warn" : "ok"}">${lv ? CM.WARN[lv].t : "لا إنذارات"}</i></button>
+      <button type="button" class="hc2-c" data-stab="abs"><span>غيابي هذا الفصل</span><b>${ab}<small> ${CM.lang === "en" ? (ab === 1 ? "time" : "times") : ab === 1 || ab > 10 || ab === 0 ? "مرة" : ab === 2 ? "مرتان" : "مرات"}</small></b><i class="chip ${lv >= 2 ? "bad" : lv === 1 ? "warn" : "ok"}">${lv ? CM.WARN[lv].t : "لا إنذارات"}</i></button>
       <button type="button" class="hc2-c" data-stab="tasks"><span>تكليفات مطلوبة</span><b>${tasks ? todo.length : "…"}</b><i class="chip ${todo.length ? "warn" : "ok"}">${todo.length ? "الأقرب: " + esc(todo[0].title) : "لا شيء الآن"}</i></button></div>`;
   }
   // في الرئيسية: سطر واحد يدل على التكليفات المطلوبة، والقائمة كاملة في «تكليفاتي»
@@ -1138,7 +1139,7 @@
     try { if (!(history.state && history.state.tk)) history.pushState({ tk: id }, ""); } catch (e) {}
   }
   function closeTask() { if (up) return; if (history.state && history.state.tk) { history.back(); return; } tkId = null; $("#tkOv").hidden = true; renderHome(); }
-  const extTxt = t => new Date(t.ext_until).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  const extTxt = t => new Date(t.ext_until).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const canSubmit = t => (t.mine && t.mine.fix) || t.mode !== "manual" && !t.refused && !(t.mine && t.mine.graded) && (t.late === "accept" || !!t.ext_until || new Date(t.due_at).getTime() >= nowS());
   function renderTask() {
     const t = (tasks || []).find(x => x.id === tkId), el = $("#tkIn");
@@ -1212,7 +1213,7 @@
     let out = "";
     // b200: «قُبل» لوحدها كانت بتلخبط لما مهلة التسليم الاستثنائي تخلص: نقول كانت لحد إمتى، وإيه الحل
     const lapsed = last && last.status === "accepted" && last.until && new Date(last.until) < new Date();
-    const fmtU = d => new Date(d).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const fmtU = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     if (last && last.status !== "withdrawn") out += `<div class="ap-st ${lapsed ? "rejected" : last.status}"><div class="row between"><b>التماس التسليم: ${last.status === "pending" ? "قيد المراجعة" : last.status === "accepted" ? (lapsed ? "قُبل، وانتهت مهلته" : "قُبل") : "رُفض"}</b><span class="small muted">${esc(CM.fmtD(last.created_at))}</span></div>
       <span class="small">${last.kind === "sick" ? "عذر مرضي" : esc(last.note)}</span>
       ${last.status === "rejected" ? `<span>سبب الرفض: ${esc(last.reply)}</span>` : ""}
@@ -1288,7 +1289,7 @@
       ${last.status === "accepted" ? `<span>الدرجة الجديدة: <b>${gNum(last.new_grade)}</b> من ${gNum(t.max)}${last.reply ? " · " + esc(last.reply) : ""}</span>` : ""}
       ${last.status === "rejected" ? `<span>سبب الرفض: ${esc(last.reply)}</span>` : ""}
       ${last.status === "pending" ? `<span class="small muted">سيراجعه المحاضر أو المعيد، ويصلك تنبيه بالقرار.</span><button class="btn sm ghost" id="apWd" style="justify-self:start">سحب التظلم</button>` : ""}</div>`;
-    const w = apWins[t.id], fmtW = d => new Date(d).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const w = apWins[t.id], fmtW = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     const used = mine.filter(a => a.status !== "withdrawn").length, grant = !!(w && w.grant);
     if (last && last.status === "pending") return out;
     if ((used >= 3 || mine.length >= 12) && !grant) return out + `<div class="ap-win muted">استنفدت عدد التظلمات المسموح به على هذا التكليف. وإن كان لديك سبب، فاطلب من أستاذ المادة فتح تظلم جديد لك.</div>`;

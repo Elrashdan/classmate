@@ -28,13 +28,87 @@
   };
   CM.sb = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true, lock: authLock }, window.HADRO_AUTH_KEY ? { storageKey: window.HADRO_AUTH_KEY } : {}) }) : null;
 
+  /* ---------- b202: اللغة. العربي هو الأصل في الكود كله، والإنجليزي ترجمة على مستوى الواجهة ----------
+     القاموس (i18n-en.js) مفاتيحه هي الجملة العربية نفسها، وبيتحمّل بس لو المستخدم اختار الإنجليزي.
+     أي نص عربي بيظهر في الصفحة بيتبدّل بترجمته لحظة ظهوره (قبل ما الشاشة ترسم). اللي مالوش ترجمة
+     (أسماء الطلبة والمواد والتكليفات = بيانات) بيفضل عربي، وعنصره بياخد dir="auto" فيتعرض ويتحاذى صح.
+     الجمل اللي فيها متغير بتتكتب في القاموس بـ {0} {1}، والقيمة العربية جواها بتتعزل بـ FSI/PDI. */
+  CM.lang = (() => { try { return window.HADRO_LANG === "en" || localStorage.getItem("cm_lang") === "en" ? "en" : "ar"; } catch (e) { return window.HADRO_LANG === "en" ? "en" : "ar"; } })();
+  if (CM.lang === "en" && !window.HADRO_EN) CM.lang = "ar";   // القاموس ماتحمّلش: نفضل عربي بدل واجهة نصها مترجم
+  CM.LOC = CM.lang === "en" ? "en-GB-u-hc-h12" : "ar-EG-u-nu-latn";
+  CM.i18nMiss = new Set();
+  (function () {
+    const EN = CM.lang === "en" ? window.HADRO_EN : null;
+    const AR = /[؀-ۿ]/, norm = s => s.replace(/\s+/g, " ").trim();
+    const fill = (s, p) => p ? s.replace(/\{(\w+)\}/g, (m, k) => p[k] != null ? p[k] : m) : s;
+    if (!EN) { CM.t = fill; return; }
+    const ISO = v => AR.test(v) ? "⁨" + v + "⁩" : v;
+    // الجمل اللي فيها متغيرات: الأطول (الأدق) الأول. المطابقة بالبحث عن الأجزاء الثابتة بالترتيب (من غير regex عشان مايبطّأش)
+    const pats = Object.keys(EN).filter(k => /\{\d+\}/.test(k)).map(k => {
+      const parts = k.split(/\{(\d+)\}/), lits = [], idx = [];
+      parts.forEach((p, i) => { if (i % 2) idx.push(+p); else lits.push(p.trim()); });
+      return { lits, idx, en: EN[k], w: lits.join("").length };
+    }).filter(p => p.lits.slice(1, -1).every(l => l)).sort((a, b) => b.w - a.w);
+    const match = (s, L) => {
+      if (!s.startsWith(L[0]) || !s.endsWith(L[L.length - 1])) return null;
+      const caps = []; let pos = L[0].length;
+      for (let i = 1; i < L.length - 1; i++) { const j = s.indexOf(L[i], pos); if (j < 0) return null; caps.push(s.slice(pos, j)); pos = j + L[i].length; }
+      const end = s.length - L[L.length - 1].length; if (end < pos) return null;
+      caps.push(s.slice(pos, end)); return caps;
+    };
+    const cache = new Map();
+    const tr = (s, depth = 0) => {
+      if (cache.has(s)) return cache.get(s);
+      let r = EN[s];
+      if (r == null) for (const P of pats) {
+        const m = match(s, P.lits); if (!m) continue;
+        r = norm(P.en.replace(/\{(\d+)\}/g, (x, d) => { const v = norm(m[P.idx.indexOf(+d)] || ""); if (!AR.test(v)) return v; const t = depth < 2 ? tr(v, depth + 1) : null; return t != null ? t : ISO(v); }));
+        break;
+      }
+      if (r === undefined) r = null;
+      cache.set(s, r); return r;
+    };
+    CM.t = (ar, p) => { const r = tr(norm(String(ar))); return fill(r != null ? r : ar, p); };
+    const SKIP = "[data-keep],script,style,textarea,[contenteditable=true]";
+    const ATTRS = ["title", "aria-label", "placeholder", "alt", "data-cap"];
+    const doText = n => {
+      const s = n.nodeValue; if (!s || !AR.test(s) || s.includes("\u2068")) return;   // فيه \u2068 = اتترجم قبل كده وجواه بيانات عربي
+      const p = n.parentElement; if (!p || p.closest(SKIP)) return;
+      const k = norm(s), r = tr(k);
+      if (r != null) { n.nodeValue = s.match(/^\s*/)[0] + r + s.match(/\s*$/)[0]; return; }
+      CM.i18nMiss.add(k);
+      if (!p.hasAttribute("dir") && norm(p.textContent) === k) p.setAttribute("dir", "auto");   // بيانات عربي: اتجاهها ومحاذاتها من نفسها
+    };
+    const doAttr = (el, a) => { const v = el.getAttribute(a); if (!v || !AR.test(v) || el.closest("[data-keep]")) return; const r = tr(norm(v)); if (r != null) el.setAttribute(a, r); else CM.i18nMiss.add(norm(v)); };
+    const walk = root => {
+      if (root.nodeType === 3) return doText(root);
+      if (root.nodeType !== 1 || root.closest(SKIP)) return;
+      ATTRS.forEach(a => doAttr(root, a));
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      let n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else ATTRS.forEach(a => doAttr(n, a)); }
+    };
+    CM.i18nWalk = walk;
+    new MutationObserver(ms => { for (const m of ms) {
+      if (m.type === "childList") m.addedNodes.forEach(walk);
+      else if (m.type === "characterData") doText(m.target);
+      else doAttr(m.target, m.attributeName);
+    } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    if (document.body) walk(document.body);
+  })();
+  CM.t = CM.t || (s => s);
+  CM.sep = CM.lang === "en" ? ", " : "، ";
+  // اختيار اللغة: بيتحفظ على الجهاز وبنعيد تحميل الصفحة (من غير ?lang= عشان مايرجّعهاش)
+  CM.setLang = l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
+  CM.i18nOn = () => { if (!window.HADRO_I18N) return false; try { return CM.lang === "en" || localStorage.getItem("cm_i18n") === "1"; } catch (e) { return false; } };   // HADRO_I18N: الصفحة مترجمة (صفحة الطلبة بس لحد دلوقتي)
+
   CM.$ = s => document.querySelector(s);
   CM.$$ = s => Array.from(document.querySelectorAll(s));
   CM.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  CM.fmtT = t => new Date(t).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
-  CM.fmtD = t => new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" });
+  CM.fmtT = t => new Date(t).toLocaleTimeString(CM.LOC, { hour: "2-digit", minute: "2-digit" });
+  CM.fmtD = t => new Date(t).toLocaleDateString(CM.LOC, { day: "numeric", month: "short" });
   CM.mmss = ms => { ms = Math.max(0, ms); const m = Math.floor(ms / 6e4), s = Math.floor(ms % 6e4 / 1000); return m + ":" + String(s).padStart(2, "0"); };
-  CM.dist = m => m == null ? "" : m >= 1000 ? (m / 1000).toFixed(1) + " كم" : m + " م";
+  CM.dist = m => m == null ? "" : m >= 1000 ? (m / 1000).toFixed(1) + (CM.lang === "en" ? " km" : " كم") : m + (CM.lang === "en" ? " m" : " م");
   // سحب العنصر يمين أو شمال لحذفه (اللمس والماوس)
   CM.swipeDel = function (root, onDel) {
     root.querySelectorAll("[data-sw]").forEach(el => {
@@ -82,6 +156,15 @@
     period: ["فترة", "فترتين", "فترات", "فترة"], grade: ["درجة", "درجتين", "درجات", "درجة"], credit: ["ساعة معتمدة", "ساعتين معتمدتين", "ساعات معتمدة", "ساعة معتمدة"],
     group: ["مجموعة", "مجموعتين", "مجموعات", "مجموعة"], attempt: ["محاولة", "محاولتين", "محاولات", "محاولة"], warning: ["إنذار", "إنذارين", "إنذارات", "إنذارًا"]
   };
+  // b202: الإنجليزي: صيغتين بس (مفرد/جمع)، والرقم دايمًا ظاهر. المفتاح هو المفرد العربي.
+  const WEN = { "طالب": ["student", "students"], "مادة": ["course", "courses"], "ساعة": ["hour", "hours"], "دقيقة": ["minute", "minutes"], "يوم": ["day", "days"],
+    "تكليف": ["assignment", "assignments"], "محاضرة": ["lecture", "lectures"], "غائب": ["absent", "absent"], "حساب": ["account", "accounts"], "فترة": ["period", "periods"],
+    "درجة": ["mark", "marks"], "ساعة معتمدة": ["credit hour", "credit hours"], "مجموعة": ["group", "groups"], "محاولة": ["attempt", "attempts"], "إنذار": ["warning", "warnings"] };
+  if (CM.lang === "en") {
+    const nAr = CM.n;
+    CM.n = (n, w) => { const e = WEN[w[0]]; if (!e) return nAr(n, w); n = +n || 0; return n + " " + (n === 1 ? e[0] : e[1]); };
+    CM.times = n => n === 1 ? "once" : n === 2 ? "twice" : n + " times";
+  }
   CM.lvlChip = i => `<span class="chip ${CM.WARN[i].k}">${CM.WARN[i].t}</span>`;
   CM.nextWarn = n => { const l = CM.lvl(n); return l >= 4 ? "" : (CM.THR[l] - n === 1 ? "غياب آخر = " : `بعد ${CM.THR[l] - n} غيابات: `) + CM.WARN[l + 1].t; };
 
@@ -299,7 +382,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b200)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b202)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
@@ -359,6 +442,7 @@
       const c = palColors(L), own = L.own || c;
       d.innerHTML = `<div class="ap-box"><div class="ap-h"><b>المظهر</b><button class="btn sm ghost" data-apx aria-label="إغلاق">✕</button></div>
         <div class="ap-sec"><span>فاتح أم داكن</span><div class="ap-th">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-thb" data-apt="${t}" aria-pressed="${CM.theme() === t}">${ICONS[t]}<b>${THEMES[t]}</b></button>`).join("")}</div></div>
+        ${CM.i18nOn() ? `<div class="ap-sec"><span data-keep>اللغة · Language</span><div class="ap-th">${[["ar", "العربية"], ["en", "English"]].map(([l, n]) => `<button type="button" class="ap-thb" data-apl="${l}" lang="${l}" data-keep aria-pressed="${CM.lang === l}"><b>${n}</b></button>`).join("")}</div><small class="muted">أسماء الطلبة والمواد تبقى بالعربية.</small></div>` : ""}
         <div class="ap-sec"><span>شكل الواجهة</span><div class="ap-skins">
           <button type="button" class="ap-skin" data-aps="classic" aria-pressed="${L.skin === "classic"}">${prev(null, false)}<b>Hadro الكلاسيكي</b><small>الشكل المعتاد بالأخضر والزجاج</small></button>
           <button type="button" class="ap-skin" data-aps="nx" aria-pressed="${L.skin === "nx"}">${prev(c, true)}<b>الواجهة الحديثة</b><small>كروت كبيرة، شريط داكن، وحركة مع التمرير</small></button></div></div>
@@ -369,6 +453,7 @@
         <small class="muted">يُحفظ الاختيار على هذا الجهاز فقط.</small></div>`;
       d.querySelector("[data-apx]").onclick = close;
       d.querySelectorAll("[data-apt]").forEach(b => b.onclick = () => { const t = b.dataset.apt; if (t === "auto") CM.store.del("cm_theme"); else CM.store.set("cm_theme", t); applyTheme(); draw(); });
+      d.querySelectorAll("[data-apl]").forEach(b => b.onclick = () => { if (b.dataset.apl !== CM.lang) CM.setLang(b.dataset.apl); });
       d.querySelectorAll("[data-aps]").forEach(b => b.onclick = () => { L.skin = b.dataset.aps; lookSet(L); draw(); });
       d.querySelectorAll("[data-app]").forEach(b => b.onclick = () => { L.pal = b.dataset.app; if (L.pal === "own" && !L.own) L.own = palColors({ pal: "lime" }).slice(); lookSet(L); draw(); });
       d.querySelectorAll("[data-apo]").forEach(i => i.oninput = () => { L.own[+i.dataset.apo] = i.value; lookSet(L); const dots = d.querySelector('[data-app="own"] .ap-dots'); if (dots) dots.children[+i.dataset.apo].style.background = i.value; ownCheck(); });
@@ -640,7 +725,7 @@
     document.body.appendChild(el); document.body.classList.add("hc-on");
     const close = () => { if (st.tab === "ask") { clearTimeout(st.lt); logQ(false); } el.remove(); document.body.classList.remove("hc-on"); if (o.onClose) o.onClose(); };
     const load = async () => { try { st.items = await o.api.list(); } catch (e) { st.items = st.items || []; st.msg = CM.errText(e); } draw(); if (o.onRead) o.onRead(); };
-    const fmt = d => new Date(d).toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const fmt = d => new Date(d).toLocaleString(CM.LOC, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     function faqHtml() {
       const res = CM.faqSearch(st.q, o.who);
       return `<div class="hc-ask"><div class="hc-bot"><span class="hc-av">${CM.ICONS ? "" : ""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 16h5"/></svg></span><p>أهلًا! أنا مساعد Hadro. اكتب سؤالك بكلامك، وهطلعلك الإجابة.</p></div>
@@ -945,6 +1030,7 @@
       const o = box(), who = api.who === "staff" ? "staff" : "student", secs = CM.SURVEY[who], ex = CM.SURVEY.extra[who], ans = {}, t0 = Date.now();
       const total = secs.reduce((a, s) => a + s.items.length, 0);
       let n = 0;
+      o.setAttribute("data-keep", ""); o.lang = "ar"; o.dir = "rtl";   // b202: أداة بحث علمي: تفضل بالعربي في الواجهتين
       o.innerHTML = `<div class="cg-card cg-sv"><div class="cg-h"><span class="cg-ic">${CM.markHtml()}</span><div><b>استطلاع رأي عن تجربتك مع Hadro</b><small>نحو 4 دقائق · ${total} عبارة</small></div></div>
         <div class="cg-consent"><p>هذا الاستطلاع جزء من دراسة أكاديمية عن استخدام المنصات الرقمية في تعليم العمارة الداخلية. إجاباتك تُحفظ بمعرّف مجهول، ولا يطّلع أحد على إجابات شخص بعينه، وتُعرض النتائج مجمّعة فقط. ${sv.allow_decline ? "مشاركتك اختيارية، ويمكنك الاعتذار من الزر في آخر الصفحة." : ""}</p>
           <label class="cg-ok"><input type="checkbox" id="cgCons"> أوافق على المشاركة واستخدام إجاباتي في البحث العلمي</label></div>
