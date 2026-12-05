@@ -1452,12 +1452,17 @@
     scanShow("info", "جارٍ فتح الكاميرا…", "إذا طلب المتصفح الإذن، فاسمح باستخدام الكاميرا.");
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: "NotSupported" };
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      // b206: دقة أعلى من الافتراضي (640×480 على كتير من الموبايلات) عشان البطاقة اللي على شاشة موبايل الطالب تبقى واضحة
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+        .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }));
+      try { const tr = stream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes("continuous")) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
       if (!scan) { stream.getTracks().forEach(t => t.stop()); return; }
       scan.stream = stream;
       const v = $("#scanVid"); v.srcObject = stream; await v.play().catch(() => {});
-      if ("BarcodeDetector" in window) { try { scan.detector = new window.BarcodeDetector({ formats: ["qr_code"] }); } catch (e) {} }
-      if (!scan.detector) await loadJsQR();
+      // قارئ المتصفح المدمج لو موجود وبيدعم QR فعلًا، وjsQR دايمًا معاه: على بعض موبايلات أندرويد القارئ المدمج موجود بس مابيقراش
+      if ("BarcodeDetector" in window) { try { const f = window.BarcodeDetector.getSupportedFormats ? await window.BarcodeDetector.getSupportedFormats() : ["qr_code"]; if (f.includes("qr_code")) scan.detector = new window.BarcodeDetector({ formats: ["qr_code"] }); } catch (e) {} }
+      await loadJsQR().catch(() => {});
+      if (!scan) return;
       scanShow("info", "وجّه الكاميرا نحو بطاقة الطالب", "يفتح الطالب «بطاقة الحضور» على هاتفه ويقرّبها.");
       scan.timer = setInterval(scanFrame, 200);
     } catch (e) {
@@ -1473,21 +1478,32 @@
   }
   $("#scanClose").onclick = () => { closeScanner(); if (running()) refreshLive().catch(() => {}); };
   async function scanFrame() {
-    if (!scan || scan.busy) return;
-    const v = $("#scanVid"); if (!v || !v.videoWidth) { if (!scan.detector) return; }
-    let text = "";
-    try {
-      if (scan.detector) { const r = await scan.detector.detect(v); text = r && r[0] ? r[0].rawValue : ""; }
-      else if (window.jsQR) {
-        const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
-        const cv = scan.cv || (scan.cv = document.createElement("canvas")); cv.width = w; cv.height = h;
-        const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.drawImage(v, 0, 0, w, h);
-        const r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" }); text = r ? r.data : "";
-      }
-    } catch (e) { return; }
+    if (!scan || scan.busy || scan.reading) return;
+    const v = $("#scanVid"); if (!v || !v.videoWidth) return;
+    let text = ""; const sc = scan; sc.reading = true;
+    try { text = await readFrame(sc, v); } finally { sc.reading = false; }
     if (!text || !scan) return;
     if (text === scan.last && Date.now() - scan.lastAt < 4000) return;
     scan.busy = true; scan.last = text; scan.lastAt = Date.now();
+    return sendScan(text);
+  }
+  async function readFrame(scan, v) {
+    let text = "";
+    scan.n = (scan.n || 0) + 1;
+    // القارئ المدمج الأول؛ لو مالقاش حاجة أو وقع، jsQR يجرّب على نفس الصورة (كل إطارين عشان الموبايل مايسخنش)
+    if (scan.detector) { try { const r = await scan.detector.detect(v); text = r && r[0] ? r[0].rawValue : ""; } catch (e) { scan.detFail = (scan.detFail || 0) + 1; if (scan.detFail > 5) scan.detector = null; } }
+    if (!text && window.jsQR && (!scan.detector || scan.n % 2 === 0)) {
+      try {
+        // نقص مربع من نص الصورة (مكان الإطار) بدل ما نصغّر الصورة كلها، عشان تفاصيل البطاقة ماتضيعش
+        const vw = v.videoWidth, vh = v.videoHeight, side = Math.min(vw, vh), sx = (vw - side) / 2, sy = (vh - side) / 2, w = Math.min(720, side);
+        const cv = scan.cv || (scan.cv = document.createElement("canvas")); if (cv.width !== w) { cv.width = w; cv.height = w; }
+        const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.drawImage(v, sx, sy, side, side, 0, 0, w, w);
+        const r = window.jsQR(ctx.getImageData(0, 0, w, w).data, w, w, { inversionAttempts: scan.n % 4 === 0 ? "attemptBoth" : "dontInvert" }); text = r ? r.data : "";
+      } catch (e) {}
+    }
+    return text;
+  }
+  async function sendScan(text) {
     try {
       const r = await rpc("scan_student", { sid: scan.sid, p_payload: text });
       const [k, title, sub] = (SCAN_MSG[r.result] || (() => ["bad", "حدثت مشكلة", r.result]))(r);
