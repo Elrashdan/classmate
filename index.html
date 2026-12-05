@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="Hadro: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b206"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b207"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -21,8 +21,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b206">
-<link rel="stylesheet" href="ui-legacy.css?v=b206">
+<link rel="stylesheet" href="ui.css?v=b207">
+<link rel="stylesheet" href="ui-legacy.css?v=b207">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -30,12 +30,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b206"></script>
-<script src="config.js?v=b206"></script>
-<script src="common.js?v=b206"></script>
-<script src="drive.js?v=b206"></script>
-<script src="catalog.js?v=b206"></script>
-<script src="regform.js?v=b206"></script>
+<script src="vendor/qrcode.js?v=b207"></script>
+<script src="config.js?v=b207"></script>
+<script src="common.js?v=b207"></script>
+<script src="drive.js?v=b207"></script>
+<script src="catalog.js?v=b207"></script>
+<script src="regform.js?v=b207"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -495,8 +495,8 @@
   async function loadHome(silent) {
     if (!silent && !home && !rf) CM.loader(app, "جارٍ تجهيز صفحتك…");
     try {
-      home = await rpc("student_home", { p_token: token });
-      rpc("student_form_due", { p_token: token }).then(r => { const d = !!(r && r.due); if (d !== formDue) { formDue = d; if (home && !rf && !tkId) renderHome(); } }).catch(() => {});
+      home = await rpc("student_home", { p_token: token }); netFails = 0; pollFails = 0;
+      if (!silent || Date.now() - formDueAt > 300000) { formDueAt = Date.now(); rpc("student_form_due", { p_token: token }).then(r => { const d = !!(r && r.due); if (d !== formDue) { formDue = d; if (home && !rf && !tkId) renderHome(); } }).catch(() => {}); }
       if (!limited && pk.ok && pk.count == null) rpc("student_passkey_count", { p_token: token }).then(n => { pk.count = Number(n) || 0; if (home && !rf && !tkId) renderHome(); }).catch(() => {});
       const q = qrGet();
       if (limited) {} else if (!silent || !q || q.code !== home.code) await refreshQrKey();
@@ -514,7 +514,7 @@
       if (m.includes("device_mismatch")) { signOut(); authMsg = errText(e); renderAuth(); return; }
       if (silent && home) return;
       const net = /Failed to fetch|NetworkError|network|Load failed|aborted/i.test(m);
-      if (net) { clearTimeout(netRetry); netRetry = setTimeout(() => loadHome(), 5000); }
+      if (net) { clearTimeout(netRetry); netFails++; netRetry = setTimeout(() => loadHome(), Math.min(60000, 5000 * 2 ** (netFails - 1)) * (0.75 + Math.random() * 0.5)); }
       app.innerHTML = header() + `<section class="col">
         <div class="hd-empty" style="padding-bottom:0">${CM.mascot("sorry")}</div>
         <div class="msg ${net ? "warn" : "bad"}">${net ? "تعذّر الاتصال بالخادم الآن. سنحاول مرة أخرى تلقائيًّا خلال ثوانٍ… وإن تكرر ذلك فجرّب شبكة أخرى (واي فاي أو بيانات الهاتف)." : esc(errText(e))}</div>
@@ -882,7 +882,7 @@
     if (!ntTimer) { ntTimer = setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 60000); loadNotifs(); checkSub(); }
   }
 
-  let netRetry = null;
+  let netRetry = null, netFails = 0, pollFails = 0, formDueAt = 0;   // b207: تباعد إعادة المحاولة والتحديث لما السيرفر يبقى مضغوط
   window.addEventListener("online", () => { if (token && !home) loadHome(); });
   /* b168: الرئيسية بتصميم «لوحة الطالب»: مادة مختارة + شريط سفلي (الرئيسية · درجاتي · جدولي) */
   let tsub = store.get("cm_stab") === "grades" ? "grades" : "tasks";
@@ -1606,7 +1606,17 @@
   }
 
   // refresh while open: picks up a lecture that just started
-  setInterval(() => { if (token && home && !busy && !up && document.visibilityState === "visible" && !(document.activeElement && document.activeElement.tagName === "INPUT")) loadHome(true); }, 15000);
+  // b207: كان كل 15 ثانية لكل الموبايلات في نفس الوقت، ومع 100 طالب في محاضرة السيرفر اتخنق. دلوقتي 20–25 ثانية بشكل عشوائي،
+  // ولو الطلب فشل (السيرفر مضغوط) الفترة بتطول لحد دقيقتين بدل ما كل الموبايلات تضغط عليه أكتر.
+  (function poll() {
+    const wait = Math.min(120000, 20000 * 2 ** Math.min(pollFails, 3)) + Math.random() * 5000;
+    setTimeout(async () => {
+      if (token && home && !busy && !up && document.visibilityState === "visible" && !(document.activeElement && document.activeElement.tagName === "INPUT")) {
+        const before = home; try { await loadHome(true); } catch (e) {} if (home === before) pollFails++;
+      }
+      poll();
+    }, wait);
+  })();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && token && !busy) loadHome(true); });
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
