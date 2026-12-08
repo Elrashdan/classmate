@@ -3688,7 +3688,7 @@ alter table public.pg_regs enable row level security;
 create or replace function public.pg_domain_ok() returns boolean
 language sql stable as $$ select my_email() like '%@f-arts.capu.edu.eg' $$;
 create or replace function public.pg_is_admin() returns boolean
-language sql stable security definer set search_path = public as $$ select coalesce(staff_role() = 'admin', false) $$;
+language sql stable security definer set search_path = public as $$ select coalesce(staff_role() in ('admin', 'head'), false) $$;
 
 -- الاسم الرباعي بالعربي: أربع كلمات عربية على الأقل
 create or replace function public.pg_name_ok(n text) returns boolean
