@@ -17,17 +17,17 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b219">
-<link rel="stylesheet" href="ui-tools.css?v=b219">
-<link rel="stylesheet" href="ui-staff.css?v=b219">
+<link rel="stylesheet" href="ui.css?v=b220">
+<link rel="stylesheet" href="ui-tools.css?v=b220">
+<link rel="stylesheet" href="ui-staff.css?v=b220">
 </head>
 <body class="pgp">
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
-<script src="vendor/supabase.js?v=b219"></script>
-<script src="config.js?v=b219"></script>
-<script src="common.js?v=b219"></script>
-<script src="drive.js?v=b219"></script>
-<script src="pack.js?v=b219"></script>
+<script src="vendor/supabase.js?v=b220"></script>
+<script src="config.js?v=b220"></script>
+<script src="common.js?v=b220"></script>
+<script src="drive.js?v=b220"></script>
+<script src="pack.js?v=b220"></script>
 <script>
 (function () {
   const { $, esc, rpc, sb } = CM;
@@ -40,12 +40,12 @@
   const header = () => `<header class="top"><div class="brand">${CM.markHtml()}<div><h1 class="wm">hadro</h1><p class="muted small">إدارة الدراسات العليا · قسم الديكور</p></div></div><div class="row">${CM.themeBtn()}<a class="btn sm ghost" href="staff.html">صفحة المحاضرين</a></div></header>`;
   let A = null, termId = null, prog = null, tab = "offer", msg = null, q = "";
   const say = (k, t) => { msg = { k, t }; };
-  const err = e => { const m = String((e && e.message) || e || ""); return /pg_has_regs/.test(m) ? "لا يمكن حذف أستاذ سجّل معه طلبة. خفّض العدد أو احذف تسجيلاتهم أولًا." : /pg_capacity_below/.test(m) ? "العدد أقل من المسجلين فعلًا (" + (m.split(":")[1] || "") + ")." : /not_allowed/.test(m) ? "هذه الصفحة لمسؤول النظام فقط." : CM.errText(e); };
+  const err = e => { const m = String((e && e.message) || e || ""); return /pg_has_regs/.test(m) ? "لا يمكن حذف أستاذ سجّل معه طلبة. خفّض العدد أو احذف تسجيلاتهم أولًا." : /pg_capacity_below/.test(m) ? "العدد أقل من المسجلين فعلًا (" + (m.split(":")[1] || "") + ")." : /not_allowed/.test(m) ? "هذه الصفحة لمسؤول النظام ورئيس القسم فقط." : CM.errText(e); };
 
   async function load(keep) {
     try {
       const { data } = await sb.auth.getSession();
-      if (!data || !data.session) { app.innerHTML = header() + `<section class="panel col"><h2>سجّل الدخول أولًا</h2><p>ادخل من صفحة المحاضرين بحساب المسؤول، ثم ارجع إلى هذه الصفحة.</p><a class="btn primary" href="staff.html">صفحة المحاضرين</a></section>`; return; }
+      if (!data || !data.session) { app.innerHTML = header() + `<section class="panel col"><h2>سجّل الدخول أولًا</h2><p>ادخل من صفحة المحاضرين بحساب المسؤول أو رئيس القسم، ثم ارجع إلى هذه الصفحة.</p><a class="btn primary" href="staff.html">صفحة المحاضرين</a></section>`; return; }
       A = await rpc("pg_admin_data");
       if (!keep || !A.terms.find(t => t.id === termId)) termId = (A.terms.find(t => t.status === "open") || A.terms[0] || {}).id || null;
       if (!prog) prog = A.programs[0].id;
