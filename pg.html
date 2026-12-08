@@ -17,26 +17,26 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b208">
-<link rel="stylesheet" href="ui-tools.css?v=b208">
-<link rel="stylesheet" href="ui-staff.css?v=b208">
+<link rel="stylesheet" href="ui.css?v=b215">
+<link rel="stylesheet" href="ui-tools.css?v=b215">
+<link rel="stylesheet" href="ui-staff.css?v=b215">
 </head>
 <body class="pgp">
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
-<script src="vendor/supabase.js?v=b208"></script>
+<script src="vendor/supabase.js?v=b215"></script>
 <script>window.HADRO_AUTH_KEY = "hadro-pg-auth";</script>
-<script src="config.js?v=b208"></script>
-<script src="common.js?v=b208"></script>
+<script src="config.js?v=b215"></script>
+<script src="common.js?v=b215"></script>
 <script>
 (function () {
   const { $, esc, rpc, store, sb } = CM;
-  const app = $("#app"), DOMAIN = "@f-arts.capu.edu.eg";
+  const app = $("#app"), DOMAIN = "@f-arts.capu.edu.eg", DOMAIN_T = "\u2066" + DOMAIN + "\u2069"; // DOMAIN_T: معزول الاتجاه داخل النص العربي
   if (!CM.configured) { app.innerHTML = CM.setupNotice(); return; }
   if (CM.loader) CM.loader(app);
   const STAGE = { diploma: "الدبلوم", master: "الماجستير", phd: "الدكتوراه" };
   const KIND = { general: "متطلبات عامة", mandatory: "متطلبات تخصصية إجبارية", elective: "متطلبات تخصصية اختيارية" };
   const PGERR = {
-    pg_domain: "هذه الصفحة لطلبة الدراسات العليا ببريد الكلية (" + DOMAIN + ") فقط.",
+    pg_domain: "هذه الصفحة لطلبة الدراسات العليا ببريد الكلية (" + DOMAIN_T + ") فقط.",
     pg_name: "اكتب اسمك الرباعي باللغة العربية (أربعة أسماء على الأقل، بحروف عربية فقط).",
     pg_program_locked: "لا يمكن تغيير المرحلة أو الشعبة وأنت مسجّل في مواد. ألغِ تسجيلك أولًا أو راجِع إدارة الدراسات العليا.",
     pg_no_profile: "أكمل بياناتك أولًا.",
@@ -59,15 +59,16 @@
     if (st.step === "pass" && !introOn && !CM.seen("pg")) { introOn = true; CM.intro("pg", [
       { eb: "الدراسات العليا", art: CM.illus("college"), t: "سجّل مقرراتك من مكانك", p: "الدبلوم والماجستير والدكتوراه: اختر مقررات الترم، وتابع ساعاتك وحالة تسجيلك، ببريد الكلية فقط." }
     ], { doneText: "تسجيل الدخول" }).then(() => { const e = $("#aEmail"); if (e) e.focus(); }); }
-    CM.html(app, header() + `<div class="hd-authart">${st.step === "pass" ? CM.mascot("wave") : st.step === "email" ? CM.illus("password") : CM.illus("notify")}<h2>${st.step === "pass" ? "مرحبًا بعودتك" : st.step === "email" ? (st.newUser ? "أنشئ حسابك" : "كلمة سر جديدة") : "تأكيد البريد"}</h2><p>طلبة الدراسات العليا · قسم الديكور</p></div>` + `<section class="panel col" style="max-width:520px;margin-inline:auto">
+    CM.html(app, header() + `<div class="hd-authart">${st.step === "pass" ? CM.mascot("wave") : st.step === "email" ? CM.illus("password") : CM.illus("notify")}<h2>${st.step === "pass" ? "مرحبًا بعودتك" : st.step === "email" ? (st.newUser ? "أنشئ حسابك" : "كلمة سر جديدة") : "تأكيد البريد"}</h2><p>طلبة الدراسات العليا · قسم الديكور</p></div>` + `<section class="panel auth-panel">
       ${st.step === "pass" ? `
         <h2>دخول طلبة الدراسات العليا</h2>
-        <p class="muted small">ببريد الكلية الجامعي فقط (${esc(DOMAIN)}).</p>
+        <p class="muted small">ببريد الكلية الجامعي فقط (<bdi dir="ltr">${esc(DOMAIN)}</bdi>).</p>
         <label class="f"><span>البريد الجامعي</span><input type="email" id="aEmail" dir="ltr" autocomplete="off" readonly data-nofill value="${esc(st.email)}" placeholder="name${esc(DOMAIN)}"></label>
         <label class="f"><span>كلمة السر</span><input type="password" id="aPass" autocomplete="off" readonly data-nofill></label>
+        <div class="lg-forgot"><button type="button" class="lg-link" id="aForgot">نسيت كلمة السر؟</button></div>
         ${st.err ? `<div class="msg bad">${esc(st.err)}</div>` : ""}
         <button class="btn primary block" id="aGo" ${st.busy ? "disabled" : ""}>${st.busy ? `<span class="spinner"></span>` : "دخول"}</button>
-        <div class="row" style="gap:16px"><button class="linkish" id="aNew">ليس لي حساب: إنشاء حساب</button><button class="linkish" id="aForgot">نسيت كلمة السر</button></div>`
+        <div class="lg-alt"><p>ليس لك حساب بعد؟ <button type="button" class="lg-link" id="aNew">أنشئ حسابك</button></p></div>`
       : st.step === "email" ? `
         <h2>${st.newUser ? "إنشاء حساب" : "استعادة كلمة السر"}</h2>
         <p class="muted small">اكتب بريدك الجامعي واختر كلمة السر التي ستدخل بها. سيصلك على بريدك رمز <b>مرة واحدة</b> لتأكيد أنه بريدك.</p>
@@ -85,19 +86,18 @@
         ${st.err ? `<div class="msg bad">${esc(st.err)}</div>` : ""}
         <button class="btn primary block" id="aVerify" ${st.busy ? "disabled" : ""}>${st.busy ? `<span class="spinner"></span>` : "تأكيد"}</button>
         <button class="linkish" id="aBack">بريد آخر</button>`}
-      </section>`);
+      </section>${st.step === "pass" ? `<nav class="lg-foot" aria-label="روابط مساعدة"><a class="lg-link" href="./">صفحة الدخول الرئيسية</a></nav>` : ""}`);
     app.querySelectorAll("[data-nofill]").forEach(i => { const on = () => i.removeAttribute("readonly"); i.addEventListener("focus", on); i.addEventListener("pointerdown", on); });
-    if (st.step === "pass") app.querySelector(".panel").insertAdjacentHTML("beforeend", `<p class="small" style="margin:0"><a class="linkish" href="./">→ صفحة الدخول الرئيسية</a></p>`);
     const back = $("#aBack"); if (back) back.onclick = () => { st = { ...st, step: st.step === "code" ? "email" : "pass", err: "" }; renderAuth(); };
     const okMail = e => e.endsWith(DOMAIN) && /^[^@\s]+@[^@\s]+$/.test(e);
     if (st.step === "pass") {
       const go = async () => {
         const email = $("#aEmail").value.trim().toLowerCase(), password = $("#aPass").value; st.email = email; st.err = "";
-        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN; return renderAuth(); }
+        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T; return renderAuth(); }
         if (!password) { st.err = "اكتب كلمة السر."; return renderAuth(); }
         st.busy = true; renderAuth();
         try { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; st.busy = false; return load(); }
-        catch (e) { st.err = /invalid login credentials/i.test(e.message || "") ? "البريد أو كلمة السر غير صحيحة. إن لم يكن لك حساب فاختر «إنشاء حساب»." : err(e); }
+        catch (e) { st.err = /invalid login credentials/i.test(e.message || "") ? "البريد أو كلمة السر غير صحيحة. إن لم يكن لك حساب فاختر «أنشئ حسابك»." : err(e); }
         st.busy = false; renderAuth();
       };
       $("#aGo").onclick = go; $("#aPass").onkeydown = e => { if (e.key === "Enter") go(); };
@@ -106,7 +106,7 @@
     } else if (st.step === "email") {
       const send = async () => {
         const email = $("#aEmail").value.trim().toLowerCase(), a = $("#aNew").value, b = $("#aNew2").value; st.email = email; st.err = "";
-        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN; return renderAuth(); }
+        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T; return renderAuth(); }
         if (a.length < 8) { st.err = "اختر كلمة سر من 8 خانات على الأقل."; return renderAuth(); }
         if (a !== b) { st.err = "كلمتا السر غير متطابقتين."; return renderAuth(); }
         st.busy = true; renderAuth();

@@ -8028,3 +8028,66 @@ end $do$;
 -- auto_merge_dups + تريجر على enrollments و students: كود من غير حساب + كود بحساب، والاسم القصير بداية الاسم الطويل بالظبط، ومرشّح واحد بس.
 -- (نص الدوال بالكامل في الـ migration على Supabase؛ الملخص هنا عشان ملف قاعدة البيانات يفضل بيوصف الحالة الحالية)
 -- اتشغّل مرة: select public.merge_student_core('60e0b49d-997f-49d6-b540-0feb26d3baa8', '8000002', '122401863', '…');  ← غيابها بقى 1
+
+-- b211: إنذار الغياب يوصل الطالب في إشعار واحد
+-- قبل كده: لو الإنذار الأوتوماتيك (warn_push) وصل الأول، تنبيه المحاضر (warning_notify) كان بيتضاف جنبه،
+-- فيبقى عند الطالب إشعارين لنفس الإنذار. دلوقتي تنبيه المحاضر بياخد مكان أي إشعار سابق لنفس المادة ونفس المستوى
+-- (الأوتوماتيك أو تنبيه سابق من الفريق)، فيفضل واحد بس وفيه ملاحظة المحاضر. العكس كان متغطي أصلًا: warning_notify
+-- بتسجّل المستوى في warning_pushed فـ warn_push ماتبعتش تاني.
+create or replace function public.warning_notify(cid uuid, p_codes text[], p_note text default '') returns json
+language plpgsql security definer set search_path = public as $$
+declare code text; ab int; l int; n int := 0; ph int := 0; cn text; ttl text; who text; tail text;
+begin
+  if course_role(cid) is null or course_role(cid) not in ('owner', 'ta') then raise exception 'not_allowed'; end if;
+  if coalesce(array_length(p_codes, 1), 0) > 2000 then raise exception 'too_many'; end if;
+  cn := (select name from courses where id = cid);
+  who := coalesce(staff_name(my_email()), 'فريق المادة');
+  foreach code in array coalesce(p_codes, '{}') loop
+    if not exists (select 1 from enrollments where course_id = cid and student_code = code) then continue; end if;
+    ab := course_absences(cid, code); l := warn_level(ab);
+    if l = 0 then continue; end if;
+    ttl := case l when 1 then 'إنذار أول' when 2 then 'إنذار ثانٍ' when 3 then 'إنذار ثالث ونهائي' else 'انسحاب إجباري' end;
+    tail := ttl || ' في ' || cn;
+    -- إشعار واحد لكل إنذار: امسح السابق لنفس المادة والمستوى قبل ما تضيف تنبيه المحاضر
+    delete from notifications
+     where student_code = code and kind = 'warning'
+       and (title = tail or (left(title, 9) = 'تنبيه من ' and right(title, char_length(': ' || tail)) = ': ' || tail));
+    insert into notifications(student_code, kind, title, body, url)
+      values (code, 'warning', 'تنبيه من ' || who || ': ' || tail,
+        'غبت ' || ab || case when ab between 3 and 10 then ' مرات' else ' مرة' end || '.' ||
+        coalesce(' ' || nullif(left(trim(coalesce(p_note, '')), 300), ''), case when l >= 3 then ' التزم بالحضور، فالغياب القادم له عواقب على المادة.' else ' التزم بالحضور.' end),
+        'https://elrashdan.github.io/classmate/');
+    insert into warning_announced(course_id, student_code, level, announced_by)
+      select cid, code, g, my_email() from generate_series(1, l) g on conflict do nothing;
+    insert into warning_pushed(course_id, student_code, level)
+      select cid, code, g from generate_series(1, l) g on conflict do nothing;
+    n := n + 1;
+    if exists (select 1 from push_subs where student_code = code) then ph := ph + 1; end if;
+  end loop;
+  if n > 0 then perform log_audit(cid, 'إرسال تنبيه غياب إلى ' || n || ' طالب'); end if;
+  return json_build_object('sent', n, 'phones', ph);
+end $$;
+revoke all on function public.warning_notify(uuid, text[], text) from public, anon;
+grant execute on function public.warning_notify(uuid, text[], text) to authenticated;
+
+-- b211 (اختياري، مرة واحدة): تنضيف التكرارات الموجودة قبل التعديل.
+-- لكل طالب واسم مادة ومستوى (العنوان نفسه مافيهوش غير الاسم): يفضل إشعار واحد — تنبيه المحاضر لو موجود، وإلا الأحدث. ولو أي واحد منهم كان لسه مش مقروء، اللي فاضل يبقى مش مقروء.
+with lv(l, ttl) as (values (1, 'إنذار أول'), (2, 'إنذار ثانٍ'), (3, 'إنذار ثالث ونهائي'), (4, 'انسحاب إجباري')),
+m as (
+  select distinct n.id, n.read_at, n.student_code, c.name cname, lv.l, (left(n.title, 9) = 'تنبيه من ') is_staff
+    from notifications n
+    join enrollments e on e.student_code = n.student_code
+    join courses c on c.id = e.course_id
+    cross join lv
+   where n.kind = 'warning'
+     and (n.title = lv.ttl || ' في ' || c.name
+          or (left(n.title, 9) = 'تنبيه من ' and right(n.title, char_length(': ' || lv.ttl || ' في ' || c.name)) = ': ' || lv.ttl || ' في ' || c.name))
+),
+r as (
+  select id, student_code, cname, l,
+         row_number() over (partition by student_code, cname, l order by is_staff desc, id desc) rn,
+         bool_or(read_at is null) over (partition by student_code, cname, l) any_unread
+    from m
+),
+u as (update notifications n set read_at = null from r where r.rn = 1 and r.any_unread and n.id = r.id and n.read_at is not null returning n.id)
+delete from notifications n using r where r.rn > 1 and n.id = r.id;
