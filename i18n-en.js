@@ -2250,6 +2250,8 @@ window.HADRO_EN = {
 "جارٍ التنزيل…": "Downloading…",
 "جارٍ الفحص…": "Checking…",
 "تنزيل ومشاركة": "Download and share",
+"تصدير وتنزيل": "Export and download",
+"حذف التكليف": "Delete assignment",
 "كشف الرصد": "Mark sheet",
 "كشف رصد للطباعة (إكسل)": "Mark sheet for printing (Excel)",
 "كشف بأسماء الطلبة وخانات الدرجة، يُملأ على الكمبيوتر أو يُطبع ويُكتب باليد": "A sheet with students' names and mark boxes, to fill in on the computer or print and write by hand",
