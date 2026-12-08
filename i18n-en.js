@@ -1543,6 +1543,8 @@ window.HADRO_EN = {
 "هذه مادة {0}. لك فيها صلاحيات صاحب المادة كاملة بصفتك {1}، وكل ما تفعله يُكتب في سجل المادة باسمك.": "This is {0}'s course. You have full course-owner permissions as {1}, and everything you do is written to the course log under your name.",
 "هذه مادة {0}. تطّلع عليها بصفتك مسؤولًا، للقراءة والتصدير فقط.": "This is {0}'s course. You can view it as an admin, for reading and export only.",
 "بحث": "Search",
+"إغلاق البحث": "Close search",
+"ابحث في كل موادك": "Search all your courses",
 "كلمة سر للدخول": "Sign-in password",
 "عيّن كلمة سر لتدخل بها بعد ذلك دون انتظار رسالة على البريد. ثماني خانات على الأقل.": "Set a password so you can sign in later without waiting for an email. At least eight characters.",
 "أعد كتابتها": "Type it again",
