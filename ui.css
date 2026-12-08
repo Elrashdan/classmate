@@ -142,10 +142,6 @@ details.dd>summary::-webkit-details-marker{display:none}
 .st-sec{display:grid;gap:10px}
 .st-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .st-h h2{font-size:18px}
-.rf-due{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:24px;background:var(--warn-soft)}
-.rf-due>div{flex:1;display:grid;gap:1px}
-.rf-due b{font:600 15px var(--fd)} .rf-due .small{color:var(--muted);font-size:12px}
-.rf-due .btn{min-height:38px;padding:0 16px;font-size:15px}
 /* المحاضرة الجارية: الزر الدائري */
 .now{display:grid;gap:22px}
 .n2{display:grid;justify-items:center;text-align:center;gap:6px}
@@ -423,7 +419,9 @@ footer.legal a{color:inherit}
   .st-nb{position:static;margin-inline-start:-4px} /* جنب اسم القسم، مش في آخر الزر */
   .sh.t-home{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 28px;align-items:start;grid-auto-flow:row dense}
   .sh.t-home>*{grid-column:2}
-  .sh.t-home>:is(.rf-due,.msg,.nt-panel,.panel){grid-column:1/-1}
+  .sh.t-home>:is(.msg,.nt-panel,.panel){grid-column:1/-1}
+  /* b214: من غير عمود «المحاضرة الآن» (جهاز للتسليم فقط مثلًا) العمود التاني كان بيفضل لوحده والنص التاني فاضي: الكل بعرض الصفحة */
+  .sh.t-home:not(:has(>.now,>.ni))>*{grid-column:1/-1}
   .sh.t-home>:is(.now,.ni){grid-column:1;grid-row:span 8;background:var(--soft);border-radius:24px;padding:28px 20px}
   .sheet,.fd-box,.pgate-c,.hc>div:first-child,.ap-box,.cg-card{border-radius:24px;margin-bottom:5vh}
   .sheet-ov,.fd-dlg,.pgate,.hc,.ap-dlg,.cg-ov,.about{align-items:center}
@@ -602,8 +600,8 @@ html .seg>.cchip:not([aria-pressed="true"]),html .seg>button:not([aria-pressed="
 /* b178: أي شاشة على الكمبيوتر مفيهاش شريط جانبي (الدخول، الجدول الدراسي، ملفي الشخصي…): نلغي المسافة اللي محجوزة له (272px) عشان المحتوى ما يتزقّش ويسيب عمود فاضي */
 /* الكود بيحط has-ctabs/has-dock على body لما الشريط ظاهر فعلًا؛ لوحة المسؤول ليها شريطها (.ctabs.admin). أي حاجة تانية = مفيش شريط */
 @media (min-width:1000px){
-  body:not(.has-ctabs):not(.has-dock) #app:not(:has(.ctabs.admin)){padding-inline-start:32px}
-  body:not(.has-ctabs):not(.has-dock) #app:not(:has(.ctabs.admin))>header.top{margin-inline-start:0}
+  body:not(.has-ctabs):not(.has-dock):not(.has-stnav) #app:not(:has(.ctabs.admin)){padding-inline-start:32px} /* b214: الطالب ليه شريطه (has-stnav): مسافته 280 تفضل */
+  body:not(.has-ctabs):not(.has-dock):not(.has-stnav) #app:not(:has(.ctabs.admin))>header.top{margin-inline-start:0}
 }
 /* b178: قواعد كانت في style.css بس (اللي الصفحات مبقتش بتحمّله) فضاعت مع إعادة البناء */
 header.top>.row .btn#admin{display:none} /* «رجوع للمواد»: زرار الرئيسية بيعمل نفس الشغل، وكان ظاهر دايرة فاضية (نص أبيض على أبيض) */
@@ -687,3 +685,7 @@ header .row .lang-btn,html[data-skin] header .row .lang-btn{width:auto!important
 .fq-x[hidden]{display:none}
 .fq-n{font-size:13px;color:var(--muted);white-space:nowrap}
 .fq-empty{padding:16px 4px;color:var(--muted);font-size:15px;text-align:center}
+/* b214: «جهّز حسابك»: نفس شكل خطوات بوابة الإعداد، وأزرار كل خطوة في سطر واحد */
+.su-list .sg-steps{margin:4px 0 0}
+.su-a{display:flex;flex-wrap:wrap;gap:8px}
+.su-list .pg-steps{margin:2px 0 0}
