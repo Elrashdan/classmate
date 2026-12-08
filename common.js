@@ -122,6 +122,19 @@
   CM.$ = s => document.querySelector(s);
   CM.$$ = s => Array.from(document.querySelectorAll(s));
   CM.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /* b213: خانة تصفية واحدة في كل الصفحات: أيقونة بحث، ونطاق مكتوب في النص الإرشادي (تصفية «إيه» بالظبط)، وزرار مسح بنفس الشكل،
+     وعدد النتائج بنفس الصياغة، وجملة واحدة لما مفيش نتيجة. البحث العام (اللي في الهيدر) بيفضل «ابحث…»؛ المحلي كله «تصفية…» */
+  const FQ_I = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`;
+  CM.fq = o => `<div class="fq${o.cls ? " " + o.cls : ""}">${FQ_I}<input type="search" id="${o.id}" placeholder="${CM.esc(o.ph)}" aria-label="${CM.esc(o.ph)}" value="${CM.esc(o.value || "")}" autocomplete="off"><button type="button" class="fq-x" data-fqx aria-label="مسح البحث" title="مسح البحث"${o.value ? "" : " hidden"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
+  CM.fqCount = (shown, total, w) => `<span class="fq-n" aria-live="polite">${shown === total ? CM.n(total, w || CM.W.student) : "عرض " + shown + " من " + total}</span>`;
+  CM.fqEmpty = (t) => `<div class="fq-empty">${CM.esc(t || "لا يوجد طالب بهذا الاسم أو الكود.")}</div>`;
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-fqx]"); if (!b) return;
+    const i = b.parentElement.querySelector("input"); if (!i) return;
+    const id = i.id; i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true }));
+    const j = id && document.getElementById(id); if (j) { j.focus(); const x = j.parentElement.querySelector(".fq-x"); if (x) x.hidden = !j.value; }
+  });
+  document.addEventListener("input", e => { const i = e.target; if (!i || !i.parentElement || !i.parentElement.classList.contains("fq")) return; const x = i.parentElement.querySelector(".fq-x"); if (x) x.hidden = !i.value; });
   CM.fmtT = t => new Date(t).toLocaleTimeString(CM.LOC, { hour: "2-digit", minute: "2-digit" });
   CM.fmtD = t => new Date(t).toLocaleDateString(CM.LOC, { day: "numeric", month: "short" });
   CM.mmss = ms => { ms = Math.max(0, ms); const m = Math.floor(ms / 6e4), s = Math.floor(ms % 6e4 / 1000); return m + ":" + String(s).padStart(2, "0"); };
@@ -399,7 +412,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b212)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b213)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
