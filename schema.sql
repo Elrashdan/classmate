@@ -8091,3 +8091,36 @@ r as (
 ),
 u as (update notifications n set read_at = null from r where r.rn = 1 and r.any_unread and n.id = r.id and n.read_at is not null returning n.id)
 delete from notifications n using r where r.rn > 1 and n.id = r.id;
+-- ===================== b221: الطالب يشوف كل التكليفات ويقدر يتظلم حتى لو ما اترصدلوش درجة =====================
+-- باب التظلم لم يعد مشروطًا بإعلان الدرجات (المحاضر ما زال يقدر يقفله أو يحدد له موعدًا)
+create or replace function public.appeal_is_open(t public.tasks) returns boolean
+language sql stable set search_path = public as $$
+  select case t.appeal_mode
+    when 'closed' then false
+    when 'window' then (t.appeal_from is null or now() >= t.appeal_from) and (t.appeal_until is null or now() < t.appeal_until)
+    else true end
+$$;
+
+do $do$
+declare f text; o text;
+begin
+  -- التظلم مسموح قبل إعلان الدرجات
+  select pg_get_functiondef('public.student_appeal(text,uuid,text,text,text,text,text,text,bigint)'::regprocedure) into f;
+  o := f; f := replace(f, $a$  if not t.released then raise exception 'appeal_not_released'; end if;
+$a$, '');
+  if f = o then raise exception 'b221 student_appeal pattern'; end if;
+  execute f;
+
+  -- حالة باب التظلم لكل تكليفات الطالب، مش المعلنة بس
+  select pg_get_functiondef('public.student_appeal_windows(text)'::regprocedure) into f;
+  o := f; f := replace(f, $a$    where t.released), '{}'::json);$a$, $b$), '{}'::json);$b$);
+  if f = o then raise exception 'b221 windows pattern'; end if;
+  execute f;
+
+  -- التكليفات اليدوية (درجة يرصدها المحاضر) تظهر للطالب حتى قبل إعلان درجاتها
+  select pg_get_functiondef('public.student_tasks(text)'::regprocedure) into f;
+  o := f; f := replace(f, $a$
+      and (t.mode = 'submit' or t.released or exists (select 1 from submissions r where r.task_id = t.id and r.student_code = code and r.rejected_at is not null))), '[]'::json));$a$, $b$), '[]'::json));$b$);
+  if f = o then raise exception 'b221 student_tasks pattern'; end if;
+  execute f;
+end $do$;

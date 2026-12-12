@@ -755,7 +755,20 @@
   { const ps = CM.pushSubscribe; CM.pushSubscribe = async () => { const r = await ps(); setTimeout(() => CM.pushLangSync(), 3000); return r; }; }
   // اللي عمره ما غيّر اللغة اشتراكه عربي من الأول، فمش محتاجين نبعت له حاجة
   try { if (window.HADRO_I18N && localStorage.getItem("cm_i18n") === "1") setTimeout(() => CM.pushLangSync(), 6000); } catch (e) {}
-  CM.IOS_STEPS = `<ol class="pg-steps"><li>اضغط زر المشاركة <b>⬆︎</b> أسفل Safari.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح <b>Hadro</b> من الأيقونة الجديدة وأكمل من هناك.</li></ol>`;
+  // b221: متصفح الآيفون: Chrome (CriOS) غير Safari؛ زر المشاركة فيه فوق في شريط العنوان مش تحت، وباقي المتصفحات من قائمتها
+  CM.iosBrowser = () => { const ua = navigator.userAgent || ""; return /CriOS/.test(ua) ? "chrome" : /FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\//.test(ua) ? "other" : "safari"; };
+  CM.iosBrName = () => ({ chrome: "Chrome", other: "المتصفح", safari: "Safari" })[CM.iosBrowser()];
+  // خطوات «إضافة إلى الشاشة الرئيسية» حسب المتصفح · last: الخطوة الأخيرة بعد فتح الأيقونة
+  CM.iosA2HS = last => {
+    const b = CM.iosBrowser();
+    const first = b === "chrome" ? `<li>اضغط زر المشاركة <b>⬆︎</b> في شريط العنوان <b>أعلى</b> Chrome (أو النقاط الثلاث <b>⋯</b> ← «مشاركة»).</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> (مرّر القائمة لأسفل إن لم تظهر) ثم «إضافة».</li>`
+      : b === "other" ? `<li>افتح قائمة المتصفح ← <b>«مشاركة»</b>.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة». وإن لم تجدها فافتح الموقع في <b>Safari</b> وأضفه من هناك.</li>`
+      : `<li>اضغط زر المشاركة <b>⬆︎</b> أسفل Safari.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li>`;
+    return `<ol class="pg-steps">${first}<li>${last}</li></ol>`;
+  };
+  // نص سطر واحد للخطوة نفسها (من غير قائمة)
+  CM.iosA2HSLine = () => ({ chrome: "اضغط زر المشاركة ⬆︎ في شريط العنوان أعلى Chrome ثم «إضافة إلى الشاشة الرئيسية»", other: "من قائمة المتصفح ← «مشاركة» ← «إضافة إلى الشاشة الرئيسية» (أو افتح الموقع في Safari)", safari: "اضغط زر المشاركة ⬆︎ أسفل Safari ثم «إضافة إلى الشاشة الرئيسية»" })[CM.iosBrowser()];
+  Object.defineProperty(CM, "IOS_STEPS", { get: () => CM.iosA2HS("افتح <b>Hadro</b> من الأيقونة الجديدة وأكمل من هناك."), configurable: true });
 
   // نافذة المساعدة: who = student | staff ، api = { list(), create(cat, subject, body, course), reply(id, body) } ، courses = [{id, name}]
   const HC_CATS = { question: "استفسار", problem: "مشكلة في الموقع", complaint: "شكوى", suggestion: "اقتراح" };
