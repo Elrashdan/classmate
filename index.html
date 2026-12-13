@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="Hadro: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b221"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b222"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -21,8 +21,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="ui.css?v=b221">
-<link rel="stylesheet" href="ui-legacy.css?v=b221">
+<link rel="stylesheet" href="ui.css?v=b222">
+<link rel="stylesheet" href="ui-legacy.css?v=b222">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -30,12 +30,12 @@
 <div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
 <div class="sheet-ov" id="tkOv" hidden><div class="sheet" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div>
 
-<script src="vendor/qrcode.js?v=b221"></script>
-<script src="config.js?v=b221"></script>
-<script src="common.js?v=b221"></script>
-<script src="drive.js?v=b221"></script>
-<script src="catalog.js?v=b221"></script>
-<script src="regform.js?v=b221"></script>
+<script src="vendor/qrcode.js?v=b222"></script>
+<script src="config.js?v=b222"></script>
+<script src="common.js?v=b222"></script>
+<script src="drive.js?v=b222"></script>
+<script src="catalog.js?v=b222"></script>
+<script src="regform.js?v=b222"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -115,6 +115,7 @@
   let move = null; // {code, pass, info} عند ظهور «مرتبط بهاتف آخر»
   // جلسة «تسليم التكليفات فقط» من جهاز غير الهاتف المرتبط (لا حضور ولا بطاقة حضور ولا بصمة)
   let limited = store.get("cm_limited") ? JSON.parse(store.get("cm_limited")) : null;
+  let mvHome = { open: false, msg: "", busy: false };   // b222: نقل الحساب من بانر الجهاز المختلف أعلى الرئيسية
   function setLim(v) { limited = v || null; if (v) store.set("cm_limited", JSON.stringify(v)); else store.del("cm_limited"); }
   let authKeep = null, authNote = "";
   let home = null, authTab = "login", authMsg = "", busy = false, results = {}, drafts = {}, pwOpen = false, pwMsg = "";
@@ -234,6 +235,9 @@
     const wiped = !!i.label && i.label === devLabel;
     app.innerHTML = header() + `<section class="panel col mv-panel">
       <h2>${wiped ? (isIOS ? "مسح " + CM.iosBrName() + " بيانات الموقع من هاتفك" : "مُسحت بيانات الموقع من هذا المتصفح") : "الحساب مرتبط بمتصفح آخر"}</h2>
+      ${can ? `<button class="btn danger block mv-top" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي وأوقفه على الهاتف الآخر" : "انقل حسابي إلى هذا المتصفح"}</button>
+      <p class="muted small mv-note">سيتوقف حسابك على ${old}، وحضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.</p>`
+        : `<div class="msg warn">نقلت حسابك مؤخرًا، ويمكنك نقله مرة أخرى يوم ${esc(when(i.next_at))}. وإن احتجت قبل ذلك فاطلب من المحاضر فك ربط الهاتف.</div>`}
       ${wiped ? `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وهو نوع المتصفح نفسه الذي تفتح منه الآن. غالبًا هذا هاتفك نفسه، لكن ${isIOS ? CM.iosBrName() + " يمسح بيانات المواقع التي لا تُفتح لأسبوع" : "بيانات الموقع مُسحت من المتصفح"}، فلم يعد يتعرّف عليه.</p>`
         : `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وأنت تفتح الآن من <b><bdi>${esc(devLabel)}</bdi></b>.</p>`}
       ${inAppWarn()}
@@ -246,8 +250,6 @@
       <details class="mv-more" ${move.sure || wiped ? "open" : ""}>
         <summary>${wiped ? "لم تفعّل البصمة من قبل؟ أرجِع حسابك إلى هذا المتصفح" : "غيّرت هاتفك أو مسحت بيانات المتصفح؟"}</summary>
         <ul class="mv-list"><li>سيتوقف حسابك على ${old}.</li><li>يظهر النقل للمحاضر، وحضورك خلال 12 ساعة بعده يحتاج موافقته.</li><li>يمكنك النقل مرة واحدة كل 3 أيام.</li></ul>
-        ${can ? `<button class="btn danger block" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي وأوقفه على الهاتف الآخر" : "انقل حسابي إلى هذا المتصفح"}</button>`
-          : `<div class="msg warn">نقلت حسابك مؤخرًا، ويمكنك نقله مرة أخرى يوم ${esc(when(i.next_at))}. وإن احتجت قبل ذلك فاطلب من المحاضر فك ربط الهاتف.</div>`}
       </details>
       ${iosTip()}
       <button class="btn ghost block" id="mvBack">رجوع</button></section>`;
@@ -979,12 +981,17 @@
         ${home.courses.filter(c => (c.level || 0) > (c.seen || 0)).map(noticeHtml).join("")}
         ${fixAlert()}
         ${qrFlash ? `<div class="msg ${qrFlash.k}">${esc(qrFlash.t)}</div>` : ""}
-        ${limited ? `<div class="msg warn"><b>دخلت من هذا الجهاز لتسليم التكليفات ومتابعة الدرجات فقط.</b> تسجيل الحضور وبطاقة الحضور من هاتفك المرتبط${limited.label ? " (" + esc(limited.label) + ")" : ""}.</div>` : ""}
         ${homeCards()}
         ${setupList()}
         ${setupGate() || pushGate()}`;
     CM.html(app, stHeader() + `
       <section class="col sh t-${stab}">
+        ${limited ? `<div class="msg warn mv-home"><b>دخلت من هذا الجهاز لتسليم التكليفات ومتابعة الدرجات فقط.</b> تسجيل الحضور وبطاقة الحضور من هاتفك المرتبط${limited.label ? " (" + esc(limited.label) + ")" : ""}.
+          <button class="btn danger block mv-top" id="mvHomeBtn" ${mvHome.busy ? "disabled" : ""}>انقل حسابي إلى هذا المتصفح</button>
+          ${mvHome.open ? `<label class="f"><span>كلمة السر</span><input type="password" id="mvHomePass" autocomplete="current-password"></label>
+          <p class="muted small mv-note">سيتوقف حسابك على هاتفك المرتبط، وحضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.</p>
+          <button class="btn danger block" id="mvHomeGo" ${mvHome.busy ? "disabled" : ""}>${mvHome.busy ? `<span class="spinner"></span>` : "تأكيد: انقل حسابي وأوقفه على الهاتف الآخر"}</button>` : ""}
+          ${mvHome.msg ? `<div class="msg bad">${esc(mvHome.msg)}</div>` : ""}</div>` : ""}
         ${nt.open ? ntPanel() : ""}
         ${pwOpen ? `<div class="panel"><h3>تغيير كلمة السر</h3>
           <label class="f"><span>كلمة السر الحالية</span><input type="password" id="pwOld" autocomplete="current-password"></label>
@@ -1000,6 +1007,20 @@
     app.querySelectorAll("[data-stab]").forEach(b => b.onclick = () => { stab = b.dataset.stab; store.set("cm_stab", stab); if (stab === "tt") ttAll = true; renderHome(); window.scrollTo({ top: 0 }); });
     app.querySelectorAll("[data-stc]").forEach(b => b.onclick = () => { stSel = b.dataset.stc; store.set("cm_stsel", stSel); const x = scrollX, y = scrollY, sc = $(".st-cc"), sl = sc ? sc.scrollLeft : 0; renderHome(); const n = $(".st-cc"); if (n) n.scrollLeft = sl; scrollTo(x, y); });
     const pc = $("#pwClose"); if (pc) pc.onclick = () => { pwOpen = false; pwMsg = ""; renderHome(); };
+    const mhb = $("#mvHomeBtn"); if (mhb) mhb.onclick = () => { mvHome.open = !mvHome.open; mvHome.msg = ""; renderHome(); const f = $("#mvHomePass"); if (f) f.focus(); };
+    const mhg = $("#mvHomeGo"); if (mhg) mhg.onclick = async () => {
+      if (mvHome.busy) return;
+      const pass = ($("#mvHomePass") || {}).value || "";
+      if (!pass) { mvHome.msg = "اكتب كلمة السر أولًا."; return renderHome(); }
+      if (!confirm("انقل حسابك إلى هذا المتصفح؟\nسيتوقف على هاتفك المرتبط، وحضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر.")) return;
+      mvHome.busy = true; mvHome.msg = ""; renderHome();
+      try {
+        const r = await rpc("student_move_device", { p_code: home.code, p_password: pass, p_device: device, p_label: devLabel, p_confirm: true });
+        if (r.error) throw { message: r.error };
+        token = r.token; store.set("cm_token", token); setLim(false); mvHome = { open: false, msg: "", busy: false };
+        await loadHome();
+      } catch (e) { mvHome.busy = false; mvHome.msg = errText(e); renderHome(); }
+    };
     $("#out").onclick = signOut;
     const q2 = $("#qrBtn2"); if (q2) q2.onclick = openQr;
     wireNotifs();
