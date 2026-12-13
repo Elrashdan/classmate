@@ -2432,6 +2432,8 @@ window.HADRO_EN = {
 "درجات سريعة": "Quick marks",
 "!هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome أو Safari.": "!This browser doesn't support voice dictation. Open the app in Google Chrome or Safari.",
 "!الميكروفون غير مسموح. اسمح به للموقع من علامة القفل بجوار الرابط، ثم حاول مرة أخرى.": "!The microphone isn't allowed. Allow it for the site from the lock icon next to the address, then try again.",
+"!الآيفون لم يسمح بخدمة الإملاء. فعّلها من «الإعدادات» ← «عام» ← «لوحة المفاتيح» ← «تفعيل الإملاء»، وتأكد أن «Siri والإملاء» غير ممنوعين في «مدة استخدام الجهاز». وإن كنت تفتح البرنامج من أيقونة الشاشة الرئيسية فافتحه من Safari نفسه.": "!The iPhone didn't allow dictation. Turn it on in Settings > General > Keyboard > Enable Dictation, and make sure Siri & Dictation isn't blocked in Screen Time. If you open the app from its Home Screen icon, open it from Safari instead.",
+"الآيفون لم يسمح بخدمة الإملاء. فعّلها من «الإعدادات» ← «عام» ← «لوحة المفاتيح» ← «تفعيل الإملاء»، وتأكد أن «Siri والإملاء» غير ممنوعين في «مدة استخدام الجهاز». وإن كنت تفتح البرنامج من أيقونة الشاشة الرئيسية فافتحه من Safari نفسه.": "The iPhone didn't allow dictation. Turn it on in Settings > General > Keyboard > Enable Dictation, and make sure Siri & Dictation isn't blocked in Screen Time. If you open the app from its Home Screen icon, open it from Safari instead.",
 "الإملاء الصوتي يحتاج إلى إنترنت.": "Voice dictation needs the internet.",
 "لا يوجد طالب معروض.": "No student shown.",
 "سمعت «": "I heard “",
