@@ -412,7 +412,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b247)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b248)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
@@ -470,22 +470,22 @@
       // b189: إعادة الرسم كانت تُضيّع التركيز (يرجع لأول الصفحة بعد كل ضغطة). نحفظ الزر المركَّز ونرجع له.
       const fa = document.activeElement, fk = fa && d.contains(fa) ? [...fa.attributes].find(x => /^data-ap/.test(x.name)) : null;
       const c = palColors(L), own = L.own || c;
-      d.innerHTML = `<div class="ap-box"><div class="ap-h"><b>المظهر</b><button class="btn sm ghost" data-apx aria-label="إغلاق">✕</button></div>
-        <div class="ap-sec"><span>فاتح أم داكن</span><div class="ap-th">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-thb" data-apt="${t}" aria-pressed="${CM.theme() === t}">${ICONS[t]}<b>${THEMES[t]}</b></button>`).join("")}</div></div>
-        ${CM.i18nOn() ? `<div class="ap-sec"><span data-keep>اللغة · Language</span><div class="ap-th">${[["ar", "العربية"], ["en", "English"]].map(([l, n]) => `<button type="button" class="ap-thb" data-apl="${l}" lang="${l}" data-keep aria-pressed="${CM.lang === l}"><b>${n}</b></button>`).join("")}</div><small class="muted">أسماء الطلبة والمواد تبقى بالعربية.</small></div>` : ""}
-        <div class="ap-sec"><span>شكل الواجهة</span><div class="ap-skins">
-          <button type="button" class="ap-skin" data-aps="classic" aria-pressed="${L.skin === "classic"}">${prev(null, false)}<b>Hadro الكلاسيكي</b><small>الشكل المعتاد بالأخضر والزجاج</small></button>
-          <button type="button" class="ap-skin" data-aps="nx" aria-pressed="${L.skin === "nx"}">${prev(c, true)}<b>الواجهة الحديثة</b><small>كروت كبيرة، شريط داكن، وحركة مع التمرير</small></button></div></div>
-        <div class="ap-sec${L.skin === "nx" ? "" : " ap-dis"}"><span>ألوان الواجهة الحديثة</span><div class="ap-pals">${CM.PALETTES.map(p => `<button type="button" class="ap-pal" data-app="${p.id}" aria-pressed="${L.pal === p.id}"><span class="ap-dots">${p.c.map(x => `<i style="background:${x}"></i>`).join("")}</span>${p.n}</button>`).join("")}
-          <button type="button" class="ap-pal" data-app="own" aria-pressed="${L.pal === "own"}"><span class="ap-dots">${own.map(x => `<i style="background:${x}"></i>`).join("")}</span>ألواني</button></div>
-          ${L.pal === "own" ? `<div class="ap-own">${[["الخلفية", 0], ["اللون المميز", 1], ["الداكن", 2]].map(([t, i]) => `<label>${t}<input type="color" data-apo="${i}" value="${own[i]}"></label>`).join("")}</div><small class="muted">اختر خلفية فاتحة ولونًا داكنًا ليظهر الكلام بوضوح.</small>` : ""}</div>
-        <div class="ap-sec${L.skin === "nx" ? "" : " ap-dis"}"><label class="ap-row"><span>الحركة (فتح القوائم والانتقالات وظهور الكروت)</span><input type="checkbox" data-apm ${L.motion ? "checked" : ""}></label></div>
-        <small class="muted">يُحفظ الاختيار على هذا الجهاز فقط.</small></div>`;
+      // b248: شيت المظهر زي النموذج: معاينة للوضع، دواير الألوان الثمانية، ومفتاح للحركة
+      const CK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      d.innerHTML = `<div class="ap-box ap-v3"><div class="ap-h"><b>المظهر</b><button type="button" class="ap-x" data-apx aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+        <div class="ap-sec"><span class="ap-lb">الوضع</span><div class="ap-modes">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-mode" data-apt="${t}" aria-pressed="${CM.theme() === t}"><span class="ap-mp ap-mp-${t}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>${THEMES[t]}</b></button>`).join("")}</div></div>
+        <div class="ap-sec"><span class="ap-lb">اللون المميز</span><div class="ap-sw">${CM.PALETTES.map(p => `<button type="button" class="ap-c" data-app="${p.id}" aria-pressed="${L.skin === "nx" && L.pal === p.id}"><span class="ap-dot" style="background:${p.c[1]};color:${p.c[2]}">${CK}</span><small>${p.n}</small></button>`).join("")}
+          <button type="button" class="ap-c ap-c-own" data-app="own" aria-pressed="${L.skin === "nx" && L.pal === "own"}"><span class="ap-dot" style="background:${own[1]};color:${own[2]}">${CK}</span><small>ألواني</small></button></div>
+          ${L.pal === "own" ? `<div class="ap-own">${[["الخلفية", 0], ["اللون المميز", 1], ["الداكن", 2]].map(([t, i]) => `<label>${t}<input type="color" data-apo="${i}" value="${own[i]}"></label>`).join("")}</div><small class="muted">اختر خلفية فاتحة ولونًا داكنًا ليظهر الكلام بوضوح.</small>` : ""}
+          <small class="muted ap-note">يظهر هذا اللون في الزر الأساسي والمحاضرة الجارية فقط، ويبقى الباقي ثابتًا لسهولة القراءة.</small></div>
+        <div class="ap-sec"><span class="ap-lb">الحركة</span><label class="ap-tg"><span><b>الحركة عند فتح القوائم والصفحات</b><small>عند إيقافها تظهر القوائم والكروت مباشرة دون حركة.</small></span><input type="checkbox" role="switch" data-apm ${L.motion ? "checked" : ""}></label></div>
+        ${CM.i18nOn() ? `<div class="ap-sec"><span class="ap-lb" data-keep>اللغة · Language</span><div class="ap-seg">${[["ar", "العربية"], ["en", "English"]].map(([l, n]) => `<button type="button" data-apl="${l}" lang="${l}" data-keep aria-pressed="${CM.lang === l}">${n}</button>`).join("")}</div><small class="muted">أسماء الطلبة والمواد تبقى بالعربية.</small></div>` : ""}
+        <small class="muted ap-foot">يُحفظ الاختيار على هذا الجهاز فقط.</small></div>`;
       d.querySelector("[data-apx]").onclick = close;
       d.querySelectorAll("[data-apt]").forEach(b => b.onclick = () => { const t = b.dataset.apt; if (t === "auto") CM.store.del("cm_theme"); else CM.store.set("cm_theme", t); applyTheme(); draw(); });
       d.querySelectorAll("[data-apl]").forEach(b => b.onclick = () => { if (b.dataset.apl !== CM.lang) CM.setLang(b.dataset.apl); });
       d.querySelectorAll("[data-aps]").forEach(b => b.onclick = () => { L.skin = b.dataset.aps; lookSet(L); draw(); });
-      d.querySelectorAll("[data-app]").forEach(b => b.onclick = () => { L.pal = b.dataset.app; if (L.pal === "own" && !L.own) L.own = palColors({ pal: "lime" }).slice(); lookSet(L); draw(); });
+      d.querySelectorAll("[data-app]").forEach(b => b.onclick = () => { L.pal = b.dataset.app; L.skin = "nx"; if (L.pal === "own" && !L.own) L.own = palColors({ pal: "lime" }).slice(); lookSet(L); draw(); });
       d.querySelectorAll("[data-apo]").forEach(i => i.oninput = () => { L.own[+i.dataset.apo] = i.value; lookSet(L); const dots = d.querySelector('[data-app="own"] .ap-dots'); if (dots) dots.children[+i.dataset.apo].style.background = i.value; ownCheck(); });
       const m = d.querySelector("[data-apm]"); if (m) m.onchange = () => { L.motion = m.checked; lookSet(L); };
       if (fk) { const back = d.querySelector(`[${fk.name}="${CSS.escape(fk.value)}"]`); if (back) back.focus(); }
