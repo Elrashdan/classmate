@@ -91,27 +91,79 @@
   /* b191: Safari على آيفون بيمسح بيانات الموقع لو الطالب ما فتحهوش 7 أيام (ومحاضرة المادة أسبوعية)، فيظهر إن الحساب «مرتبط بهاتف آخر».
      مفتاح المرور محفوظ في iCloud Keychain ومش بيتمسح، والدخول بيه بيرجّع الحساب للهاتف فورًا من غير «نقل» ولا موافقة المحاضر.
      فبدل ما الزرار مستخبي في القائمة: كارت واضح في الرئيسية لكل طالب ما فعّلهوش (وبصياغة أقوى على آيفون). */
-  async function pkRegister() {
-    const ch = await rpc("passkey_begin", { p_token: token });
-    const cred = await navigator.credentials.create({ publicKey: {
+  /* b230: على الآيفون، Safari بيسمح بسؤال البصمة بس لو اتطلب «في نفس لمسة» الطالب على الزرار.
+     قبل كده كنا بنستنى السيرفر يرد بالتحدي (passkey_begin) وبعدها نطلب البصمة، فعلى نت بطيء
+     اللمسة «بتبرد» والطلب بيتعلّق أو يترفض من غير ما يظهر سؤال الهاتف، والزرار يفضل مقفول.
+     الحل: نجيب التحدي من السيرفر مقدمًا وهو قاعد على الشاشة، فلما يلمس الزرار نطلب البصمة فورًا. */
+  const PK_FRESH = 4 * 60000;   // التحدي صالح 5 دقائق على السيرفر
+  let pkPre = null, pkPreAt = 0, pkPreP = null;
+  function pkPrefetch() {
+    if (!pk.ok || !token || limited || pkPreP || (pkPre && Date.now() - pkPreAt < PK_FRESH)) return pkPreP;
+    pkPreP = rpc("passkey_begin", { p_token: token }).then(ch => { pkPre = ch; pkPreAt = Date.now(); }).catch(() => {}).finally(() => { pkPreP = null; });
+    return pkPreP;
+  }
+  const pkCreate = (ch, signal) => navigator.credentials.create(Object.assign({ publicKey: {
       challenge: b64u.dec(ch.challenge), rp: { id: location.hostname, name: "Hadro" },
       user: { id: new TextEncoder().encode(ch.code), name: ch.code, displayName: ch.name + " · " + ch.code },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }], timeout: 90000, attestation: "none",
       authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "required" },
-      excludeCredentials: (ch.exclude || []).map(id => ({ type: "public-key", id: b64u.dec(id) })) } });
+      excludeCredentials: (ch.exclude || []).map(id => ({ type: "public-key", id: b64u.dec(id) })) } }, signal ? { signal } : {}));
+  // لازم تتنادى مباشرة من حدث اللمسة، من غير أي await قبلها
+  async function pkRegister(signal) {
+    let ch = pkPre && Date.now() - pkPreAt < PK_FRESH ? pkPre : null, credP;
+    pkPre = null; pkRegister.pre = !!ch;
+    if (ch) credP = pkCreate(ch, signal);   // في نفس اللمسة
+    else { ch = await rpc("passkey_begin", { p_token: token }); credP = pkCreate(ch, signal); }
+    const cred = await credP;
     await pkCall({ action: "register", challenge_id: ch.id, id: cred.id, clientDataJSON: b64u.enc(cred.response.clientDataJSON), attestationObject: b64u.enc(cred.response.attestationObject), label: devLabel });
     pk.count = (pk.count || 0) + 1;
   }
+  // رسالة الفشل في «تفعيل» البصمة (غير رسالة الدخول بها)
+  const pkRegErr = (e, n) => e && e.name === "TimeoutError" ? "لم يظهر سؤال البصمة من الهاتف. اضغط الزر مرة أخرى."
+    : e && (e.name === "NotAllowedError" || e.name === "AbortError") ? "لم يكتمل تفعيل البصمة: أُلغي سؤال الهاتف أو انتهى وقته. اضغط الزر مرة أخرى واختر «متابعة»." + (n >= 2 && isIOS ? " إن تكرر ذلك فتأكد أن للآيفون رمز قفل، وأن «كلمات السر» مفعّلة في «الإعدادات» ← اسمك ← iCloud." : "")
+    : e && e.name === "InvalidStateError" ? "البصمة مفعّلة لهذا الحساب على هذا الهاتف من قبل. اضغط الزر مرة أخرى."
+    : errText(e);
+  // b230: نسجّل كل محاولة فاشلة (نوع الخطأ والمدة) لنعرف ماذا يحدث على كل هاتف
+  function pkLog(e, ms, where) {
+    try { rpc("client_log", { p_token: token || null, p_where: where || "pk_register", p_msg: String((e && (e.name ? e.name + ": " : "") + (e.message || "")) || e).slice(0, 300),
+      p_info: { ua: navigator.userAgent.slice(0, 200), ms, pre: !!pkRegister.pre, standalone, online: navigator.onLine } }).catch(() => {}); } catch (x) {}
+  }
+  /* تشغيل التفعيل من أي زرار: حالة واحدة بتفضل ثابتة لو الصفحة اترسمت من جديد أثناء الانتظار،
+     ولو الهاتف ما ردّش خلال 60 ثانية نلغي الطلب ونرجّع الزرار برسالة، بدل ما يفضل معلّق للأبد. */
+  const pkRun = { busy: false, at: 0, ac: null, fails: 0 };
+  function pkStart(done) {
+    if (pkRun.ac) { try { pkRun.ac.abort(); } catch (x) {} }
+    const ac = window.AbortController ? new AbortController() : null, t0 = Date.now();
+    pkRun.busy = true; pkRun.at = t0; pkRun.ac = ac;
+    let wd;
+    const stuck = new Promise((_, no) => { wd = setTimeout(() => { if (ac) try { ac.abort(); } catch (x) {} const e = new Error("no_prompt"); e.name = "TimeoutError"; no(e); }, 60000); });
+    const run = pkRegister(ac ? ac.signal : undefined);   // متنادية في نفس اللمسة
+    setTimeout(() => { if (pkRun.ac === ac && pkRun.busy) renderHome(); }, 8000);
+    Promise.race([run, stuck]).then(() => { if (pkRun.ac !== ac) return; clearTimeout(wd); pkRun.busy = false; pkRun.ac = null; pkRun.fails = 0; done(null); },
+      e => { if (pkRun.ac !== ac) return; clearTimeout(wd); pkRun.busy = false; pkRun.ac = null; pkRun.fails++; pkLog(e, Date.now() - t0); pkPrefetch(); done(e); });
+    run.catch(() => {});
+  }
+  // b230: نفس مشكلة الآيفون في «الدخول بالبصمة»: نجيب التحدي مقدمًا، ونطلب البصمة في نفس اللمسة
+  let pkInPre = null, pkInAt = 0, pkInP = null;
+  function pkLoginPrefetch() {
+    if (!pk.ok || pkInP || (pkInPre && Date.now() - pkInAt < PK_FRESH)) return;
+    pkInP = rpc("passkey_begin", {}).then(ch => { pkInPre = ch; pkInAt = Date.now(); }).catch(() => {}).finally(() => { pkInP = null; });
+  }
   async function pkLogin() {
-    const ch = await rpc("passkey_begin", {});
-    const a = await navigator.credentials.get({ publicKey: { challenge: b64u.dec(ch.challenge), rpId: location.hostname, userVerification: "required", timeout: 90000 } });
+    let ch = pkInPre && Date.now() - pkInAt < PK_FRESH ? pkInPre : null, aP;
+    pkInPre = null;
+    const go = c => navigator.credentials.get({ publicKey: { challenge: b64u.dec(c.challenge), rpId: location.hostname, userVerification: "required", timeout: 90000 } });
+    if (ch) aP = go(ch); else { ch = await rpc("passkey_begin", {}); aP = go(ch); }
+    const a = await aP;
     const r = await pkCall({ action: "login", challenge_id: ch.id, id: a.id, clientDataJSON: b64u.enc(a.response.clientDataJSON), authenticatorData: b64u.enc(a.response.authenticatorData), signature: b64u.enc(a.response.signature), device, label: devLabel });
     token = r.token; store.set("cm_token", token); setLim(false); if (r.code) store.set("cm_last_code", r.code);
   }
   async function pkLoginUI() {
-    if (busy) return; busy = true; authMsg = ""; move ? renderMove() : renderAuth();
-    try { await pkLogin(); busy = false; move = null; await loadHome(); }
-    catch (e) { busy = false; authMsg = pkErr(e); move ? renderMove() : renderAuth(); }
+    if (busy) return; busy = true; authMsg = "";
+    const run = pkLogin();   // في نفس اللمسة، قبل إعادة رسم الشاشة
+    move ? renderMove() : renderAuth();
+    try { await run; busy = false; move = null; await loadHome(); }
+    catch (e) { busy = false; authMsg = pkErr(e); pkLoginPrefetch(); move ? renderMove() : renderAuth(); }
   }
   const pkBtn = id => pk.ok ? `<button class="btn block pk-btn" id="${id}" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 8.5A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 0 .4 2M12 3a9 9 0 0 1 9 9v1M3 12a9 9 0 0 1 4-7.5M9.5 21a12 12 0 0 1-2-5.5M14.5 21a14 14 0 0 0 1.4-4.5M12 7a5 5 0 0 0-5 5"/></svg> الدخول ببصمة الوجه أو الإصبع</button><p class="muted small pk-note">لمن فعّل البصمة من صفحته على هذا الهاتف من قبل فقط. أول مرة؟ ادخل بالكود وكلمة السر.</p>` : "";
 
@@ -288,7 +340,7 @@
     wireMove();
   }
   function wireMove() {
-    const pm = $("#pkMv"); if (pm) pm.onclick = pkLoginUI;
+    const pm = $("#pkMv"); if (pm) { pkLoginPrefetch(); pm.onclick = pkLoginUI; }
     const mw = $("#mvWeb"); if (mw) mw.onclick = async () => {
       if (busy) return; busy = true; authMsg = ""; renderMove();
       try {
@@ -497,7 +549,7 @@
     const tR = $("#tReg"); if (tR) tR.onclick = () => { authTab = "reg"; authMsg = ""; authNote = ""; renderAuth(); };
     const go = $("#go"); if (go) go.onclick = submitAuth;
     const ro = $("#rfOpen"); if (ro) ro.onclick = () => openForm("reg");
-    const pi = $("#pkIn"); if (pi) pi.onclick = pkLoginUI;
+    const pi = $("#pkIn"); if (pi) { pkLoginPrefetch(); pi.onclick = pkLoginUI; }
     const ho = $("#helpOut"); if (ho) ho.onclick = () => openHelp("ask");
     const ro2 = $("#rsOpen"); if (ro2) ro2.onclick = () => { if (HD.ready) HD.loadGis().catch(() => {}); authMsg = ""; rs = { stage: "form", msg: "", req: null }; renderReset(); };
     app.querySelectorAll("input").forEach(i => i.onkeydown = e => { if (e.key === "Enter") submitAuth(); });
@@ -918,7 +970,9 @@
       ic = FP_SVG; t = "فعّل البصمة"; pose = "scan"; chip = "حماية حسابك";
       p = "حتى ترجع إلى حسابك بلمسة، لو ظهر لك يومًا أن حسابك «مرتبط بهاتف آخر».";
       hint = `سيسألك الهاتف عن بصمتك أو وجهك أو رمز قفل الشاشة.${/Android/i.test(UA) ? " إن سألك «حفظ مفتاح المرور؟» فاضغط <b>«متابعة»</b> أو <b>«حفظ»</b>." : " اضغط <b>«متابعة»</b> ووافق."}`;
-      act = `<button class="btn primary block mv-big" id="sgPk">${FP_SVG} فعّل البصمة الآن</button>`;
+      const late = pkRun.busy && Date.now() - pkRun.at > 7500;
+      act = pkRun.busy ? `<button class="btn primary block mv-big" id="sgPk" disabled aria-busy="true"><span class="spinner"></span> في انتظار سؤال الهاتف…</button>${late ? `<button type="button" class="linkish small sg-again" id="sgPkAgain">لم يظهر سؤال البصمة؟ اضغط هنا</button>` : ""}`
+        : `<button class="btn primary block mv-big" id="sgPk">${FP_SVG} فعّل البصمة الآن</button>`;
     } else if (n.push === "install") {
       ic = HOME_SVG; t = "أضف Hadro إلى الشاشة الرئيسية"; pose = "point"; chip = "أيقونة Hadro";
       p = "على الآيفون تصلك الإشعارات من أيقونة Hadro فقط، وليس من المتصفح.";
@@ -950,8 +1004,11 @@
   function wireSetup() {
     const g = $("#sgate"); if (!g) return;
     const d = $("#sgDone"); if (d) d.onclick = () => { sgDoneSeen = true; renderHome(); };
-    const p = $("#sgPk"); if (p) p.onclick = async () => { p.disabled = true; sgMsg = "";
-      try { await pkRegister(); sgFails = 0; } catch (e) { sgFails++; sgMsg = pkErr(e); } renderHome(); };
+    const pkGo = () => { sgMsg = "";
+      pkStart(e => { if (e) { sgFails++; sgMsg = pkRegErr(e, pkRun.fails); } else sgFails = 0; renderHome(); });
+      renderHome(); };
+    const p = $("#sgPk"); if (p) { if (!pkRun.busy) pkPrefetch(); p.onclick = pkGo; }
+    const pa = $("#sgPkAgain"); if (pa) pa.onclick = pkGo;
     const u = $("#sgPush"); if (u) u.onclick = async () => { sgMsg = ""; await enablePush();
       if (nt.sub !== "on") { sgFails++; if (nt.sub === "denied") { nt.msg = ""; sgMsg = ""; } else sgMsg = "لم تكتمل الموافقة. اضغط الزر مرة أخرى، واختر «سماح» في سؤال الهاتف."; renderHome(); } };
     const r = $("#sgRecheck"); if (r) r.onclick = async () => { await checkSub(); if (nt.sub === "denied") { sgFails++; sgMsg = "ما زالت الإشعارات مقفولة. اتبع الخطوات بالأعلى ثم اضغط الزر مرة أخرى."; } else sgMsg = ""; renderHome(); };
@@ -1333,9 +1390,9 @@
     const glGo = fromList => () => { const say = m => { if (fromList) pkMsg = m; else pwMsg = m; renderHome(); }; HD.authorize().then(at => pkCall({ action: "google_link", token, access_token: at })).then(() => { store.set("cm_glink_" + home.code, "1"); say("رُبط حساب Google. إن نسيت كلمة السر فاختر «نسيت كلمة السر؟» ثم «تأكيد بحساب Google»."); }).catch(e => say("!" + errText(e))); };
     const gl = $("#gLink"); if (gl) gl.onclick = glGo(false);
     const gls = $("#gLinkS"); if (gls) gls.onclick = glGo(true);
-    const pkc = $("#pkCardOn"); if (pkc) pkc.onclick = async () => { pkc.disabled = true; try { await pkRegister(); pkMsg = "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; } catch (e) { pkMsg = "!" + pkErr(e); } renderHome(); };
+    const pkc = $("#pkCardOn"); if (pkc) { pkPrefetch(); pkc.onclick = () => { pkc.disabled = true; pkStart(e => { pkMsg = e ? "!" + pkRegErr(e, pkRun.fails) : "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; renderHome(); }); }; }
     const pkl = $("#pkCardLater"); if (pkl) pkl.onclick = () => { store.set("cm_pk_skip", String(Date.now())); renderHome(); };
-    const po = $("#pkOn"); if (po) po.onclick = async () => { po.disabled = true; try { await pkRegister(); pkMsg = "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; } catch (e) { pkMsg = "!" + pkErr(e); } renderHome(); };
+    const po = $("#pkOn"); if (po) { pkPrefetch(); po.onclick = () => { po.disabled = true; pkStart(e => { pkMsg = e ? "!" + pkRegErr(e, pkRun.fails) : "فُعّل الدخول بالبصمة. إن ظهر لك يومًا أن الحساب «مرتبط بهاتف آخر» فاضغط «الدخول ببصمة الوجه أو الإصبع»."; renderHome(); }); }; }
     const ps2 = $("#pkSkip"); if (ps2) ps2.onclick = () => { store.set("cm_pk_skip", "1"); renderHome(); };
     $("#pwBtn").onclick = () => { pwOpen = !pwOpen; pwMsg = ""; renderHome(); };
     const ps = $("#pwSave"); if (ps) ps.onclick = async () => {
