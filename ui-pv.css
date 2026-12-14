@@ -1,0 +1,176 @@
+/* ==========================================================================
+   حاضر · ترتيب الشاشات زي النموذج التفاعلي (b232)
+   الملف ده بيغيّر "ترتيب" الشاشات مش ألوانها بس: الرئيسية بقت عمودين
+   (كارت المحاضرة وشريط اليوم + الأرقام + للمراجعة) وعمود جانبي
+   (حضور آخر المحاضرات + موادك + يومي)، والهيدر بقى عنوان + أزرار دايرية.
+   بيتحمّل بعد ui-v3.css ويستخدم نفس الألوان.
+   ========================================================================== */
+
+/* ---------- عنوان الصفحة (التاريخ فوق، التحية كبيرة) ---------- */
+.pv-hi{margin:0 0 16px}
+.pv-hi .dh-hi-t{display:flex;flex-direction:column;gap:2px}
+.pv-hi .dh-date{font-size:13px;color:var(--muted);font-weight:500}
+.pv-hi h1{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.01em;font-weight:700;color:var(--ink)}
+.pv-hi .dh-sub{font-size:14px;color:var(--muted);margin-top:4px}
+@media (max-width:599px){ .pv-hi .dh-sub{display:none} }
+@media (min-width:600px){ .pv-hi h1{font-size:28px} }
+@media (min-width:1000px){ .pv-hi h1{font-size:32px} }
+
+/* ---------- الترتيب: عمود واحد / نص ونص / 2 لـ 1 ---------- */
+.pv-lane{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+.pv-main,.pv-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:600px){ .pv-lane{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px} }
+@media (min-width:1000px){ .pv-lane{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px} .pv-main,.pv-side{gap:20px} }
+.pv-home{max-width:1200px;margin-inline:auto}
+.pv-home .dh-secs{display:none}
+
+/* ---------- عنوان القسم + رابط "الكل" ---------- */
+.pv-sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px -6px}
+.pv-sh h3{margin:0;font-size:18px;font-weight:700;color:var(--ink)}
+.pv-more{appearance:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  color:color-mix(in srgb,var(--v3-hi) 30%,#3d5600)}
+:root[data-theme="dark"] .pv-more{color:var(--v3-hi)}
+.pv-more:hover{text-decoration:underline}
+.pv-more-wrap .dh-chip{padding:6px 12px;font-size:13px}
+
+/* ---------- كارت المحاضرة الجرافيت ---------- */
+.pv-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:24px;padding:20px;
+  background:var(--v3-gph);color:var(--v3-on-gph);display:flex;flex-direction:column;gap:6px;box-shadow:var(--v3-shadow)}
+.pv-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:64px 64px,64px 64px,16px 16px,16px 16px;
+  -webkit-mask-image:radial-gradient(120% 90% at 100% 0,#000 0,transparent 70%);mask-image:radial-gradient(120% 90% at 100% 0,#000 0,transparent 70%)}
+.pv-hero-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pv-live{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;
+  color:var(--v3-hi);background:color-mix(in srgb,var(--v3-hi) 14%,transparent)}
+.pv-live i{width:7px;height:7px;border-radius:50%;background:var(--v3-hi);box-shadow:0 0 0 0 color-mix(in srgb,var(--v3-hi) 60%,transparent)}
+.pv-live.off{color:var(--v3-on-gph-mu);background:rgba(255,255,255,.08)}
+.pv-room{margin-inline-start:auto;font-size:13px;color:var(--v3-on-gph-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.pv-hero-t{margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#fff}
+.pv-hero-s{font-size:13px;color:rgba(255,255,255,.62)}
+@media (min-width:600px){ .pv-hero{padding:24px} .pv-hero-t{font-size:24px} }
+
+/* شريط اليوم */
+.pv-rb{margin:14px 0 4px}
+.pv-rb-t{position:relative;height:34px;border-radius:10px;background:rgba(255,255,255,.06)}
+.pv-blk{position:absolute;top:4px;bottom:4px;border-radius:7px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.82);
+  font-size:11px;font-weight:600;display:flex;align-items:center;padding-inline:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:6px}
+.pv-blk.now{background:var(--v3-hi);color:var(--v3-on-hi)}
+.pv-now{position:absolute;top:-3px;bottom:-3px;width:2px;margin-inline-start:-1px;background:#fff;border-radius:2px}
+.pv-now::before{content:"";position:absolute;top:-4px;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:#fff}
+.pv-rb-h{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:rgba(255,255,255,.45);font-variant-numeric:tabular-nums}
+[dir="rtl"] .pv-rb-t,[dir="rtl"] .pv-rb-h{direction:rtl}
+
+.btn.pv-go{margin-top:14px;width:100%;min-height:50px;border-radius:999px;border:0;font-size:15px;font-weight:700;gap:8px;
+  background:var(--v3-hi);color:var(--v3-on-hi);display:inline-flex;align-items:center;justify-content:center;box-shadow:none}
+.btn.pv-go svg{width:18px;height:18px}
+.btn.pv-go.sec{background:rgba(255,255,255,.1);color:#fff}
+.btn.pv-go:hover{filter:brightness(1.04)}
+@media (min-width:1000px){ .btn.pv-go{width:auto;align-self:flex-start;padding-inline:32px} }
+
+/* ---------- الأرقام: كارت واحد بتلات خانات ---------- */
+.pv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:20px;box-shadow:var(--v3-shadow);overflow:hidden}
+.pv-kpi{appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;
+  display:flex;flex-direction:column;gap:2px;padding:14px 14px 16px;min-width:0;transition:background .2s var(--v3-ease)}
+.pv-kpi+.pv-kpi{border-inline-start:1px solid var(--line)}
+.pv-kpi:hover{background:var(--soft)}
+.pv-kpi .k{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-kpi .v{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pv-kpi .d{font-size:12px;color:var(--muted);line-height:1.35}
+.pv-kpi .d.up{color:#2c6e4f} .pv-kpi .d.dn{color:#b3261e}
+:root[data-theme="dark"] .pv-kpi .d.up{color:#7fcf9f} :root[data-theme="dark"] .pv-kpi .d.dn{color:#ff8a80}
+.pv-kpi.sk{cursor:default}
+.pv-kpi.sk .sk-l,.pv-kpi.sk .sk-n{display:block;border-radius:6px;background:var(--soft)}
+.pv-kpi.sk .sk-l{height:10px;width:60%} .pv-kpi.sk .sk-n{height:26px;width:40%;margin-top:8px}
+@media (min-width:600px){ .pv-kpi{padding:18px 20px 20px} .pv-kpi .v{font-size:36px} }
+@media (min-width:1000px){ .pv-kpi .v{font-size:40px} }
+
+/* ---------- القوائم والصفوف ---------- */
+.pv-list,.pv-cl{background:var(--card);border-radius:20px;box-shadow:var(--v3-shadow);overflow:hidden;display:flex;flex-direction:column}
+.pv-row,.pv-course{appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%;
+  display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;transition:background .2s var(--v3-ease)}
+.pv-row+.pv-row,.pv-course+.pv-course{border-top:1px solid var(--line)}
+.pv-row:hover,.pv-course:hover{background:var(--soft)}
+.pv-rm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pv-rm b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-rm small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-trio{display:none}
+.pv-st{flex:none;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.pv-st.ok{background:#e6f2ec;color:#2c6e4f} .pv-st.wa{background:#fbf1dc;color:#9a6a00} .pv-st.no{background:#fbe9e7;color:#b3261e}
+:root[data-theme="dark"] .pv-st.ok{background:rgba(44,110,79,.28);color:#9fe0b9}
+:root[data-theme="dark"] .pv-st.wa{background:rgba(154,106,0,.28);color:#f2c96a}
+@media (min-width:600px){
+  .pv-trio{display:grid;grid-template-columns:repeat(3,58px);flex:none;text-align:center}
+  .pv-trio>span{display:flex;flex-direction:column}
+  .pv-trio b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  .pv-trio small{font-size:11px;color:var(--muted)}
+  .pv-row .pv-st{display:none}
+}
+@media (min-width:600px) and (max-width:999px){ .pv-trio{grid-template-columns:repeat(3,44px)} }
+
+/* موادك */
+.pv-course .ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:18px;font-weight:700;background:var(--soft);color:var(--ink)}
+.pv-course.on .ic{background:var(--v3-hi);color:var(--v3-on-hi)}
+
+/* حضور آخر المحاضرات */
+.pv-week{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px;padding:8px;background:var(--card);border-radius:20px;box-shadow:var(--v3-shadow)}
+.pv-day{appearance:none;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:14px;padding:10px 2px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;transition:background .2s var(--v3-ease)}
+.pv-day:hover{background:var(--soft)}
+.pv-day>span:first-child{font-size:11px;color:var(--muted)}
+.pv-day b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.pv-day small{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pv-dbar{width:70%;height:4px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.pv-dbar i{display:block;height:100%;background:#2c6e4f;border-radius:4px}
+.pv-day.on{background:var(--v3-gph);color:#fff}
+.pv-day.on>span:first-child,.pv-day.on small{color:rgba(255,255,255,.64)}
+.pv-day.on .pv-dbar{background:rgba(255,255,255,.16)} .pv-day.on .pv-dbar i{background:var(--v3-hi)}
+
+/* الكروت القديمة جوه الترتيب الجديد */
+.pv-lane .dh-card{margin:0}
+.pv-lane #dhTodo,.pv-lane #dhDay{box-shadow:var(--v3-shadow)}
+.pv-lane #dhTodo>h3,.pv-lane #dhDay>h3,.pv-lane #dhTodo .dh-h,.pv-lane #dhDay .dh-h{display:none}
+.pv-tiles{margin-top:16px}
+.pv-home>.pv-sh{margin-top:28px}
+
+/* ---------- الحركة: دخول متتابع هادي ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :root:not([data-motion="off"]) .pv-home .pv-main>*,:root:not([data-motion="off"]) .pv-home .pv-side>*{animation:pvIn .5s var(--v3-ease) both}
+  :root:not([data-motion="off"]) .pv-home .pv-main>:nth-child(2),:root:not([data-motion="off"]) .pv-home .pv-side>:nth-child(1){animation-delay:.05s}
+  :root:not([data-motion="off"]) .pv-home .pv-main>:nth-child(3),:root:not([data-motion="off"]) .pv-home .pv-side>:nth-child(2){animation-delay:.1s}
+  :root:not([data-motion="off"]) .pv-home .pv-main>:nth-child(n+4),:root:not([data-motion="off"]) .pv-home .pv-side>:nth-child(n+3){animation-delay:.15s}
+  :root:not([data-motion="off"]) .pv-live:not(.off) i{animation:pvPulse 2s ease-out infinite}
+}
+@keyframes pvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pvPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--v3-hi) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+.pv-lane .dh-card.dh-day{display:block}
+
+/* ---------- الهيدر: عنوان الصفحة + أزرار دايرية (زي النموذج) ---------- */
+header.top :is(#bellBtn,.top-qb,.dd>button:first-child){border-radius:50%}
+@media (min-width:700px){
+  /* البحث: زرار دايري بيتفتح لخانة لما تدوس عليه، بدل الشريط العريض */
+  header.top .top-q{flex:0 1 auto;max-width:none;margin-inline-end:auto}
+  header.top .top-q label{width:46px;height:46px;padding:0;justify-content:center;border-radius:50%;background:var(--card);box-shadow:var(--v3-shadow);border:0!important;cursor:pointer;
+    transition:width .35s var(--v3-ease),padding .35s var(--v3-ease),border-radius .35s var(--v3-ease)}
+  header.top .top-q label input{width:0;opacity:0;transition:opacity .2s}
+  header.top .top-q label:focus-within,header.top .top-q:has(input:not(:placeholder-shown)) label{width:min(420px,40vw);padding:0 16px;justify-content:flex-start;border-radius:999px}
+  header.top .top-q label:focus-within input,header.top .top-q:has(input:not(:placeholder-shown)) input{width:auto;opacity:1}
+}
+
+/* الموبايل: مفيش شريط علوي، العنوان والأزرار الدايرية في سطر واحد زي النموذج */
+@media (max-width:599px){
+  body:has(.pv-home) header.top{position:absolute;top:0;inset-inline:0;margin:0;width:auto;max-width:100vw;box-sizing:border-box;background:transparent!important;box-shadow:none;border:0;z-index:30;pointer-events:none;justify-content:flex-end}
+  body:has(.pv-home) header.top>*{pointer-events:auto}
+  body:has(.pv-home) header.top .brand{display:none}
+  body:has(.pv-home) header.top.q-open{pointer-events:auto}
+  .pv-home .pv-hi{padding-inline-end:140px;margin-top:6px} .pv-home .pv-hi h1{font-size:22px}
+}
+/* الوضع الداكن: الكارت الجرافيت محتاج حد خفيف علشان يبان على الخلفية */
+:root[data-theme="dark"] .pv-hero{box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .pv-hero{box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)} }
+/* التابلت: اللوجو في الشريط الجانبي بس */
+@media (min-width:600px) and (max-width:999px){ body:has(.pv-home) header.top .brand{display:none} body:has(.pv-home) header.top{justify-content:flex-end} }
+@media (min-width:600px) and (max-width:999px){ body:has(.pv-home) header.top .top-q{margin-inline-end:0} }
+:root[data-theme="dark"] .pv-day.on{background:var(--soft2)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .pv-day.on{background:var(--soft2)} }
