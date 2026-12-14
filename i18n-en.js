@@ -898,6 +898,7 @@ window.HADRO_EN = {
 "ألوان الواجهة الحديثة": "Modern interface colours",
 "ألواني": "My colours",
 "حركة مع التمرير (ظهور الكروت وتراكب الأقسام)": "Motion while scrolling (cards appearing and sections stacking)",
+"الحركة (فتح القوائم والانتقالات وظهور الكروت)": "Motion (opening menus, transitions and cards appearing)",
 "يُحفظ الاختيار على هذا الجهاز فقط.": "The choice is saved on this device only.",
 "⚠︎ التباين بين الخلفية والداكن {0}:1 فقط، والحد الأدنى للقراءة المريحة 4.5:1. اختر خلفية أفتح أو لونًا داكنًا أغمق.": "⚠︎ The contrast between the background and the dark colour is only {0}:1; the minimum for comfortable reading is 4.5:1. Choose a lighter background or a darker dark colour.",
 "التباين {0}:1 · مقروء.": "Contrast {0}:1 · readable.",
