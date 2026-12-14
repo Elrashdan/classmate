@@ -877,6 +877,8 @@ window.HADRO_EN = {
 "الثيم:": "Theme:",
 "(اضغط للتغيير)": "(tap to change)",
 "المظهر": "Appearance",
+"التطبيق": "App",
+"فاتح أو داكن، والألوان والحركة": "Light or dark, colours and motion",
 "المظهر: فاتح أو غامق، وشكل الواجهة وألوانها": "Appearance: light or dark, and the interface style and colours",
 "ليموني": "Lime",
 "برتقالي": "Orange",
