@@ -27,8 +27,9 @@
   --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:20px; --fs-xl:24px; --fs-2xl:32px;
   --v3-shadow:0 1px 2px rgba(16,20,18,.04),0 8px 24px -16px rgba(16,20,18,.18);
   --v3-pop:0 24px 60px -20px rgba(16,20,18,.35),0 2px 6px rgba(16,20,18,.06);
-  --v3-ease:cubic-bezier(.2,.8,.2,1);
-  --v3-spring:cubic-bezier(.34,1.4,.64,1);
+  --v3-ease:cubic-bezier(.22,1,.36,1);   /* تباطؤ ناعم من غير ارتداد */
+  --v3-soft:cubic-bezier(.32,.72,0,1);   /* للنوافذ اللي بتطلع من تحت */
+  --v3-spring:var(--v3-soft);
 }
 :root[data-theme="dark"]{
   --bg:#0b0d0c; --bg-page:#0b0d0c; --page:#0b0d0c;
@@ -260,26 +261,42 @@ details>summary{cursor:pointer}
 .grov{background:var(--bg-page)}
 .gx :is(.gx-bar,.gx-f,.gx-side,.gx-card,.gx-sub){border-color:transparent}
 
-/* ---------- 12) الحركة: فتح القوايم والأقسام ---------- */
-@keyframes v3Pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes v3Down{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-@keyframes v3Up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+/* ---------- 12) الحركة: هادية وقصيرة ومن غير ارتداد (نفس إحساس تطبيق Claude) ----------
+   كل حاجة: شفافية + حركة صغيرة (4 لـ 12px) + منحنى تباطؤ واحد. الفتح 160-340ms، والقفل أسرع.
+   الكل بيقف مع مفتاح الحركة أو إعداد تقليل الحركة في الجهاز. */
+@keyframes v3Pop{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes v3Down{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes v3Up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes v3Fade{from{opacity:0}to{opacity:1}}
-@keyframes v3Zoom{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-@keyframes v3Pane{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes v3Zoom{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes v3Pane{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){
-  :root:not([data-motion="off"]) details[open]>.dd-m,
-  :root:not([data-motion="off"]) :is(.sq-pop,.cpk-pop,.bl-pop,.bell-pop):not([hidden]){animation:v3Pop .2s var(--v3-ease) both;transform-origin:top var(--v3-o,right)}
-  :root:not([data-motion="off"]) details:not(.dd)[open]>:not(summary){animation:v3Down .24s var(--v3-ease) both}
-  :root:not([data-motion="off"]) :is(.sheet,.dk-sh-box,.ap-box,.cg-card,.hc>div:first-child){animation:v3Up .32s var(--v3-spring) both}
-  :root:not([data-motion="off"]) :is(.sheet-ov,.dk-sheet,.ap-dlg,.cg-ov,.hc){animation:v3Fade .2s ease both}
-  :root:not([data-motion="off"]) :is(dialog[open],.overlay,.grov,.hd-intro){animation:v3Zoom .24s var(--v3-ease) both}
-  :root:not([data-motion="off"]) :is(.tabpane,.st-sec,.panel[id$="Form"]){animation:v3Pane .28s var(--v3-ease) both}
+  :root:not([data-motion="off"]){scroll-behavior:smooth;interpolate-size:allow-keywords}
+  /* القوايم المنسدلة والنوافذ الصغيرة: فتح وقفل */
+  :root:not([data-motion="off"]) details[open]>.dd-m{animation:v3Pop .18s var(--v3-ease) both;transform-origin:top var(--v3-o,right)}
+  :root:not([data-motion="off"]) :is(.sq-pop,.cpk-pop,.bl-pop,.bell-pop){transition:opacity .14s ease,transform .14s var(--v3-ease),display .14s allow-discrete;transform-origin:top var(--v3-o,right)}
+  :root:not([data-motion="off"]) :is(.sq-pop,.cpk-pop,.bl-pop,.bell-pop)[hidden]{opacity:0;transform:translateY(-4px) scale(.985)}
+  @starting-style{ :root:not([data-motion="off"]) :is(.sq-pop,.cpk-pop,.bl-pop,.bell-pop):not([hidden]){opacity:0;transform:translateY(-4px) scale(.985)} }
+  /* الأقسام اللي بتتفتح (التفاصيل): الارتفاع بيكبر ويصغر بنعومة، والمحتوى بيظهر بهدوء */
+  :root:not([data-motion="off"]) details:not(.dd)::details-content{height:0;overflow:clip;transition:height .26s var(--v3-ease),content-visibility .26s allow-discrete}
+  :root:not([data-motion="off"]) details:not(.dd)[open]::details-content{height:auto}
+  :root:not([data-motion="off"]) details:not(.dd)[open]>:not(summary){animation:v3Down .26s var(--v3-ease) both}
+  /* النوافذ اللي بتطلع من تحت، والحوارات */
+  :root:not([data-motion="off"]) :is(.sheet,.dk-sh-box,.ap-box,.cg-card,.hc>div:first-child){animation:v3Up .34s var(--v3-soft) both}
+  :root:not([data-motion="off"]) :is(.sheet-ov,.dk-sheet,.ap-dlg,.cg-ov,.hc){animation:v3Fade .22s ease both}
+  :root:not([data-motion="off"]) :is(dialog[open],.overlay,.grov,.hd-intro){animation:v3Zoom .22s var(--v3-ease) both}
+  /* تبديل الصفحات والأقسام */
+  :root:not([data-motion="off"]) :is(.tabpane,.st-sec,.panel[id$="Form"]){animation:v3Pane .24s var(--v3-ease) both}
+  /* شريط التنقل والأزرار */
   :root:not([data-motion="off"]) .st-nav>button,
-  :root:not([data-motion="off"]) :is(.ctabs,.nx-dock)>button{transition:background-color .25s var(--v3-ease),color .2s,flex-grow .3s var(--v3-ease),padding .3s var(--v3-ease)}
-  :root:not([data-motion="off"]) :is(.btn,.dd-i,.rs-row,.li){transition:background-color .18s,color .18s,transform .15s var(--v3-ease)}
-  :root:not([data-motion="off"]) .btn:active{transform:scale(.97)}
-  :root:not([data-motion="off"]) details>summary :is(.dd-chev,.chev,svg:last-child){transition:transform .2s var(--v3-ease)}
+  :root:not([data-motion="off"]) :is(.ctabs,.nx-dock)>button{transition:background-color .2s ease,color .2s ease,flex-grow .32s var(--v3-ease),padding .32s var(--v3-ease)}
+  :root:not([data-motion="off"]) :is(.btn,.dd-i,.rs-row,.li,.seg>button,.tkseg>button){transition:background-color .15s ease,color .15s ease,box-shadow .2s ease,transform .12s var(--v3-ease)}
+  :root:not([data-motion="off"]) :is(.btn,.n2-big):active{transform:scale(.98)}
+  :root:not([data-motion="off"]) details>summary :is(.dd-chev,.chev,svg:last-child){transition:transform .22s var(--v3-ease)}
+  /* الكروت: رفعة صغيرة بدل القفزة */
+  html[data-skin="nx"]:not([data-motion="off"]) :is(.tile,.tk-card,.lvl-it,.me-card):not(.nx-r){transition:transform .3s var(--v3-ease),box-shadow .3s ease,background-color .2s ease,border-color .2s ease}
+  html[data-skin="nx"]:not([data-motion="off"]) :is(.tile,.tk-card):hover{transform:translateY(-2px)}
+  html[data-skin="nx"]:not([data-motion="off"]) .lvl-it:hover{transform:translateY(-1px)}
 }
 :root[dir="rtl"],html[dir="rtl"]{--v3-o:right}
 html[dir="ltr"]{--v3-o:left}
