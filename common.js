@@ -116,7 +116,9 @@
     const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
   CM.i18nOn = () => !!window.HADRO_I18N;   // b204: اختيار اللغة ظاهر للكل في الصفحات المترجمة
   // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
-  CM.langBtn = cls => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; return `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}">${o === "en" ? "English" : "العربية"}</button>`; };
+  CM.langBtn = (cls, pre) => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; const nm = o === "en" ? "English" : "العربية", ld = `lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}"`;
+    return pre ? `<button type="button" class="${cls}" data-lang-btn="${o}" data-keep>${pre}<span class="dd-t"><span ${ld}>${nm}</span><small>${o === "en" ? "اللغة" : "Language"}</small></span></button>`
+      : `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep ${ld}>${nm}</button>`; };
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-lang-btn]"); if (b) CM.setLang(b.dataset.langBtn); });
 
   CM.$ = s => document.querySelector(s);
@@ -412,7 +414,7 @@
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
-  CM.BUILD = "(b251)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
+  CM.BUILD = "(b252)"; // رقم النسخة: بيظهر في «عن البرنامج» بس
   CM.theme = () => { const t = CM.store.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const applyTheme = () => {
     const t = CM.theme(), root = document.documentElement;
@@ -470,7 +472,7 @@
       // b189: إعادة الرسم كانت تُضيّع التركيز (يرجع لأول الصفحة بعد كل ضغطة). نحفظ الزر المركَّز ونرجع له.
       const fa = document.activeElement, fk = fa && d.contains(fa) ? [...fa.attributes].find(x => /^data-ap/.test(x.name)) : null;
       const c = palColors(L), own = L.own || c;
-      // b251: شيت المظهر زي النموذج: معاينة للوضع، دواير الألوان الثمانية، ومفتاح للحركة
+      // b252: شيت المظهر زي النموذج: معاينة للوضع، دواير الألوان الثمانية، ومفتاح للحركة
       const CK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       d.innerHTML = `<div class="ap-box ap-v3"><div class="ap-h"><b>المظهر</b><button type="button" class="ap-x" data-apx aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
         <div class="ap-sec"><span class="ap-lb">الوضع</span><div class="ap-modes">${["light", "dark", "auto"].map(t => `<button type="button" class="ap-mode" data-apt="${t}" aria-pressed="${CM.theme() === t}"><span class="ap-mp ap-mp-${t}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>${THEMES[t]}</b></button>`).join("")}</div></div>
@@ -857,11 +859,43 @@
     return { close };
   };
 
+  /* b252: قايمة الحساب بالتصميم الجديد: كارت صاحب الحساب فوق، وبعده مجموعات بأيقونات، والخروج لوحده تحت.
+     g: [{ t: "عنوان المجموعة", items: [[أيقونة, الاسم, سمات الزرار, شرح صغير اختياري, علامة اختيارية]] }] */
+  const AI = d => `<svg class="dd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  CM.AICO = {
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    pw: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    tt: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    admin: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.1-7.5 9.5-4.3-1.4-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+    look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
+    lang: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8h.01"/>',
+    fp: '<path d="M7 7.5a7 7 0 0 1 11.6 3.8M5.3 11a7 7 0 0 0-.3 2M8.5 18.5c.9-1.6 1.4-3.4 1.5-5.5a2 2 0 0 1 4 0c0 2.7-.6 5-1.6 7M16 13c0 2-.3 3.8-.9 5.4M18.9 14.5c-.1 1.2-.3 2.3-.6 3.3"/>',
+    out: '<path d="M14.5 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5M10 8l-4 4 4 4M6 12h10"/>'
+  };
+  CM.acctMenu = (o) => {
+    const it = ([ic, t, at, sub, tag]) => `<button type="button" class="dd-i" ${at}>${AI(CM.AICO[ic] || ic)}<span class="dd-t">${t}${sub ? `<small>${sub}</small>` : ""}</span>${tag || ""}</button>`;
+    const body = [`<div class="dd-me"><span class="dd-me-a" aria-hidden="true">${o.initial}</span><span class="dd-me-t"><b>${o.name}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</span></div>`]
+      .concat(o.groups.filter(g => g && g.items.filter(Boolean).length).map(g => `<div class="dd-g" role="group"${g.t ? ` aria-label="${g.t}"` : ""}>${g.t ? `<div class="dd-sec">${g.t}</div>` : ""}${g.items.filter(Boolean).map(x => typeof x === "string" ? x : it(x)).join("")}</div>`))
+      .concat(o.out ? [`<div class="dd-g dd-g-out">${it(["out", o.out, 'id="out" data-danger'])}</div>`] : []);
+    return CM.dd(o.label, body, { end: true, ghost: true, title: o.title, cls: "acc-m" + (o.cls ? " " + o.cls : "") });
+  };
+  CM.acctLang = () => CM.langBtn("dd-i", AI(CM.AICO.lang));
   CM.dd = (label, items, o = {}) => items.filter(Boolean).length ? `<details class="dd${o.end ? " end" : ""}${o.cls ? " " + o.cls : ""}"><summary class="btn sm${o.primary ? " primary" : ""}${o.ghost ? " ghost" : ""}"${o.title ? ` title="${o.title}"` : ""}>${label}<svg class="dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="dd-m" role="menu">${items.filter(Boolean).join("")}</div></details>` : "";
+  // b252: القوايم بتتقفل بحركة قصيرة (لو الحركة شغالة)، مش بتختفي فجأة
+  const ddShut = d => {
+    const m = d.querySelector(":scope > .dd-m");
+    if (!m || !d.open || document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) { d.open = false; return; }
+    if (m.classList.contains("closing")) return;
+    m.classList.add("closing"); setTimeout(() => { m.classList.remove("closing"); d.open = false; }, 130);
+  };
+  CM.ddShut = ddShut;
   document.addEventListener("click", e => {
+    const sm = e.target.closest && e.target.closest("details.dd > summary");
+    if (sm && sm.parentElement.open) { e.preventDefault(); ddShut(sm.parentElement); return; }
     document.querySelectorAll("details.dd[open]").forEach(d => {
-      if (!d.contains(e.target)) d.open = false;
-      else if (e.target.closest(".dd-m") && e.target.closest("button, a") && !e.target.closest("[data-keep]")) setTimeout(() => { d.open = false; }, 0);
+      if (!d.contains(e.target) || e.target === d) ddShut(d);
+      else if (e.target.closest(".dd-m") && e.target.closest("button, a") && !e.target.closest("[data-keep]")) setTimeout(() => ddShut(d), 0);
     });
   });
   // أبقِ القائمة داخل حدود الشاشة (على الموبايل أي جزء خارج الشاشة يصغّر الصفحة كلها)
@@ -872,7 +906,7 @@
     const dx = r.left < 8 ? 8 - r.left : r.right > W - 8 ? W - 8 - r.right : 0;
     if (dx) m.style.translate = Math.round(dx) + "px 0";
   }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; }); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.dd[open]").forEach(d => ddShut(d)); });
   CM.rise = el => { if (!el) return; el.classList.remove("rise"); void el.offsetWidth; el.classList.add("rise"); clearTimeout(el._rt); el._rt = setTimeout(() => el.classList.remove("rise"), 900); };
   // الضغط على شعار Hadro أعلى الصفحة = «الرئيسية»: تتولاه الصفحة إن استمعت لحدث hadro:home، وإلا فالصفحة الموحدة
   document.addEventListener("click", ev => {
@@ -1192,9 +1226,11 @@ document.addEventListener("click", ev => {
     document.querySelectorAll(".ctabs, .nx-dock").forEach(n => {
       const btns = [...n.querySelectorAll(":scope > button:not(.dk-more)")].filter(b => b.classList.contains("dk-hid") || getComputedStyle(b).display !== "none");
       let m = n.querySelector(":scope > .dk-more");
-      if (!mobile || btns.length <= 5) { btns.forEach(b => b.classList.remove("dk-hid")); if (m) m.remove(); if (n.classList.contains("ctabs")) R.classList.remove("dk-sub"); return; }
+      // b252: الشاشة بتحدد الأزرار الظاهرة على الموبايل (data-dk-keep)، والباقي يروح «المزيد»
+      const pick = (n.dataset.dkKeep || "").split(",").filter(Boolean), lim = pick.length ? pick.length + 1 : 5;
+      if (!mobile || btns.length <= lim) { btns.forEach(b => b.classList.remove("dk-hid")); if (m) m.remove(); if (n.classList.contains("ctabs")) R.classList.remove("dk-sub"); return; }
       // b169: الشريط ثابت — القسم المفتوح من «المزيد» لا يحلّ محل زر آخر؛ «المزيد» نفسه يظهر مختارًا، والقسم يفتح كصفحة فرعية بزر رجوع
-      const a = activeOf(n), keep = btns.slice(0, 4), sub = !!(a && btns.includes(a) && !keep.includes(a));
+      const a = activeOf(n), keep = pick.length ? btns.filter(b => b.classList.contains("dk-home") || pick.includes(b.dataset.ct || b.dataset.tile || "")) : btns.slice(0, 4), sub = !!(a && btns.includes(a) && !keep.includes(a));
       btns.forEach(b => { const h = !keep.includes(b); if (b.classList.contains("dk-hid") !== h) { b.classList.toggle("dk-hid", h); changed = true; } });
       const anyHot = btns.some(b => b.classList.contains("dk-hid") && b.querySelector(".tb, b"));
       if (!m) { changed = true; m = document.createElement("button"); m.type = "button"; m.className = "dk-more"; m.innerHTML = MORE + '<span class="l">المزيد</span>'; m.onclick = () => sheet(n); n.appendChild(m); }
@@ -1307,7 +1343,7 @@ document.addEventListener("click", ev => {
     ov.onclick = close; document.body.appendChild(ov); kick(ov); t = setTimeout(close, 2600);
   };
   // حالة فارغة أو خطأ ودّية
-  CM.empty = (text, art, extra) => { /* b251: أول جملة عنوان، والباقي سطر أهدأ تحته (زي النموذج) */
+  CM.empty = (text, art, extra) => { /* b252: أول جملة عنوان، والباقي سطر أهدأ تحته (زي النموذج) */
     const m = /^([^.<]{4,90}?)\.\s+(.+)$/s.exec(String(text)), body = m ? `<b>${m[1]}</b><p>${m[2]}</p>` : `<b>${String(text).replace(/\.$/, "")}</b>`;
     return `<div class="empty hd-empty">${CM.mascot(art || "sleep")}${body}${extra || ""}</div>`; };
 })();
