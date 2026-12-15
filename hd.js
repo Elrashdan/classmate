@@ -129,12 +129,12 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (p.dataset.pop === "acct") { ["top", "left", "right", "bottom"].forEach(k => p.style[k] = ""); p.style.insetInlineStart = p.style.insetInlineEnd = ""; p.classList.remove("fnav");
       if (btn.closest(".nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), nr = btn.closest(".nav").getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
         p.classList.add("fnav"); p.style.top = Math.max(12, Math.min(r.bottom - a.top - p.offsetHeight, app.offsetHeight - p.offsetHeight - 12)) + "px";
-        p.style.insetInlineEnd = "auto"; p.style.insetInlineStart = "auto"; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - nr.left + 10) + "px"; } else { p.style.right = "auto"; p.style.left = (nr.right - a.left + 10) + "px"; } }
+        p.style.insetInlineEnd = ""; p.style.insetInlineStart = ""; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - nr.left + 10) + "px"; } else { p.style.right = "auto"; p.style.left = (nr.right - a.left + 10) + "px"; } }
       return; }
     if (!(p.classList.contains("lecp") || (p.classList.contains("xf") && app.offsetWidth >= 600 && btn.classList.contains("xh")))) return;
     const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect();
     let x = r.left - a.left + r.width / 2 - p.offsetWidth / 2; x = Math.max(12, Math.min(app.offsetWidth - p.offsetWidth - 12, x));
-    p.style.top = Math.min(r.bottom - a.top + 6, app.offsetHeight - p.offsetHeight - 12) + "px"; p.style.left = x + "px"; p.style.right = "auto"; p.style.insetInlineStart = "auto"; p.style.insetInlineEnd = "auto";
+    p.style.insetInlineStart = ""; p.style.insetInlineEnd = ""; p.style.top = Math.min(r.bottom - a.top + 6, app.offsetHeight - p.offsetHeight - 12) + "px"; p.style.left = x + "px"; p.style.right = "auto";
   }
   function open(k, btn) {
     const app = appOf(btn); if (!app) return false;
