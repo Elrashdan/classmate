@@ -3596,4 +3596,16 @@ window.HADRO_EN = {
 "متوقفة": "Paused",
 "منتظمة": "Regular",
 "{0} · مجموع الدرجات {1}": "{0} · total marks {1}",
+  "{0} بانتظار التصحيح": "{0} awaiting grading",
+  "{0} تسليمات": "{0} submissions",
+  "{0} تسليمًا": "{0} submissions",
+  "لا تسليمات بانتظارك": "No submissions waiting for you",
+  "بحاجة إلى تصحيح": "Needs grading",
+  "جاهز للإعلان": "Ready to release",
+  "أُعلن": "Released",
+  "في تكليف واحد": "in one assignment",
+  "في تكليفين": "in two assignments",
+  "في {0} تكليفات": "in {0} assignments",
+  "أقل من 80%": "Under 80%",
+  "{0} وصلوا إلى إنذار جديد": "{0} reached a new warning"
 };
