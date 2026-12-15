@@ -7,7 +7,7 @@
   const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];
   const PN = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
   const LV = n => ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"][n] || n;
-  const TERMS = { 1: "الفصل الدراسي الأول", 2: "الفصل الدراسي الثاني", 3: "الفصل الصيفي" };
+  const TERMS = { 1: "الفصل الدراسي الأول", 2: "الفصل الدراسي الثاني", 3: "الفصل الصيفي" }, TERM_S = { 1: "الفصل الأول", 2: "الفصل الثاني", 3: "الفصل الصيفي" };
   // b178: البرنامج كله بالأرقام الإنجليزية (0-9)؛ كانت هنا بتتحوّل لهندية فيبقى «مدرج ٢» جنب «9:00» في نفس السطر
   const ar = s => String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
   const t12 = hm => { if (!hm) return ""; let [h, m] = hm.split(":").map(Number); const pm = h >= 12; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")}`; };
@@ -164,9 +164,9 @@
     const rest = X.ctx.isAdmin && s.groups && s.groups.length && c.groups.some(g => !s.groups.includes(g))
       ? c.groups.filter(g => !s.groups.includes(g) && !ss.some(o => o !== s && o.cohort_id === s.cohort_id && o.p_from <= s.p_to && o.p_to >= s.p_from && o.groups.includes(g))) : [];
     return `<button class="tt-pc ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}">
-      <span class="tt-pc-h"><span class="tt-pc-lv">${esc(cohortName(c))}</span>${cf[s.id] ? `<span class="tt-pc-w">${HI("warn")}تعارض</span>` : ""}</span>
+      <span class="tt-pc-h"><span class="tt-pc-lv">${esc(cohortName(c))}</span><span class="tt-pc-e">${rooms.length ? `<span class="tt-room">${esc(rooms.join(" / "))}</span>` : ""}${cf[s.id] ? `<span class="tt-pc-w">${HI("warn")}تعارض</span>` : ""}</span></span>
       <b class="tt-pc-t">${esc(s.title)}</b>
-      <span class="tt-pc-m"><span>${pTime(tt, s.p_from, s.p_to)}${span > 1 ? ` · ${CM.n(span, CM.W.period)}` : ""}</span><span>${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).join("، ")}` : `كل المجموعات (${ar(gs.length)})`}</span>${rooms.length ? `<span class="tt-room">${esc(rooms.join(" / "))}</span>` : ""}</span>
+      <span class="tt-pc-m"><span>${pTime(tt, s.p_from, s.p_to)}${span > 1 ? ` · ${CM.n(span, CM.W.period)}` : ""}</span><span>${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).join("، ")}` : `كل المجموعات (${ar(gs.length)})`}</span></span>
       ${team.length ? `<span class="tt-pc-tm">${team.map(l => `<span>${l}</span>`).join("")}</span>` : `<span class="tt-pc-tm muted">بدون فريق بعد</span>`}
     </button>${rest.length ? `<button class="tt-add3" data-tta="${c.id}|${s.day}|${s.p_from}|${s.p_to}|${rest.join(",")}">${HI("plus")}مادة لباقي المجموعات في نفس الوقت</button>` : ""}`;
   }
@@ -201,8 +201,8 @@
   function phHtml(cf, nCf, people, msg) {
     const C = X.cur, tt = C.tt, admin = X.ctx.isAdmin;
     const pick = X.list.length > 1
-      ? `<label class="tt-term"><select id="ttPick" aria-label="الفصل الدراسي">${X.list.map(x => `<option value="${x.id}" ${x.id === tt.id ? "selected" : ""}>${esc(x.academic_year)} · ${TERMS[x.term]}</option>`).join("")}</select></label>`
-      : `<span class="tt-term"><span>${esc(tt.academic_year)} · ${TERMS[tt.term]}</span></span>`;
+      ? `<label class="tt-term"><select id="ttPick" aria-label="الفصل الدراسي">${X.list.map(x => `<option value="${x.id}" ${x.id === tt.id ? "selected" : ""}>${esc(x.academic_year)} · ${TERM_S[x.term]}</option>`).join("")}</select></label>`
+      : `<span class="tt-term"><span>${esc(tt.academic_year)} · ${TERM_S[tt.term]}</span></span>`;
     const people2 = X.mode !== "load" ? people : [];
     const flt = X.mode !== "load" && people2.length ? CM.dd(`${HI("filter")}${X.who ? `<i class="tk-vwn">1</i>` : ""}`, [`<div class="dd-h">إبراز مواد عضو هيئة تدريس</div>`,
       `<label class="dd-sel"><span>تظهر مواده واضحة وتخفت باقي المواد.</span><select id="ttWho"><option value="">كل الفريق</option>${people2.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>`],
