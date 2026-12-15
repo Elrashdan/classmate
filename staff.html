@@ -1818,38 +1818,37 @@
   /* ---------- register ---------- */
   function cell(s, e) {
     const r = (D.att[s.id] || {})[e.student_code];
-    if (s.cancelled) return `<span class="off-c" title="${esc(s.cancelled)}">إ</span>`;
-    if (!isOwn(s, e)) return r && r.status !== "pending" ? `<span class="chip man">ت</span>` : r ? `<span class="chip warn">م</span>` : `<span class="muted">·</span>`;
-    if (!r) return regDone(s) ? (canManage(course()) ? `<button class="chip none pm-cell" data-pc="${esc(e.student_code)}" data-ps="${s.id}" title="تحضير ${esc(e.name)} في المحاضرة ${s.n}">غ</button>` : `<span class="chip none">غ</span>`) : `<span class="muted">…</span>`;
-    return r.status === "present" ? `<span class="chip ok">ح</span>` : r.status === "manual" ? `<span class="chip man">ي</span>` : `<span class="chip warn">م</span>`;
+    if (s.cancelled) return `<span class="cell e" title="${esc(s.cancelled)}">إ</span>`;
+    if (!isOwn(s, e)) return r && r.status !== "pending" ? `<span class="cell t" title="حضر تعويضيًّا مع مجموعة أخرى">ت</span>` : r ? `<span class="cell l" title="بانتظار الاعتماد">م</span>` : `<span class="cell z" title="ليست لمجموعته">·</span>`;
+    if (!r) return regDone(s) ? (canManage(course()) ? `<button type="button" class="cell a pm-cell" data-pc="${esc(e.student_code)}" data-ps="${s.id}" title="غائب · اضغط لتحضير ${esc(e.name)} في المحاضرة ${s.n}" aria-label="غائب، تحضير ${esc(e.name)} في المحاضرة ${s.n}">غ</button>` : `<span class="cell a" title="غائب">غ</span>`) : `<span class="cell n" title="لم يُحتسب بعد">…</span>`;
+    return r.status === "present" ? `<span class="cell p" title="حاضر">ح</span>` : r.status === "manual" ? `<span class="cell y" title="حاضر يدويًّا">ي</span>` : `<span class="cell l" title="بانتظار الاعتماد">م</span>`;
   }
   // تعديل تاريخ المحاضرة أو تعليمها «إجازة / اتلغت» (مابتتحسبش في الغياب)
-  let editSess = null, offOpen = false;
+  let editSess = null, offOpen = false, rgLec = null;
   const OFF_R = ["إجازة رسمية", "أُلغيت المحاضرة"];
   const offPick = (pre, cur) => { const other = cur && !OFF_R.includes(cur);
     return `<div class="se-r">${OFF_R.map(r => `<label><input type="radio" name="${pre}R" value="${r}" ${cur === r ? "checked" : ""}> ${r}</label>`).join("")}<label><input type="radio" name="${pre}R" value="*" ${other ? "checked" : ""}> سبب آخر</label><input type="text" id="${pre}T" maxlength="120" placeholder="اكتب السبب" value="${other ? esc(cur) : ""}" ${other ? "" : "hidden"}></div>`; };
   const offRead = pre => { const r = document.querySelector(`[name="${pre}R"]:checked`); if (!r) return ""; return r.value === "*" ? ($("#" + pre + "T").value || "").trim() : r.value; };
   function seBox() {
     const s = editSess && D.sessions.find(x => x.id === editSess); if (!s) return "";
-    return `<div class="note-box se-box" id="seBox"><b>المحاضرة ${s.n}${s.grp ? " · مجموعة " + esc(s.grp) : ""}</b>
-      <label class="f"><span>تاريخ المحاضرة</span><input type="date" id="seD" value="${cairoDay(s.started_at)}"></label>
-      <div class="se-r"><label><input type="radio" name="seM" value="0" ${s.cancelled ? "" : "checked"}> محاضرة عادية (تُحتسب في الغياب)</label><label><input type="radio" name="seM" value="1" ${s.cancelled ? "checked" : ""}> إجازة أو محاضرة ملغاة (لا تُحتسب في الغياب)</label></div>
+    return H.sheet("rgse", `<div class="stack se-box" id="seBox"><small class="mut rg-sub">${CM.fmtD(s.started_at)}${s.grp ? " · المجموعة " + esc(s.grp) : ""} · ${esc(course().name || "")}</small>
+      <label class="fld"><span>تاريخ المحاضرة</span><input type="date" id="seD" value="${cairoDay(s.started_at)}"></label>
+      <div class="fld"><span>النوع</span><div class="se-r rg-opt"><label><input type="radio" name="seM" value="0" ${s.cancelled ? "" : "checked"}><span><b>محاضرة عادية</b><small>تُحتسب في الغياب</small></span></label><label><input type="radio" name="seM" value="1" ${s.cancelled ? "checked" : ""}><span><b>إجازة أو محاضرة ملغاة</b><small>لا تُحتسب في الغياب</small></span></label></div></div>
       <div id="seOff" ${s.cancelled ? "" : "hidden"}>${offPick("se", s.cancelled || OFF_R[0])}</div>
-      <span class="small muted">تغيير التاريخ ينقل المحاضرة بالساعة نفسها، ويُعاد ترقيم المحاضرات حسب التاريخ. وتبقى الإجازة عمودًا في الكشف لكنها لا تُحتسب غيابًا على أحد. ويُسجَّل كل تعديل في السجل.</span>
-      <div class="row"><button class="btn sm primary" id="seGo">حفظ</button><button class="btn sm ghost" id="seNo">إلغاء</button>${reopenable(s) && canRun(course()) && !running() ? `<button type="button" class="btn sm" data-reopen="${s.id}">إعادة فتح المحاضرة</button>` : ""}</div></div>`;
+      <p class="note">${H.I("warn", "ic16")}<span>تغيير التاريخ ينقل المحاضرة بالساعة نفسها، ويُعاد ترقيم المحاضرات حسب التاريخ. وتبقى الإجازة عمودًا في الكشف لكنها لا تُحتسب غيابًا على أحد. ويُسجَّل كل تعديل في السجل.</span></p>
+      <div class="lec-act"><button type="button" class="btn pri" id="seGo">${H.I("check")} احفظ التعديل</button><button type="button" class="btn out" id="seNo">إلغاء</button>${reopenable(s) && canRun(course()) && !running() ? `<button type="button" class="btn out" data-reopen="${s.id}">${H.I("undo")} أعد فتحها</button>` : ""}</div></div>`, { title: "تعديل المحاضرة " + s.n, label: "تعديل المحاضرة " + s.n, cls: "dlg rg-sh" });
   }
   function offBox() {
     if (!offOpen) return ""; const gs = groupsOf();
-    return `<div class="note-box se-box" id="offBox"><b>إضافة يوم إجازة أو محاضرة ملغاة</b>
-      <span class="small muted">يُضاف عمود في الكشف بهذا التاريخ مكتوبًا عليه السبب، ولا يُحتسب غيابًا على أحد. وإن كانت المحاضرة موجودة في الكشف أصلًا، فاضغط تاريخها بالأعلى بدلًا من ذلك.</span>
-      <div class="row" style="gap:10px;flex-wrap:wrap"><label class="f" style="margin:0"><span>التاريخ</span><input type="date" id="offD" value="${cairoDay(Date.now())}"></label>
-      ${gs.length > 1 ? `<label class="f" style="margin:0"><span>المجموعة</span><select id="offG"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${regGroup === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}</div>
-      ${offPick("off", OFF_R[0])}
-      <div class="row"><button class="btn sm primary" id="offGo">إضافة</button><button class="btn sm ghost" id="offNo">إلغاء</button></div></div>`;
+    return H.sheet("rgoff", `<div class="stack se-box" id="offBox"><small class="mut rg-sub">يُضاف عمود في الكشف بهذا التاريخ مكتوبًا عليه السبب، ولا يُحتسب غيابًا على أحد. وإن كانت المحاضرة موجودة في الكشف أصلًا، فاضغط رقمها في رأس الجدول واختر «تعديل المحاضرة».</small>
+      <div class="lec2"><label class="fld"><span>التاريخ</span><input type="date" id="offD" value="${cairoDay(Date.now())}"></label>
+      ${gs.length > 1 ? `<label class="fld"><span>المجموعة</span><select id="offG"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${regGroup === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}</div>
+      <div class="fld"><span>السبب</span>${offPick("off", OFF_R[0])}</div>
+      <div class="lec-act"><button type="button" class="btn pri" id="offGo">${H.I("plus")} أضف يوم الإجازة</button><button type="button" class="btn out" id="offNo">إلغاء</button></div></div>`, { title: "إضافة يوم إجازة", label: "إضافة يوم إجازة أو محاضرة ملغاة", cls: "dlg rg-sh" });
   }
   function wireSe(el) {
     el.querySelectorAll("[data-se]").forEach(b => b.onclick = () => { editSess = editSess === b.dataset.se ? null : b.dataset.se; offOpen = false; delSess = null; renderRegister(); const x = $("#seBox"); if (x) x.scrollIntoView({ block: "nearest" }); });
-    const oa = $("#offAdd"); if (oa) oa.onclick = () => { offOpen = !offOpen; editSess = null; renderRegister(); const x = $("#offBox"); if (x) x.scrollIntoView({ block: "nearest" }); };
+    const oa = $("#offAdd"); if (oa) oa.onclick = () => { offOpen = true; editSess = null; delSess = null; pastMark = null; setTimeout(renderRegister, 0); const x = $("#offBox"); if (x) x.scrollIntoView({ block: "nearest" }); };
     el.querySelectorAll('[name="seM"]').forEach(r => r.onchange = () => { $("#seOff").hidden = r.value !== "1" || !r.checked; });
     ["se", "off"].forEach(pre => el.querySelectorAll(`[name="${pre}R"]`).forEach(r => r.onchange = () => { const t = $("#" + pre + "T"); if (t) { t.hidden = r.value !== "*"; if (!t.hidden) t.focus(); } }));
     const sn = $("#seNo"); if (sn) sn.onclick = () => { editSess = null; renderRegister(); };
@@ -1865,10 +1864,9 @@
   function dsBox() {
     const s = delSess && D.sessions.find(x => x.id === delSess); if (!s) return "";
     const rec = D.att[s.id] || {}, pres = Object.values(rec).filter(counted).length, later = D.sessions.filter(x => x.n > s.n).length;
-    return `<div class="note-box bad">
-      <b>هل تريد حذف المحاضرة ${s.n}${s.grp ? " (مجموعة " + esc(s.grp) + ")" : ""} بتاريخ ${CM.fmtD(s.started_at)}؟</b>
-      <span class="small">عدد الحاضرين فيها: ${pres}. سيُحذف حضورها وغيابها من الكشف${s.ended ? "" : "، وستتوقف المحاضرة"}${later ? "، وسيُعاد ترقيم المحاضرات التالية لها" : ""}. يُسجَّل الحذف في سجل التعديلات، ولا يمكن التراجع عنه.</span>
-      <div class="row"><button class="btn sm danger" id="dsGo">${confirmKey === "ds" ? "متأكد؟ اضغط مرة أخرى" : "حذف المحاضرة"}</button><button class="btn sm ghost" id="dsNo">إلغاء</button></div></div>`;
+    return `<div class="sht dlg rg-sh" data-pop="rgds" role="alertdialog" aria-modal="true" aria-label="حذف المحاضرة ${s.n}"><div class="grab"></div><div class="dlg-h"><span class="ico r">${H.I("trash")}</span><div><b>هل تحذف المحاضرة ${s.n}${s.grp ? " (مجموعة " + esc(s.grp) + ")" : ""}؟</b><small class="mut">${CM.fmtD(s.started_at)}${s.cancelled ? " · " + esc(s.cancelled) : ""}</small></div></div>
+      <p>عدد الحاضرين فيها: ${pres}. سيُحذف حضورها وغيابها من الكشف${s.ended ? "" : "، وستتوقف المحاضرة"}${later ? "، وسيُعاد ترقيم المحاضرات التالية لها" : ""}، وتُحسب النسب والإنذارات من جديد. يُسجَّل الحذف في سجل التعديلات، ولا يمكن التراجع عنه.</p>
+      <div class="dlg-b"><button type="button" class="btn dng pri" id="dsGo" style="flex:1">${H.I("trash")} ${confirmKey === "ds" ? "متأكد؟ اضغط مرة أخرى" : "احذف المحاضرة"}</button><button type="button" class="btn out" id="dsNo">إلغاء</button></div></div>`;
   }
   // تحضير طالب في محاضرات سابقة غاب عنها (مثل طالب انضم إلى المادة متأخرًا وكان يحضر)
   const PAST_REASONS = ["انضم إلى المادة بعد بدء المحاضرات وكان يحضر", "كان حاضرًا ولم يُسجَّل", "مسجَّل حاضرًا في الكشف الورقي", "عذر مقبول"];
@@ -1878,15 +1876,14 @@
     const e = D.enroll.find(x => x.student_code === pastMark.code); if (!e) return "";
     const ms = missedSess(e); if (!ms.length) return "";
     const sel = pastMark.sel, k = ms.filter(s => sel.has(s.id)).length;
-    return `<div class="manbox note-box" id="pmBox">
-      <b>تحضير في محاضرات سابقة: ${esc(e.name)} <span class="mono muted small">${esc(e.student_code)}</span></b>
-      <span class="small muted">حدّد المحاضرات التي كان حاضرًا فيها. يُسجَّل حضوره يدويًّا مع السبب واسمك في سجل التعديلات، ويُخصم غيابه منها.</span>
-      <div class="pm-list">${ms.map(s => `<label class="pm-it"><input type="checkbox" data-pmk="${s.id}" ${sel.has(s.id) ? "checked" : ""}> المحاضرة ${s.n}${s.grp ? " · مجموعة " + esc(s.grp) : ""} · ${CM.fmtD(s.started_at)}</label>`).join("")}</div>
-      ${ms.length > 1 ? `<div class="row small"><button class="linkish" id="pmAll">تحديد الكل</button><button class="linkish" id="pmNone">إلغاء التحديد</button></div>` : ""}
-      <label class="f"><span>السبب</span><input type="text" id="pmReason" maxlength="200" value="${esc(pastMark.reason)}" placeholder="مثلًا: انضم إلى المادة بعد بدء المحاضرات وكان يحضر"></label>
-      <div class="quick">${PAST_REASONS.map(t => `<button class="btn sm ghost" data-pmq="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-      <div class="row"><button class="btn sm primary" id="pmSave" ${k ? "" : "disabled"}>تسجيله حاضرًا في ${k === 1 ? "محاضرة واحدة" : k === 2 ? "محاضرتين" : k + " محاضرات"}</button><button class="btn sm ghost" id="pmCancel">إلغاء</button></div>
-    </div>`;
+    return H.sheet("rgpm", `<div class="stack manbox" id="pmBox"><div class="who rg-who"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><div><b>${esc(e.name)}</b><small class="mut num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</small></div></div>
+      <small class="mut">حدّد المحاضرات التي كان حاضرًا فيها. يُسجَّل حضوره يدويًّا مع السبب واسمك في سجل التعديلات، ويُخصم غيابه منها.</small>
+      <div class="pm-list">${ms.map(s => `<label class="pm-it"><input type="checkbox" data-pmk="${s.id}" ${sel.has(s.id) ? "checked" : ""}><span><b>المحاضرة ${s.n}</b><small class="mut">${CM.fmtD(s.started_at)}${s.grp ? " · مجموعة " + esc(s.grp) : ""}</small></span></label>`).join("")}</div>
+      ${ms.length > 1 ? `<div class="row small"><button type="button" class="lnk" id="pmAll">تحديد الكل</button><button type="button" class="lnk" id="pmNone">إلغاء التحديد</button></div>` : ""}
+      <label class="fld"><span>السبب</span><input type="text" id="pmReason" maxlength="200" value="${esc(pastMark.reason)}" placeholder="مثلًا: انضم إلى المادة بعد بدء المحاضرات وكان يحضر"></label>
+      <div class="quick">${PAST_REASONS.map(t => `<button type="button" class="chip fbtn" data-pmq="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <div class="lec-act"><button type="button" class="btn pri" id="pmSave" ${k ? "" : "disabled"}>${H.I("check")} سجّله حاضرًا في ${k === 1 ? "محاضرة واحدة" : k === 2 ? "محاضرتين" : k + " محاضرات"}</button><button type="button" class="btn out" id="pmCancel">إلغاء</button></div>
+    </div>`, { title: "تحضير في محاضرات سابقة", label: "تحضير " + e.name + " في محاضرات سابقة", cls: "dlg rg-sh" });
   }
   function openPast(code, sid) {
     const e = D.enroll.find(x => x.student_code === code); if (!e) return;
@@ -2047,35 +2044,54 @@
     const q = normAr(rg.q), sort = rg.sort || RGG.defSort();
     const rows = sortRows(base.filter(e => (!q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)) && Object.entries(rg.f).every(([k, set]) => !set || set.has(RGC[k].v(e)))).map(e => ({ e })), Object.fromEntries(Object.entries(RGC).map(([k, C]) => [k, Object.assign({}, C, { v: x => C.v(x.e), key: C.key ? x => C.key(x.e) : null })])), sort).map(x => x.e);
     const busy = !!q || Object.values(rg.f).some(Boolean) || !!rg.sort;
-    const rh = (k, extra) => { const C = RGC[k], srt = sort.col === k, flt = !!rg.f[k];
-      return `<button class="fh ${(srt && rg.sort) || flt ? "on" : ""}" data-rcol="${k}" aria-haspopup="true" title="ترتيب وتصفية">${extra || C.t}<span class="fh-i">${srt ? (sort.dir > 0 ? "▲" : "▼") : ""}${flt ? "⏷" : ""}<b>▾</b></span></button>`; };
+    const rh = (k, label, sub) => { const C = RGC[k], srt = sort.col === k && !!rg.sort, flt = !!rg.f[k], st = flt ? "f" : srt ? (sort.dir > 0 ? "asc" : "desc") : "";
+      return `<button type="button" class="xh ${st}" data-rcol="${k}" aria-haspopup="true" aria-label="فرز وتصفية عمود ${esc(label || C.t)}"><span class="xl">${label || C.t}${sub ? `<small>${sub}</small>` : ""}</span><span class="xi">${H.I(st === "asc" ? "asc" : st === "desc" ? "desc" : st === "f" ? "filter" : "chevd")}</span></button>`; };
+    const lhd = s => { const k = "s" + s.n, srt = sort.col === k && !!rg.sort, flt = !!rg.f[k], why = s.cancelled ? (s.cancelled.length > 12 ? s.cancelled.slice(0, 11) + "…" : s.cancelled) : "";
+      const mark = flt ? H.I("filter", "lh-m") : srt ? H.I(sort.dir > 0 ? "asc" : "desc", "lh-m") : "";
+      return `<th class="lec${s.cancelled ? " off" : ""}${srt || flt ? " on" : ""}${rgLec === s.id || delSess === s.id || editSess === s.id ? " cur" : ""}"><button type="button" class="lh" data-rglec="${s.id}" aria-haspopup="menu" aria-label="خيارات المحاضرة ${s.n}" title="${esc(CM.ML + s.n + (s.grp ? " · " + CM.MG + s.grp : "") + " · " + CM.fmtD(s.started_at) + (s.cancelled ? " · " + s.cancelled : ""))}"><span class="lh-n">${mark}${CM.ML}${s.n}</span><small>${CM.fmtD(s.started_at)}</small>${gs.length > 1 ? `<small class="lh-g">${s.grp ? CM.MG + esc(s.grp) : "الكل"}</small>` : ""}${why ? `<small class="lh-off">${esc(why)}</small>` : ""}${H.I("more", "ic16")}</button></th>`; };
     const cnt = [0, 0, 0, 0, 0]; rows.forEach(e => cnt[CM.lvl(absences(e))]++);
-    el.innerHTML = (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm ghost" id="rgmBack">→ العرض المبسّط</button></div>` : "") + `<div class="panel-h"><div><div class="eyebrow">${CM.n(D.sessions.filter(s => !s.cancelled).length, CM.W.lecture)}${D.sessions.some(s => s.cancelled) ? ` · ${D.sessions.filter(s => s.cancelled).length} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</div><h2>كشف الحضور</h2></div>
-      <div class="row">${gs.length > 1 ? `<div class="tabs">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button data-rg="${esc(k)}" aria-pressed="${regGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}${D.enroll.length ? CM.dd("المزيد", [`<div class="dd-h">تصدير</div>`, `<button class="dd-i" id="exp">تصدير إكسل</button>`, `<button class="dd-i" id="expPdf">PDF للطباعة</button>`, mng ? `<div class="dd-h">محاضرات سبقت البرنامج</div>` : "", mng ? `<button class="dd-i" id="tplBtn">تنزيل ملف التحضير</button>` : "", mng ? `<label class="dd-i" for="pastX">رفع حضور محاضرات سابقة</label>` : "", mng ? `<button class="dd-i" id="offAdd">إضافة يوم إجازة</button>` : ""], { end: true }) : ""}${mng && D.enroll.length ? `<input type="file" id="pastX" accept=".xlsx,.xls,.csv" hidden>` : ""}</div></div>
+    const nLec = D.sessions.filter(s => !s.cancelled).length, nOff = D.sessions.filter(s => s.cancelled).length;
+    const more = D.enroll.length ? `<button type="button" class="btn sm out" data-open="rgmore" aria-haspopup="menu">${H.I("more")}<span>المزيد</span></button>
+      <div class="pop lecp rg-more" data-pop="rgmore" role="menu" aria-label="المزيد من خيارات الكشف"><div class="dd-h">تصدير</div><button type="button" class="mi" id="exp" role="menuitem">${H.I("download")}<span>تصدير إكسل</span></button><button type="button" class="mi" id="expPdf" role="menuitem">${H.I("file")}<span>PDF للطباعة</span></button>
+      ${mng ? `<hr><div class="dd-h">محاضرات سبقت البرنامج</div><button type="button" class="mi" id="tplBtn" role="menuitem">${H.I("download")}<span>تنزيل ملف التحضير</span></button><label class="mi" for="pastX" role="menuitem">${H.I("upload")}<span>رفع حضور محاضرات سابقة</span></label><hr><button type="button" class="mi" id="offAdd" role="menuitem">${H.I("cal")}<span>إضافة يوم إجازة</span></button>` : ""}</div>
+      ${mng ? `<input type="file" id="pastX" accept=".xlsx,.xls,.csv" hidden>` : ""}` : "";
+    const seg = gs.length > 1 ? `<div class="seg rg-seg" role="tablist" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" role="tab" data-rg="${esc(k)}" data-keep-seg class="${regGroup === k ? "on" : ""}" aria-selected="${regGroup === k}">${esc(t)}</button>`).join("")}</div>` : "";
+    const warn = cnt.slice(1).some(Boolean) ? `<div class="rg-warn" aria-label="الإنذارات">${cnt.map((n, i) => i && n ? `<span class="rg-w l${i}">${CM.WARN[i].t}<b class="num">${n}</b></span>` : "").join("")}</div>` : `<div class="rg-warn"><span class="rg-w l0">${H.I("check")}لا توجد إنذارات حتى الآن</span></div>`;
+    const legend = `<div class="rg-lgd"><span><span class="cell p">ح</span>حاضر</span><span><span class="cell y">ي</span>يدوي</span><span><span class="cell t">ت</span>تعويض مع مجموعة أخرى</span><span><span class="cell l">م</span>بانتظار الاعتماد</span><span><span class="cell a">غ</span>غائب</span><span><span class="cell e">إ</span>إجازة (لا تُحتسب)</span><span><span class="cell z">·</span>ليست لمجموعته</span></div>`;
+    el.innerHTML = (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm ghost" id="rgmBack">${H.I("chev")} العرض المبسّط</button></div>` : "") + `<div class="rg-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(nLec, CM.W.lecture)}${nOff ? ` · ${nOff} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</small></div><div class="rg-ha">${seg}${more}</div></div>
       ${msgHtml("reg")}
       ${impBoxHtml()}
-      ${dsBox()}
-      ${seBox()}
-      ${offBox()}
-      ${pmBox()}
-      ${ss.length ? `<div class="row">${cnt.slice(1).some(Boolean) ? cnt.map((n, i) => i && n ? `${CM.lvlChip(i)}<span class="small muted" style="margin-inline-end:8px">${CM.n(n, CM.W.student)}</span>` : "").join("") : `<span class="small muted">لا توجد إنذارات حتى الآن.</span>`}</div>
-      <div class="rs-bar">${CM.fq({ id: "rgQ", ph: "تصفية كشف الحضور بالاسم أو الكود", value: rg.q })}${CM.fqCount(rows.length, base.length)}${busy ? `<button class="btn sm ghost" id="rgClear">إلغاء الترتيب والتصفية</button>` : ""}</div>
-      <div class="tbl-wrap" id="regWrap" style="max-height:560px;overflow:auto"><table class="regt"><thead><tr><th>${rh("code")}</th><th>${rh("name")}</th>${gs.length > 1 ? `<th>${rh("grp", "مج")}</th>` : ""}${ss.map(s => {
-          // b182: رأس كل محاضرة عناصر منفصلة: «م1» (للترتيب) — المجموعة كشارة — التاريخ — زرارين أيقونة واضحين: تعديل وحذف (كانوا «م1الكل» لازقين وتحتهم التاريخ والحذف ملزوقين)
-          const grp = gs.length > 1 ? `<span class="rh-g">${s.grp ? CM.MG + esc(s.grp) : "الكل"}</span>` : "";
-          return `<th class="c rh-col ${delSess === s.id || editSess === s.id ? "th-on" : ""}${s.cancelled ? " th-off" : ""}"><div class="rh-cell">${rh("s" + s.n, `${CM.ML}${s.n}`)}${grp}<span class="rh-d">${CM.fmtD(s.started_at)}</span>${s.cancelled ? `<span class="off-t" title="${esc(s.cancelled)}">${esc(s.cancelled.length > 14 ? s.cancelled.slice(0, 13) + "…" : s.cancelled)}</span>` : ""}${mng ? `<span class="rh-acts"><button type="button" class="rh-b" data-se="${s.id}" title="تعديل المحاضرة ${s.n}: التاريخ أو تعليمها إجازة" aria-label="تعديل المحاضرة ${s.n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button type="button" class="rh-b del" data-ds="${s.id}" title="حذف المحاضرة ${s.n}" aria-label="حذف المحاضرة ${s.n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></span>` : ""}</div></th>`; }).join("")}<th class="c">${rh("pct")}</th><th class="c">${rh("abs")}</th><th>${rh("st")}</th></tr></thead><tbody>
-      ${rows.length ? "" : `<tr><td colspan="${ss.length + 6}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
-      ${rows.map(e => { const a = attendance(e), ab = absences(e); return `<tr class="${CM.lvl(ab) >= 4 ? "withdrawn" : ""}"><td class="mono">${esc(e.student_code)}</td><td class="nm"><div class="nm-c"><span class="nm-t" title="${esc(e.name)}">${esc(e.name)}</span>${mng && missedSess(e).length ? `<span class="nm-tags"><button class="btn xs ghost pm-btn ${pastMark && pastMark.code === e.student_code ? "on" : ""}" data-pm="${esc(e.student_code)}" title="تحضيره في محاضرات سابقة غاب عنها">تحضير</button></span>` : ""}</div></td>${gs.length > 1 ? `<td class="c">${esc(e.grp || "—")}</td>` : ""}${ss.map(s => `<td class="c">${cell(s, e)}</td>`).join("")}<td class="c"><span class="chip ${a.pct >= 75 ? "ok" : a.pct >= 50 ? "warn" : "bad"}">${a.pct}%</span></td><td class="c mono">${ab}</td><td>${CM.warnChip(ab)}</td></tr>`; }).join("")}
-      </tbody></table></div>
-      <p class="muted small">ح حاضر · ي يدوي · ت تعويض مع مجموعة أخرى · م معلّق · غ غائب · إ إجازة أو محاضرة ملغاة (لا تُحتسب في الغياب) · النقطة تعني أن المحاضرة ليست لمجموعته.${mng ? " لتعديل تاريخ محاضرة أو تعليمها إجازة، اضغط تاريخها بالأعلى." : ""}${mng ? " إذا أنشأت محاضرة بالخطأ، فاضغط «حذف» أسفل رقمها. ولتحضير طالب في محاضرة سابقة غاب عنها، اضغط «غ» في خانتها أو زر «تحضير» بجوار اسمه." : ""} يُحتسب الغياب فور إغلاق التسجيل في المحاضرة، وإذا سُجِّل الطالب بعد ذلك يدويًّا أو بمسح بطاقته أُلغي الغياب. ويُلغي كل حضور تعويضي غيابًا واحدًا. الغياب مرتين إنذار أول، و3 مرات إنذار ثانٍ، و4 مرات إنذار ثالث ونهائي، و5 مرات انسحاب إجباري.</p>`
-      : `<div class="empty">سيمتلئ الكشف بمجرد بدء المحاضرات.</div>`}`;
+      ${ss.length ? `${warn}
+      <div class="rg-tb">${CM.fq({ id: "rgQ", ph: "تصفية كشف الحضور بالاسم أو الكود", value: rg.q })}${CM.fqCount(rows.length, base.length)}${busy ? `<button type="button" class="btn sm ghost" id="rgClear">${H.I("x")} إلغاء الترتيب والتصفية</button>` : ""}</div>
+      <div class="card pad0 rg-card"><div class="tw" id="regWrap"><table class="t reg"><thead><tr><th class="xth nm-h">${rh("name", "الطالب", "الاسم والكود")}</th><th class="xth">${rh("pct")}</th><th class="xth">${rh("abs")}</th><th class="xth st-h">${rh("st")}</th>${ss.map(lhd).join("")}</tr></thead><tbody>
+      ${rows.length ? "" : `<tr><td colspan="${ss.length + 4}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
+      ${rows.map(e => { const a = attendance(e), ab = absences(e), lv = CM.lvl(ab), pm = mng && missedSess(e).length;
+        return `<tr class="${lv >= 4 ? "withdrawn" : ""}"><td class="nm"><div class="nm-c"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="nm-t"><b title="${esc(e.name)}">${esc(e.name)}</b><small class="mut num">${esc(e.student_code)}${e.grp ? " · مج " + esc(e.grp) : ""}</small></span>${pm ? `<button type="button" class="btn xs out pm-btn ${pastMark && pastMark.code === e.student_code ? "on" : ""}" data-pm="${esc(e.student_code)}" title="تحضيره في محاضرات سابقة غاب عنها">تحضير</button>` : ""}</div></td><td class="c"><span class="chip ${a.pct >= 85 ? "ok" : a.pct >= 75 ? "warn" : "bad"}">${a.pct}%</span></td><td class="c num">${ab}</td><td>${CM.warnChip(ab)}</td>${ss.map(s => `<td class="c cl${rgLec === s.id ? " cur" : ""}">${cell(s, e)}</td>`).join("")}</tr>`; }).join("")}
+      </tbody></table></div>${legend}</div>
+      <p class="mut small rg-note">يُحتسب الغياب فور إغلاق التسجيل في المحاضرة، وإذا سُجِّل الطالب بعد ذلك يدويًّا أو بمسح بطاقته أُلغي الغياب. ويُلغي كل حضور تعويضي غيابًا واحدًا. الغياب مرتين إنذار أول، و3 مرات إنذار ثانٍ، و4 مرات إنذار ثالث ونهائي، و5 مرات انسحاب إجباري.${mng ? " اضغط رقم أي محاضرة في رأس الجدول لتعديلها أو تعليمها إجازة أو حذفها، واضغط «غ» في خانة طالب لتحضيره في محاضرة غاب عنها." : ""}</p>`
+      : `<div class="card">${H.empty("سيمتلئ الكشف بمجرد بدء المحاضرات", "sleep", "ابدأ أول محاضرة من قسم «المحاضرة»، وسيظهر حضور كل طالب هنا.")}</div>`}
+      <div class="pop lecp rg-lp" data-pop="rglec" role="menu" aria-label="خيارات المحاضرة"></div>
+      ${dsBox()}${seBox()}${offBox()}${pmBox()}`;
     el.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { regGroup = b.dataset.rg; renderRegister(); });
     const rb = $("#rgmBack"); if (rb) rb.onclick = () => { rgm.table = false; renderRegister(); };
     el.querySelectorAll("[data-rcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "r:" + b.dataset.rcol ? closeFpop() : openFpop(b, RGG, "r:"); });
     const rq = $("#rgQ"); if (rq) { rq.oninput = () => { rg.q = rq.value; renderRegister(); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
     const rc = $("#rgClear"); if (rc) rc.onclick = () => { rg.q = ""; rg.sort = null; rg.f = {}; closeFpop(); renderRegister(); };
-    const rw = $("#regWrap"); if (rw) rw.onscroll = scrollClose;
-    el.querySelectorAll("[data-ds]").forEach(b => b.onclick = () => { delSess = delSess === b.dataset.ds ? null : b.dataset.ds; confirmKey = null; renderRegister(); const x = $("#dsGo"); if (x) x.scrollIntoView({ block: "nearest" }); });
+    const rw = $("#regWrap"); if (rw) rw.onscroll = () => { scrollClose(); const lp = el.querySelector('[data-pop="rglec"].on'); if (lp) H.close(); };
+    // b239: رأس كل محاضرة زرّ واحد يفتح قائمة: ترتيب وتصفية العمود، تعديل المحاضرة، حذفها
+    el.querySelectorAll("[data-rglec]").forEach(b => b.onclick = ev => { ev.stopPropagation(); closeFpop();
+      const p = el.querySelector('[data-pop="rglec"]'), sid = b.dataset.rglec, s = D.sessions.find(x => x.id === sid); if (!p || !s) return;
+      if (p.classList.contains("on") && rgLec === sid) { H.close(); return; }
+      rgLec = sid; el.querySelectorAll("th.lec.cur,td.cl.cur").forEach(x => x.classList.remove("cur"));
+      p.innerHTML = `<div class="who"><span class="ico l">${H.I("cal")}</span><div><b>المحاضرة ${s.n}</b><small>${CM.fmtD(s.started_at)}${s.grp ? " · المجموعة " + esc(s.grp) : gs.length > 1 ? " · الدفعة كاملة" : ""}${s.cancelled ? " · " + esc(s.cancelled) : ""}</small></div></div><hr>
+        <button type="button" class="mi" data-rgsort role="menuitem">${H.I("filter")}<span>ترتيب وتصفية هذا العمود</span></button>
+        ${mng ? `<button type="button" class="mi" data-rgse role="menuitem">${H.I("edit")}<span>${s.cancelled ? "تعديل الإجازة" : "تعديل المحاضرة"}</span></button><hr><button type="button" class="mi dng" data-rgds role="menuitem">${H.I("trash")}<span>حذف المحاضرة</span></button>` : ""}`;
+      const done = () => { rgLec = null; el.querySelectorAll("th.lec.cur").forEach(x => x.classList.remove("cur")); };
+      p.addEventListener("hd-close", done, { once: true });
+      p.querySelector("[data-rgsort]").onclick = e2 => { e2.stopPropagation(); H.close(); openFpop({ dataset: { rcol: "s" + s.n }, getBoundingClientRect: () => b.getBoundingClientRect() }, RGG, "r:"); };
+      const se = p.querySelector("[data-rgse]"); if (se) se.onclick = () => { editSess = sid; offOpen = false; delSess = null; pastMark = null; setTimeout(renderRegister, 0); };
+      const ds = p.querySelector("[data-rgds]"); if (ds) ds.onclick = () => { delSess = sid; editSess = null; offOpen = false; pastMark = null; confirmKey = null; setTimeout(renderRegister, 0); };
+      b.closest("th").classList.add("cur"); H.open("rglec", b); });
     const dn = $("#dsNo"); if (dn) dn.onclick = () => { delSess = null; confirmKey = null; renderRegister(); };
     const dg = $("#dsGo"); if (dg) dg.onclick = () => {
       if (confirmKey !== "ds") { confirmKey = "ds"; renderRegister(); setTimeout(() => { if (confirmKey === "ds") { confirmKey = null; renderRegister(); } }, 5000); return; }
@@ -2088,6 +2104,18 @@
     wireImp(el);
     wirePast(el);
     wireSe(el);
+    rgSheetSync(el);
+  }
+  // b239: نوافذ الكشف (تعديل المحاضرة، حذفها، يوم إجازة، تحضير في محاضرات سابقة) تفتح نافذة عائمة على الكمبيوتر وورقة من أسفل على الموبايل
+  let rgShown = null;
+  function rgSheetSync(el) {
+    const k = delSess ? "rgds" : editSess ? "rgse" : offOpen ? "rgoff" : pastMark ? "rgpm" : null;
+    const app = el.closest(".app");
+    if (!k) { if (rgShown) { rgShown = null; if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); } return; }
+    const p = el.querySelector(`[data-pop="${k}"]`); if (!p) { rgShown = null; return; }
+    p.addEventListener("hd-close", () => { if (rgShown !== k) return; rgShown = null; if (k === "rgds") { delSess = null; confirmKey = null; } else if (k === "rgse") editSess = null; else if (k === "rgoff") offOpen = false; else pastMark = null; setTimeout(renderRegister, 260); });
+    if (rgShown === k) { H.open(k); return; }
+    rgShown = k; requestAnimationFrame(() => H.open(k));
   }
   /* ---------- Excel: professional export, template for past lectures, import of ح / غ ---------- */
   const loadExcelJS = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"; sc.onload = ok; sc.onerror = () => bad({ message: "تعذّر تحميل أداة إكسل. تأكّد من الاتصال بالإنترنت وأعد المحاولة." }); document.head.appendChild(sc); });
