@@ -3570,4 +3570,8 @@ window.HADRO_EN = {
 "المحاضرة الجارية": "Live lecture",
 "صاحبها": "Owner",
 "معيد فيه": "TA",
+/* b304: الشاشات الجديدة */
+"تظلمات": "Appeals",
+"اسألني عن أي شيء في حاضرو": "Ask me anything about Hadro",
+"أقدمها منذ يومين": "oldest 2 days ago",
 };
