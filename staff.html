@@ -5066,37 +5066,69 @@
   }
   let fpopAt = 0;
   const scrollClose = () => { if (Date.now() - fpopAt > 400) closeFpop(); };
-  function closeFpop() { fpopCol = null; const p = $("#fpop"); if (p) p.hidden = true; }
+  function closeFpop() {
+    fpopCol = null; const p = $("#fpop"); if (!p) return;
+    p.classList.remove("on"); p.hidden = true;
+    const app = document.querySelector(".screen .app"); if (app && p.dataset.ov && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); delete p.dataset.ov;
+  }
   const RG = { cols: RCOLS, st: () => rv, all: () => D.enroll, redraw: () => renderRosterTable() };
   function openFpop(btn, G = RG, pre = "") {
     const k = btn.dataset.fcol || btn.dataset.lcol || btn.dataset.rcol, C = G.cols[k];
-    let p = $("#fpop"); if (!p) { p = document.createElement("div"); p.id = "fpop"; p.className = "fpop"; document.body.appendChild(p); p.onclick = ev => ev.stopPropagation(); }
+    const host = document.querySelector(".screen") || document.body, inScreen = host !== document.body;
+    let p = $("#fpop");
+    if (!p || p.parentNode !== host) { if (p) p.remove(); p = document.createElement("div"); p.id = "fpop"; p.setAttribute("role", "dialog"); host.appendChild(p); p.onclick = ev => ev.stopPropagation(); }
+    p.className = inScreen ? "pop xf fp" : "fpop";
+    p.setAttribute("aria-label", "ترتيب وتصفية: " + C.t);
     fpopCol = pre + k; fpopAt = Date.now();
+    let q = "";
+    const cb = s => `<i class="cbx ${s}" aria-hidden="true">${s === "on" ? H.I("check") : s === "mix" ? "<u></u>" : ""}</i>`;
     const draw = () => {
       const st = G.st(), all = G.all(), cur = st.sort || (G.defSort && G.defSort()) || {};
       const vals = C.list ? [...new Set(all.map(C.v))].sort((a, b) => C.ord ? C.ord.indexOf(a) - C.ord.indexOf(b) : String(a).localeCompare(String(b), "ar")) : [];
       const sel = C.list ? (st.f[k] || new Set(vals)) : null, cntOf = v => all.filter(x => C.v(x) === v).length;
-      p.innerHTML = `<div class="fp-h">${C.t}</div>
-        <button class="fp-i ${cur.col === k && cur.dir > 0 ? "on" : ""}" data-s="1">▲ ترتيب: ${C.up}</button>
-        <button class="fp-i ${cur.col === k && cur.dir < 0 ? "on" : ""}" data-s="-1">▼ ترتيب: ${C.down}</button>
-        ${C.list ? `<div class="fp-sep"></div>
-          <label class="fp-c"><input type="checkbox" data-all ${sel.size === vals.length ? "checked" : ""}> <b>تحديد الكل</b></label>
-          ${vals.map(v => `<label class="fp-c"><input type="checkbox" data-v="${esc(v)}" ${sel.has(v) ? "checked" : ""}> ${esc(C.lab(v))} <span class="muted">(${cntOf(v)})</span></label>`).join("")}
-          ${st.f[k] ? `<button class="fp-i" data-clr>إلغاء تصفية «${C.t}»</button>` : ""}` : ""}`;
+      const shown = C.list ? vals.filter(v => !q || String(C.lab(v)).includes(q)) : [];
+      const allSt = !C.list ? "" : sel.size === vals.length ? "on" : sel.size ? "mix" : "";
+      p.innerHTML = `<div class="grab"></div>
+        <div class="xf-h"><span class="xf-c">${H.I(C.list ? "filter" : "sort")}</span><b>${esc(C.t)}</b><button type="button" class="ib" data-x aria-label="إغلاق">${H.I("x")}</button></div>
+        <small class="xf-k">الترتيب</small>
+        <div class="xf-s"><button type="button" class="${cur.col === k && cur.dir > 0 ? "on" : ""}" data-s="1">${H.I("asc")} ${esc(C.up)}</button><button type="button" class="${cur.col === k && cur.dir < 0 ? "on" : ""}" data-s="-1">${H.I("desc")} ${esc(C.down)}</button></div>
+        ${C.list ? `<small class="xf-k">التصفية</small>
+          ${vals.length > 6 ? `<label class="search xf-q">${H.I("search")}<input type="search" data-q value="${esc(q)}" placeholder="ابحث في القيم" aria-label="ابحث في القيم"></label>` : ""}
+          <div class="xf-v">
+            ${q ? "" : `<button type="button" class="xck all" data-all role="checkbox" aria-checked="${allSt === "on" ? "true" : allSt === "mix" ? "mixed" : "false"}">${cb(allSt)}<span>تحديد الكل</span><em>${all.length}</em></button>`}
+            ${shown.map(v => `<button type="button" class="xck" data-v="${esc(v)}" role="checkbox" aria-checked="${sel.has(v)}">${cb(sel.has(v) ? "on" : "")}<span>${esc(C.lab(v))}</span><em>${cntOf(v)}</em></button>`).join("") || `<small class="xf-k">لا توجد قيم مطابقة</small>`}
+          </div>` : ""}
+        <div class="xf-f"><button type="button" class="btn sm out" data-clr ${st.f && st.f[k] || cur.col === k ? "" : "disabled"}>مسح</button><button type="button" class="btn sm pri" data-x>تم</button></div>`;
+      p.querySelectorAll("[data-x]").forEach(b => b.onclick = () => closeFpop());
       p.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { st.sort = { col: k, dir: +b.dataset.s }; closeFpop(); G.redraw(); });
       const setF = s2 => { st.f[k] = s2.size === vals.length ? null : s2; G.redraw(); draw(); };
-      const all2 = p.querySelector("[data-all]"); if (all2) all2.onchange = () => setF(all2.checked ? new Set(vals) : new Set());
-      p.querySelectorAll("[data-v]").forEach(cb => cb.onchange = () => { const s2 = new Set(st.f[k] || vals); cb.checked ? s2.add(cb.dataset.v) : s2.delete(cb.dataset.v); setF(s2); });
-      const clr = p.querySelector("[data-clr]"); if (clr) clr.onclick = () => { st.f[k] = null; G.redraw(); draw(); };
+      const a2 = p.querySelector("[data-all]"); if (a2) a2.onclick = () => setF(allSt === "on" ? new Set() : new Set(vals));
+      p.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const s2 = new Set(st.f[k] || vals), v = b.dataset.v; s2.has(v) ? s2.delete(v) : s2.add(v); setF(s2); });
+      const qi = p.querySelector("[data-q]"); if (qi) qi.oninput = () => { q = qi.value.trim(); const pos = qi.selectionStart; draw(); const n = p.querySelector("[data-q]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+      const clr = p.querySelector("[data-clr]"); if (clr) clr.onclick = () => { if (st.f) st.f[k] = null; if (cur.col === k) st.sort = null; G.redraw(); draw(); };
     };
     draw();
     p.hidden = false;
-    const r = btn.getBoundingClientRect(), w = Math.min(260, innerWidth - 24);
-    p.style.width = w + "px";
-    p.style.maxHeight = Math.round(innerHeight * 0.7) + "px";
-    const ph = p.offsetHeight, below = innerHeight - r.bottom - 8;
-    p.style.top = (ph <= below ? r.bottom + 4 : Math.max(12, Math.min(r.top - ph - 4, innerHeight - ph - 12))) + "px";
-    p.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + "px";
+    if (!inScreen) {
+      const r = btn.getBoundingClientRect(), w = Math.min(260, innerWidth - 24);
+      p.style.width = w + "px"; p.style.maxHeight = Math.round(innerHeight * 0.7) + "px";
+      const ph = p.offsetHeight, below = innerHeight - r.bottom - 8;
+      p.style.top = (ph <= below ? r.bottom + 4 : Math.max(12, Math.min(r.top - ph - 4, innerHeight - ph - 12))) + "px";
+      p.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + "px";
+      return;
+    }
+    const hr = host.getBoundingClientRect(), phone = hr.width < 600;
+    ["top", "left", "right", "bottom", "maxHeight"].forEach(x => p.style[x] = "");
+    if (phone) { const app = host.querySelector(".app"); if (app && !app.classList.contains("ov")) { app.classList.add("ov"); p.dataset.ov = "1"; } }
+    else {
+      const r = btn.getBoundingClientRect(), w = 300;
+      p.style.maxHeight = Math.round(hr.height * 0.72) + "px";
+      const ph = Math.min(p.scrollHeight, hr.height * 0.72), below = hr.bottom - r.bottom - 12;
+      p.style.top = (ph <= below ? r.bottom - hr.top + 6 : Math.max(12, Math.min(r.top - hr.top - ph - 6, hr.height - ph - 12))) + "px";
+      p.style.left = Math.max(12, Math.min(r.left - hr.left + r.width / 2 - w / 2, hr.width - w - 12)) + "px"; p.style.right = "auto";
+    }
+    requestAnimationFrame(() => p.classList.add("on"));
+    const f = p.querySelector(".xf-s button"); if (f && !matchMedia("(hover:none)").matches) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
   document.addEventListener("click", () => { if (fpopCol) closeFpop(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && fpopCol) closeFpop(); });
