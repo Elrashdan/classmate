@@ -104,7 +104,9 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const dk = isDark();
     D.documentElement.classList.toggle("dk", dk);
     if (motionOff()) D.documentElement.dataset.motion = "off";
-    list.forEach(s => { s.classList.toggle("dark", dk); s.dataset.pal = pal(); s.style.zoom = fs() === 1 ? "" : String(fs()); });
+    /* حجم الخط يكبّر النص وحده عبر --fs، أما المسافات والأزرار والشريط السفلي فتبقى بمقاسها */
+    const z = fs();
+    list.forEach(s => { s.classList.toggle("dark", dk); s.dataset.pal = pal(); s.style.zoom = ""; if (z === 1) s.style.removeProperty("--fs"); else s.style.setProperty("--fs", String(z)); });
     const mc = D.querySelector('meta[name="theme-color"]'); if (mc && D.body && D.body.classList.contains("hd")) mc.content = dk ? "#0b0d0e" : "#e9ece7";
   }
   function setTheme(t) { if (t === "auto") st.del("cm_theme"); else st.set("cm_theme", t); const r = D.documentElement; if (t === "auto") delete r.dataset.theme; else r.dataset.theme = t; look(); }
@@ -185,7 +187,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
       void p.offsetWidth; requestAnimationFrame(() => { p.style.transition = ""; }); });
     if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov");
   }
-  function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
+  function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; el.style.removeProperty("--fs"); delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
   // زرار تصغير القائمة: النص والوصف حسب الحالة
   function miniLab(app) { const m = app.classList.contains("mini"), t = m ? "توسيع القائمة" : "تصغير القائمة"; app.querySelectorAll(".clp[data-mini]").forEach(b => { b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!m)); }); }
   const scrollTop = () => { const m = D.querySelector(".screen .main"); if (m) m.scrollTop = 0; };
