@@ -1176,7 +1176,7 @@
     const k = FK[it.kind] || FK.appeal;
     const ak = bjGet("cm_bell_ack");
     return `<article class="bl-it${lateCls(it)}${ak[bKey(it)] >= it.n ? " seen" : " new"}" data-sw="it:${esc(bKey(it))}:${it.n}"><span class="bl-ic k-${it.kind}">${ICO(k.ic)}</span><div class="bl-tx"><b>${esc(it.title)}</b>${it.detail ? `<small class="bl-why">${esc(it.detail)}</small>` : ""}
-      <small>${it.n} ${k.u}${it.kind === "att" && it.live ? " · المحاضرة جارية الآن" : it.since ? " · " + ago(it.since) : ""}${lateCls(it) === " late" ? ` · <em class="bad-t">مستني من ${CM.n(Math.floor(ageDays(it.since)), CM.W.day)}</em>` : ""}${dept && it.reminded ? ` · ذُكّر الفريق ${ago(it.reminded)}` : ""}</small></div>
+      <small>${it.n} ${k.u}${it.kind === "att" && it.live ? " · المحاضرة جارية الآن" : it.since ? " · " + ago(it.since) : ""}${lateCls(it) === " late" ? ` · <em class="bad-t">ينتظر منذ ${CM.n(Math.floor(ageDays(it.since)), CM.W.day)}</em>` : ""}${dept && it.reminded ? ` · ذُكّر الفريق ${ago(it.reminded)}` : ""}</small></div>
       <div class="bl-act">${dept ? `<button class="btn xs ghost" data-blrem="${esc(it.course_id + "|" + it.kind + "|" + it.ref)}" title="إشعار لفريق المادة بأن هذا ينتظر الرد">تذكير الفريق</button>` : ""}<button class="btn xs" data-blgo="${esc(it.course_id + "|" + it.kind + "|" + it.ref + "|" + ((it.codes || [])[0] || ""))}">فتح</button><button class="btn xs ghost bl-del" data-bldel="it:${esc(bKey(it))}:${it.n}" title="إخفاء" aria-label="إخفاء">${ICO(TRASH)}</button></div></article>`;
   }
   function bellGroups(list, dept) {
@@ -1445,7 +1445,7 @@
   }
   /* التصحيح: تسليمات المادة المفتوحة وتظلماتها والتماساتها (inCur) */
   let gradeSeg = "grade", board = null, boardAt = 0;
-  async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = await rpc("staff_task_board"); boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
+  async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = (await rpc("staff_task_board")) || []; boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
   /* b272: الالتماسات في شاشة التصحيح، من كل مواد المحاضر/المعيد (مثل طابور المادة) */
   let ptAll = null, ptAt = 0, ptCid = null;
   /* b274: شاشة التصحيح تعرض المادة المفتوحة فقط (curId)، مثل باقي التطبيق */
@@ -3709,7 +3709,7 @@
   /* ---------- «مشكلة في الملف»: نطلب من الطالب يعيد الرفع، وبنقارن البصمة لما يرفع ---------- */
   const FIX_R = [["missing", "الملف لا يُفتح / محذوف"], ["unclear", "الصورة غير واضحة"], ["wrong", "ملف خاطئ (ليس المشروع)"]];
   const fixOpen = s => !!(s && s.fix_at && !s.fix_done_at);
-  const fixChip = s => !s ? "" : fixOpen(s) ? ` <span class="chip warn small" title="مستني الطالب يعيد رفع الملف">طُلب إعادة الرفع</span>`
+  const fixChip = s => !s ? "" : fixOpen(s) ? ` <span class="chip warn small" title="بانتظار أن يعيد الطالب رفع الملف">طُلب إعادة الرفع</span>`
     : s.fix_done_at ? ` <span class="chip ${s.fix_match ? "ok" : s.fix_match === false ? "bad" : "none"} small" title="رفع الطالب ملفه مرة أخرى بعد طلب الإصلاح">${s.fix_match ? "أصلح ملفه · البصمة نفسها" : s.fix_match === false ? "صلّح ملفه · ملف مختلف" : "صلّح ملفه"}</span>` : "";
   let fixUi = null;   // { code, reason, note }
   function fixBoxHtml(s) {
@@ -3781,11 +3781,11 @@
     const wait = rows.filter(e => fixOpen(S(e)));
     if (!ung.length && !bad.length) return closeGrader();
     const box = $("#grAsk"); box.hidden = false;
-    box.innerHTML = `<div class="gx-ask" role="alertdialog" aria-modal="true" aria-labelledby="gxAskT"><h3 id="gxAskT">قبل ما تقفل</h3>
+    box.innerHTML = `<div class="gx-ask" role="alertdialog" aria-modal="true" aria-labelledby="gxAskT"><h3 id="gxAskT">قبل الإغلاق</h3>
       <ul>${ung.length ? `<li><b>${ung.length}</b> ${ung.length === 1 ? "مشروع سُلّم ولم يُصحَّح بعد" : "مشاريع سُلّمت ولم تُصحَّح بعد"}</li>` : ""}
         ${bad.length ? `<li class="bad"><b>${bad.length}</b> ${bad.length === 1 ? "ملف محذوف من Drive الطالب" : "ملفات محذوفة من Drive الطلبة"} ولم تُرسل لأصحابها بعد</li>` : ""}
-        ${wait.length ? `<li class="muted"><b>${wait.length}</b> مستنيين الطالب يعيد الرفع</li>` : ""}</ul>
-      <div class="gx-ask-b">${ung.length ? `<button class="btn primary" id="gxGoOn">كمّل التصحيح (${ung.length})</button>` : ""}
+        ${wait.length ? `<li class="muted"><b>${wait.length}</b> بانتظار أن يعيد الطلبة الرفع</li>` : ""}</ul>
+      <div class="gx-ask-b">${ung.length ? `<button class="btn primary" id="gxGoOn">أكمل التصحيح (${ung.length})</button>` : ""}
         ${bad.length ? `<button class="btn" id="gxNotify">أرسل تنبيهًا للطلبة لإعادة الرفع (${bad.length})</button>` : ""}
         <button class="btn gx-closeany" id="gxCloseAny">إغلاق على أي حال</button>
         <button class="btn ghost" id="gxStay">رجوع</button></div></div>`;
@@ -5451,10 +5451,10 @@
     }
     const hs = wb.addWorksheet("طريقة الملء", { views: [{ rightToLeft: true }] });
     hs.getColumn(1).width = 90;
-    ["طريقة ملء ملف الطلبة", "", "• اكتب كل طالب في صف في الورقة الأولى «الطلبة»، من غير ما تغيّر الصف الأول (العناوين).",
+    ["طريقة ملء ملف الطلبة", "", "• اكتب كل طالب في صف في الورقة الأولى «الطلبة»، دون تغيير الصف الأول (العناوين).",
      "• الكود: كود الطالب الجامعي كما هو.", "• الاسم: الاسم الرباعي أو الثلاثي.", "• المجموعة: أ أو ب أو ج… (اختر من القائمة)، أو اتركها فارغة إذا لم تكن للمادة مجموعات.",
      "• رمز التفعيل (اختياري): آخر 4 أرقام من الرقم القومي مثلًا، ليفعّل الطالب حسابه به.", "",
-     "بعد ما تخلّص احفظ الملف، وارفعه من تبويب «الطلبة» بزرار «رفع ملف إكسل».",
+     "بعد الانتهاء احفظ الملف، وارفعه من تبويب «الطلبة» بزر «رفع ملف إكسل».",
      "تنبيه: رفع ملف جديد يستبدل قائمة الطلبة كلها، ويبقى الحضور السابق محفوظًا.", "", "المادة: " + c.name].forEach((t, i) => {
       const cl = hs.getCell(i + 1, 1); cl.value = t; cl.alignment = { horizontal: "right", wrapText: true }; cl.font = { name: "Arial", size: i === 0 ? 15 : 12, bold: i === 0, color: { argb: i === 0 ? "FF1D6B58" : "FF15211E" } }; });
     await saveWb(wb, "نموذج الطلبة - " + c.name.replace(/[\\/:*?"<>|]/g, " ") + ".xlsx");
