@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b258">
+<link rel="stylesheet" href="hd.css?v=b259">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b258"></script>
+<script src="hd.js?v=b259"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2387,40 +2387,38 @@
     const nxt = l === 4 ? "وهذا يعني الانسحاب الإجباري من المادة. يُرجى التوجه إلى أستاذ المادة في أقرب وقت."
       : l === 3 ? "هذا إنذار ثالث ونهائي، وأي غياب آخر يعني الانسحاب الإجباري من المادة."
       : `الغياب القادم سيصل بك إلى «${CM.WARN[l + 1].t}».`;
-    return `أهلًا ${nm}،\nبخصوص مادة «${c.name}»: غيابك وصل ${CM.times(x.ab)}${x.ms.length ? " (المحاضرات: " + x.ms.join("، ") + ")" : ""}، وحالتك الآن «${CM.WARN[l].t}».\n${nxt}\nتقدر تراجع غيابك من صفحتك على حاضرو:\n${location.href.replace(/staff\.html.*$/, "")}`;
+    return `أهلًا ${nm}،\nبخصوص مادة «${c.name}»: غيابك وصل ${CM.times(x.ab)}${x.ms.length ? " (المحاضرات: " + x.ms.join("، ") + ")" : ""}، وحالتك الآن «${CM.WARN[l].t}».\n${nxt}\nيمكنك مراجعة غيابك من صفحتك على حاضرو:\n${location.href.replace(/staff\.html.*$/, "")}`;
   }
   const lvlGroupMsg = (c, l, rows) => `${l === 0 ? "الطلبة المنتظمون" : "تنبيه بخصوص الغياب"} في مادة «${c.name}»\n${CM.WARN[l].t} (${rows.length}):\n` + rows.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""}${x.ab ? " — غياب " + x.ab : ""}`).join("\n") + (l ? "\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحته على حاضرو." : "");
   const waGo = t => { window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); };
-  let lvlQ = "";
+  let lvlQ = "", lvlCur = null;
+  /* b259: قائمة طلبة الحالة نافذة من التصميم: لوح سفلي على الموبايل ونافذة عائمة على التابلت والكمبيوتر */
+  const lvlSheet = () => H.sheet("lvl", `<div class="lvl-b" id="lvlBody"></div>`, { label: "قائمة الطلبة حسب الحالة", cls: "stf lvl-sh" });
   function lvlOpen(l) {
     const c = course(); if (!c || !D) return;
-    let p = $("#lvlPop"); if (!p) { p = document.createElement("div"); p.id = "lvlPop"; p.className = "bell-pop lvl-pop"; p.setAttribute("role", "dialog"); document.body.appendChild(p);
-      const sh = document.createElement("div"); sh.id = "lvlShade"; sh.className = "bell-shade"; sh.onclick = lvlClose; document.body.appendChild(sh); }
-    lvlQ = ""; p.hidden = false; $("#lvlShade").hidden = false; document.documentElement.classList.add("bell-lock"); lvlDraw(l);
+    lvlQ = ""; lvlCur = l; lvlDraw(l); H.open("lvl", $("#reportPanel"));
   }
-  function lvlClose() { const p = $("#lvlPop"); if (p) p.hidden = true; const sh = $("#lvlShade"); if (sh) sh.hidden = true; if (!$("#bellPop") || $("#bellPop").hidden) document.documentElement.classList.remove("bell-lock"); }
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { const p = $("#lvlPop"); if (p && !p.hidden) lvlClose(); } });
+  function lvlClose() { lvlCur = null; H.close(); }
   function lvlDraw(l) {
-    const p = $("#lvlPop"), c = course(), KS = ["k-ok", "k-w1", "k-w2", "k-w3", "k-w4"], all = lvlRows(l), q = normAr(lvlQ.trim());
+    const p = $("#lvlBody"); if (!p) return;
+    const c = course(), all = lvlRows(l), q = normAr(lvlQ.trim());
     const rows = q ? all.filter(x => normAr(x.e.name).includes(q) || x.e.student_code.includes(q)) : all;
-    p.setAttribute("aria-label", CM.WARN[l].t);
-    p.innerHTML = `<div class="bl-h"><b><i class="sw ${KS[l]}"></i> ${CM.WARN[l].t} <span class="chip">${all.length}</span></b><button class="btn xs ghost" id="lvlX" aria-label="إغلاق">✕</button></div>
-      <div class="lvl-tabs">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="cchip" data-lvlt="${i}" aria-pressed="${i === l}">${CM.WARN[i].t} ${lvlRows(i).length}</button>`).join("")}</div>
-      <div class="bl-b">
-        <p class="small muted" style="margin:8px 0 0">${esc(c.name)}${rpGroup !== "all" ? " · مجموعة " + esc(rpGroup) : ""}</p>
-        ${all.length ? `<div class="lvl-acts"><button class="btn sm primary" id="lvlWaAll">${ICO(WA_ICO)} رسالة للجروب بالأسماء</button><button class="btn sm" id="lvlCpAll">نسخ القائمة</button></div>
-        ${all.length > 8 ? `${CM.fq({ id: "lvlQ", ph: "تصفية هذه القائمة بالاسم أو الكود", value: lvlQ })}` : ""}
-        <div class="lvl-list">${rows.map((x, i) => `<article class="lvl-it"><div class="lvl-tx"><b>${esc(x.e.name)}</b><small><span class="mono">${esc(x.e.student_code)}</span>${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · ${x.ab ? "غياب " + x.ab + (x.ms.length ? " (م " + x.ms.join(CM.sep) + ")" : "") : "بدون غياب"}</small></div>
-          <div class="lvl-bt"><button class="btn xs primary" data-lvlwa="${i}" title="يفتح واتساب والرسالة مكتوبة، وإنت تختار الطالب">${ICO(WA_ICO)} واتساب</button><button class="btn xs ghost" data-lvlcp="${i}">نسخ</button></div></article>`).join("") || `<div class="bl-empty">لا يوجد طالب بهذا الاسم.</div>`}</div>
-        <p class="small muted bl-hint">يفتح «واتساب» التطبيق والرسالة مكتوبة باسم الطالب وغيابه، وتختار أنت من ترسلها إليه. أرقام الطلبة غير مسجلة على حاضرو.</p>` : `<div class="bl-empty">لا يوجد طلبة في هذه الحالة.</div>`}
-      </div>`;
-    $("#lvlX").onclick = lvlClose;
-    p.querySelectorAll("[data-lvlt]").forEach(b => b.onclick = () => { lvlQ = ""; lvlDraw(+b.dataset.lvlt); });
-    const cp = async (t, b) => { try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = "تم النسخ ✓"; setTimeout(() => { if (b.isConnected) b.textContent = o; }, 1800); } catch (e) { prompt("انسخ النص:", t); } };
+    const sh = p.closest(".sht"); if (sh) sh.setAttribute("aria-label", CM.WARN[l].t);
+    const LK = ["ok", "warn", "warn", "bad", "out"];
+    p.innerHTML = `<div class="sh-h lvl-h"><span class="lvl-dot l${l}" aria-hidden="true"></span><b>${CM.WARN[l].t}</b><span class="chip s ${LK[l]}">${all.length}</span><button type="button" class="ib" data-close aria-label="إغلاق">${H.I("x")}</button></div>
+      <small class="mut lvl-sub">${esc(c.name)}${rpGroup !== "all" ? " · المجموعة " + esc(rpGroup) : ""}</small>
+      <div class="seg lvl-seg" role="group" aria-label="الحالة">${[0, 1, 2, 3, 4].map(i => `<button type="button" data-lvlt="${i}" class="${i === l ? "on" : ""}" aria-pressed="${i === l}">${CM.WARN[i].t}<i>${lvlRows(i).length}</i></button>`).join("")}</div>
+      ${all.length ? `<div class="lvl-acts"><button type="button" class="btn pri sm" id="lvlWaAll">${ICO(WA_ICO)}<span>رسالة للمجموعة بالأسماء</span></button><button type="button" class="btn out sm" id="lvlCpAll">${H.I("copy")}<span>نسخ القائمة</span></button></div>
+        ${all.length > 8 ? CM.fq({ id: "lvlQ", ph: "ابحث في القائمة بالاسم أو الكود", value: lvlQ }) : ""}
+        <div class="card pad0 lvl-list">${rows.map((x, i) => `<div class="row lvl-it"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><div class="t"><b>${esc(x.e.name)}</b><small><bdi class="num">${esc(x.e.student_code)}</bdi>${x.e.grp ? " · المجموعة " + esc(x.e.grp) : ""} · ${x.ab ? "غياب " + x.ab + (x.ms.length ? " (م " + x.ms.join(CM.sep) + ")" : "") : "دون غياب"}</small></div>
+          <div class="lvl-bt"><button type="button" class="btn sm lime" data-lvlwa="${i}" title="يفتح واتساب والرسالة مكتوبة، وتختار أنت الطالب">${ICO(WA_ICO)}<span>واتساب</span></button><button type="button" class="ib" data-lvlcp="${i}" aria-label="نسخ رسالة ${esc(x.e.name)}" title="نسخ الرسالة">${H.I("copy")}</button></div></div>`).join("") || `<div class="lvl-none">لا يوجد طالب بهذا الاسم.</div>`}</div>
+        <small class="mut lvl-hint">يفتح زر «واتساب» التطبيق والرسالة مكتوبة باسم الطالب وغيابه، وتختار أنت من ترسلها إليه. أرقام الطلبة غير مسجلة على حاضرو.</small>` : H.empty("لا يوجد طلبة في هذه الحالة", "think", "سيظهر هنا كل طالب يصل إليها.")}`;
+    p.querySelectorAll("[data-lvlt]").forEach(b => b.onclick = () => { lvlQ = ""; lvlCur = +b.dataset.lvlt; lvlDraw(lvlCur); });
+    const cp = async t => { try { await navigator.clipboard.writeText(t); H.toast("نُسخت الرسالة"); } catch (e) { prompt("انسخ النص:", t); } };
     p.querySelectorAll("[data-lvlwa]").forEach(b => b.onclick = () => waGo(lvlMsg(c, rows[+b.dataset.lvlwa], l)));
-    p.querySelectorAll("[data-lvlcp]").forEach(b => b.onclick = () => cp(lvlMsg(c, rows[+b.dataset.lvlcp], l), b));
+    p.querySelectorAll("[data-lvlcp]").forEach(b => b.onclick = () => cp(lvlMsg(c, rows[+b.dataset.lvlcp], l)));
     const wa = $("#lvlWaAll"); if (wa) wa.onclick = () => waGo(lvlGroupMsg(c, l, all));
-    const ca = $("#lvlCpAll"); if (ca) ca.onclick = () => cp(lvlGroupMsg(c, l, all), ca);
+    const ca = $("#lvlCpAll"); if (ca) ca.onclick = async () => { try { await navigator.clipboard.writeText(lvlGroupMsg(c, l, all)); H.toast("نُسخت القائمة"); } catch (e) { prompt("انسخ النص:", lvlGroupMsg(c, l, all)); } };
     const qi = $("#lvlQ"); if (qi) qi.oninput = () => { lvlQ = qi.value; const pos = qi.selectionStart; lvlDraw(l); const n = $("#lvlQ"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
   }
   function warnAnnounceText(c, p) {
@@ -2518,7 +2516,7 @@
     const list = lvAll.filter(x => !q || normAr(x.e.name).includes(q) || x.e.student_code.includes(q));
     const next = CM.nextWarn, pc = v => v >= 75 ? "ok" : v >= 50 ? "warn" : "bad";
     const top = absAll.slice(0, 5);
-    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
+    el.innerHTML = `${lvlSheet()}<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
         <div class="rg-ha no-print">${gs.length > 1 ? `<div class="seg rp-g" role="group" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rpg="${esc(k)}" class="${rpGroup === k ? "on" : ""}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
           <button type="button" class="btn sm out rp-exp" data-open="rpmore" aria-haspopup="menu" aria-label="تصدير التقرير">${H.I("download")}<span>تصدير</span></button>
           <div class="pop lecp rg-more" data-pop="rpmore" role="menu" aria-label="تصدير التقرير"><button type="button" class="mi" id="rpXls" role="menuitem" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">${H.I("download")}<span>تصدير التقرير إلى إكسل</span></button><button type="button" class="mi" id="rpPrint" role="menuitem">${H.I("file")}<span>طباعة</span></button></div></div></div>
@@ -2553,6 +2551,8 @@
     wireWarnAlert(c, rows);
     el.querySelectorAll("[data-rpg]").forEach(b => b.onclick = () => { rpGroup = b.dataset.rpg; renderReport(); });
     el.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { const v = +b.dataset.lvl; rpLevel = v === 0 ? null : v; renderReport(); lvlOpen(v); });
+    const lsh = el.querySelector('[data-pop="lvl"]');
+    if (lsh) { lsh.addEventListener("hd-close", () => { lvlCur = null; lvlQ = ""; }); if (lvlCur != null) { lvlDraw(lvlCur); lsh.classList.add("on"); } }
     const ra = $("#rpAll"); if (ra) ra.onclick = () => { rpLevel = null; renderReport(); };
     const rt = $("#rpTop"); if (rt) rt.onclick = ev => { ev.preventDefault(); rpLevel = null; rpQ = ""; renderReport(); const t = $("#rpList"); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); };
     const rq = $("#rpQ"); if (rq) rq.oninput = () => { rpQ = rq.value; renderReport(); const r2 = $("#rpQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
