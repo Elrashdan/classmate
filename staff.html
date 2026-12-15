@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b250">
+<link rel="stylesheet" href="hd.css?v=b251">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b250"></script>
+<script src="hd.js?v=b251"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2362,17 +2362,20 @@
   function warnAlertHtml(c, rows) {
     const p = warnPending(rows); if (!p.length) return "";
     const by = [4, 3, 2, 1].map(l => [l, p.filter(x => x.l === l)]).filter(([, a]) => a.length);
-    return `<div class="walert no-print" id="wAlert" role="alert">
-      <div class="walert-h">${ICO('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>')}<div><b>${CM.n(p.length, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا بعد</b>
-        <p class="small">${by.map(([l, a]) => `${CM.WARN[l].t}: ${a.length}`).join(" · ")} — أعلِن لهم في المحاضرة أو جروب المادة، أو أرسل لهم تنبيهًا من هنا.</p></div></div>
-      <details class="walert-l"><summary>عرض الأسماء</summary><ul>${p.map(x => `<li><span class="chip ${CM.WARN[x.l].k}">${CM.WARN[x.l].t}</span> <span class="mono">${esc(x.e.student_code)}</span> ${esc(x.e.name)}${x.e.grp ? ` <span class="muted small">· مجموعة ${esc(x.e.grp)}</span>` : ""} <span class="muted small">· غياب ${x.ab}</span></li>`).join("")}</ul></details>
-      <div class="row">
-        ${CM.dd("تصدير وتنزيل", [`<button class="dd-i" id="waXls">إكسل</button>`, `<button class="dd-i" id="waPdf">PDF للطباعة أو التعليق</button>`])}
-        ${canRun(c) ? `<button class="btn sm primary" id="waSend">إرسال تنبيه للطلاب</button>` : ""}
-        <button class="btn sm" id="waCopy">نسخ نص إعلان للجروب</button>
-        ${canRun(c) ? `<button class="btn sm ghost" id="waDone">أبلغتهم بنفسي</button>` : ""}
-      </div>
-      ${canRun(c) ? `<p class="small muted">«إرسال تنبيه للطلاب» يرسل لكل طالب إشعارًا على هاتفه (لمن فعّل الإشعارات) ويظهر له في صفحته، ثم تختفي هذه التنبيهات.</p>` : ""}
+    const run = canRun(c);
+    return `<div class="card rp-alert no-print" id="wAlert" role="alert">
+      <div class="rp-ah"><span class="ico a">${H.I("warn")}</span><div class="rp-at"><b>${CM.n(p.length, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا به</b>
+        <small>${by.map(([l, a]) => `${CM.WARN[l].t} ${a.length}`).join(" · ")}${run ? " · يصلهم إشعار على الهاتف ويظهر في صفحتهم" : ""}</small></div></div>
+      <div class="rp-ab">${run ? `<button type="button" class="btn lime sm" id="waSend">${H.I("send")}<span>أبلغهم</span></button>` : ""}
+        <button type="button" class="btn sm ghd" id="waNames" aria-expanded="false" aria-controls="waList">${H.I("users")}<span>الأسماء</span></button>
+        <button type="button" class="btn sm ghd ic" data-open="wamore" aria-haspopup="menu" aria-label="خيارات أخرى للإنذارات">${H.I("more")}</button>
+        <div class="pop lecp rg-more" data-pop="wamore" role="menu" aria-label="خيارات أخرى للإنذارات">
+          <button type="button" class="mi" id="waCopy" role="menuitem">${H.I("copy")}<span>نسخ نص إعلان للجروب</span></button>
+          <button type="button" class="mi" id="waXls" role="menuitem">${H.I("download")}<span>تنزيل القائمة إكسل</span></button>
+          <button type="button" class="mi" id="waPdf" role="menuitem">${H.I("file")}<span>PDF للطباعة أو التعليق</span></button>
+          ${run ? `<hr><button type="button" class="mi" id="waDone" role="menuitem">${H.I("check")}<span>أبلغتهم بنفسي</span></button>` : ""}
+        </div></div>
+      <ul class="rp-al" id="waList" hidden>${p.map(x => `<li><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="t"><b>${esc(x.e.name)}</b><small class="num">${esc(x.e.student_code)}${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · غياب ${x.ab}</small></span><span class="chip s ${CM.WARN[x.l].k}">${CM.WARN[x.l].t}</span></li>`).join("")}</ul>
     </div>`;
   }
   /* ---------- قائمة طلبة حالة معيّنة (منتظم / إنذار…) + رسالة واتساب جاهزة ---------- */
@@ -2423,7 +2426,7 @@
   function warnAnnounceText(c, p) {
     const by = [4, 3, 2, 1].map(l => [l, p.filter(x => x.l === l)]).filter(([, a]) => a.length);
     return `تنبيه بخصوص الغياب في مادة «${c.name}»\n` + by.map(([l, a]) => `\n${CM.WARN[l].t}:\n` + a.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""} — غياب ${x.ab}`).join("\n")).join("\n")
-      + `\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحة حضّر.`;
+      + `\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحته على حاضرو.`;
   }
   async function warnSheet(c, p, pdf) {
     await loadExcelJS();
@@ -2441,20 +2444,22 @@
     const p = () => warnPending(rows);
     const x = $("#waXls"); if (x) x.onclick = () => warnSheet(c, p(), false).catch(showErr);
     const pf = $("#waPdf"); if (pf) pf.onclick = () => warnSheet(c, p(), true).catch(showErr);
-    const cp = $("#waCopy"); if (cp) cp.onclick = async () => { const t = warnAnnounceText(c, p()); try { await navigator.clipboard.writeText(t); cp.textContent = "تم النسخ ✓"; } catch { prompt("انسخ النص:", t); } setTimeout(() => { cp.textContent = "نسخ نص إعلان للجروب"; }, 2500); };
+    const lab = (b, t) => { const sp = b.querySelector("span"); if (sp) sp.textContent = t; else b.textContent = t; };
+    const nm = $("#waNames"), wl = $("#waList"); if (nm && wl) nm.onclick = () => { wl.hidden = !wl.hidden; nm.setAttribute("aria-expanded", String(!wl.hidden)); lab(nm, wl.hidden ? "الأسماء" : "إخفاء الأسماء"); };
+    const cp = $("#waCopy"); if (cp) cp.onclick = async () => { const t = warnAnnounceText(c, p()); try { await navigator.clipboard.writeText(t); H.toast("نُسخ نص الإعلان، الصقه في جروب المادة."); } catch { prompt("انسخ النص:", t); } };
     const sn = $("#waSend"); if (sn) sn.onclick = async () => {
       const list = p(); if (!list.length) return;
-      sn.disabled = true; sn.textContent = "جارٍ الإرسال…";
+      sn.disabled = true; lab(sn, "جارٍ الإرسال…");
       try {
         const r = await rpc("warning_notify", { cid: c.id, p_codes: list.map(x => x.e.student_code), p_note: "" });
         say("report", `أُرسل التنبيه إلى ${CM.n(r.sent, CM.W.student)}: ${r.phones} منهم يصلهم إشعار على الهاتف الآن، والباقون يرونه عند فتح الموقع.`);
         walerts = null; await loadCourse();
-      } catch (e) { showErr(e); sn.disabled = false; sn.textContent = "إرسال تنبيه للطلاب"; }
+      } catch (e) { showErr(e); sn.disabled = false; lab(sn, "أبلغهم"); }
     };
     const d = $("#waDone"); if (d) d.onclick = async () => {
-      d.disabled = true; d.textContent = "جارٍ الحفظ…";
+      d.disabled = true; lab(d, "جارٍ الحفظ…");
       try { await rpc("warning_mark_announced", { cid: c.id, p_codes: p().map(x => x.e.student_code) }); walerts = null; await loadCourse(); }
-      catch (e) { showErr(e); d.disabled = false; d.textContent = "أبلغتهم بنفسي"; }
+      catch (e) { showErr(e); d.disabled = false; lab(d, "أبلغتهم بنفسي"); }
     };
   }
   // هل اطّلع الطالب على إشعار إنذاره الحالي؟
@@ -2472,26 +2477,29 @@
     return { lo, mid: Math.round((lo + 100) / 20) * 10, y: v => +(((Math.max(lo, Math.min(100, v)) - lo) / (100 - lo)) * 100).toFixed(2) };
   }
   function lecChart(st) {
-    if (!st.length) return `<div class="empty">لا توجد محاضرات أُغلق تسجيلها حتى الآن.</div>`;
-    const avg = Math.round(st.reduce((a, b) => a + b.pct, 0) / st.length), cols = `repeat(${st.length},minmax(40px,1fr))`, sc = chartScale(st.map(r => r.pct));
-    return `<div class="bhead"><span class="bavg"><i></i>المتوسط <b dir="ltr">${avg}%</b></span>${sc.lo ? `<span class="bbase">المحور يبدأ من <bdi dir="ltr">${sc.lo}%</bdi></span>` : ""}</div><div class="bchart" role="img" aria-label="نسبة الحضور في كل محاضرة، المتوسط ${avg}%"><div class="bin" style="min-width:${st.length * 48}px">
-      <div class="bplot">
-        ${[100, sc.mid, sc.lo].map(p => `<i class="gl" style="bottom:${sc.y(p)}%"><em>${p}%</em></i>`).join("")}
-        <i class="gl avg" style="bottom:${sc.y(avg)}%"></i>
-        <div class="bcols" style="grid-template-columns:${cols}">${st.map(r => `<div class="bcol ${rpLec === r.s.id ? "on" : ""}" data-lec="${r.s.id}" title="محاضرة ${r.s.n}${r.s.grp ? " · مجموعة " + esc(r.s.grp) : ""} · ${CM.fmtD(r.s.started_at)}&#10;حضر ${r.pres} من ${r.own} (${r.pct}%)${r.mk ? "&#10;+ " + r.mk + " تعويض" : ""}"><span class="bv" dir="ltr">${r.pct}%</span><i class="b ${r.pct < 50 ? "low" : ""}" style="height:${Math.max(sc.y(r.pct), 2)}%"></i></div>`).join("")}</div>
-      </div>
-      <div class="blabels" style="grid-template-columns:${cols}">${st.map(r => `<span><b>${CM.ML}${r.s.n}${r.s.grp ? " " + esc(r.s.grp) : ""}</b>${CM.fmtD(r.s.started_at)}</span>`).join("")}</div>
+    if (!st.length) return H.empty("لا توجد محاضرات محتسبة بعد", "think", "تظهر النسب هنا بعد إغلاق تسجيل أول محاضرة.");
+    const avg = Math.round(st.reduce((a, b) => a + b.pct, 0) / st.length), sc = chartScale(st.map(r => r.pct));
+    return `<div class="rp-bars" role="group" aria-label="نسبة الحضور في كل محاضرة، المتوسط ${avg}%"><div class="rp-bin" style="--n:${st.length}">
+      <i class="rp-avg" style="bottom:calc(46px + ${sc.y(avg)} * 1.4px)" aria-hidden="true"></i>
+      ${st.map(r => `<button type="button" class="rp-b${rpLec === r.s.id ? " on" : ""}" data-lec="${r.s.id}" aria-pressed="${rpLec === r.s.id}" aria-label="المحاضرة ${r.s.n}${r.s.grp ? " مجموعة " + esc(r.s.grp) : ""}: حضر ${r.pres} من ${r.own}، ${r.pct}%" title="محاضرة ${r.s.n}${r.s.grp ? " · مجموعة " + esc(r.s.grp) : ""} · ${CM.fmtD(r.s.started_at)}&#10;حضر ${r.pres} من ${r.own} (${r.pct}%)${r.mk ? "&#10;+ " + r.mk + " تعويض" : ""}">
+        <span class="rp-v num">${r.pct}%</span><span class="rp-col"><i class="${r.pct < 50 ? "low" : ""}" style="height:${Math.max(sc.y(r.pct), 2)}%"></i></span><span class="rp-l"><b>${CM.ML}${r.s.n}${r.s.grp ? " " + esc(r.s.grp) : ""}</b><small>${CM.fmtD(r.s.started_at)}</small></span></button>`).join("")}
     </div></div>`;
   }
   function absSection(st, rows, gs) {
     if (!st.length) return "";
     if (!st.some(r => r.s.id === rpLec)) rpLec = st[st.length - 1].s.id;
     const r = st.find(x => x.s.id === rpLec), ab = absentIn(r.s, rows);
-    return `<div class="rp-sec" id="rpAbs"><div class="panel-h"><h3>الغائبون في المحاضرة</h3>
-        <select id="rpLecSel" aria-label="اختر المحاضرة">${st.map(x => `<option value="${x.s.id}" ${x.s.id === rpLec ? "selected" : ""}>المحاضرة ${x.s.n}${x.s.grp ? " · مجموعة " + esc(x.s.grp) : ""} · ${CM.fmtD(x.s.started_at)} · ${CM.n(x.own - x.pres, CM.W.absent)}</option>`).join("")}</select></div>
-      ${ab.length ? `<p class="small muted">غاب ${ab.length} من ${CM.n(r.own, CM.W.student)}.</p><div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th class="c">#</th><th>الكود</th><th>الاسم</th>${gs.length > 1 ? "<th>مج</th>" : ""}<th class="c">مجموع غيابه</th><th>الحالة</th></tr></thead><tbody>
-        ${ab.map((e, i) => { const n = absences(e); return `<tr><td class="c mono muted">${i + 1}</td><td class="mono">${esc(e.student_code)}</td><td class="nm">${esc(e.name)}</td>${gs.length > 1 ? `<td class="c">${esc(e.grp || "—")}</td>` : ""}<td class="c mono">${n}</td><td>${CM.warnChip(n)}</td></tr>`; }).join("")}
-      </tbody></table></div>` : `<div class="empty">لم يغب أحد في هذه المحاضرة.</div>`}</div>`;
+    return `<div class="card pad0" id="rpAbs"><div class="ch rp-ch"><h4>الغائبون في المحاضرة<small class="mut">${ab.length ? `غاب ${ab.length} من ${CM.n(r.own, CM.W.student)}` : "حضر الجميع"}</small></h4>
+        <select id="rpLecSel" class="rp-sel" aria-label="اختر المحاضرة">${st.map(x => `<option value="${x.s.id}" ${x.s.id === rpLec ? "selected" : ""}>المحاضرة ${x.s.n}${x.s.grp ? " · مجموعة " + esc(x.s.grp) : ""} · ${CM.fmtD(x.s.started_at)} · ${CM.n(x.own - x.pres, CM.W.absent)}</option>`).join("")}</select></div>
+      ${ab.length ? `<div class="tw rp-tw" style="max-height:360px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c">المجموعة</th>` : ""}<th class="c">مجموع غيابه</th><th>الحالة</th></tr></thead><tbody>
+        ${ab.map(e => { const n = absences(e); return `<tr><td class="nm"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="rp-nm"><b>${esc(e.name)}</b><small class="num mut">${esc(e.student_code)}</small></span></td>${gs.length > 1 ? `<td class="c">${esc(e.grp || "—")}</td>` : ""}<td class="c num">${n}</td><td>${lvChip(n) || `<span class="chip s ok">${CM.WARN[0].t}</span>`}</td></tr>`; }).join("")}
+      </tbody></table></div>` : `<div class="rp-none">${H.I("check")}<span>لم يغب أحد في هذه المحاضرة.</span></div>`}</div>`;
+  }
+  const RP_COL = ["var(--lime)", "#f5c542", "#f59e0b", "#ef6b4a", "#e5484d"];
+  function rpDonut(lv) {
+    const tot = lv.reduce((a, b) => a + b, 0), C = 2 * Math.PI * 52; let off = 0;
+    const arcs = tot ? lv.map((v, i) => { if (!v) return ""; const len = v / tot * C, a = `<circle r="52" cx="66" cy="66" fill="none" stroke="${RP_COL[i]}" stroke-width="16" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return a; }).join("") : "";
+    return `<div class="rp-dn" role="img" aria-label="${[0, 1, 2, 3, 4].map(i => CM.WARN[i].t + " " + lv[i]).join("، ")}"><svg viewBox="0 0 132 132" width="132" height="132" aria-hidden="true"><circle r="52" cx="66" cy="66" fill="none" stroke="var(--soft)" stroke-width="16"/>${arcs}</svg><span><b class="num">${tot}</b><small>طالبًا</small></span></div>`;
   }
   function renderReport() {
     const el = $("#reportPanel"); if (!el || !D) return;
@@ -2505,53 +2513,56 @@
     const warned = lv[1] + lv[2] + lv[3] + lv[4];
     const unseen = info.filter(x => { const sn = seenOf(x.e, x.ab); return sn && !sn.ok; }).length;
     const q = normAr(rpQ);
-    const list = info.filter(x => x.ab > 0 && (rpLevel === null || CM.lvl(x.ab) === rpLevel) && (!q || normAr(x.e.name).includes(q) || x.e.student_code.includes(q)))
-      .sort((a, b) => b.ab - a.ab || a.a.pct - b.a.pct || a.e.name.localeCompare(b.e.name, "ar"));
-    const KS = ["ok", "w1", "w2", "w3", "w4"];
-    const seg = [0, 1, 2, 3, 4].filter(i => lv[i]).map(i => `<button class="seg ${KS[i]} ${rpLevel === i ? "on" : ""}" style="flex:${lv[i]}" data-lvl="${i}" title="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}"><span>${lv[i]}</span></button>`).join("");
-    const next = CM.nextWarn;
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${esc(c.name)} ${progTag(c)} · ${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</div><h2>تقرير الغياب والإنذارات</h2></div>
-      <div class="row no-print">${gs.length > 1 ? `<div class="tabs">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button data-rpg="${esc(k)}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
-        ${CM.dd("تصدير وتنزيل", [`<button class="dd-i" id="rpXls" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">تصدير التقرير إلى إكسل</button>`, `<button class="dd-i" id="rpPrint">طباعة</button>`], { end: true })}</div></div>
+    const absAll = info.filter(x => x.ab > 0).sort((a, b) => b.ab - a.ab || a.a.pct - b.a.pct || a.e.name.localeCompare(b.e.name, "ar"));
+    const lvAll = absAll.filter(x => rpLevel === null || CM.lvl(x.ab) === rpLevel);
+    const list = lvAll.filter(x => !q || normAr(x.e.name).includes(q) || x.e.student_code.includes(q));
+    const next = CM.nextWarn, pc = v => v >= 75 ? "ok" : v >= 50 ? "warn" : "bad";
+    const top = absAll.slice(0, 5);
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
+        <div class="rg-ha no-print">${gs.length > 1 ? `<div class="seg rp-g" role="group" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rpg="${esc(k)}" class="${rpGroup === k ? "on" : ""}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
+          <button type="button" class="btn sm out" data-open="rpmore" aria-haspopup="menu">${H.I("download")}<span>تصدير</span></button>
+          <div class="pop lecp rg-more" data-pop="rpmore" role="menu" aria-label="تصدير التقرير"><button type="button" class="mi" id="rpXls" role="menuitem" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">${H.I("download")}<span>تصدير التقرير إلى إكسل</span></button><button type="button" class="mi" id="rpPrint" role="menuitem">${H.I("file")}<span>طباعة</span></button></div></div></div>
       ${msgHtml("report")}
       ${warnAlertHtml(c, rows)}
-      <div class="kpis">
-        <div class="kpi"><b>${avg}%</b><span>متوسط الحضور</span></div>
-        <div class="kpi"><b>${warned}</b><span>طلبة لديهم إنذار</span></div>
-        <div class="kpi${lv[3] ? " warn" : ""}"><b>${lv[3]}</b><span>إنذار ثالث ونهائي</span></div>
-        <div class="kpi${lv[4] ? " bad" : ""}"><b>${lv[4]}</b><span>انسحاب إجباري</span></div>
+      <div class="g4 rp-k">
+        <div class="kpi"><small>متوسط الحضور</small><b class="num">${avg}%</b><em>${CM.n(st.length, CM.W.lecture)} محتسبة</em></div>
+        <div class="kpi"><small>لديهم إنذار</small><b class="num">${warned}</b>${warned && unseen ? `<em class="dn">${unseen} لم يطّلعوا بعد</em>` : warned ? `<em class="up">اطّلع الجميع</em>` : `<em>من ${rows.length}</em>`}</div>
+        <div class="kpi"><small>إنذار ثالث ونهائي</small><b class="num${lv[3] ? " rp-w" : ""}">${lv[3]}</b><em>غياب 4 مرات</em></div>
+        <div class="kpi"><small>انسحاب إجباري</small><b class="num${lv[4] ? " rp-r" : ""}">${lv[4]}</b><em>غياب 5 مرات فأكثر</em></div>
       </div>
-      ${warned && unseen ? `<div class="msg warn small">لم يطّلع <b style="display:inline">${unseen} من ${warned}</b> على إشعار إنذاره الحالي بعد. يظهر الإشعار للطالب عند فتح البرنامج.</div>` : ""}
-      ${warned ? `<p class="small muted">حدود الإنذارات: غيابان إنذار أول، و3 إنذار ثانٍ، و4 إنذار ثالث ونهائي، و5 انسحاب إجباري.${unseen ? "" : " وقد اطّلع الجميع على إشعارات إنذاراتهم."}</p>` : ""}
-      <div class="rp-sec"><h3>توزيع الطلبة على الحالات</h3>
-        <div class="segbar" role="group" aria-label="توزيع الحالات">${seg || `<div class="empty">لا يوجد طلبة.</div>`}</div>
-        <div class="legend">${[0, 1, 2, 3, 4].map(i => `<button class="lg ${rpLevel === i ? "on" : ""}" data-lvl="${i}"><i class="sw ${KS[i]}"></i>${CM.WARN[i].t} <b>${lv[i]}</b></button>`).join("")}</div>
+      <div class="cols e">
+        <div class="card"><div class="ch"><h4>الطلبة حسب الحالة</h4></div>
+          <div class="rp-dist">${rpDonut(lv)}<div class="rp-lg">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="${rpLevel === i ? "on" : ""}" data-lvl="${i}" aria-label="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}، اعرض القائمة"><i style="background:${RP_COL[i]}"></i><span>${CM.WARN[i].t}</span><b class="num">${lv[i]}</b>${H.I("chev")}</button>`).join("")}</div></div>
+          <p class="rp-note mut">غيابان إنذار أول، و3 إنذار ثانٍ، و4 إنذار ثالث ونهائي، و5 انسحاب إجباري.</p></div>
+        <div class="card pad0"><div class="ch"><h4>الأكثر غيابًا</h4>${absAll.length ? `<a class="lnk" href="#rpList" id="rpTop">الكل (${absAll.length})</a>` : ""}</div>
+          ${top.length ? top.map(x => { const l = CM.lvl(x.ab); return `<div class="row"><span class="av s ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="t"><b>${esc(x.e.name)}</b><small class="num">${esc(x.e.student_code)}${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · حضور ${x.a.pct}%</small></span><span class="chip s ${l >= 3 ? "bad" : l ? "warn" : "none"}">${x.ab} غياب</span></div>`; }).join("") : `<div class="rp-none">${H.I("check")}<span>لم يغب أي طالب حتى الآن.</span></div>`}</div>
       </div>
-      <div class="rp-sec"><h3>نسبة الحضور في كل محاضرة</h3><p class="small muted">محسوبة من طلبة المجموعة التي تخصّها المحاضرة. العمود الأحمر يعني أن الحضور أقل من النصف. اضغط على أي عمود لعرض الغائبين في المحاضرة.</p>${lecChart(st)}</div>
+      <div class="card"><div class="ch"><h4>نسبة الحضور في كل محاضرة</h4>${st.length ? `<span class="chip s dk">المتوسط <bdi class="num">${avg}%</bdi></span>` : ""}</div>
+        ${st.length ? `<p class="rp-note mut">محسوبة من طلبة المجموعة التي تخصّها المحاضرة. اضغط عمودًا لعرض الغائبين فيه.${(sc => sc.lo ? ` المحور يبدأ من ${sc.lo}% لتظهر الفروق.` : "")(chartScale(st.map(r => r.pct)))}</p>` : ""}${lecChart(st)}</div>
       ${absSection(st, rows, gs)}
-      ${gs.length > 1 && rpGroup === "all" ? `<div class="rp-sec"><h3>مقارنة المجموعات</h3><div class="tbl-wrap"><table><thead><tr><th>المجموعة</th><th class="c">طلبة</th><th class="c">متوسط الحضور</th>${[1, 2, 3, 4].map(i => `<th class="c">${CM.WARN[i].t}</th>`).join("")}</tr></thead><tbody>
+      ${gs.length > 1 && rpGroup === "all" ? `<div class="card pad0"><div class="ch"><h4>مقارنة المجموعات</h4></div><div class="tw rp-tw"><table class="t"><thead><tr><th>المجموعة</th><th class="c">الطلبة</th><th class="c">متوسط الحضور</th>${[1, 2, 3, 4].map(i => `<th class="c">${CM.WARN[i].t}</th>`).join("")}</tr></thead><tbody>
         ${gs.map(g => { const r2 = D.enroll.filter(e => e.grp === g), l2 = [0, 0, 0, 0, 0]; r2.forEach(e => l2[CM.lvl(absences(e))]++); const s2 = lectureStats(D.sessions.filter(s => !s.grp || s.grp === g), r2), a2 = s2.length ? Math.round(s2.reduce((a, b) => a + b.pct, 0) / s2.length) : 0;
-          return `<tr><td>مجموعة ${esc(g)}</td><td class="c mono">${r2.length}</td><td class="c"><span class="chip ${a2 >= 75 ? "ok" : a2 >= 50 ? "warn" : "bad"}">${a2}%</span></td>${[1, 2, 3, 4].map(i => `<td class="c mono">${l2[i] || "—"}</td>`).join("")}</tr>`; }).join("")}
+          return `<tr><td><b>مجموعة ${esc(g)}</b></td><td class="c num">${r2.length}</td><td class="c"><span class="chip s ${pc(a2)}">${a2}%</span></td>${[1, 2, 3, 4].map(i => `<td class="c num">${l2[i] || "—"}</td>`).join("")}</tr>`; }).join("")}
       </tbody></table></div></div>` : ""}
-      <div class="rp-sec"><div class="panel-h"><h3>الطلبة الذين لديهم غياب${rpLevel !== null ? " · " + CM.WARN[rpLevel].t : ""}</h3>${rpLevel !== null ? `<button class="btn sm ghost no-print" id="rpAll">عرض الكل</button>` : ""}</div>
-        <div class="rs-bar no-print">${CM.fq({ id: "rpQ", ph: "تصفية طلبة التقرير بالاسم أو الكود", value: rpQ })}${CM.fqCount(list.length, list.length)}</div>
-        ${list.length ? `<div class="tbl-wrap" id="rpWrap" style="max-height:520px;overflow:auto"><table><thead><tr><th>الكود</th><th>الاسم</th>${gs.length > 1 ? "<th>مج</th>" : ""}<th class="c">الغياب</th><th class="c">الحضور</th><th>الحالة</th><th>الإشعار</th><th>غاب في</th><th>التالي</th></tr></thead><tbody>
-          ${list.map(x => `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="mono">${esc(x.e.student_code)}</td><td class="nm">${esc(x.e.name)}</td>${gs.length > 1 ? `<td class="c">${esc(x.e.grp || "—")}</td>` : ""}<td class="c mono"><b>${x.ab}</b></td><td class="c"><span class="chip ${x.a.pct >= 75 ? "ok" : x.a.pct >= 50 ? "warn" : "bad"}">${x.a.pct}%</span></td><td>${CM.warnChip(x.ab)}</td><td class="small">${(sn => sn ? `<span class="${sn.ok ? "seen-ok" : "seen-no"}">${sn.t}</span>` : "—")(seenOf(x.e, x.ab))}</td><td class="small muted">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small">${next(x.ab)}</td></tr>`).join("")}
-        </tbody></table></div>` : `<div class="empty">${q ? "لا يوجد طالب بهذا الاسم أو الكود." : "لا يوجد طلبة لديهم غياب هنا."}</div>`}
+      <div class="card pad0" id="rpList"><div class="ch"><h4>الطلبة الذين لديهم غياب${rpLevel !== null ? `<span class="chip s ${CM.WARN[rpLevel].k}">${CM.WARN[rpLevel].t}</span>` : ""}</h4>${rpLevel !== null ? `<button type="button" class="btn sm out no-print" id="rpAll">عرض الكل</button>` : ""}</div>
+        ${lvAll.length ? `<div class="rp-qb no-print">${CM.fq({ id: "rpQ", ph: "تصفية بالاسم أو الكود", value: rpQ })}${q ? CM.fqCount(list.length, lvAll.length) : ""}</div>` : ""}
+        ${list.length ? `<div class="tw rp-tw" id="rpWrap" style="max-height:520px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c">المجموعة</th>` : ""}<th class="c">الغياب</th><th class="c">الحضور</th><th>الحالة</th><th>الإشعار</th><th>غاب في</th><th>التالي</th></tr></thead><tbody>
+          ${list.map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}</small></span></td>${gs.length > 1 ? `<td class="c">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab)}</td><td class="small">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "—"}</td><td class="small mut num">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small">${next(x.ab)}</td></tr>`; }).join("")}
+        </tbody></table></div>` : `<div class="rp-none">${H.I(q ? "search" : "check")}<span>${q ? "لا يوجد طالب بهذا الاسم أو الكود." : "لا يوجد طلبة لديهم غياب هنا."}</span></div>`}
       </div>`;
-    const ae = document.activeElement;
     wireWarnAlert(c, rows);
     el.querySelectorAll("[data-rpg]").forEach(b => b.onclick = () => { rpGroup = b.dataset.rpg; renderReport(); });
     el.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { const v = +b.dataset.lvl; rpLevel = v === 0 ? null : v; renderReport(); lvlOpen(v); });
     const ra = $("#rpAll"); if (ra) ra.onclick = () => { rpLevel = null; renderReport(); };
-    const rq = $("#rpQ"); if (rq) rq.oninput = () => { rpQ = rq.value; renderReport(); const r2 = $("#rpQ"); r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); };
-    $("#rpPrint").onclick = () => window.print();
+    const rt = $("#rpTop"); if (rt) rt.onclick = ev => { ev.preventDefault(); rpLevel = null; rpQ = ""; renderReport(); const t = $("#rpList"); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    const rq = $("#rpQ"); if (rq) rq.oninput = () => { rpQ = rq.value; renderReport(); const r2 = $("#rpQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
+    $("#rpPrint").onclick = () => { H.close(); window.print(); };
     el.querySelectorAll("[data-lec]").forEach(b => b.onclick = () => { rpLec = b.dataset.lec; renderReport(); const t = $("#rpAbs"); if (t) t.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
     const ls = $("#rpLecSel"); if (ls) ls.onchange = () => { rpLec = ls.value; renderReport(); };
     $("#rpXls").onclick = () => exportReport(rows, info, st, lv, avg);
   }
   async function exportReport(rows, info, st, lv, avg) {
-    const btn = $("#rpXls"); if (btn) { btn.disabled = true; btn.textContent = "جارٍ التجهيز…"; }
+    const btn = $("#rpXls"), bsp = btn && btn.querySelector("span"); if (btn) { btn.disabled = true; (bsp || btn).textContent = "جارٍ التجهيز…"; }
     try {
       await loadExcelJS();
       const c = course(), wb = new ExcelJS.Workbook();
@@ -2604,7 +2615,7 @@
       [26, 14, 12, 12, 9, 10, 9, 9].forEach((wd, j) => { ws.getColumn(j + 1).width = wd; });
       await saveWb(wb, "تقرير الغياب - " + c.name + " " + new Date().toLocaleDateString("en-CA") + ".xlsx");
     } catch (e) { showErr(e); }
-    if (btn) { btn.disabled = false; btn.textContent = "تصدير التقرير إلى إكسل"; }
+    if (btn) { btn.disabled = false; (bsp || btn).textContent = "تصدير التقرير إلى إكسل"; }
   }
 
   /* ======================= التكليفات والدرجات ======================= */
