@@ -869,7 +869,8 @@
   document.addEventListener("toggle", e => {
     const d = e.target; if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("dd") || !d.open) return;
     const m = d.querySelector(".dd-m"); if (!m) return;
-    m.style.translate = ""; const r = m.getBoundingClientRect(), W = document.documentElement.clientWidth;
+    m.style.translate = ""; if (getComputedStyle(m).position === "fixed") return; // ورقة سفلية بعرض الشاشة: لا تُزاح
+    const r = m.getBoundingClientRect(), W = document.documentElement.clientWidth;
     const dx = r.left < 8 ? 8 - r.left : r.right > W - 8 ? W - 8 - r.right : 0;
     if (dx) m.style.translate = Math.round(dx) + "px 0";
   }, true);
