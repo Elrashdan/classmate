@@ -1280,8 +1280,8 @@
   function stDue() {
     if (tasks == null) return `<div class="card pad0"><div class="row"><b>تكليفات قريبة الموعد</b></div>${H.loading("جارٍ تحميل التكليفات…")}</div>`;
     const l = stMine().filter(t => tkCat(t) === "todo").sort(tkOrder).slice(0, 3);
-    return `<div class="card pad0"><div class="row"><b>تكليفات قريبة الموعد</b><a href="#" class="lnk" data-stab="tasks">الكل</a></div>
-      ${l.length ? l.map(t => { const ms = new Date(t.due_at).getTime() - nowS(); return `<button type="button" class="row trow" data-task="${t.id}"><span class="ico ${ms < 864e5 ? "a" : ms < 4 * 864e5 ? "b" : ""}">${H.I("task")}</span><span class="t"><b>${esc(t.title)}</b><small>${esc(stCn(t.course_id))} · ${esc(relDue(t))}</small></span><span class="end">${esc(dueShort(t))}</span></button>`; }).join("")
+    return `<div class="card pad0"><div class="row"><b style="flex:1;font-weight:600">تكليفات قريبة الموعد</b><a href="#" class="lnk" data-stab="tasks">الكل</a></div>
+      ${l.length ? l.map(t => { const ms = new Date(t.due_at).getTime() - nowS(); return `<button type="button" class="row trow" data-task="${t.id}"><span class="ico ${ms < 864e5 ? "a" : ms < 4 * 864e5 ? "b" : ""}">${H.I("task")}</span><span class="t"><b>${esc(t.title)}</b><small>${esc(stCn(t.course_id))} · ${esc(relDue(t))}</small></span><span class="end">${esc(dueMini(t))}</span></button>`; }).join("")
         : `<p class="mut pad">لا توجد تكليفات مطلوبة منك الآن.</p>`}</div>`;
   }
   function stKpis() {
@@ -1321,11 +1321,11 @@
     const sum = `<div class="card sumc">${H.ring(a.pct == null ? 0 : a.pct, 96, 10, lvCol(mx), a.pct == null ? "—" : a.pct + "%")}<div class="t"><b>${a.h ? `حاضر ${a.p} من ${a.h} ${a.h > 10 ? "محاضرة" : "محاضرات"}` : "لم تُحتسب أي محاضرة بعد"}</b>
       <p class="lead2">${lv.length ? `لديك ${lv.map(c => CM.WARN[c.level].t + " في " + esc(c.name)).join("، و")}.` : "لا توجد عليك إنذارات غياب. استمر."}</p></div></div>`;
     const cards = `<div class="g2">${home.courses.map(c => { const ab = c.absences || 0, l = CM.lvl(ab), p = stPct(c);
-      return `<button type="button" class="card abs-c${c.id === sel.id ? " on" : ""}" data-stc="${c.id}" aria-pressed="${c.id === sel.id}">${H.ring(p == null ? 0 : p, 56, 6, lvCol(l), p == null ? "—" : p + "%")}<span class="t"><b>${esc(c.name)}</b><small>غياب ${ab}${c.held ? " من " + c.held : ""}</small>${l ? `<span class="chip ${l >= 2 ? "bad" : "warn"}">${CM.WARN[l].t}</span>` : ""}${meter(ab)}</span></button>`; }).join("")}</div>`;
+      return `<button type="button" class="card abs-c${c.id === sel.id ? " on" : ""}" data-stc="${c.id}" aria-pressed="${c.id === sel.id}"><span class="ah">${H.ring(p == null ? 0 : p, 56, 6, lvCol(l), p == null ? "—" : p + "%")}<span class="t"><b>${esc(c.name)}</b><small>غياب ${ab}${c.held ? " من " + c.held : ""}</small></span>${l ? `<span class="chip ${l >= 2 ? "bad" : "warn"}">${CM.WARN[l].t}</span>` : ""}</span>${meter(ab)}</button>`; }).join("")}</div>`;
     const ab = sel.absences || 0, l = CM.lvl(ab);
     const det = `<div class="card"><div class="ch"><h4>${esc(sel.name)}</h4>${l ? `<span class="chip ${l >= 2 ? "bad" : "warn"}">${CM.WARN[l].t}</span>` : `<span class="chip ok">منتظم</span>`}</div>
       ${sel.label || sel.grp ? `<p class="mut">${[sel.label, sel.grp ? "مجموعة " + sel.grp : ""].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-      ${(sel.missed || []).length ? `<div class="tl">${sel.missed.map(m => `<div class="it"><span class="tm">${esc(CM.fmtD(m.at))}</span><div class="slot"><b>المحاضرة ${m.n}</b></div><span class="chip bad">غياب</span></div>`).join("")}</div>` : ""}
+      ${(sel.missed || []).length ? `<div class="tl">${sel.missed.map(m => `<div class="it"><span class="tm">${esc(new Date(m.at).toLocaleDateString(CM.LOC, { day: "numeric", month: "numeric" }))}</span><div class="slot ab-s"><b>المحاضرة ${m.n}</b><span class="chip bad">غياب</span></div></div>`).join("")}</div>` : ""}
       <p class="mut">${ab ? "غبت " + CM.times(ab) + ". " + afterTxt(ab) : sel.held ? "لم تغب أي مرة. استمر." : "لم تُحتسب أي محاضرة في هذه المادة بعد."}</p>
       ${sel.session && !limited ? `<button type="button" class="btn out blk" data-stab="home">${H.I("live")} محاضرة جارية الآن: سجّل حضورك</button>` : ""}</div>`;
     const rules = `<div class="card hide-ph"><div class="ch"><h4>قواعد الغياب</h4></div>${CM.THR.map((n, i) => `<div class="row"><span class="ico l">${i + 1}</span><div class="t"><b>${CM.WARN[i + 1].t}</b><small>عند الغياب ${CM.times(n)}</small></div></div>`).join("")}</div>`;
@@ -1572,6 +1572,9 @@
   }
   const TKC = { todo: "مطلوب منك", done: "سلّمته · بانتظار التصحيح", graded: "درجاتك", wait: "سيرصدها المحاضر", missed: "فات موعده" };
   const tkOrder = (a, b) => new Date(a.due_at) - new Date(b.due_at);
+  // موعد قصير لبطاقة «تكليفات قريبة الموعد»: اليوم/غدًا مع الساعة، ثم اسم اليوم، ثم التاريخ
+  const dueMini = t => { const d = new Date(t.due_at), n = new Date(nowS()), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), dd = Math.round((day(d) - day(n)) / 864e5), tm = d.toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" });
+    if (dd === 0) return "اليوم " + tm; if (dd === 1) return "غدًا " + tm; if (dd > 1 && dd < 7) return d.toLocaleDateString(CM.LOC, { weekday: "long" }); return d.toLocaleDateString(CM.LOC, { day: "numeric", month: "long" }); };
   const dueShort = t => new Date(t.due_at).toLocaleString(CM.LOC, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   function tkRow(t, withCourse) {
     const [k, s] = tkState(t), cat = tkCat(t), soon = cat === "todo" && new Date(t.due_at).getTime() - nowS() < 864e5;
