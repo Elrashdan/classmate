@@ -1929,78 +1929,116 @@
   let rgm = { cid: null, mode: "stu", q: "", f: "all", stu: null, sid: null, chg: {}, sheet: false, reason: "", table: false, rm: null };
   const isMob = () => matchMedia("(max-width: 760px)").matches;
   const ST_TXT = { "ح": ["ok", "حاضر"], "ي": ["ok", "حاضر يدويًّا"], "ت": ["ok", "حضر تعويضيًّا"], "م": ["warn", "بانتظار الاعتماد"], "غ": ["bad", "غائب"], "إ": ["mu", "إجازة"], "…": ["mu", "لم تُحتسب بعد"], "—": ["mu", "ليست لمجموعته"] };
-  const lvChip = ab => { const l = CM.lvl(ab); return l ? `<span class="rgm-chip ${l >= 2 ? "bad" : "warn"}">${CM.WARN[l].t}</span>` : ""; };
+  const lvChip = ab => { const l = CM.lvl(ab); return l ? `<span class="chip ${l >= 2 ? "bad" : "warn"}">${CM.WARN[l].t}</span>` : ""; };
+  const rgCol = p => p < 70 ? "var(--red)" : p < 80 ? "var(--amber)" : "var(--limeink)";
+  const RG_BK = () => ICO('<path d="M9 5l7 7-7 7"/>');
+  let rgmShown = null;
   function renderRegM(el) {
     if (rgm.cid !== D.cid) rgm = { cid: D.cid, mode: "stu", q: "", f: "all", stu: null, sid: null, chg: {}, sheet: false, reason: "", table: false, rm: null };
     const gs = groupsOf(), mng = canManage(course()), ss = D.sessions.slice().sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
-    const top = `<div class="rgm-top"><h2>كشف الحضور</h2><span class="muted small">${D.enroll.length} طالبًا · ${CM.n(D.sessions.filter(x => !x.cancelled).length, CM.W.lecture)}</span></div>
-      <div class="seg2" role="tablist"><button type="button" role="tab" data-rgm="stu" aria-selected="${rgm.mode === "stu"}">الطلبة</button><button type="button" role="tab" data-rgm="lec" aria-selected="${rgm.mode === "lec"}">كشف محاضرة</button></div>`;
-    const foot = `<div class="rgm-foot">${D.enroll.length ? CM.dd("تصدير وتنزيل", [`<button class="dd-i" id="exp">إكسل</button>`, `<button class="dd-i" id="expPdf">PDF للطباعة</button>`], { end: true }) : ""}<button type="button" class="btn sm ghost" id="rgmTbl">الجدول الكامل</button></div>`;
+    const nLec = D.sessions.filter(x => !x.cancelled).length;
+    const more = D.enroll.length ? `<button type="button" class="ib" data-open="rgmmore" aria-haspopup="menu" aria-label="المزيد من خيارات الكشف">${H.I("more")}</button>
+      <div class="pop lecp rg-more" data-pop="rgmmore" role="menu" aria-label="المزيد من خيارات الكشف"><div class="dd-h">تصدير</div><button type="button" class="mi" id="exp" role="menuitem">${H.I("download")}<span>تصدير إكسل</span></button><button type="button" class="mi" id="expPdf" role="menuitem">${H.I("file")}<span>PDF للطباعة</span></button><hr><button type="button" class="mi" id="rgmTbl" role="menuitem">${H.I("grid")}<span>الجدول الكامل</span></button></div>` : "";
+    const top = `<div class="rg-h rgm-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(D.enroll.length, CM.W.student)} · ${CM.n(nLec, CM.W.lecture)}</small></div><div class="rg-ha">${more}</div></div>
+      ${rgm.stu ? "" : `<div class="seg rgm-seg" role="tablist" aria-label="طريقة العرض"><button type="button" role="tab" data-rgm="stu" class="${rgm.mode === "stu" ? "on" : ""}" aria-selected="${rgm.mode === "stu"}">الطلاب</button><button type="button" role="tab" data-rgm="lec" class="${rgm.mode === "lec" ? "on" : ""}" aria-selected="${rgm.mode === "lec"}">كشف محاضرة</button></div>`}`;
     let body = "";
-    if (!D.enroll.length) body = CM.empty("لا يوجد طلبة في المادة بعد. ارفع ملف الطلبة من قسم «الطلبة».", "think");
+    if (!D.enroll.length) body = H.empty("لا يوجد طلبة بعد", "think", "ارفع ملف الطلبة من قسم «الطلبة» ليظهر كشف الحضور هنا.");
     else if (rgm.stu) body = stuView(D.enroll.find(e => e.student_code === rgm.stu), ss, mng);
     else if (rgm.mode === "lec") body = lecView(ss, gs, mng);
     else {
       const q = normAr(rgm.q), warnN = D.enroll.filter(e => CM.lvl(absences(e)) > 0).length;
       const list = D.enroll.filter(e => (!q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)) && (rgm.f === "all" || (rgm.f === "warn" ? CM.lvl(absences(e)) > 0 : e.grp === rgm.f)))
         .sort((a, b) => absences(b) - absences(a) || a.name.localeCompare(b.name, "ar"));
-      body = `${CM.fq({ id: "rgmQ", ph: "تصفية طلبة المادة بالاسم أو الكود", value: rgm.q })}
-        <div class="rgm-f">${[["all", "الكل " + D.enroll.length], ...(warnN ? [["warn", "عليهم إنذار " + warnN]] : []), ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rgf="${esc(k)}" aria-pressed="${rgm.f === k}">${esc(t)}</button>`).join("")}</div>
-        <div class="rgm-list">${list.length ? list.map(e => { const a = attendance(e), ab = absences(e);
-          return `<button type="button" class="rgm-st" data-rgs="${esc(e.student_code)}"><span class="rgm-av">${esc((e.name || "؟").trim().charAt(0))}</span><span class="rgm-t"><b>${esc(e.name)}</b><small>${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} · غاب ${ab}</small>${lvChip(ab) ? `<span>${lvChip(ab)}</span>` : ""}</span><span class="rgm-p${a.own && a.pct < 75 ? " low" : ""}">${a.own ? a.pct + "%" : "—"}<small>حضور</small></span></button>`; }).join("") : `<div class="empty">لا يوجد طلبة مطابقون.</div>`}</div>`;
+      const last = ss.find(s => !s.cancelled);
+      const lastCard = last ? (() => { const own = D.enroll.filter(e => isOwn(last, e)), here = own.filter(e => (D.att[last.id] || {})[e.student_code]).length;
+        return `<button type="button" class="card lecrow rgm-lec" data-rglast="${last.id}" aria-label="فتح كشف المحاضرة ${last.n}"><span class="ico l">${H.I("cal")}</span><span class="rgm-lt"><b>المحاضرة ${last.n} · ${CM.fmtD(last.started_at)}</b><small class="mut">${last.grp ? "مجموعة " + esc(last.grp) + " · " : ""}${regDone(last) ? `حضر ${here} من ${own.length}` : "جارية الآن · حضر " + here}</small></span>${H.I("chev", "rgm-ch")}</button>`; })() : "";
+      const chips = [["all", "الكل", D.enroll.length], ...(warnN ? [["warn", "عليهم إنذار", warnN]] : []), ...gs.map(g => [g, "مجموعة " + g, D.enroll.filter(e => e.grp === g).length])];
+      body = `${lastCard}
+        <div class="rgm-tb">${CM.fq({ id: "rgmQ", ph: "ابحث بالاسم أو الكود", value: rgm.q })}
+        ${chips.length > 1 ? `<div class="chips-r rgm-f" role="group" aria-label="تصفية الطلاب">${chips.map(([k, t, n]) => `<button type="button" class="chip${rgm.f === k ? " on" : ""}" data-rgf="${esc(k)}" aria-pressed="${rgm.f === k}">${esc(t)} <b class="num">${n}</b></button>`).join("")}</div>` : ""}</div>
+        ${list.length ? `<div class="card pad0 rgm-list">${list.map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
+          return `<button type="button" class="row rgm-r" data-rgs="${esc(e.student_code)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} · غاب ${ab}</small>${lvChip(ab) ? `<span class="rgm-wc">${lvChip(ab)}</span>` : ""}</span><span class="rgm-ra">${a.own ? H.ring(p, 40, 4, rgCol(p), "") + `<b class="num">${p}%</b>` : `<b class="num mut">—</b>`}</span></button>`; }).join("")}</div>` : `<div class="card rgm-none">${H.I("search")}<span>لا يوجد طلاب مطابقون للبحث أو التصفية.</span></div>`}`;
     }
-    el.innerHTML = top + msgHtml("reg") + body + foot;
+    el.innerHTML = `<div class="rgm stack">${top}${msgHtml("reg")}${body}</div>`;
     wireRegM(el, ss);
+    rgmSheetSync(el);
   }
   function stuView(e, ss, mng) {
     if (!e) { rgm.stu = null; return ""; }
-    const a = attendance(e), ab = absences(e);
+    const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
     const items = ss.filter(s => !s.cancelled || isOwn(s, e)).map(s => { const y = symOf(s, e), [k, t] = ST_TXT[y] || ["mu", y];
-      const act = mng && regDone(s) && isOwn(s, e) ? (y === "غ" ? `<button type="button" class="btn xs" data-rgmk="${s.id}">تحضير</button>` : (y === "ح" || y === "ي") ? `<button type="button" class="btn xs ghost${rgm.rm === s.id ? " danger" : ""}" data-rgmx="${s.id}">${rgm.rm === s.id ? "تأكيد الإلغاء" : "إلغاء"}</button>` : "") : "";
-      return `<div class="rgm-tl"><span class="rgm-dt"><b>${s.n}</b><small>${CM.fmtD(s.started_at)}</small></span><span class="rgm-tb"><span><b>المحاضرة ${s.n}</b>${s.grp ? `<small>مجموعة ${esc(s.grp)}</small>` : ""}</span><span class="rgm-chip ${k}">${t}</span>${act}</span></div>`; }).join("");
-    return `<div class="rgm-back"><button type="button" class="btn sm ghost" data-rgback>→ كل الطلبة</button></div>
-      <div class="rgm-prof"><span class="rgm-av lg">${esc((e.name || "؟").trim().charAt(0))}</span><h3>${esc(e.name)}</h3><div class="muted small">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} ${lvChip(ab)}</div></div>
-      <div class="hc2"><div class="hc2-c"><span>نسبة الحضور</span><b class="${a.own && a.pct < 75 ? "bad-t" : ""}">${a.own ? a.pct + "%" : "—"}</b></div><div class="hc2-c"><span>مرات الغياب</span><b>${ab}<small> من ${a.own}</small></b></div></div>
-      ${rgm.mark ? manSheet(1) : ""}
-      <h4 class="rgm-h">سجل المحاضرات <small class="muted">الأحدث أولًا</small></h4><div class="rgm-tls">${items || `<div class="empty">لا توجد محاضرات بعد.</div>`}</div>`;
+      const act = mng && regDone(s) && isOwn(s, e) ? (y === "غ" ? `<button type="button" class="btn sm out" data-rgmk="${s.id}">تحضير</button>` : (y === "ح" || y === "ي") ? `<button type="button" class="btn sm ${rgm.rm === s.id ? "dng" : "out"}" data-rgmx="${s.id}">${rgm.rm === s.id ? "تأكيد الإلغاء" : "إلغاء"}</button>` : "") : "";
+      return `<div class="row rgm-tl"><span class="rgm-dt"><b class="num">${s.n}</b></span><span class="t"><b>المحاضرة ${s.n}</b><small>${CM.fmtD(s.started_at)}${s.grp ? " · مجموعة " + esc(s.grp) : ""}</small></span><span class="rgm-tr"><span class="chip ${k === "mu" ? "" : k}">${t}</span>${act}</span></div>`; }).join("");
+    return `<button type="button" class="btn sm out rgm-bk" data-rgback>${RG_BK()}<span>كل الطلاب</span></button>
+      <div class="card rgm-prof"><span class="av ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><div class="rgm-pt"><b>${esc(e.name)}</b><small class="mut num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</small>${lvChip(ab) ? `<span>${lvChip(ab)}</span>` : ""}</div></div>
+      <div class="rgm-k2"><div class="card">${a.own ? H.ring(p, 56, 6, rgCol(p)) : `<b class="num">—</b>`}<span><small class="mut">نسبة الحضور</small><b class="num">${a.own ? p + "%" : "—"}</b></span></div><div class="card"><span class="ico ${ab ? "r" : "l"}">${H.I("absent")}</span><span><small class="mut">مرات الغياب</small><b class="num">${ab} <small class="mut">من ${a.own}</small></b></span></div></div>
+      <div class="card pad0 rgm-tls"><div class="rgm-hh"><b>سجل المحاضرات</b><small class="mut">الأحدث أولًا</small></div>${items || `<div class="rgm-none">${H.I("cal")}<span>لا توجد محاضرات بعد.</span></div>`}</div>`;
   }
   const TG_OK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const TG_NO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
   function lecView(ss, gs, mng) {
-    const done = ss.filter(s => !s.cancelled); if (!done.length) return CM.empty("لم تبدأ أي محاضرة بعد.", "sleep");
+    const done = ss.filter(s => !s.cancelled); if (!done.length) return `<div class="card rgm-none">${H.I("cal")}<span>لم تبدأ أي محاضرة بعد. عندما تبدأ محاضرة يظهر كشفها هنا.</span></div>`;
     if (!rgm.sid || !done.some(s => s.id === rgm.sid)) rgm.sid = done[0].id;
     const s = done.find(x => x.id === rgm.sid), rows = D.enroll.filter(e => isOwn(s, e)), q = normAr(rgm.q);
     const st = e => { const c = rgm.chg[e.student_code]; if (c) return c; const r = (D.att[s.id] || {})[e.student_code]; return !r ? "a" : r.status === "pending" ? "q" : "p"; };
     const n = { p: 0, a: 0, q: 0 }; rows.forEach(e => n[st(e)]++);
     const list = rows.filter(e => !q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, "ar"));
     const can = mng || (canRun(course()) && !regDone(s)), chg = Object.keys(rgm.chg).length;
-    return `<label class="rgm-sel"><span class="muted small">المحاضرة</span><select id="rgmS">${done.map(x => `<option value="${x.id}" ${x.id === s.id ? "selected" : ""}>المحاضرة ${x.n} · ${CM.fmtD(x.started_at)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!regDone(x) ? " · جارية" : ""}</option>`).join("")}</select></label>
-      ${reopenable(s) && canRun(course()) && !running() ? `<div class="rgm-ro"><button type="button" class="btn sm" data-reopen="${s.id}">إعادة فتح المحاضرة ${s.n}</button><small class="muted">يُفتح التسجيل بالرمز نفسه حتى تنهيها، ويبقى حضورها كما هو.</small></div>` : ""}
-      <div class="rgm-k"><div><b class="ok-t">${n.p}</b><small>حاضر</small></div><div><b class="bad-t">${n.a}</b><small>غائب</small></div><div><b class="warn-t">${n.q}</b><small>بانتظارك</small></div></div>
-      ${CM.fq({ id: "rgmQ", ph: "تصفية كشف هذه المحاضرة بالاسم أو الكود", value: rgm.q })}
-      ${can ? (() => { const left = rows.filter(e => !(D.att[s.id] || {})[e.student_code] && !rgm.chg[e.student_code]).length;
-        return left ? `<div class="rgm-all"><button type="button" class="btn sm" data-rgall>تحضير الباقين (${left})</button><small class="muted">يُحضَّر كل من لم يُسجَّل بعد، ثم تستثني الغائبين قبل الحفظ.</small></div>` : ""; })() : ""}
-      ${!can ? `<p class="muted small">تصحيح المحاضرات المنتهية لصاحب المادة والمحاضر المشارك.</p>` : ""}
-      <div class="rgm-list">${list.map(e => { const v = st(e), ch = !!rgm.chg[e.student_code];
-        return `<div class="rgm-row${ch ? " ch" : ""}"><span class="rgm-av sm">${esc((e.name || "؟").trim().charAt(0))}</span><span class="rgm-t"><b>${esc(e.name)}</b><small>${esc(e.student_code)}</small></span>
-          ${v === "q" && !ch ? `<span class="rgm-tg"><button type="button" class="p" data-rgap="${esc(e.student_code)}" aria-label="اعتماد حضور ${esc(e.name)}" ${can ? "" : "disabled"}>${TG_OK}<span class="tg-l">اعتماد</span></button><button type="button" data-rgrj="${esc(e.student_code)}" aria-label="رفض حضور ${esc(e.name)}" ${can ? "" : "disabled"}>${TG_NO}<span class="tg-l">رفض</span></button></span>`
-          : `<span class="rgm-tg" role="group" aria-label="حالة ${esc(e.name)}"><button type="button" class="${v === "p" ? "p" : ""}" data-rgt="${esc(e.student_code)}|p" aria-pressed="${v === "p"}" aria-label="حاضر" title="حاضر" ${can ? "" : "disabled"}>${TG_OK}<span class="tg-l">حاضر</span></button><button type="button" class="${v === "a" ? "x" : ""}" data-rgt="${esc(e.student_code)}|a" aria-pressed="${v === "a"}" aria-label="غائب" title="غائب" ${can ? "" : "disabled"}>${TG_NO}<span class="tg-l">غائب</span></button></span>`}</div>`; }).join("")}</div>
-      ${chg ? `<div class="rgm-save"><button type="button" class="btn primary block" id="rgmSave">حفظ التعديلات (${chg})</button><button type="button" class="btn ghost sm" id="rgmUndo">تراجع</button></div>` : ""}
-      ${rgm.sheet ? manSheet(0) : ""}`;
+    const left = can ? rows.filter(e => !(D.att[s.id] || {})[e.student_code] && !rgm.chg[e.student_code]).length : 0;
+    return `<div class="card lecrow rgm-sel"><span class="ico l">${H.I("cal")}</span><label class="rgm-lt"><small class="mut">المحاضرة</small><select id="rgmS" aria-label="اختر المحاضرة">${done.map(x => `<option value="${x.id}" ${x.id === s.id ? "selected" : ""}>المحاضرة ${x.n} · ${CM.fmtD(x.started_at)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!regDone(x) ? " · جارية" : ""}</option>`).join("")}</select></label>${H.I("chevd", "rgm-ch")}</div>
+      ${reopenable(s) && canRun(course()) && !running() ? `<div class="card rgm-ro"><button type="button" class="btn sm out" data-reopen="${s.id}">${H.I("play")}<span>إعادة فتح المحاضرة ${s.n}</span></button><small class="mut">يُفتح التسجيل بالرمز نفسه حتى تنهيها، ويبقى حضورها كما هو.</small></div>` : ""}
+      <div class="rgm-k"><div class="card"><b class="num ok-t">${n.p}</b><small>حاضر</small></div><div class="card"><b class="num bad-t">${n.a}</b><small>غائب</small></div><div class="card"><b class="num warn-t">${n.q}</b><small>بانتظارك</small></div></div>
+      ${CM.fq({ id: "rgmQ", ph: "ابحث في كشف هذه المحاضرة", value: rgm.q })}
+      ${left ? `<div class="card rgm-all"><button type="button" class="btn sm out" data-rgall>${H.I("check")}<span>تحضير الباقين (${left})</span></button><small class="mut">يُحضَّر كل من لم يُسجَّل بعد، ثم تستثني الغائبين قبل الحفظ.</small></div>` : ""}
+      ${!can ? `<p class="small mut rgm-note">تصحيح المحاضرات المنتهية لصاحب المادة والمحاضر المشارك.</p>` : ""}
+      <div class="card pad0 rgm-list">${list.length ? list.map(e => { const v = st(e), ch = !!rgm.chg[e.student_code];
+        return `<div class="row rgm-row${ch ? " ch" : ""}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${ch ? " · تعديل غير محفوظ" : v === "q" ? " · بانتظار الاعتماد" : ""}</small></span>
+          ${v === "q" && !ch ? `<span class="rgm-tg"><button type="button" class="p" data-rgap="${esc(e.student_code)}" aria-label="اعتماد حضور ${esc(e.name)}" title="اعتماد" ${can ? "" : "disabled"}>${TG_OK}</button><button type="button" class="x0" data-rgrj="${esc(e.student_code)}" aria-label="رفض حضور ${esc(e.name)}" title="رفض" ${can ? "" : "disabled"}>${TG_NO}</button></span>`
+          : `<span class="rgm-tg" role="group" aria-label="حالة ${esc(e.name)}"><button type="button" class="${v === "p" ? "p" : ""}" data-rgt="${esc(e.student_code)}|p" aria-pressed="${v === "p"}" aria-label="حاضر" title="حاضر" ${can ? "" : "disabled"}>${TG_OK}</button><button type="button" class="${v === "a" ? "x" : ""}" data-rgt="${esc(e.student_code)}|a" aria-pressed="${v === "a"}" aria-label="غائب" title="غائب" ${can ? "" : "disabled"}>${TG_NO}</button></span>`}</div>`; }).join("") : `<div class="rgm-none">${H.I("search")}<span>لا يوجد طلاب مطابقون.</span></div>`}</div>
+      ${chg ? `<div class="rgm-save"><button type="button" class="btn pri" id="rgmSave">حفظ التعديلات (${chg})</button><button type="button" class="btn out" id="rgmUndo">${H.I("undo")}<span>تراجع</span></button></div>` : ""}`;
   }
-  function manSheet(one) {
-    const adds = one ? 1 : Object.values(rgm.chg).filter(v => v === "p").length, rms = one ? 0 : Object.values(rgm.chg).filter(v => v === "a").length;
-    return `<div class="rgm-sheet" role="dialog" aria-modal="true"><div class="rgm-sp"><b>${adds ? "سبب التحضير اليدوي" : "تأكيد"}</b>
-      ${adds ? `<div class="rgm-qr">${MAN_REASONS.map(r => `<button type="button" class="btn xs ghost" data-rgr="${esc(r)}">${esc(r)}</button>`).join("")}</div><input type="text" id="rgmR" maxlength="200" placeholder="اكتب السبب (يظهر في سجل المادة)" value="${esc(rgm.reason)}">` : ""}
-      ${adds > 1 && rgm.bulk ? `<p class="small muted">سيُكتب في سجل المادة أنه تحضير جماعي لـ ${adds} طلبة، مع هذا السبب.</p>` : ""}
-      ${rms ? `<p class="small">سيُلغى حضور ${rms === 1 ? "طالب واحد" : rms + " طلبة"} في هذه المحاضرة.</p>` : ""}
-      <div class="row"><button type="button" class="btn primary" id="rgmGo">${one ? "تحضير" : "حفظ"}</button><button type="button" class="btn ghost" id="rgmNo">إلغاء</button></div></div></div>`;
+  function manSheet() {
+    const one = !!rgm.mark, adds = one ? 1 : Object.values(rgm.chg).filter(v => v === "p").length, rms = one ? 0 : Object.values(rgm.chg).filter(v => v === "a").length;
+    const who = one ? D.enroll.find(e => e.student_code === rgm.stu) : null, ses = one ? D.sessions.find(x => x.id === rgm.mark) : D.sessions.find(x => x.id === rgm.sid);
+    const sub = one && who ? `${esc(who.name)} · المحاضرة ${ses ? ses.n : ""}` : ses ? `المحاضرة ${ses.n} · ${CM.fmtD(ses.started_at)}` : "";
+    const body = `<p class="rg-sub mut">${sub}</p>
+      ${adds ? `<div class="quick">${MAN_REASONS.map(r => `<button type="button" class="chip${rgm.reason === r ? " on" : ""}" data-rgr="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+      <label class="fld"><span>سبب التحضير اليدوي</span><input type="text" id="rgmR" maxlength="200" placeholder="اكتب السبب (يظهر في سجل المادة)" value="${esc(rgm.reason)}"></label>` : ""}
+      ${adds > 1 && rgm.bulk ? `<div class="note">${H.I("users")}<span>سيُكتب في سجل المادة أنه تحضير جماعي لـ ${adds} طلاب، مع هذا السبب.</span></div>` : ""}
+      ${!one && adds ? `<p class="small">سيُحضَّر ${adds === 1 ? "طالب واحد" : adds + " طلاب"} يدويًّا.</p>` : ""}
+      ${rms ? `<p class="small">سيُلغى حضور ${rms === 1 ? "طالب واحد" : rms + " طلاب"} في هذه المحاضرة.</p>` : ""}
+      <div class="lec-act"><button type="button" class="btn out" data-close>إلغاء</button><button type="button" class="btn pri" id="rgmGo">${one ? "تحضير" : "حفظ"}</button></div>`;
+    return H.sheet("rgman", body, { title: adds ? "تحضير يدوي" : "تأكيد التعديلات", label: adds ? "تحضير يدوي" : "تأكيد التعديلات", cls: "rg-sh rgm-sh" });
+  }
+  function rgmSheetSync(el) {
+    const want = rgm.sheet || !!rgm.mark, app = el.closest(".app");
+    if (!want) { if (rgmShown) { rgmShown = null; if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); } return; }
+    let p = el.querySelector('[data-pop="rgman"]');
+    if (!p) { el.insertAdjacentHTML("beforeend", manSheet()); p = el.querySelector('[data-pop="rgman"]'); wireRgmSheet(el); }
+    p.addEventListener("hd-close", () => { if (!rgmShown) return; rgmShown = null; rgm.sheet = false; rgm.mark = null; setTimeout(renderRegister, 260); });
+    if (rgmShown) { H.open("rgman"); return; }
+    rgmShown = "rgman"; requestAnimationFrame(() => H.open("rgman"));
+  }
+  function wireRgmSheet(el) {
+    el.querySelectorAll("[data-rgr]").forEach(b => b.onclick = () => { rgm.reason = b.dataset.rgr; const i = $("#rgmR"); if (i) i.value = rgm.reason; el.querySelectorAll("[data-rgr]").forEach(x => x.classList.toggle("on", x === b)); });
+    const ri = $("#rgmR"); if (ri) ri.oninput = () => { rgm.reason = ri.value; el.querySelectorAll("[data-rgr]").forEach(x => x.classList.toggle("on", x.dataset.rgr === ri.value)); };
+    const go = $("#rgmGo"); if (go) go.onclick = () => {
+      const reason = (rgm.reason || "").trim();
+      if (rgm.mark) { if (reason.length < 3) return showErr({ message: "reason_required" }); const sid = rgm.mark, code = rgm.stu; rgm.mark = null; rgmShown = null;
+        return act(() => rpc("mark_manual", { sid, code, p_reason: reason }), loadCourse); }
+      const adds = Object.keys(rgm.chg).filter(k => rgm.chg[k] === "p"), rms = Object.keys(rgm.chg).filter(k => rgm.chg[k] === "a");
+      if (adds.length && reason.length < 3) return showErr({ message: "reason_required" });
+      const sid = rgm.sid; rgm.sheet = false; rgmShown = null;
+      const why = rgm.bulk && adds.length > 1 ? "تحضير جماعي · " + reason : reason; rgm.bulk = false;
+      act(async () => { if (adds.length) await rpc("mark_manual_many", { sid, codes: adds, p_reason: why }); for (const code of rms) await rpc("cancel_attendance", { sid, code }); rgm.chg = {}; say("reg", "حُفظت التعديلات."); }, loadCourse);
+    };
   }
   function wireRegM(el, ss) {
     const R = () => renderRegister();
-    el.querySelectorAll("[data-rgm]").forEach(b => b.onclick = () => { rgm.mode = b.dataset.rgm; rgm.stu = null; rgm.q = ""; R(); });
+    el.querySelectorAll("[data-rgm]").forEach(b => b.onclick = () => { if (rgm.mode === b.dataset.rgm) return; rgm.mode = b.dataset.rgm; rgm.stu = null; rgm.q = ""; R(); });
     el.querySelectorAll("[data-rgf]").forEach(b => b.onclick = () => { rgm.f = b.dataset.rgf; R(); });
     el.querySelectorAll("[data-rgs]").forEach(b => b.onclick = () => { rgm.stu = b.dataset.rgs; rgm.rm = null; rgm.mark = null; R(); H.scrollTop(); });
+    const lc = el.querySelector("[data-rglast]"); if (lc) lc.onclick = () => { rgm.mode = "lec"; rgm.sid = lc.dataset.rglast; rgm.q = ""; rgm.chg = {}; R(); H.scrollTop(); };
     const bk = el.querySelector("[data-rgback]"); if (bk) bk.onclick = () => { rgm.stu = null; rgm.mark = null; R(); };
     const q = $("#rgmQ"); if (q) q.oninput = () => { rgm.q = q.value; const p = q.selectionStart; R(); const n = $("#rgmQ"); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
     const sl = $("#rgmS"); if (sl) sl.onchange = () => { rgm.sid = sl.value; rgm.chg = {}; R(); };
@@ -2008,25 +2046,12 @@
       if (v === cur) delete rgm.chg[code]; else rgm.chg[code] = v; R(); });
     el.querySelectorAll("[data-rgap]").forEach(b => b.onclick = () => act(() => rpc("approve_attendance", { sid: rgm.sid, code: b.dataset.rgap }), loadCourse));
     el.querySelectorAll("[data-rgrj]").forEach(b => b.onclick = () => act(() => rpc("reject_attendance", { sid: rgm.sid, code: b.dataset.rgrj }), loadCourse));
-    const sv = $("#rgmSave"); if (sv) sv.onclick = () => { rgm.sheet = true; R(); const i = $("#rgmR"); if (i) i.focus(); };
+    const sv = $("#rgmSave"); if (sv) sv.onclick = () => { rgm.sheet = true; R(); };
     const un = $("#rgmUndo"); if (un) un.onclick = () => { rgm.chg = {}; rgm.bulk = false; R(); };
     const ra = el.querySelector("[data-rgall]"); if (ra) ra.onclick = () => { const s0 = D.sessions.find(x => x.id === rgm.sid); if (!s0) return;
       D.enroll.filter(e => isOwn(s0, e) && !(D.att[s0.id] || {})[e.student_code] && !rgm.chg[e.student_code]).forEach(e => { rgm.chg[e.student_code] = "p"; }); rgm.bulk = true; R(); };
-    el.querySelectorAll("[data-rgmk]").forEach(b => b.onclick = () => { rgm.mark = b.dataset.rgmk; R(); const i = $("#rgmR"); if (i) i.focus(); });
+    el.querySelectorAll("[data-rgmk]").forEach(b => b.onclick = () => { rgm.mark = b.dataset.rgmk; R(); });
     el.querySelectorAll("[data-rgmx]").forEach(b => b.onclick = () => { if (rgm.rm !== b.dataset.rgmx) { rgm.rm = b.dataset.rgmx; R(); return; } const sid = rgm.rm, code = rgm.stu; rgm.rm = null; act(() => rpc("cancel_attendance", { sid, code }), loadCourse); });
-    el.querySelectorAll("[data-rgr]").forEach(b => b.onclick = () => { rgm.reason = b.dataset.rgr; const i = $("#rgmR"); if (i) i.value = rgm.reason; });
-    const ri = $("#rgmR"); if (ri) ri.oninput = () => { rgm.reason = ri.value; };
-    const no = $("#rgmNo"); if (no) no.onclick = () => { rgm.sheet = false; rgm.mark = null; R(); };
-    const go = $("#rgmGo"); if (go) go.onclick = () => {
-      const reason = (rgm.reason || "").trim();
-      if (rgm.mark) { if (reason.length < 3) return showErr({ message: "reason_required" }); const sid = rgm.mark, code = rgm.stu; rgm.mark = null;
-        return act(() => rpc("mark_manual", { sid, code, p_reason: reason }), loadCourse); }
-      const adds = Object.keys(rgm.chg).filter(k => rgm.chg[k] === "p"), rms = Object.keys(rgm.chg).filter(k => rgm.chg[k] === "a");
-      if (adds.length && reason.length < 3) return showErr({ message: "reason_required" });
-      const sid = rgm.sid; rgm.sheet = false;
-      const why = rgm.bulk && adds.length > 1 ? "تحضير جماعي · " + reason : reason; rgm.bulk = false;
-      act(async () => { if (adds.length) await rpc("mark_manual_many", { sid, codes: adds, p_reason: why }); for (const code of rms) await rpc("cancel_attendance", { sid, code }); rgm.chg = {}; say("reg", "حُفظت التعديلات."); }, loadCourse);
-    };
     const tb = $("#rgmTbl"); if (tb) tb.onclick = () => { rgm.table = true; R(); };
     const ex1 = $("#exp"); if (ex1) ex1.onclick = () => exportXlsx(false); const ex2 = $("#expPdf"); if (ex2) ex2.onclick = () => exportXlsx(true);
   }
@@ -2058,7 +2083,7 @@
     const seg = gs.length > 1 ? `<div class="seg rg-seg" role="tablist" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" role="tab" data-rg="${esc(k)}" data-keep-seg class="${regGroup === k ? "on" : ""}" aria-selected="${regGroup === k}">${esc(t)}</button>`).join("")}</div>` : "";
     const warn = cnt.slice(1).some(Boolean) ? `<div class="rg-warn" aria-label="الإنذارات">${cnt.map((n, i) => i && n ? `<span class="rg-w l${i}">${CM.WARN[i].t}<b class="num">${n}</b></span>` : "").join("")}</div>` : `<div class="rg-warn"><span class="rg-w l0">${H.I("check")}لا توجد إنذارات حتى الآن</span></div>`;
     const legend = `<div class="rg-lgd"><span><span class="cell p">ح</span>حاضر</span><span><span class="cell y">ي</span>يدوي</span><span><span class="cell t">ت</span>تعويض مع مجموعة أخرى</span><span><span class="cell l">م</span>بانتظار الاعتماد</span><span><span class="cell a">غ</span>غائب</span><span><span class="cell e">إ</span>إجازة (لا تُحتسب)</span><span><span class="cell z">·</span>ليست لمجموعته</span></div>`;
-    el.innerHTML = (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm ghost" id="rgmBack">${H.I("chev")} العرض المبسّط</button></div>` : "") + `<div class="rg-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(nLec, CM.W.lecture)}${nOff ? ` · ${nOff} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</small></div><div class="rg-ha">${seg}${more}</div></div>
+    el.innerHTML = (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm out rgm-bk" id="rgmBack">${RG_BK()}<span>العرض المبسّط</span></button></div>` : "") + `<div class="rg-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(nLec, CM.W.lecture)}${nOff ? ` · ${nOff} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</small></div><div class="rg-ha">${seg}${more}</div></div>
       ${msgHtml("reg")}
       ${impBoxHtml()}
       ${ss.length ? `${warn}
