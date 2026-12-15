@@ -3444,7 +3444,14 @@
           ${mainBtn || voiceBtn || relBtn ? `<div class="tkx-dock"><div class="tkx-acts">${mainBtn}${relBtn}${voiceBtn}${tkBusy === "dl" ? `<span class="small muted">جارٍ التنزيل…</span>` : tkBusy === "check" ? `<span class="small muted">جارٍ الفحص…</span>` : ""}</div></div>` : tkBusy ? `<p class="small muted">${tkBusy === "dl" ? "جارٍ التنزيل…" : "جارٍ الفحص…"}</p>` : ""}
         </div>` : ""}
         <details class="tk-info" id="tkInfo"><summary>تفاصيل التكليف وشروطه</summary>
-        <p class="small muted">${man ? (hasDueDay(t) ? "يوم الاستلام " + esc(dayStr(cmpDate(t))) + " · " : "") : (t.present_day ? "يوم طرح المشروع " + esc(dayStr(cmpDate(t))) + " · " : "") + "آخر موعد لرفع الملفات " + esc(dueStr(t.due_at)) + " · "}الدرجة العظمى ${gN(t.max_grade)}${man ? "" : " · " + (t.late === "close" ? "يُغلق التسليم بعد الموعد" : "يُقبل التسليم المتأخر ويُعلَّم")}${t.at_home ? " · يُنفَّذ في البيت (لا يُشترط الحضور)" : t.absent_rule === "refuse" ? " · في الكلية · لا يُقبل ممن غاب " + DL(t) + " إلا بعذر" : hasDueDay(t) ? " · في الكلية · من غاب " + DL(t) + " يُعلَّم متأخرًا" : ""} · ${t.released ? "الدرجات معلنة للطلبة" : "الدرجات غير معلنة للطلبة"}</p>
+        <p class="small muted">${[
+          man ? (hasDueDay(t) ? "يوم الاستلام " + esc(dayStr(cmpDate(t))) : "") : (t.present_day ? "يوم طرح المشروع " + esc(dayStr(cmpDate(t))) : ""),
+          man ? "" : "آخر موعد لرفع الملفات " + esc(dueStr(t.due_at)),
+          "الدرجة العظمى " + gN(t.max_grade),
+          man ? "" : (t.late === "close" ? "يُغلق التسليم بعد الموعد" : "يُقبل التسليم المتأخر ويُعلَّم"),
+          t.at_home ? "يُنفَّذ في البيت (لا يُشترط الحضور)" : t.absent_rule === "refuse" ? "في الكلية · لا يُقبل ممن غاب " + DL(t) + " إلا بعذر" : hasDueDay(t) ? "في الكلية · من غاب " + DL(t) + " يُعلَّم متأخرًا" : "",
+          t.released ? "الدرجات معلنة للطلبة" : "الدرجات غير معلنة للطلبة"
+        ].filter(Boolean).map(x => x.split(" · ").map(y => `<span>${y}</span>`).join(" · ")).join(" · ")}</p>
         ${t.details ? `<p class="tk-det" style="margin-top:8px">${esc(t.details)}</p>` : ""}
         ${partsOf(t) ? `<p class="small" style="margin-top:6px">الدرجة مقسّمة على ${partsOf(t).length} مشاريع فرعية: ${partsOf(t).map(p => `<b>${esc(p.name)}</b> (${gN(p.max)})`).join(" + ")} = ${gN(t.max_grade)}</p>` : ""}
         ${hasDueDay(t) ? (nAbs ? `<div class="msg warn small" style="margin-top:8px"><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)} (${esc(dayStr(cmpDate(t)))})</b>${t.absent_rule === "refuse" ? "<strong>هذا التكليف لا يُقبل ممن غاب</strong>: لا يستطيعون التسليم ولا تُرصد درجاتهم إلا إذا ضغطت «قبول بعذر» أمام الاسم (عذر مرضي أو غيره)." : "يُعدّ تسليمهم متأخرًا. تظهر أمام أسمائهم علامة «متأخر · غاب " + DL(t) + "»؛ راجِع العذر (مرضي أو غيره) ثم ارصد الدرجة، واكتب السبب في الملاحظة إن أردت."}</div>`
