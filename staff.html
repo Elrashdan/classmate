@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b277">
+<link rel="stylesheet" href="hd.css?v=b278">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b277"></script>
+<script src="common.js?v=b278"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b277"></script>
+<script src="hd.js?v=b278"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1259,19 +1259,29 @@
     const p = myStaff(), mine = courses.slice().sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar"));
     const rl = x => { const r = role(x); return r === "owner" ? "صاحب المادة" : r === "co" ? "محاضر مشارك" : r === "ta" ? "معيد" : "مسؤول"; };
     const own = mine.filter(x => role(x) !== "admin");
-    return CM.band({ icon: CM.ICONS.profile, eyebrow: "ملفي الشخصي", title: esc(p.name || me.name), sub: esc([p.title, ROLE[me.role], p.specialty].filter(Boolean).join(" · ")) }) + `<section class="panel col prof">
-      <div class="prof-h">${CM.markHtml()}<div><h2>${esc(p.name || me.name)}</h2><p class="muted">${esc([p.title, ROLE[me.role]].filter(Boolean).join(" · "))}</p><p class="mono small muted">${esc(me.email)}</p></div></div>
+    const nm = p.name || me.name || "", ini = esc(nm.trim().charAt(0) || "?"), meta = [p.title, ROLE[me.role], p.specialty].filter(Boolean);
+    return `<div class="pf">
+    <section class="pf-hero">
+      <div class="pf-av" aria-hidden="true">${ini}</div>
+      <div class="pf-id"><div class="pf-eb">ملفي الشخصي</div><h2>${esc(nm)}</h2>
+        ${meta.length ? `<div class="pf-tags">${meta.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+        <div class="pf-mail" dir="ltr">${esc(me.email)}</div></div>
+      <div class="pf-stats"><div><b>${own.length}</b><span>مواد</span></div><div><b>${own.filter(x => role(x) === "owner").length}</b><span>صاحبها</span></div><div><b>${own.filter(x => role(x) === "ta").length}</b><span>معيد فيها</span></div></div>
+    </section>
+    <div class="pf-grid">
+    <section class="pf-card prof"><h3>بياناتي</h3><p class="pf-sub">تظهر هذه البيانات للطلبة وفريق المادة.</p>
       <div class="settings">
         <label class="f"><span>الاسم كما يظهر للطلبة والفريق</span><input type="text" id="prName" value="${esc(p.name || "")}" maxlength="80"></label>
         <label class="f"><span>الدرجة العلمية</span><select id="prTitle"><option value="">—</option>${TITLES.map(t => `<option ${p.title === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
         <label class="f"><span>التخصص</span><input type="text" id="prSpec" value="${esc(p.specialty || "")}" maxlength="120" placeholder="مثلًا: العمارة الداخلية"></label>
         <label class="f"><span>الهاتف (اختياري)</span><input type="tel" id="prPhone" dir="ltr" value="${esc(p.phone || "")}" maxlength="30"></label>
       </div>
-      <div class="row"><button class="btn primary" id="prSave">حفظ</button><span class="small" id="prMsg"></span></div>
+      <div class="pf-act"><button class="btn primary" id="prSave">حفظ</button><span class="small" id="prMsg"></span></div>
     </section>
-    <section class="panel col"><h2>موادي <span class="small muted">${own.length}</span></h2>
-      ${own.length ? `<div class="tbl-wrap"><table class="my-c"><thead><tr><th>المادة</th><th>الفترة</th><th>دوري</th><th></th></tr></thead><tbody>${own.map(x => `<tr><td><b>${esc(x.name)}</b>${x.archived ? ` <span class="chip none">أرشيف</span>` : ""}</td><td class="small">${esc(clsLabel(x))}</td><td><span class="chip ${role(x) === "ta" ? "warn" : "ok"}">${rl(x)}</span></td><td><button class="btn xs" data-opc="${x.id}">فتح</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">لا توجد مواد مسجّل فيها بعد.</div>`}
-    </section>`;
+    <section class="pf-card"><h3>موادي <span class="pf-n">${own.length}</span></h3>
+      ${own.length ? `<div class="pf-list">${own.map(x => `<button type="button" class="pf-c" data-opc="${x.id}"><span class="pf-ci" aria-hidden="true">${esc((x.name || "?").trim().charAt(0))}</span><span class="pf-ct"><b>${esc(x.name)}</b><small>${esc(clsLabel(x))}</small></span>${x.archived ? `<span class="chip none">أرشيف</span>` : ""}<span class="chip ${role(x) === "ta" ? "warn" : "ok"}">${rl(x)}</span><svg class="pf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`).join("")}</div>` : `<div class="empty">لا توجد مواد مسجّل فيها بعد.</div>`}
+    </section>
+    </div></div>`;
   }
   function wireHome(c) {
     wireHomeAlerts(); wireMe();
