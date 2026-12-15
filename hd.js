@@ -118,7 +118,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
       <small class="ap-k">لون الواجهة</small>
       <div class="pal">${PALS.map(([k, c, l]) => `<button type="button" class="${pal() === k ? "on" : ""}" data-hd-pal="${k}" aria-pressed="${pal() === k}"><i style="background:${c}"></i>${l}</button>`).join("")}</div>
       <div class="card ap-row"><div class="t"><b>الحركة</b><small>حركة القوائم والصفحات وحاضر</small></div><button type="button" class="tg ${motionOff() ? "" : "on"}" data-hd-motion role="switch" aria-checked="${!motionOff()}" aria-label="الحركة"><i></i></button></div>
-      <div class="card ap-row"><div class="t"><b>حجم الخط</b><small>${Math.round(fs() * 100)}%</small></div><div class="chips"><button type="button" class="chip" data-hd-fs="-1" aria-label="تصغير الخط">A−</button><button type="button" class="chip" data-hd-fs="1" aria-label="تكبير الخط">A+</button></div></div>
+      <div class="card ap-row"><div class="t"><b>حجم الخط</b><small>${Math.round(fs() * 100)}%</small></div><div class="chips"><button type="button" class="chip" dir="ltr" data-hd-fs="-1" aria-label="تصغير الخط">A−</button><button type="button" class="chip" dir="ltr" data-hd-fs="1" aria-label="تكبير الخط">A+</button></div></div>
     </div>`;
     return sheet("look", body, { title: "المظهر", label: "المظهر" });
   }
