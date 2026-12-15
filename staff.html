@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b274">
+<link rel="stylesheet" href="hd.css?v=b275">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b274"></script>
+<script src="common.js?v=b275"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b274"></script>
+<script src="hd.js?v=b275"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -435,6 +435,9 @@
     return isDept() ? "admin" : null;   // المسؤول ورئيس القسم: صلاحيات صاحب المادة في كل المواد
   }
   const course = () => courses.find(c => c.id === curId) || null;
+  /* b275: مصدر واحد للمادة الحالية. كل شاشة تعرض تكليفات أو تسليمات أو طلبات أو تظلمات تمرّ على inCur، فلا تظهر عناصر مادة أخرى غير المفتوحة. */
+  const curCid = () => (course() || {}).id || null;
+  const inCur = l => { const id = curCid(); return (l || []).filter(x => id != null && String(x.course_id) === String(id)); };
   const canRun = c => ["owner", "co", "ta", "admin"].includes(role(c));
   const canManage = c => ["owner", "co", "admin"].includes(role(c)); // students, roster, ended lectures
   const isOwner = c => role(c) === "owner" || role(c) === "admin";
@@ -906,7 +909,7 @@
   const dhToday = () => { if (!myTT || !myTT.slots || !myTT.tt) return null; const d = new Date().getDay(); return myTT.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); };
   const dhPer = n => (myTT && myTT.tt && myTT.tt.periods[n - 1]) || {};
   function dhAbsUpTo(e, ss) { const miss = ss.filter(s => isOwn(s, e) && !counted((D.att[s.id] || {})[e.student_code])).length, mk = ss.filter(s => !isOwn(s, e) && counted((D.att[s.id] || {})[e.student_code])).length; return Math.max(0, miss - mk); }
-  function dhTodo() { return feed ? bVis(feed.mine).slice().sort((a, b) => ageDays(b.since) - ageDays(a.since)) : null; }
+  function dhTodo() { return feed ? inCur(bVis(feed.mine)).slice().sort((a, b) => ageDays(b.since) - ageDays(a.since)) : null; }
   // التحية بقت عنوان الشريط العلوي، والسطر الصغير تحتها
   function dhHiHtml(c) {
     const td = dhToday(), todo = dhTodo(), now = new Date();
@@ -1385,9 +1388,8 @@
   /* b272: الالتماسات في شاشة التصحيح، من كل مواد المحاضر/المعيد (مثل طابور المادة) */
   let ptAll = null, ptAt = 0, ptCid = null;
   /* b274: شاشة التصحيح تعرض المادة المفتوحة فقط (curId)، مثل باقي التطبيق */
-  function gCs() { return courses.filter(c => !c.archived && !["admin", "viewer"].includes(role(c))); }
-  function gCid() { const l = gCs(); return (l.find(c => String(c.id) === String(curId)) || l[0] || {}).id || null; }
-  const gOf = l => { const id = gCid(); return (l || []).filter(x => String(x.course_id) === String(id)); };
+  function gCs() { return courses.filter(c => !c.archived && (String(c.id) === String(curId) || !["admin", "viewer"].includes(role(c)))); }
+  const gCid = curCid, gOf = inCur;
   async function loadPtAll() { if (loadPtAll.busy) return; loadPtAll.busy = 1;
     const cid = gCid(), cs = gCs().filter(c => String(c.id) === String(cid)); ptCid = cid;
     try { const r = await Promise.all(cs.map(c => rpc("course_petitions", { cid: c.id }).then(l => (l || []).map(p => ({ ...p, course_id: c.id, course: c.name }))).catch(() => []))); ptAll = r.flat(); ptAt = Date.now(); } catch (e) { if (!ptAll) ptAll = []; }
