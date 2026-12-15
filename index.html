@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b244">
+<link rel="stylesheet" href="hd.css?v=b246">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -37,7 +37,7 @@
 <script src="drive.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b244"></script>
+<script src="hd.js?v=b246"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -734,6 +734,16 @@
   // b168: الرئيسية الجديدة — زر دائري كبير واحد أثناء المحاضرة، و«حاضر» مع المحاضرة التالية حين لا توجد محاضرة
   const codeOpen = {};
   const QRI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>';
+  function nextLec() {
+    const T = myTT; if (!T || !T.slots || !T.slots.length) return null;
+    const now = new Date(), today = now.getDay(), hm = now.getHours() * 60 + now.getMinutes();
+    const from = s => (T.periods[s.p_from - 1] || {}).from;
+    for (let i = 0; i < 8; i++) {
+      const d = (today + i) % 7, l = T.slots.filter(s => s.day === d && (i > 0 || toMin(from(s)) > hm)).sort((a, b) => toMin(from(a)) - toMin(from(b)));
+      if (l.length) return { title: l[0].title, day: i === 0 ? "اليوم" : i === 1 ? "غدًا" : TDAY[d], time: t12(from(l[0])), room: l[0].room || "" };
+    }
+    return null;
+  }
   function nextLecture() {
     const T = myTT; if (!T || !T.slots || !T.slots.length) return "";
     const now = new Date(), today = now.getDay(), hm = now.getHours() * 60 + now.getMinutes();
@@ -846,7 +856,21 @@
   }
   async function checkSub() {
     if (!pushOk()) return;
-    try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); const was = nt.sub; nt.sub = s ? "on" : (Notification.permission === "denied" ? "denied" : "off"); if (was !== nt.sub && home) renderHome(); } catch (e) {}
+    try {
+      const reg = await navigator.serviceWorker.getRegistration(); let s = reg && await reg.pushManager.getSubscription(); const was = nt.sub;
+      // b246: الإذن بيتحفظ للموقع كله، لكن الاشتراك بيتحفظ لكل نسخة من البرنامج (عامل الخدمة). لو الإذن موجود ومفيش اشتراك
+      // (رابط معاينة جديد، أو المتصفح مسح الاشتراك) نشترك في الخلفية من غير ما نسأل الطالب تاني.
+      if (!s && Notification.permission === "granted" && token) s = await pushSilent().catch(() => null);
+      nt.sub = s ? "on" : (Notification.permission === "denied" ? "denied" : "off"); if (was !== nt.sub && home) renderHome();
+    } catch (e) {}
+  }
+  async function pushSilent() {
+    const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(VAPID.replace(/-/g, "+").replace(/_/g, "/")), ch => ch.charCodeAt(0));
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await rpc("student_push_subscribe", { p_token: token, p_sub: sub.toJSON(), p_label: devLabel });
+    CM.pushLangSync();
+    return sub;
   }
   const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "الآن" : m < 60 ? "منذ " + CM.n(m, CM.W.minute) + "" : m < 1440 ? "منذ " + CM.n(Math.round(m / 60), CM.W.hour) + "" : new Date(t).toLocaleDateString(CM.LOC, { day: "numeric", month: "short" }); };
   function ntPanel() {
@@ -1265,10 +1289,13 @@
     </div>`;
   }
   function stIdle() {
-    const nx = nextLecture();
-    return `<div class="stg"><div class="say"><small>لا توجد محاضرة الآن</small><b>${nx || "حين يبدأ المحاضر محاضرته يظهر هنا زر تسجيل الحضور."}</b>
-      <div class="say-a"><button type="button" class="btn pri sm" id="qrBtn2">${H.I("qr")} بطاقة الحضور</button>${myTT && myTT.slots && myTT.slots.length ? `<button type="button" class="btn out sm" data-stab="tt">${H.I("cal")} جدولي</button>` : ""}</div>
-      <small class="say-h">بطاقة الحضور تعمل دون إنترنت: اعرضها على المحاضر ليمسحها.</small></div>${H.R("sleep", "rb")}</div>`;
+    // b245: الكارت مرتّب: سطر صغير، اسم المادة عنوانًا، ثم سطر للموعد والمكان، والأزرار بعرض الكارت جنب بعض
+    const nx = nextLec(), tt = myTT && myTT.slots && myTT.slots.length;
+    return `<div class="stg idle"><div class="say"><small class="say-l">لا توجد محاضرة الآن${nx ? " · التالية" : ""}</small>
+      ${nx ? `<b class="say-t">${esc(nx.title)}</b><div class="say-m"><span>${H.I("cal")}${esc(nx.day)} ${esc(nx.time)}</span>${nx.room ? `<span>${H.I("pin")}${esc(nx.room)}</span>` : ""}</div>`
+        : `<b class="say-t sm">حين يبدأ المحاضر محاضرته يظهر هنا زر تسجيل الحضور.</b>`}</div>${H.R("sleep", "rb")}
+      <div class="say-a${tt ? " two" : ""}"><button type="button" class="btn pri" id="qrBtn2">${H.I("qr")}بطاقة الحضور</button>${tt ? `<button type="button" class="btn out" data-stab="tt">${H.I("cal")}جدولي</button>` : ""}</div>
+      <small class="say-h">${H.I("wifi")}<span>بطاقة الحضور تعمل دون إنترنت.</span></small></div>`;
   }
   // نوافذ التسجيل: طريقة التسجيل ← الكود ← النتيجة
   function stPick(c) {
