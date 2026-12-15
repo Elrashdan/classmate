@@ -3667,5 +3667,22 @@ window.HADRO_EN = {
   "حذف المادة": "Delete course",
   "احذف المادة نهائيًّا": "Delete course permanently",
   "يُسجَّل هنا كل تسجيل يدوي، وكل موافقة أو رفض، وكل إلغاء حضور أو فك ربط هاتف أو نقل طالب بين المجموعات.": "Every manual check-in, approval or rejection, cancelled attendance, phone unlink or group move is logged here.",
-  "يُحسب المتوسط على أعلى كم تكليف؟ (غير الميدترم)": "Average over the best how many assignments? (excluding the midterm)"
+  "يُحسب المتوسط على أعلى كم تكليف؟ (غير الميدترم)": "Average over the best how many assignments? (excluding the midterm)",
+"المزيد من خيارات الطلبة": "More student options",
+"المزيد من خيارات الكشف": "More register options",
+"خيارات الطلبة": "Student options",
+"ابحث في {0}": "Search {0}",
+"ابحث": "Search",
+"خيارات أخرى للإنذارات": "More warning options",
+"{0}: {1}، اعرض القائمة": "{0}: {1}, show the list",
+"{0}، اعرض القائمة": "{0}, show the list",
+"المحاضرة {0}: حضر {1} من {2}، {3}%": "Lecture {0}: {1} of {2} present, {3}%",
+"المحاضرة {0} مجموعة {1}: حضر {2} من {3}، {4}%": "Lecture {0}, group {1}: {2} of {3} present, {4}%",
+"ملف الطالب {0}": "Student file: {0}",
+"خيارات {0}": "Options for {0}",
+"يُنفَّذ في البيت (لا يُشترط الحضور)": "Done at home (attendance not required)",
+"لا يُقبل ممن غاب {0} إلا بعذر": "Not accepted from students absent on {0} without an excuse",
+"من غاب {0} يُعلَّم متأخرًا": "Students absent on {0} are marked late",
+"يوم الاستلام {0}": "Hand-in day {0}",
+"يوم طرح المشروع {0}": "Project set day {0}"
 };
