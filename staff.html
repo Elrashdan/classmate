@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b252">
+<link rel="stylesheet" href="hd.css?v=b253">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b252"></script>
+<script src="hd.js?v=b253"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2491,8 +2491,8 @@
     const r = st.find(x => x.s.id === rpLec), ab = absentIn(r.s, rows);
     return `<div class="card pad0" id="rpAbs"><div class="ch rp-ch"><h4>الغائبون في المحاضرة<small class="mut">${ab.length ? `غاب ${ab.length} من ${CM.n(r.own, CM.W.student)}` : "حضر الجميع"}</small></h4>
         <select id="rpLecSel" class="rp-sel" aria-label="اختر المحاضرة">${st.map(x => `<option value="${x.s.id}" ${x.s.id === rpLec ? "selected" : ""}>المحاضرة ${x.s.n}${x.s.grp ? " · مجموعة " + esc(x.s.grp) : ""} · ${CM.fmtD(x.s.started_at)} · ${CM.n(x.own - x.pres, CM.W.absent)}</option>`).join("")}</select></div>
-      ${ab.length ? `<div class="tw rp-tw" style="max-height:360px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c">المجموعة</th>` : ""}<th class="c">مجموع غيابه</th><th>الحالة</th></tr></thead><tbody>
-        ${ab.map(e => { const n = absences(e); return `<tr><td class="nm"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="rp-nm"><b>${esc(e.name)}</b><small class="num mut">${esc(e.student_code)}</small></span></td>${gs.length > 1 ? `<td class="c">${esc(e.grp || "—")}</td>` : ""}<td class="c num">${n}</td><td>${lvChip(n) || `<span class="chip s ok">${CM.WARN[0].t}</span>`}</td></tr>`; }).join("")}
+      ${ab.length ? `<div class="tw rp-tw" style="max-height:360px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c rp-gc">المجموعة</th>` : ""}<th class="c">مجموع غيابه</th><th>الحالة</th></tr></thead><tbody>
+        ${ab.map(e => { const n = absences(e); return `<tr><td class="nm"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="rp-nm"><b>${esc(e.name)}</b><small class="num mut">${esc(e.student_code)}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(e.grp || "—")}</td>` : ""}<td class="c num">${n}</td><td>${lvChip(n) || `<span class="chip s ok">${CM.WARN[0].t}</span>`}</td></tr>`; }).join("")}
       </tbody></table></div>` : `<div class="rp-none">${H.I("check")}<span>لم يغب أحد في هذه المحاضرة.</span></div>`}</div>`;
   }
   const RP_COL = ["var(--lime)", "#f5c542", "#f59e0b", "#ef6b4a", "#e5484d"];
@@ -2520,7 +2520,7 @@
     const top = absAll.slice(0, 5);
     el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
         <div class="rg-ha no-print">${gs.length > 1 ? `<div class="seg rp-g" role="group" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rpg="${esc(k)}" class="${rpGroup === k ? "on" : ""}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
-          <button type="button" class="btn sm out" data-open="rpmore" aria-haspopup="menu">${H.I("download")}<span>تصدير</span></button>
+          <button type="button" class="btn sm out rp-exp" data-open="rpmore" aria-haspopup="menu" aria-label="تصدير التقرير">${H.I("download")}<span>تصدير</span></button>
           <div class="pop lecp rg-more" data-pop="rpmore" role="menu" aria-label="تصدير التقرير"><button type="button" class="mi" id="rpXls" role="menuitem" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">${H.I("download")}<span>تصدير التقرير إلى إكسل</span></button><button type="button" class="mi" id="rpPrint" role="menuitem">${H.I("file")}<span>طباعة</span></button></div></div></div>
       ${msgHtml("report")}
       ${warnAlertHtml(c, rows)}
@@ -2535,7 +2535,7 @@
           <div class="rp-dist">${rpDonut(lv)}<div class="rp-lg">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="${rpLevel === i ? "on" : ""}" data-lvl="${i}" aria-label="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}، اعرض القائمة"><i style="background:${RP_COL[i]}"></i><span>${CM.WARN[i].t}</span><b class="num">${lv[i]}</b>${H.I("chev")}</button>`).join("")}</div></div>
           <p class="rp-note mut">غيابان إنذار أول، و3 إنذار ثانٍ، و4 إنذار ثالث ونهائي، و5 انسحاب إجباري.</p></div>
         <div class="card pad0"><div class="ch"><h4>الأكثر غيابًا</h4>${absAll.length ? `<a class="lnk" href="#rpList" id="rpTop">الكل (${absAll.length})</a>` : ""}</div>
-          ${top.length ? top.map(x => { const l = CM.lvl(x.ab); return `<div class="row"><span class="av s ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="t"><b>${esc(x.e.name)}</b><small class="num">${esc(x.e.student_code)}${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · حضور ${x.a.pct}%</small></span><span class="chip s ${l >= 3 ? "bad" : l ? "warn" : "none"}">${x.ab} غياب</span></div>`; }).join("") : `<div class="rp-none">${H.I("check")}<span>لم يغب أي طالب حتى الآن.</span></div>`}</div>
+          ${top.length ? top.map(x => { const l = CM.lvl(x.ab); return `<div class="row"><span class="av s ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="t"><b>${esc(x.e.name)}</b><small class="num">${esc(x.e.student_code)}${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></small></span><span class="chip s ${l >= 3 ? "bad" : l ? "warn" : "none"}">${x.ab} غياب</span></div>`; }).join("") : `<div class="rp-none">${H.I("check")}<span>لم يغب أي طالب حتى الآن.</span></div>`}</div>
       </div>
       <div class="card"><div class="ch"><h4>نسبة الحضور في كل محاضرة</h4>${st.length ? `<span class="chip s dk">المتوسط <bdi class="num">${avg}%</bdi></span>` : ""}</div>
         ${st.length ? `<p class="rp-note mut">محسوبة من طلبة المجموعة التي تخصّها المحاضرة. اضغط عمودًا لعرض الغائبين فيه.${(sc => sc.lo ? ` المحور يبدأ من ${sc.lo}% لتظهر الفروق.` : "")(chartScale(st.map(r => r.pct)))}</p>` : ""}${lecChart(st)}</div>
