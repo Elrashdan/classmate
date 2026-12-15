@@ -170,6 +170,13 @@
       ${team.length ? `<span class="tt-pc-tm">${team.map(l => `<span>${l}</span>`).join("")}</span>` : `<span class="tt-pc-tm muted">بدون فريق بعد</span>`}
     </button>${rest.length ? `<button class="tt-add3" data-tta="${c.id}|${s.day}|${s.p_from}|${s.p_to}|${rest.join(",")}">${HI("plus")}مادة لباقي المجموعات في نفس الوقت</button>` : ""}`;
   }
+  function offBox(off) {
+    if (!off.length) return "";
+    const lv = [];
+    off.forEach(c => { let g = lv.find(x => x.l === c.level); if (!g) lv.push(g = { l: c.level, t: [] }); g.t.push(c.track || ""); });
+    lv.sort((a, b) => a.l - b.l);
+    return `<section class="tt-offb" aria-label="إجازة اليوم"><header><span class="tt-offi" aria-hidden="true">${HI("absent")}</span><b>إجازة اليوم</b><span class="tt-offn">${ar(off.length)}</span></header><ul>${lv.map(g => `<li><b>المستوى ${LV(g.l)}</b><span>${g.t.map(t => `<i>${t ? esc(t) : "الفرقة كاملة"}</i>`).join("")}</span></li>`).join("")}</ul></section>`;
+  }
   function phDay(d, cf) {
     const tt = X.cur.tt, C = X.cur, admin = X.ctx.isAdmin;
     const off = C.cohorts.filter(c => (c.off_days || []).includes(d)), ord = id => C.cohorts.findIndex(c => c.id === id);
@@ -185,7 +192,7 @@
       return `<section class="tt-pp"><header class="tt-pph"><span class="tt-ppn">${ar(n)}</span><span class="tt-ppt"><b>الفترة ${PN[i]}</b><small>${rng(p.from, p.to)}</small></span>${add}</header>
         ${here.length ? `<div class="tt-pcs">${here.map(s => phCard(s, cf, ss)).join("")}</div>` : `<p class="tt-pe">${cont ? "مستمرة من الفترة السابقة" : "لا مواد في هذه الفترة"}</p>`}</section>`;
     }).join("");
-    return `<div class="tt-pl">${off.length ? `<p class="tt-off2">إجازة اليوم: ${off.map(c => esc(cohortName(c))).join(CM.sep)}</p>` : ""}${body || `<p class="tt-pe">لا مواد متعارضة في هذا اليوم.</p>`}</div>`;
+    return `<div class="tt-pl">${offBox(off)}${body || `<p class="tt-pe">لا مواد متعارضة في هذا اليوم.</p>`}</div>`;
   }
   function phWeek(cf) {
     const C = X.cur, chev = `<svg class="tt-wdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
