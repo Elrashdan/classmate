@@ -99,8 +99,8 @@
     return `<datalist id="profs">${A.staff.map(s => `<option value="${esc(s.name)}">`).join("")}</datalist>
       <div class="tbl-wrap"><table class="pg-tbl"><thead><tr><th>المقرر</th><th class="c">ساعات</th><th>النوع</th><th>الأساتذة هذا الترم (المسجلون / العدد)</th></tr></thead><tbody>
       ${cs.map(c => { const os = off.filter(o => o.code === c.code);
-        return `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.code)}${c.prereq ? " · متطلب: " + esc(courseOf(p.id, c.prereq).name || c.prereq) : ""}</div></td><td class="c">${c.hours}</td><td class="small">${KIND[c.kind]}</td>
-          <td><div class="pg-offs">${os.map(o => `<span class="pg-off"><b>${esc(o.professor)}</b> <span class="mono ${o.taken >= o.capacity ? "bad-t" : ""}">${o.taken} / <input type="number" class="capin" data-cap="${o.id}" value="${o.capacity}" min="1" max="500"></span><button type="button" class="pgx-x" data-rm="${o.id}" aria-label="حذف ${esc(o.professor)} من المقرر" title="حذف">${I("x")}</button></span>`).join("")}
+        return `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.code)}${c.prereq ? " · متطلب: " + esc(courseOf(p.id, c.prereq).name || c.prereq) : ""}</div></td><td class="c" data-l="ساعات">${c.hours}</td><td class="small" data-l="النوع">${KIND[c.kind]}</td>
+          <td class="pg-otd"><div class="pg-offs">${os.map(o => `<span class="pg-off"><b>${esc(o.professor)}</b> <span class="mono ${o.taken >= o.capacity ? "bad-t" : ""}">${o.taken} / <input type="number" class="capin" data-cap="${o.id}" value="${o.capacity}" min="1" max="500"></span><button type="button" class="pgx-x" data-rm="${o.id}" aria-label="حذف ${esc(o.professor)} من المقرر" title="حذف">${I("x")}</button></span>`).join("")}
             <span class="pg-add"><input type="text" list="profs" data-prof="${esc(c.code)}" placeholder="اسم الأستاذ"><input type="number" class="capin" data-newcap="${esc(c.code)}" value="15" min="1" max="500" aria-label="العدد"><button type="button" class="btn xs ghost" data-add="${esc(c.code)}">${I("plus")}إضافة</button></span></div></td></tr>`; }).join("")}
       </tbody></table></div>
       <p class="small muted">أضف لكل مقرر سيُدرَّس هذا الترم أستاذًا أو أكثر، ولكل أستاذ عدد الطلبة. يختار الطالب الأستاذ ويُقبل بأسبقية الحجز حتى يكتمل العدد. غيّر العدد من خانته مباشرة.</p>`;
@@ -111,11 +111,11 @@
     const list = Object.keys(by).map(stu).filter(s => !q || (s.full_name + " " + s.email + " " + (s.student_no || "")).includes(q)).sort((a, b) => a.full_name.localeCompare(b.full_name, "ar"));
     const others = A.students.filter(s => s.program_id === p.id && !by[s.email]);
     return `<div class="rs-bar">${CM.fq({ id: "sQ", ph: "تصفية الطلبة بالاسم أو البريد", value: q })}</div>
-      ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th class="c">م</th><th>الاسم</th><th>البريد</th><th>رقم القيد</th><th>المقررات (الأستاذ)</th><th class="c">الساعات</th></tr></thead><tbody>
+      ${list.length ? `<div class="tbl-wrap"><table class="pg-stbl"><thead><tr><th class="c">م</th><th>الاسم</th><th>البريد</th><th>رقم القيد</th><th>المقررات (الأستاذ)</th><th class="c">الساعات</th></tr></thead><tbody>
       ${list.map((s, i) => { const xs = by[s.email], h = xs.reduce((a, x) => a + x.c.hours, 0);
-        return `<tr><td class="c">${i + 1}</td><td><b>${esc(s.full_name)}</b></td><td class="mono small">${esc(s.email)}</td><td class="mono">${esc(s.student_no || "")}</td>
+        return `<tr><td class="c">${i + 1}</td><td><b>${esc(s.full_name)}</b></td><td class="mono small" data-l="البريد">${esc(s.email)}</td><td class="mono" data-l="رقم القيد">${esc(s.student_no || "")}</td>
           <td class="small">${xs.map(x => `<div>${esc(x.c.name)} <span class="muted">(${esc(x.o.professor)})</span> <button type="button" class="pgx-x" data-drop="${x.r.id}" aria-label="حذف التسجيل" title="حذف التسجيل">${I("x")}</button></div>`).join("")}</td>
-          <td class="c"><b class="${h < p.load_min ? "bad-t" : ""}">${h}</b></td></tr>`; }).join("")}</tbody></table></div>` : `${window.HDS ? HDS.empty("لم يسجّل أحد في هذه المرحلة والشعبة هذا الترم بعد.", "sleep") : ""}`}
+          <td class="c" data-l="الساعات"><b class="${h < p.load_min ? "bad-t" : ""}">${h}</b></td></tr>`; }).join("")}</tbody></table></div>` : `${window.HDS ? HDS.empty("لم يسجّل أحد في هذه المرحلة والشعبة هذا الترم بعد.", "sleep") : ""}`}
       ${others.length ? `<p class="small muted">طلبة لهم حساب في هذه المرحلة والشعبة ولم يسجّلوا هذا الترم: ${others.map(s => esc(s.full_name)).join("، ")}</p>` : ""}`;
   }
   function limitsHtml(p) {
