@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b304"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b305"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b304">
+<link rel="stylesheet" href="hd.css?v=b305">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b304"></script>
+<script src="common.js?v=b305"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b304"></script>
+<script src="timetable.js?v=b305"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b304"></script>
+<script src="hd.js?v=b305"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -665,13 +665,27 @@
       else if (cur.v !== st.v || cur.t !== st.t) history.pushState(st, "");
     } catch (e) {}
   }
+  /* b305: فتح تكليف أو تصحيح من «التصحيح» أو الرئيسية أو التنبيهات بيفتكر الشاشة اللي جه منها ومكانه فيها،
+     فزر الرجوع (في التكليف أو في الشريط العلوي أو زر الهاتف) يرجّعه لنفس الشاشة ونفس المكان، مش لقائمة تكليفات المادة */
+  let retV = null;
+  const mainEl = () => document.querySelector(".screen:not(.grov) .main");
+  function retSave() { retV = view !== "course" ? { v: view, sv: sview, y: (mainEl() || {}).scrollTop || 0, hist: !!(history.state && history.state.v === view) } : null; }
+  function goRet() {
+    const r = retV; if (!r) return false;
+    tkSel = null; tkEdits = {}; tkForm = null; gimp = null; closeFpop();
+    if (r.hist && history.state && history.state.v === "course") { history.back(); return true; }
+    retV = null; view = r.v; sview = r.sv; if (view === "admin" || view === "timetable") stopLoops(); render();
+    requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = r.y; }); return true;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sret]"); if (!b || !me) return; e.preventDefault(); if (!goRet()) sGo("courses"); });
   window.addEventListener("popstate", e => {
     const s = e.state; if (!me || !s || s.v === undefined) return;
     closeFpop(); const was = view; view = s.v;
+    const rp = retV && retV.v === s.v ? retV : null; if (rp) { retV = null; sview = rp.sv; tkSel = null; } else if (s.v !== "course") retV = null;
     if (s.t) { ctab = s.t; store.set("cm_tab", ctab); }
     if ((was === "admin" || was === "timetable") && view === "course") loadCourse().catch(showErr);
     else { if (view === "admin" || view === "timetable") stopLoops(); render(); }
-    H.scrollTop();
+    if (rp) requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = rp.y; }); else H.scrollTop();
   });
   function unlockScroll() {
     try { if (view !== "course" || ctab !== "tasks") { gbFull = false; document.documentElement.classList.remove("gb-lock"); } } catch (e) {}
@@ -694,6 +708,7 @@
   function showTab(k) {
     tabIntro(k);
     if (ctab !== k || !(($("#pane-" + k) || {}).children || []).length || !$("#pane-" + k).textContent.trim()) setTimeout(() => renderPane(k), 0);
+    if (ctab !== k) retV = null;
     if (ctab !== k) { const ob = document.querySelector(`.ctabs [data-ct="${ctab}"]`); if (!ob || !ob.classList.contains("dk-hid")) prevTab = ctab; }
     ctab = k; store.set("cm_tab", k); closeFpop(); navMark(); unlockScroll();
     const cb = $("#cband"), c0 = course(); if (cb && c0) { cb.outerHTML = courseBand(c0); const nb = $("#cband"); if (nb) { nb.classList.add("swap"); } }
@@ -906,7 +921,7 @@
     document.querySelectorAll("[data-pkt]").forEach(b => b.onclick = () => { fTerm = b.dataset.pkt; store.set("cm_term", fTerm); pickerRedraw(); });
     document.querySelectorAll("[data-pkl]").forEach(b => b.onclick = () => { pk.lvl = b.dataset.pkl; pk.tr = "all"; pickerRedraw(); });
     document.querySelectorAll("[data-pkr]").forEach(b => b.onclick = () => { pk.tr = b.dataset.pkr; pickerRedraw(); });
-    document.querySelectorAll("[data-pkc]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-pkc]").forEach(b => b.onclick = () => { retV = null;
       pk.open = false; curId = b.dataset.pkc; store.set("cm_course", curId);
       flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr);
     });
@@ -1091,7 +1106,7 @@
     crsCounts();
     root.querySelectorAll("[data-carch]").forEach(b => b.onclick = () => { cArch = b.dataset.carch === "1"; render(); });
     root.querySelectorAll("[data-cscope]").forEach(b => b.onclick = () => { store.set("cm_call", b.dataset.cscope); render(); });
-    root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); });
+    root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); });
     root.querySelectorAll("[data-pky]").forEach(b => b.onclick = () => { fYear = b.dataset.pky; store.set("cm_year", fYear); render(); });
     root.querySelectorAll("[data-pkt]").forEach(b => b.onclick = () => { fTerm = b.dataset.pkt; store.set("cm_term", fTerm); render(); });
   }
@@ -1110,7 +1125,7 @@
     const KN = { c: "مادة", s: "طالب", t: "تكليف" };
     const draw = () => { const r = dhSearch(i.value); box.hidden = !i.value.trim();
       box.innerHTML = r.length ? r.map(x => `<button type="button" class="sq-it" data-sqk="${x.k}" data-sqi="${esc(x.id)}"><em>${KN[x.k]}</em><span><b>${esc(x.t)}</b><small>${esc(x.s || "")}</small></span></button>`).join("") : `<p class="small muted" style="padding:10px 12px">لا توجد نتائج${D ? "" : " (افتح مادة للبحث في طلبتها)"}.</p>`;
-      box.querySelectorAll("[data-sqk]").forEach(b => b.onclick = () => { const k = b.dataset.sqk, id = b.dataset.sqi; i.value = ""; box.hidden = true;
+      box.querySelectorAll("[data-sqk]").forEach(b => b.onclick = () => { const k = b.dataset.sqk, id = b.dataset.sqi; i.value = ""; box.hidden = true; retSave();
         if (k === "c") { curId = id; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; flash = {}; loadCourse().catch(showErr); return; }
         if (k === "s") { rv = { cid: D.cid, q: id, sort: { col: "code", dir: 1 }, f: { grp: null, acc: null, now: null } }; ctab = "students"; }
         else { ctab = "tasks"; tkSel = id; }
@@ -1224,12 +1239,13 @@
   function bellGo(cid, kind, ref, code) {
     bellClose();
     if (!courses.some(c => c.id === cid)) { toast("هذه المادة غير متاحة في قائمتك."); return; }
+    retSave();
     curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course";
     flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null; qSel = null; if (kind === "appeal" || kind === "petition") tkQ2 = kind === "appeal" ? "ap" : "pt"; else if (kind === "grade" || kind === "task") tkQ2 = "list";
     fYear = "all"; fTerm = "all";
     loadCourse().then(() => {
       // تسليم اتعدّل أو مستني تصحيح: نفتح «عرض الأعمال» على الطالب نفسه على طول
-      if (kind === "grade" && ref) { const t = D.tasks.find(x => x.id === ref); if (t) { openGrader(t, code || undefined); return; } }
+      if (kind === "grade" && ref) { const t = D.tasks.find(x => x.id === ref); if (t) { openGrader(t, code || undefined); if (grader && retV) grader.ret = true; return; } }
       // تظلم: ننزل لكارت تظلم الطالب نفسه ونعلّمه
       if (kind === "appeal" && code) { const a = (D.appeals || []).find(x => x.student_code === code && (!ref || x.task_id === ref) && x.status === "pending");
         if (a) { qSel = { k: "ap", id: a.id }; renderTasks(); return; } }
@@ -1331,7 +1347,7 @@
       else if (g === "newc") sGo("newc");
       H.scrollTop();
     });
-    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; loadCourse().catch(showErr); });
+    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; loadCourse().catch(showErr); });
     const ps = $("#prSave"); if (ps) ps.onclick = async () => {
       const m = $("#prMsg"); ps.disabled = true;
       try { await rpc("staff_update_me", { p_name: $("#prName").value, p_title: $("#prTitle").value, p_specialty: $("#prSpec").value, p_phone: $("#prPhone").value });
@@ -1344,9 +1360,10 @@
   let sview = "home";   // القسم المفتوح في القائمة الجانبية
   const VTT = { home: "", courses: "موادي", course: "موادي", grade: "التصحيح", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   function sNavOn() { return view === "course" ? (ctab === "live" && sview === "live" ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
+  const RETT = { home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   function sTitle(c) {
     if (view === "home") return dhHiHtml(c);
-    if (view === "course" && c) return { title: "موادي", sub: "", back: 1 };
+    if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: "موادي", sub: "", back: 1 };
     if (view === "grade") { const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
     if (view === "courses") { const cur = scopedC(courses).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة" : CM.n(cur, CM.W.course)) : "" }; }
     if (view === "admin") return { title: me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
@@ -1368,7 +1385,7 @@
     const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
     const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
     return H.shell({
-      top: { title: t.title, sub: t.sub, back: t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } },
+      top: { title: t.title, sub: t.sub, back: t.back === 2 ? { a: 'data-sret' } : t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } },
       nav: { items, on: sNavOn(), help: { a: 'id="goHelp2"' }, me: { name: me.name || "", short, sub: ROLE[me.role] || "" } },
       acct: { name: me.name || "", sub: [ROLE[me.role], me.email].filter(Boolean).join(" · "), items: acctItems },
       body: `<div class="pg sv-${view}${view === "course" ? " ct-" + ctab : ""}">${body}</div>`,
@@ -1393,7 +1410,7 @@
   }
   // أزرار القائمة الجانبية والرجوع
   function sGo(g) {
-    closeFpop();
+    closeFpop(); retV = null;
     if (g === "home") { view = "home"; sview = "home"; render(); }
     else if (g === "courses") { if (view === "admin" || view === "timetable") stopLoops(); view = "courses"; sview = "courses"; render(); }
     else if (g === "live") {
@@ -3289,7 +3306,7 @@
     const sp = $("#tkSplit"); if (sp) sp.onchange = () => { tkSplit = sp.checked; store.set("cm_tksplit", tkSplit ? "1" : "0"); renderTasks(); };
     const xb = $("#tkXls"); if (xb) xb.onclick = () => exportGrades(false);
     const xp = $("#tkPdf"); if (xp) xp.onclick = () => exportGrades(true);
-    el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { tkSel = b.dataset.tk; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); el.scrollIntoView({ block: "start" }); });
+    el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { retV = null; tkSel = b.dataset.tk; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); el.scrollIntoView({ block: "start" }); });
   }
   // القيم الأصلية كما تُعرض في الخانات
   // تقسيم الدرجة على مشاريع فرعية: t.parts = [{name, max}] و s.parts = [درجة أو null]، والمفاتيح p0, p1…
@@ -3447,7 +3464,7 @@
       </section></div>`;
     const dirtyCount = () => { const n = Object.keys(tkEdits).length, b = $("#tkSave"); if (b) { b.hidden = !n; $("#tkDirty").textContent = n + " تغيير لم يُحفظ"; } };
     dirtyCount();
-    $("#tkBack").onclick = () => { if (Object.keys(tkEdits).length && confirmKey !== "tkleave") { confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; } confirmKey = null; tkSel = null; tkEdits = {}; tkForm = null; gimp = null; renderTasks(); };
+    $("#tkBack").onclick = () => { if (Object.keys(tkEdits).length && confirmKey !== "tkleave") { confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; } confirmKey = null; if (goRet()) return; tkSel = null; tkEdits = {}; tkForm = null; gimp = null; renderTasks(); };
     const fsel = $("#tkF"); if (fsel) fsel.onchange = () => { tkFilter = fsel.value; renderTasks(); };
     const ful = $("#tkFull"); if (ful) ful.onclick = () => { tkFull = !tkFull; store.set("cm_tkfull", tkFull ? "1" : "0"); renderTasks(); };
     const ao = $("#tkAddOpen"); if (ao) ao.onclick = () => { tkAddOpen = tkAddOpen === t.id ? null : t.id; renderTasks(); const x = $("#tkAddX"); if (x) x.closest(".tk-addx").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
@@ -3745,7 +3762,7 @@
     ov.classList.add("screen", "gxs"); ov.classList.toggle("dark", app.classList.contains("dark")); ov.dataset.pal = app.dataset.pal || "lime";
     const z = app.style.getPropertyValue("--fs"); if (z) ov.style.setProperty("--fs", z); else ov.style.removeProperty("--fs");
   }
-  function closeGrader() { if (!grader) return; gvStop(); grader = null; $("#grOv").hidden = true; $("#grOv").classList.remove("screen", "gxs", "dark"); document.body.classList.remove("noscroll"); renderTasks(); }
+  function closeGrader() { if (!grader) return; const back = grader.ret && retV; gvStop(); grader = null; $("#grOv").hidden = true; $("#grOv").classList.remove("screen", "gxs", "dark"); document.body.classList.remove("noscroll"); if (back && goRet()) return; renderTasks(); }
   // الشاشة بتتقاس على الجزء الظاهر فوق الكيبورد، فاللوحة اللي تحت بتطلع فوقه بدل ما تستخبى وراه
   function gxFit() {
     const ov = $("#grOv"), vv = window.visualViewport; if (!ov) return;
@@ -4177,20 +4194,20 @@
     const pend = adminReqs.filter(r => r.status === "pending"), done = adminReqs.filter(r => r.status !== "pending" && r.status !== "cancelled");
     const RL = { ta: "معيد", lecturer: "محاضر" };
     return `<section class="panel" data-apane="requests" ${atab === "requests" ? "" : "hidden"}>
-      <div class="panel-h"><div><div class="eyebrow">يقدّمها المعيدون والمحاضرون من صفحة الدخول</div><h2>طلبات التسجيل${pend.length ? ` (${pend.length})` : ""}</h2></div></div>
+      <div class="panel-h"><div><div class="eyebrow">يقدّمها المعيدون والمحاضرون من صفحة الدخول</div><h2>طلبات التسجيل</h2></div></div>
       ${msgHtml("areq")}
-      ${pend.length ? `<div class="rq-list">${pend.map(r => `<div class="rq">
-        <div class="rq-h"><b>${esc(r.name)}</b><span class="chip">${RL[r.role]}</span>${r.push ? `<span class="chip ok" title="هيوصله إشعار بالقرار">🔔 الإشعارات مفعّلة</span>` : `<span class="chip none">بدون إشعارات</span>`}</div>
-        <div class="small mono" dir="ltr" style="text-align:end">${esc(r.email)}${r.phone ? " · " + esc(r.phone) : ""}</div>
-        ${r.note ? `<p class="small">«${esc(r.note)}»</p>` : ""}<p class="small muted">${fmtAgo(r.created_at)}</p>
-        <div class="row">
-          <select data-rqrole="${r.id}" aria-label="الصفة"><option value="ta" ${(rqRole[r.id] || r.role) === "ta" ? "selected" : ""}>معيد</option><option value="lecturer" ${(rqRole[r.id] || r.role) === "lecturer" ? "selected" : ""}>محاضر</option></select>
-          <button class="btn sm primary" data-rqok="${r.id}">موافقة</button>
-          <button class="btn sm ghost" data-rqno="${r.id}">رفض</button>
+      ${pend.length ? `<div class="rq-list">${pend.map(r => `<article class="card rq">
+        <div class="rq-h"><span class="av s ${H.avc(r.name)}" aria-hidden="true">${esc(H.ini(r.name))}</span><div class="rq-who"><b>${esc(r.name)}</b><small class="mono" dir="ltr">${esc(r.email)}${r.phone ? " · " + esc(r.phone) : ""}</small></div><span class="rq-t">${fmtAgo(r.created_at)}</span></div>
+        <div class="rq-chips"><span class="chip info">يطلب حساب ${RL[r.role]}</span>${r.push ? `<span class="chip ok">${H.I("bell")}يصله إشعار بالقرار</span>` : `<span class="chip">لم يفعّل الإشعارات</span>`}</div>
+        ${r.note ? `<p class="rq-note">«${esc(r.note)}»</p>` : ""}
+        <div class="rq-acts">
+          <label class="rq-sel"><span>الصفة</span><select data-rqrole="${r.id}"><option value="ta" ${(rqRole[r.id] || r.role) === "ta" ? "selected" : ""}>معيد</option><option value="lecturer" ${(rqRole[r.id] || r.role) === "lecturer" ? "selected" : ""}>محاضر</option></select></label>
+          <button type="button" class="btn sm pri" data-rqok="${r.id}">${H.I("check")}موافقة</button>
+          <button type="button" class="btn sm out" data-rqno="${r.id}">رفض</button>
         </div>
-        <div class="rq-rej" data-rqbox="${r.id}" hidden><input type="text" data-rqwhy="${r.id}" placeholder="سبب الرفض (يوصله في الإشعار)"><button class="btn sm" data-rqnogo="${r.id}">تأكيد الرفض</button></div>
-      </div>`).join("")}</div>` : `<div class="empty">لا توجد طلبات جديدة. أرسل للمعيدين رابط صفحة الدخول: <span class="mono" dir="ltr">${esc(location.href.split("#")[0])}</span> ← «اطلب حسابًا».</div>`}
-      ${done.length ? `<details class="rq-done"><summary>طلبات تمت مراجعتها (${done.length})</summary><div class="tbl-wrap"><table><tbody>${done.map(r => `<tr><td class="nm">${esc(r.name)}<div class="mono small muted">${esc(r.email)}</div></td><td>${r.status === "approved" ? `<span class="chip ok">وافقت · ${RL[r.role]}</span>` : `<span class="chip bad">رُفض</span>${r.reply ? `<div class="small muted">${esc(r.reply)}</div>` : ""}`}</td><td class="small muted">${esc(r.decided_by || "")} · ${r.decided_at ? fmtAgo(r.decided_at) : ""}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+        <div class="rq-rej" data-rqbox="${r.id}" hidden><label class="f"><span>سبب الرفض (يصله في الإشعار)</span><input type="text" data-rqwhy="${r.id}"></label><button type="button" class="btn sm danger" data-rqnogo="${r.id}">تأكيد الرفض</button></div>
+      </article>`).join("")}</div>` : `<div class="card adm-emp">${H.empty("لا توجد طلبات جديدة", "think", "أرسل للمعيدين والمحاضرين رابط صفحة الدخول، ثم يختارون «اطلب حسابًا».")}<p class="adm-link mono" dir="ltr">${esc(location.href.split("#")[0])}</p></div>`}
+      ${done.length ? `<details class="adm-more"><summary>طلبات تمت مراجعتها <i>${done.length}</i></summary><div class="list">${done.map(r => `<div class="li"><div class="who"><b>${esc(r.name)}</b><small class="mono" dir="ltr">${esc(r.email)}</small>${r.reply ? `<small>${esc(r.reply)}</small>` : ""}</div><div class="rq-dec">${r.status === "approved" ? `<span class="chip ok">قُبل · ${RL[r.role]}</span>` : `<span class="chip bad">رُفض</span>`}<small>${esc(staffName(r.decided_by || ""))}${r.decided_at ? " · " + fmtAgo(r.decided_at) : ""}</small></div></div>`).join("")}</div></details>` : ""}
     </section>`;
   }
   function wireAdminReq(el) {
@@ -4214,35 +4231,34 @@
     const t = inboxOpen && adminTks.find(x => x.id === inboxOpen);
     const fmt = d => new Date(d).toLocaleString(CM.LOC, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     return `<section class="panel" data-apane="inbox" ${atab === "inbox" ? "" : "hidden"}>
-      <div class="panel-h"><div><div class="eyebrow">من الطلبة والمعيدين والمحاضرين</div><h2>الاستفسارات والشكاوى والمقترحات</h2></div>
-        <div class="tkseg">${[["open", "بانتظار الرد"], ["answered", "تم الرد"], ["closed", "مغلقة"], ["all", "الكل"]].map(([k, l]) => `<button class="${inboxF === k ? "on" : ""}" data-tkf="${k}">${l}</button>`).join("")}</div></div>
+      <div class="panel-h"><div><div class="eyebrow">من الطلبة والمعيدين والمحاضرين</div><h2>الاستفسارات والشكاوى والمقترحات</h2></div></div>
+      ${t ? "" : `<div class="seg adm-seg" role="group" aria-label="حالة الرسائل">${[["open", "بانتظار الرد"], ["answered", "تم الرد"], ["closed", "مغلقة"], ["all", "الكل"]].map(([k, l]) => `<button type="button" class="${inboxF === k ? "on" : ""}" data-tkf="${k}" aria-pressed="${inboxF === k}">${l}</button>`).join("")}</div>`}
       ${msgHtml("inbox")}
       ${!t ? faqStatsHtml() : ""}
-      ${t ? `<div class="tk-th">
-          <button class="btn sm ghost" id="tkBack">→ كل الرسائل</button>
-          <div class="tk-th-h"><b>${esc(t.subject)}</b><span class="chip ${TK_CAT[t.category][1]}">${TK_CAT[t.category][0]}</span><span class="chip ${TK_ST[t.status][1]}">${TK_ST[t.status][0]}</span></div>
-          <p class="small muted">${t.kind === "student" ? "طالب" : "هيئة التدريس"}: <b>${esc(t.name || t.sender)}</b>${t.kind === "staff" ? ` <span class="mono" dir="ltr">${esc(t.sender)}</span>` : ""}${t.course ? " · " + esc(t.course) : ""} · ${fmt(t.created_at)}</p>
-          <div class="hc-msgs tk-msgs">${t.msgs.map(m => `<div class="hc-m ${m.admin ? "adm" : "me"}"><small>${m.admin ? esc(m.author || "المسؤول") : esc(t.name || "المرسل")} · ${fmt(m.at)}</small><p>${esc(m.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>
-          <label class="f"><span>ردّك (يوصله إشعار)</span><textarea id="tkRe" rows="3" maxlength="3000"></textarea></label>
-          <div class="row"><button class="btn sm primary" id="tkReGo">إرسال الرد</button><button class="btn sm" id="tkReClose">إرسال وإغلاق</button>${t.status !== "closed" ? `<button class="btn sm ghost" id="tkClose">إغلاق بدون رد</button>` : `<button class="btn sm ghost" id="tkReopen">إعادة فتح</button>`}</div>
+      ${t ? `<div class="card ib-th">
+          <button type="button" class="btn sm out ib-bk" id="tkBack">${H.I("chev", "flip")}كل الرسائل</button>
+          <div class="ib-h"><b>${esc(t.subject)}</b><span class="chip ${TK_CAT[t.category][1]}">${TK_CAT[t.category][0]}</span><span class="chip ${TK_ST[t.status][1]}">${TK_ST[t.status][0]}</span></div>
+          <p class="ib-from">${t.kind === "student" ? "طالب" : "هيئة التدريس"}: <b>${esc(t.name || t.sender)}</b>${t.kind === "staff" ? ` <span class="mono" dir="ltr">${esc(t.sender)}</span>` : ""}${t.course ? " · " + esc(t.course) : ""} · ${fmt(t.created_at)}</p>
+          <div class="ib-msgs">${t.msgs.map(m => `<div class="ib-m ${m.admin ? "adm" : "them"}"><small>${m.admin ? esc(m.author || "المسؤول") : esc(t.name || "المرسل")} · ${fmt(m.at)}</small><p>${esc(m.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>
+          <label class="f"><span>ردّك (يصل المرسلَ إشعار به)</span><textarea id="tkRe" rows="3" maxlength="3000"></textarea></label>
+          <div class="ib-acts"><button type="button" class="btn sm pri" id="tkReGo">${H.I("send")}إرسال الرد</button><button type="button" class="btn sm out" id="tkReClose">إرسال وإغلاق</button>${t.status !== "closed" ? `<button type="button" class="btn sm ghost" id="tkClose">إغلاق دون رد</button>` : `<button type="button" class="btn sm ghost" id="tkReopen">إعادة فتح</button>`}</div>
         </div>`
-      : adminTks.length ? `<div class="hc-list">${adminTks.map(x => `<button class="hc-it ${x.unread ? "unread" : ""}" data-tko="${x.id}"><span><b>${esc(x.subject)}</b><small>${TK_CAT[x.category][0]} · ${x.kind === "student" ? "طالب" : "هيئة التدريس"}: ${esc(x.name || "")}${x.course ? " · " + esc(x.course) : ""} · ${fmtAgo(x.updated_at)}</small></span><span class="chip ${TK_ST[x.status][1]}">${TK_ST[x.status][0]}</span></button>`).join("")}</div>`
-      : `<div class="empty">لا توجد رسائل هنا.</div>`}
+      : adminTks.length ? `<div class="list ib-list">${adminTks.map(x => `<button type="button" class="li ib-it${x.unread ? " unread" : ""}" data-tko="${x.id}"><span class="ico">${H.I(x.category === "problem" ? "warn" : x.category === "suggestion" ? "spark" : x.category === "complaint" ? "shield" : "help")}</span><span class="who"><b>${x.unread ? `<i class="ib-dot" aria-label="غير مقروءة"></i>` : ""}${esc(x.subject)}</b><small>${TK_CAT[x.category][0]} · ${x.kind === "student" ? "طالب" : "هيئة التدريس"}: ${esc(x.name || "")}${x.course ? " · " + esc(x.course) : ""} · ${fmtAgo(x.updated_at)}</small></span><span class="chip ${TK_ST[x.status][1]}">${TK_ST[x.status][0]}</span></button>`).join("")}</div>`
+      : `<div class="card adm-emp">${H.empty("لا توجد رسائل هنا", "think", inboxF === "open" ? "كل الرسائل تم الرد عليها." : "جرّب حالة أخرى من الأعلى.")}</div>`}
     </section>`;
   }
   function faqStatsHtml() {
     const f = faqStats; if (!f) return "";
     const pct = f.total ? Math.round(f.answered / f.total * 100) : 0;
-    return `<details class="faqst" ${f.total ? "" : ""}><summary><b>مساعد حاضرو</b> <span class="small muted">${f.total ? `جاوب على <b>${pct}%</b> من ${f.total} سؤال في آخر ${CM.n(faqDays, CM.W.day)}` : "لم يسأله أحد بعد"}</span></summary>
-      ${f.total ? `<div class="kpis">
-        <div class="kpi"><b>${f.total}</b><span>سؤال</span></div>
-        <div class="kpi"><b>${pct}%</b><span>وجد لها إجابة</span></div>
-        <div class="kpi"><b>${f.nohit}</b><span>لم يجد إجابة</span></div>
-        <div class="kpi"><b>${f.escalated}</b><span>راسلوا الإدارة بعدها</span></div></div>
-      <div class="tkseg">${[7, 30, 90].map(d => `<button class="${faqDays === d ? "on" : ""}" data-fqd="${d}">آخر ${CM.n(d, CM.W.day)}</button>`).join("")}</div>
-      ${f.missing.length ? `<h3>أسئلة تحتاج إلى إجابة <span class="small muted">(ابعتهالي أضيفها للمساعد)</span></h3><div class="tbl-wrap"><table><thead><tr><th>السؤال كما كُتب</th><th>من</th><th class="c">مرات</th></tr></thead><tbody>${f.missing.map(m => `<tr><td>${esc(m.q)}</td><td class="small">${m.who === "student" ? "طالب" : "هيئة التدريس"}</td><td class="c">${m.n}</td></tr>`).join("")}</tbody></table></div>
-        <button class="btn sm ghost" id="fqCopy">نسخ القائمة</button>` : ""}
-      ${f.top.length ? `<h3>أكثر الإجابات فتحًا</h3><ol class="small">${f.top.map(x => `<li>${esc(x.q)} <span class="muted">(${x.n})</span></li>`).join("")}</ol>` : ""}` : `<p class="small muted">عندما يسأل الطلبة والمعيدون المساعد، تظهر هنا النسبة والأسئلة التي لم يجد لها إجابة.</p>`}
+    return `<details class="adm-more faqst"><summary><span class="ico">${H.I("spark")}</span><span class="fq-t"><b>مساعد حاضرو</b><small>${f.total ? `أجاب عن ${pct}% من ${f.total} سؤال في آخر ${CM.n(faqDays, CM.W.day)}` : "لم يسأله أحد بعد"}</small></span></summary>
+      <div class="faq-in">${f.total ? `<div class="seg adm-seg" role="group" aria-label="الفترة">${[7, 30, 90].map(d => `<button type="button" class="${faqDays === d ? "on" : ""}" data-fqd="${d}" aria-pressed="${faqDays === d}">آخر ${CM.n(d, CM.W.day)}</button>`).join("")}</div>
+      <div class="g4 mini faq-k">
+        <div class="kpi"><small>سؤال</small><b>${f.total}</b></div>
+        <div class="kpi"><small>وجد لها إجابة</small><b>${pct}%</b></div>
+        <div class="kpi"><small>لم يجد إجابة</small><b>${f.nohit}</b></div>
+        <div class="kpi"><small>راسلوا الإدارة بعدها</small><b>${f.escalated}</b></div></div>
+      ${f.missing.length ? `<div class="row between"><h3>أسئلة تحتاج إلى إجابة</h3><button type="button" class="btn sm out" id="fqCopy">${H.I("copy")}نسخ القائمة</button></div><div class="list">${f.missing.map(m => `<div class="li"><div class="who"><b>${esc(m.q)}</b><small>${m.who === "student" ? "طالب" : "هيئة التدريس"}</small></div><span class="chip">${m.n} ${m.n === 1 ? "مرة" : "مرات"}</span></div>`).join("")}</div>` : ""}
+      ${f.top.length ? `<h3>أكثر الإجابات فتحًا</h3><div class="list">${f.top.map((x, i) => `<div class="li"><span class="faq-i">${i + 1}</span><div class="who"><b>${esc(x.q)}</b></div><span class="chip">${x.n}</span></div>`).join("")}</div>` : ""}` : `<p class="adm-note">عندما يسأل الطلبة والمعيدون المساعد، تظهر هنا النسبة والأسئلة التي لم يجد لها إجابة.</p>`}</div>
     </details>`;
   }
   function wireAdminInbox(el) {
@@ -4256,7 +4272,7 @@
     const gc = $("#tkReClose"); if (gc) gc.onclick = () => send(true);
     const c = $("#tkClose"); if (c) c.onclick = () => send(true);
     const ro = $("#tkReopen"); if (ro) ro.onclick = () => act(async () => { await rpc("admin_ticket_reply", { tid: inboxOpen, p_body: "", p_close: false }); }, async () => { renderAdmin(); });
-    const m = el.querySelector(".tk-msgs"); if (m) m.scrollTop = m.scrollHeight;
+    const m = el.querySelector(".ib-msgs"); if (m) m.scrollTop = m.scrollHeight;
   }
   /* ---------- المساعدة والتواصل (لعضو هيئة التدريس) ---------- */
   function openStaffHelp(tab) {
@@ -5604,84 +5620,112 @@
   let deptOv = null, deptOvAt = 0;
   // «المواد»: مين بياخد الغياب في كل مادة، آخر محاضرة، متوسط الحضور، والتكليفات اللي رُصد فيها درجات (للمسؤول ورئيس القسم)
   function deptCoursesHtml() {
-    if (!deptOv) return `<p class="muted small"><span class="spinner"></span> جارٍ التحميل…</p>`;
+    if (!deptOv) return `<div class="adm-load"><span class="spinner"></span><span>جارٍ تحميل المواد…</span></div>`;
     const by = new Map(deptOv.map(x => [x.course_id, x])), now = Date.now();
     const rows = courses.filter(c => !c.archived && inFilter(c)).map(c => ({ c, o: by.get(c.id) || {} }));
-    const st = o => o.live ? ["ok", "محاضرة شغالة"] : !+o.lectures ? ["bad", "ما بدأش"] : (now - new Date(o.last_at)) / 864e5 > 8 ? ["warn", "متوقف"] : ["ok", "منتظم"];
+    const st = o => o.live ? ["ok", "محاضرة جارية"] : !+o.lectures ? ["bad", "لم تبدأ"] : (now - new Date(o.last_at)) / 864e5 > 8 ? ["warn", "متوقفة"] : ["ok", "منتظمة"];
     const rank = { bad: 0, warn: 1, ok: 2 };
     rows.forEach(r => r.s = st(r.o)); rows.sort((a, b) => rank[a.s[0]] - rank[b.s[0]] || (a.o.last_at || "").localeCompare(b.o.last_at || "") || a.c.name.localeCompare(b.c.name, "ar"));
     const n = k => rows.filter(r => r.s[0] === k).length;
-    return `<div class="cchips" style="margin-bottom:10px"><span class="chip ok">${n("ok")} يُسجَّل فيها الحضور</span><span class="chip warn">${n("warn")} متوقفة منذ أكثر من 8 أيام</span><span class="chip bad">${n("bad")} لم تبدأ</span></div>
-      <div class="tbl-wrap"><table><thead><tr><th>المادة</th><th>المحاضر</th><th class="c">الطلبة</th><th class="c">المحاضرات</th><th>آخر محاضرة</th><th class="c">متوسط الحضور</th><th class="c">تكليفات رُصدت</th><th>الحالة</th><th></th></tr></thead><tbody>
-      ${rows.map(({ c, o, s }) => `<tr><td class="nm">${esc(c.name)}<div class="muted small">${esc(clsLabel(c))}</div></td><td class="small${c.no_owner ? " muted" : ""}">${esc(ownerName(c))}</td><td class="c mono">${+o.students || 0}</td><td class="c mono">${+o.lectures || 0}</td>
-        <td class="small">${o.last_at ? esc(ago(o.last_at)) : "—"}</td><td class="c mono">${o.avg_pct == null ? "—" : o.avg_pct + "%"}</td><td class="c mono">${+o.tasks ? (+o.graded_tasks || 0) + " / " + o.tasks : "—"}</td>
-        <td><span class="chip ${s[0]}">${s[1]}</span></td><td><button class="btn xs" data-dopen="${c.id}">فتح</button></td></tr>`).join("") || `<tr><td colspan="9" class="muted">لا توجد مواد في هذا الفلتر.</td></tr>`}
-      </tbody></table></div>
-      <p class="muted small">«متوسط الحضور» محسوب على المحاضرات المنتهية لكل مجموعة. «فتح» ينقلك إلى كشف الحضور في المادة، ويمكنك التعديل فيها كصاحبها.</p>`;
+    const kv = (l, v) => `<div class="dov-k" role="cell"><small>${l}</small><b>${esc(String(v))}</b></div>`;
+    return `<div class="dov-sum"><span class="chip ok">${n("ok")} يُسجَّل فيها الحضور</span><span class="chip warn">${n("warn")} متوقفة منذ أكثر من 8 أيام</span><span class="chip bad">${n("bad")} لم تبدأ</span></div>
+      ${rows.length ? `<div class="adm-tbl dov-list" role="table" aria-label="متابعة المواد">
+      <div class="adm-hd" role="row"><span role="columnheader">المادة</span><span role="columnheader">المحاضر</span><span role="columnheader">الطلبة</span><span role="columnheader">المحاضرات</span><span role="columnheader">آخر محاضرة</span><span role="columnheader">متوسط الحضور</span><span role="columnheader">تكليفات رُصدت</span><span role="columnheader">الحالة</span><span></span></div>
+      ${rows.map(({ c, o, s }) => `<div class="adm-r dov-r" role="row">
+        <div class="adm-nm" role="cell"><b>${esc(c.name)}</b><small>${esc(clsLabel(c))}</small></div>
+        <div class="dov-ow${c.no_owner ? " mut" : ""}" role="cell"><span class="only-ph">${H.I("users")}</span>${esc(ownerName(c))}</div>
+        ${kv("الطلبة", +o.students || 0)}${kv("المحاضرات", +o.lectures || 0)}${kv("آخر محاضرة", o.last_at ? ago(o.last_at) : "—")}${kv("متوسط الحضور", o.avg_pct == null ? "—" : o.avg_pct + "%")}${kv("تكليفات رُصدت", +o.tasks ? (+o.graded_tasks || 0) + " / " + o.tasks : "—")}
+        <div class="adm-st" role="cell"><span class="chip ${s[0]}">${s[1]}</span></div>
+        <div class="adm-go" role="cell"><button type="button" class="btn sm out" data-dopen="${c.id}">فتح</button></div>
+      </div>`).join("")}</div>` : `<div class="card adm-emp">${H.empty("لا توجد مواد في هذا الفلتر", "think", "غيّر العام أو الفصل الدراسي من الأعلى لترى مواد أخرى.")}</div>`}
+      <p class="adm-note">«متوسط الحضور» محسوب على المحاضرات المنتهية لكل مجموعة. «فتح» ينقلك إلى كشف الحضور في المادة، ويمكنك التعديل فيها كصاحبها.</p>`;
   }
   let adminReqs = [], adminTks = [], inboxF = "open", inboxOpen = null, rqRole = {}, faqStats = null, faqDays = 30;
-  let tmpPw = null;
+  let tmpPw = null, stfQ = "", stfF = "all";
   async function renderAdmin() { ldOn(); try { return await renderAdmin0(); } finally { ldOff(); } }
   function openResearch() { const a = $("#rsArea"); if (a && window.RS && !a.childElementCount) RS.open(a, { rpc: (f, x) => rpc(f, x), courses, clsLabel, errText, loadExcelJS, saveWb }); }
   async function renderAdmin0() {
     const el = $("#adminArea");
     const au = await sb.from("audit").select("*").order("at", { ascending: false }).limit(40);
-    const H = me.role === "head";
-    if (H && !["courses", "report", "log"].includes(atab)) atab = "courses";
+    const hd = me.role === "head";
+    if (hd && !["courses", "report", "log"].includes(atab)) atab = "courses";
     if (atab === "courses" && (!deptOv || Date.now() - deptOvAt > 60000)) { deptOv = await rpc("dept_overview").catch(e => { showErr(e); return []; }); deptOvAt = Date.now(); }
-    const [rqR, tkR, fq] = H ? [[], [], null] : await Promise.all([rpc("admin_staff_requests").catch(() => []), rpc("admin_tickets", { p_status: inboxF }).catch(() => []), atab === "inbox" ? rpc("admin_faq_stats", { p_days: faqDays }).catch(() => null) : null]);
+    const [rqR, tkR, fq] = hd ? [[], [], null] : await Promise.all([rpc("admin_staff_requests").catch(() => []), rpc("admin_tickets", { p_status: inboxF }).catch(() => []), atab === "inbox" ? rpc("admin_faq_stats", { p_days: faqDays }).catch(() => null) : null]);
     if (view !== "admin" || !el || !el.isConnected) return;   // المستخدم خرج من اللوحة قبل ما التحميل يخلص
     adminReqs = rqR || []; adminTks = tkR || []; faqStats = fq;
     const nReq = adminReqs.filter(r => r.status === "pending").length, nTk = adminTks.filter(t => t.admin_unread || t.unread).length;
-    const AT = [["requests", "<span class=\"l-long\">طلبات التسجيل</span><span class=\"l-short\">الطلبات</span>" + (nReq ? ` <b class="tb">${nReq}</b>` : ""), `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/></svg>`], ["inbox", "الرسائل" + (nTk ? ` <b class="tb">${nTk}</b>` : ""), `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>`], ["staff", "الحسابات", CTABS[4][2]], ["courses", "المواد", CTABS[2][2]], ["report", "<span class=\"l-long\">تقرير الإنذارات</span><span class=\"l-short\">الإنذارات</span>", CTABS[3][2]], ["log", "السجل", CTABS[5][2]], ["research", "<span class=\"l-long\">البحث العلمي</span><span class=\"l-short\">البحث</span>", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/></svg>`], ["pg", "الدراسات العليا", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>`]].filter(x => (!H || ["courses", "report", "log", "pg"].includes(x[0])) && (x[0] !== "research" || me.role === "admin"));
+    /* b305: شريط أقسام واحد بتسمية واحدة لكل قسم (كانت التسميتان الطويلة والقصيرة تظهران ملتصقتين، وكان شريط «المزيد» يُضاف فوقه) */
+    const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const AT = [["requests", "الطلبات", SV('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/>'), nReq], ["inbox", "الرسائل", H.I("inbox"), nTk], ["staff", "الحسابات", H.I("users"), 0], ["courses", "المواد", H.I("book"), 0], ["report", "الإنذارات", H.I("warn"), 0], ["log", "السجل", H.I("log"), 0], ["research", "البحث العلمي", SV('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>'), 0], ["pg", "الدراسات العليا", SV('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'), 0]].filter(x => (!hd || ["courses", "report", "log", "pg"].includes(x[0])) && (x[0] !== "research" || me.role === "admin"));
+    const live = id => (courses.find(c => c.id === id) || { archived: true }).archived === false;
+    const STS = { active: ["ok", "مفعّل"], invited: ["warn", "لم يدخل بعد"], suspended: ["bad", "موقوف"] };
+    const scopeTxt = `كل مواد القسم · ${fYear === "all" ? "كل الأعوام" : esc(fYear)} · ${fTerm === "all" ? "كل الفصول الدراسية" : TERMS[fTerm]}`;
+    if (stfF !== "all" && !staff.some(u => u.status === stfF)) stfF = "all";
     /* b220: إدارة الدراسات العليا بقت قسم في لوحة المسؤول ومتابعة القسم (للمسؤول ورئيس القسم)، وبتفتح صفحتها */
-    el.innerHTML = `<nav class="ctabs admin" role="tablist" aria-label="${H ? "متابعة القسم" : "لوحة المسؤول"}">${AT.map(([k, t, ic]) => `<button role="tab" data-at="${k}" aria-selected="${atab === k}">${ic}<span class="l">${t}</span></button>`).join("")}</nav>
+    el.innerHTML = `<div class="adm"><nav class="adm-tabs" role="tablist" aria-label="${hd ? "متابعة القسم" : "لوحة المسؤول"}">${AT.map(([k, t, ic, n]) => `<button type="button" role="tab" class="adm-t" data-at="${k}" aria-selected="${atab === k}">${ic}<span>${t}</span>${n ? `<i class="adm-n">${n}</i>` : ""}</button>`).join("")}</nav><div class="adm-body">
       ${(() => { const need = courses.filter(c => c.auto_created && !c.archived && !tasAll.some(x => x.course_id === c.id)); return need.length ? `<section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}>
-        <div class="panel-h"><div><div class="eyebrow">أنشأها النظام من استمارات تسجيل الطلبة</div><h2>مواد تحتاج إلى فريق (${need.length})</h2></div></div>
-        <p class="muted small">افتح المادة، ثم من تبويب «الفريق» أضف المحاضر (محاضر مشارك) أو المعيد المسؤول عنها، فيستطيع العمل عليها.</p>
-        <div class="list">${need.map(c => `<div class="li"><div class="who"><b>${esc(c.name)}</b><small>${esc(clsLabel(c))}${c.bylaw_code ? " · " + esc(c.bylaw_code) : ""}</small></div><button class="btn sm" data-autoc="${c.id}">فتح وتعيين الفريق</button></div>`).join("")}</div></section>` : ""; })()}
-      ${adminReqHtml()}
-      ${adminInboxHtml()}
-      <section class="panel" data-apane="staff" ${atab === "staff" ? "" : "hidden"}>
-        <div class="panel-h"><div><div class="eyebrow">${CM.n(staff.length, CM.W.account)}</div><h2>المحاضرين والمعيدين</h2></div></div>
+        <div class="panel-h"><div><div class="eyebrow">أنشأها النظام من استمارات تسجيل الطلبة</div><h2>مواد تحتاج إلى فريق <i class="adm-n">${need.length}</i></h2></div></div>
+        <p class="adm-note">افتح المادة، ثم من تبويب «الفريق» أضف المحاضر (محاضر مشارك) أو المعيد المسؤول عنها، فيستطيع العمل عليها.</p>
+        <div class="list">${need.map(c => `<div class="li"><div class="who"><b>${esc(c.name)}</b><small>${esc(clsLabel(c))}${c.bylaw_code ? " · " + esc(c.bylaw_code) : ""}</small></div><button type="button" class="btn sm out" data-autoc="${c.id}">تعيين الفريق</button></div>`).join("")}</div></section>` : ""; })()}
+      ${hd ? "" : adminReqHtml()}
+      ${hd ? "" : adminInboxHtml()}
+      ${hd ? "" : `<section class="panel" data-apane="staff" ${atab === "staff" ? "" : "hidden"}>
+        <div class="panel-h"><div><div class="eyebrow">${CM.n(staff.length, CM.W.account)}</div><h2>المحاضرون والمعيدون</h2></div><button type="button" class="btn sm pri" id="stfAddGo">${H.I("plus")}<span>إضافة حساب</span></button></div>
         ${msgHtml("admin")}
-        ${tmpPw ? `<div class="tpw"><div><div class="eyebrow">كلمة سر مؤقتة لـ${esc(tmpPw.name)} · تظهر هنا مرة واحدة</div>
+        ${tmpPw ? `<div class="card tpw"><div class="eyebrow">كلمة سر مؤقتة لـ${esc(tmpPw.name)} · تظهر هنا مرة واحدة</div>
           <div class="tpw-v mono" dir="ltr">${esc(tmpPw.password)}</div>
-          <p class="small muted">أرسلها إليه مع رابط صفحة المحاضرين. يدخل ببريده <span class="mono" dir="ltr">${esc(tmpPw.email)}</span> وبها، ثم يطلب منه الموقع اختيار كلمة سر جديدة فورًا. ولا يحتاج إلى أي رسالة على البريد.</p></div>
-          <div class="row" style="gap:8px"><button class="btn sm primary" id="tpwShare">إرسال الرسالة</button><button class="btn sm" id="tpwCopy">نسخ</button><button class="btn sm ghost" id="tpwClose">تم</button></div></div>` : ""}
-        <div class="tbl-wrap staff-wrap"><table class="staff-tbl"><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th>المواد</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${staff.map(u => { const live = id => (courses.find(c => c.id === id) || { archived: true }).archived === false;
-          const o = courses.filter(c => c.owner_email === u.email && !c.no_owner && !c.archived).length, co = tasAll.filter(x => x.email === u.email && x.kind === "co" && live(x.course_id)).length, t = tasAll.filter(x => x.email === u.email && x.kind !== "co" && live(x.course_id)).length;
-          const parts = [o && `صاحب ${o} ${o === 1 ? "مادة" : "مواد"}`, co && `محاضر مشارك في ${co}`, t && `معيد في ${t}`].filter(Boolean);
-          return `<tr><td>${esc(u.name)}</td><td class="mono small">${esc(u.email)}</td><td>${u.email === me.email ? ROLE[u.role] : `<select data-role="${esc(u.email)}" style="width:auto;padding:3px 6px">${["ta", "lecturer", "head", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select>`}</td><td class="small" title="${esc([...courses.filter(c => c.owner_email === u.email && !c.no_owner && !c.archived).map(c => c.name + " (صاحبها)"), ...tasAll.filter(x => x.email === u.email && live(x.course_id)).map(x => ((courses.find(c => c.id === x.course_id) || {}).name || "") + (x.kind === "co" ? " (محاضر مشارك)" : " (معيد)"))].join("\n"))}">${parts.length ? parts.join(" · ") : `<span class="muted">—</span>`}</td>
-          <td>${u.status === "active" ? `<span class="chip ok">مفعّل</span>` : u.status === "invited" ? `<span class="chip warn">لم يدخل بعد</span>` : `<span class="chip bad">موقوف</span>`}</td>
-          <td class="acc-act">${u.email === me.email ? `<span class="small muted">أنت</span>` : CM.dd(`<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span class="dd-hide">إجراءات</span>`, [u.status !== "suspended" ? `<button class="dd-i" data-tpw="${esc(u.email)}" title="يدخل بها مرة واحدة ثم يختار كلمة سره">كلمة سر مؤقتة</button>` : "", `<button class="dd-i ${u.status === "suspended" ? "" : "danger"}" data-sus="${esc(u.email)}" data-to="${u.status === "suspended" ? "active" : "suspended"}" data-keep>${u.status === "suspended" ? "تفعيل الحساب" : "إيقاف الحساب"}</button>`], { end: true, ghost: true, title: "إجراءات " + esc(u.name || u.email), cls: "acc-dd" })}</td></tr>`; }).join("")}
-        </tbody></table></div>
-        <h3>إضافة محاضر أو معيد</h3>
-        <div class="settings">
-          <label class="f"><span>الاسم</span><input type="text" id="invName"></label>
-          <label class="f"><span>البريد الجامعي</span><input type="email" id="invEmail" dir="ltr" placeholder="name@${esc(settings.domain || "university.edu.eg")}"></label>
-          <label class="f"><span>الدور</span><select id="invRole"><option value="lecturer">محاضر</option><option value="ta">معيد</option><option value="head">رئيس القسم</option><option value="admin">مسؤول</option></select></label>
-          <button class="btn primary" id="invBtn">أضف</button>
+          <p class="adm-note">أرسلها إليه مع رابط صفحة المحاضرين. يدخل ببريده <span class="mono" dir="ltr">${esc(tmpPw.email)}</span> وبها، ثم يطلب منه الموقع اختيار كلمة سر جديدة فورًا. ولا يحتاج إلى أي رسالة على البريد.</p>
+          <div class="tpw-acts"><button type="button" class="btn sm pri" id="tpwShare">${H.I("send")}إرسال الرسالة</button><button type="button" class="btn sm out" id="tpwCopy">${H.I("copy")}نسخ</button><button type="button" class="btn sm ghost" id="tpwClose">تم</button></div></div>` : ""}
+        <div class="adm-tools">${CM.fq({ id: "stfQ", ph: "تصفية بالاسم أو البريد", value: stfQ })}<div class="seg adm-seg" role="group" aria-label="حالة الحساب">${[["all", "الكل"], ["active", "مفعّل"], ["invited", "لم يدخل بعد"], ["suspended", "موقوف"]].filter(([k]) => k === "all" || staff.some(u => u.status === k)).map(([k, l]) => `<button type="button" class="${stfF === k ? "on" : ""}" data-stf="${k}" aria-pressed="${stfF === k}">${l}<i>${k === "all" ? staff.length : staff.filter(u => u.status === k).length}</i></button>`).join("")}</div></div>
+        <div class="adm-tbl stf-list" role="table" aria-label="الحسابات">
+        <div class="adm-hd" role="row"><span></span><span role="columnheader">الاسم</span><span role="columnheader">الدور</span><span role="columnheader">المواد</span><span role="columnheader">الحالة</span><span></span></div>
+        ${staff.map(u => { const own = courses.filter(c => c.owner_email === u.email && !c.no_owner && !c.archived);
+          const o = own.length, co = tasAll.filter(x => x.email === u.email && x.kind === "co" && live(x.course_id)).length, t = tasAll.filter(x => x.email === u.email && x.kind !== "co" && live(x.course_id)).length;
+          const parts = [o && `صاحب ${o} ${o === 1 ? "مادة" : "مواد"}`, co && `محاضر مشارك في ${co}`, t && `معيد في ${t}`].filter(Boolean), s = STS[u.status] || STS.suspended;
+          const tip = [...own.map(c => c.name + " (صاحبها)"), ...tasAll.filter(x => x.email === u.email && live(x.course_id)).map(x => ((courses.find(c => c.id === x.course_id) || {}).name || "") + (x.kind === "co" ? " (محاضر مشارك)" : " (معيد)"))].join("\n");
+          return `<div class="adm-r stf-r" role="row" data-q="${esc(((u.name || "") + " " + u.email).toLowerCase())}" data-st="${esc(u.status)}">
+            <span class="av s ${H.avc(u.name || u.email)}" aria-hidden="true">${esc(H.ini(u.name || u.email))}</span>
+            <div class="adm-nm" role="cell"><b>${esc(u.name || u.email)}${u.email === me.email ? ` <span class="chip s">أنت</span>` : ""}</b><small class="mono" dir="ltr">${esc(u.email)}</small></div>
+            <div class="stf-role" role="cell">${u.email === me.email ? `<span class="stf-rt">${ROLE[u.role]}</span>` : `<label class="stf-sel"><span class="only-ph">الدور</span><select data-role="${esc(u.email)}" aria-label="دور ${esc(u.name || u.email)}">${["ta", "lecturer", "head", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></label>`}</div>
+            <div class="stf-crs" role="cell"${tip ? ` title="${esc(tip)}"` : ""}>${parts.length ? parts.join(" · ") : `<span class="mut">لا توجد مواد</span>`}</div>
+            <div class="adm-st" role="cell"><span class="chip ${s[0]}">${s[1]}</span></div>
+            <div class="adm-go" role="cell">${u.email === me.email ? "" : CM.dd(`${H.I("more")}<span class="sr">إجراءات</span>`, [u.status !== "suspended" ? `<button class="dd-i" data-tpw="${esc(u.email)}"><i class="dd-ic">${H.I("key")}</i>كلمة سر مؤقتة</button>` : "", `<button class="dd-i ${u.status === "suspended" ? "" : "danger"}" data-sus="${esc(u.email)}" data-to="${u.status === "suspended" ? "active" : "suspended"}" data-keep><i class="dd-ic">${H.I(u.status === "suspended" ? "undo" : "lock")}</i>${u.status === "suspended" ? "تفعيل الحساب" : "إيقاف الحساب"}</button>`], { end: true, ghost: true, title: "إجراءات " + esc(u.name || u.email), cls: "acc-dd" })}</div>
+          </div>`; }).join("")}
         </div>
-        <p class="muted small">بعد إضافته، أرسل إليه رابط صفحة المحاضرين. يُفعَّل حسابه بمجرد دخوله ببريده والرمز الذي سيصله. ولا يستطيع صاحب الحساب الموقوف الدخول، وتبقى مواده وكشوفه محفوظة.</p>
-        <label class="row small" style="gap:8px"><input type="checkbox" id="taCreate" ${settings.ta_can_create ? "checked" : ""}> يمكن للمعيدين إنشاء مواد بأنفسهم (يصبح المعيد الذي ينشئ مادة صاحبَها، فيضيف طلبتها وفريقها ويدير كل شيء فيها)</label>
-        <p class="muted small">يُطبَّق تغيير الدور من الجدول فورًا: يستطيع المحاضر إنشاء مواد، ولا يستطيع المعيد ذلك إلا إذا فعّلت هذا الخيار، ويطّلع المسؤول على جميع المواد ويدير الحسابات. أما صلاحيات الشخص داخل أي مادة فتحدّدها عضويته في فريق تلك المادة.</p>
-        <div class="settings"><label class="f"><span>نطاق البريد الجامعي (فارغ = أي نطاق)</span><input type="text" id="domIn" dir="ltr" value="${esc(settings.domain || "")}"></label><button class="btn" id="domSave">حفظ النطاق</button></div>
-      </section>
-      <section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">كل مواد القسم · ${fYear === "all" ? "كل الأعوام" : esc(fYear)} · ${fTerm === "all" ? "كل الفصول الدراسية" : TERMS[fTerm]}</div><h2>متابعة المواد</h2></div><button class="btn sm ghost" id="dovRef">تحديث</button></div>${deptCoursesHtml()}</section>
+        <div class="card adm-emp" id="stfNone" hidden>${H.empty("لا يوجد حساب بهذا الاسم أو البريد", "think", "امسح التصفية أو اختر «الكل».")}</div>
+        <div class="card adm-card" id="stfAdd"><h3>إضافة محاضر أو معيد</h3>
+          <div class="settings">
+            <label class="f"><span>الاسم</span><input type="text" id="invName" autocomplete="off"></label>
+            <label class="f"><span>البريد الجامعي</span><input type="email" id="invEmail" dir="ltr" autocomplete="off" placeholder="name@${esc(settings.domain || "university.edu.eg")}"></label>
+            <label class="f"><span>الدور</span><select id="invRole"><option value="lecturer">محاضر</option><option value="ta">معيد</option><option value="head">رئيس القسم</option><option value="admin">مسؤول</option></select></label>
+            <button type="button" class="btn pri" id="invBtn">${H.I("plus")}أضف</button>
+          </div>
+          <p class="adm-note">بعد إضافته، أرسل إليه رابط صفحة المحاضرين. يُفعَّل حسابه بمجرد دخوله ببريده والرمز الذي سيصله. ولا يستطيع صاحب الحساب الموقوف الدخول، وتبقى مواده وكشوفه محفوظة.</p></div>
+        <div class="card adm-card"><h3>إعدادات الحسابات</h3>
+          <label class="adm-sw"><span><b>يمكن للمعيدين إنشاء مواد بأنفسهم</b><small>يصبح المعيد الذي ينشئ مادة صاحبَها، فيضيف طلبتها وفريقها ويدير كل شيء فيها.</small></span><input type="checkbox" class="tgl" role="switch" id="taCreate" ${settings.ta_can_create ? "checked" : ""}></label>
+          <div class="settings"><label class="f"><span>نطاق البريد الجامعي (اتركه فارغًا لقبول أي نطاق)</span><input type="text" id="domIn" dir="ltr" value="${esc(settings.domain || "")}"></label><button type="button" class="btn out" id="domSave">حفظ النطاق</button></div>
+          <p class="adm-note">يُطبَّق تغيير الدور فورًا: يستطيع المحاضر إنشاء مواد، ولا يستطيع المعيد ذلك إلا إذا فعّلت الخيار أعلاه، ويطّلع المسؤول على جميع المواد ويدير الحسابات. أما صلاحيات الشخص داخل أي مادة فتحدّدها عضويته في فريق تلك المادة.</p></div>
+      </section>`}
+      <section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">${scopeTxt}</div><h2>متابعة المواد</h2></div><button type="button" class="btn sm out" id="dovRef">${H.I("undo")}تحديث</button></div>${deptCoursesHtml()}</section>
       <section class="panel" data-apane="report" ${atab === "report" ? "" : "hidden"}>
-        <div class="panel-h"><div><div class="eyebrow">كل مواد القسم · ${fYear === "all" ? "كل الأعوام" : esc(fYear)} · ${fTerm === "all" ? "كل الفصول الدراسية" : TERMS[fTerm]}</div><h2>طلبة لديهم إنذار ثالث أو انسحاب</h2></div><button class="btn sm" id="repBtn">${report === "loading" ? `<span class="spinner"></span>` : report ? "تحديث" : "إعداد التقرير"}</button></div>
-        ${Array.isArray(report) ? (report.length ? `<div class="tbl-wrap"><table><thead><tr><th>الطالب</th><th>المادة</th><th>المحاضر</th><th class="c">الغياب</th><th>الحالة</th></tr></thead><tbody>
-          ${report.map(x => `<tr><td class="nm">${esc(x.e.name)}<div class="mono muted small">${esc(x.e.student_code)}</div></td><td>${esc(x.c.name)}<div class="muted small">${esc(clsLabel(x.c))}</div></td><td>${esc(staffName(x.c.owner_email))}</td><td class="c mono">${x.ab}</td><td>${CM.warnChip(x.ab)}</td></tr>`).join("")}
-          </tbody></table></div>` : `<div class="empty">لا يوجد طلبة لديهم إنذار ثالث أو انسحاب.</div>`) : `<p class="muted small">يشمل التقرير جميع المواد، لذا يُحسب عند الطلب.</p>`}
+        <div class="panel-h"><div><div class="eyebrow">${scopeTxt}</div><h2>طلبة لديهم إنذار ثالث أو انسحاب</h2></div><button type="button" class="btn sm ${report ? "out" : "pri"}" id="repBtn">${report === "loading" ? `<span class="spinner"></span>` : report ? H.I("undo") + "تحديث" : "إعداد التقرير"}</button></div>
+        ${Array.isArray(report) ? (report.length ? `<div class="adm-tbl rep-list" role="table" aria-label="طلبة لديهم إنذار ثالث أو انسحاب"><div class="adm-hd" role="row"><span role="columnheader">الطالب</span><span role="columnheader">المادة</span><span role="columnheader">المحاضر</span><span role="columnheader">الغياب</span><span role="columnheader">الحالة</span></div>
+          ${report.map(x => `<div class="adm-r rep-r" role="row"><div class="adm-nm" role="cell"><b>${esc(x.e.name)}</b><small class="mono">${esc(x.e.student_code)}</small></div><div class="rep-c" role="cell"><b>${esc(x.c.name)}</b><small>${esc(clsLabel(x.c))}</small></div><div class="dov-ow" role="cell"><span class="only-ph">${H.I("users")}</span>${esc(staffName(x.c.owner_email))}</div><div class="dov-k" role="cell"><small>الغياب</small><b>${x.ab}</b></div><div class="adm-st" role="cell">${CM.warnChip(x.ab)}</div></div>`).join("")}</div>`
+          : `<div class="card adm-emp">${H.empty("لا يوجد طلبة لديهم إنذار ثالث أو انسحاب", "joy", "كل الطلبة في المواد المختارة أقل من حد الإنذار الثالث.")}</div>`)
+          : report === "loading" ? `<div class="adm-load"><span class="spinner"></span><span>جارٍ حساب الغياب في كل المواد…</span></div>` : `<div class="card adm-emp">${H.empty("التقرير لم يُعدّ بعد", "think", "يشمل التقرير جميع المواد، لذا يُحسب عند الطلب. اضغط «إعداد التقرير».")}</div>`}
       </section>
       ${me.role === "admin" ? `<section class="panel" data-apane="research" ${atab === "research" ? "" : "hidden"}><div id="rsArea"></div></section>` : ""}
-      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">آخر التعديلات في كل المواد</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>`;
-    document.body.classList.add("has-ctabs");
+      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">آخر التعديلات في كل المواد</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>
+    </div></div>`;
+    document.body.classList.remove("has-ctabs");
+    const tb = el.querySelector(".adm-t[aria-selected=true]"); if (tb) { const nv = tb.parentElement; nv.scrollLeft += tb.getBoundingClientRect().left - nv.getBoundingClientRect().left - (nv.clientWidth - tb.offsetWidth) / 2; }
+    const stfApply = () => { const q = stfQ.trim().toLowerCase(); let n = 0; el.querySelectorAll(".stf-r").forEach(r => { const ok = (!q || r.dataset.q.includes(q)) && (stfF === "all" || r.dataset.st === stfF); r.hidden = !ok; if (ok) n++; }); const e = $("#stfNone"); if (e) e.hidden = !!n; };
+    if ($("#stfQ")) { $("#stfQ").addEventListener("input", e => { stfQ = e.target.value; stfApply(); }); stfApply(); }
+    el.querySelectorAll("[data-stf]").forEach(b => b.onclick = () => { stfF = b.dataset.stf; el.querySelectorAll("[data-stf]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); stfApply(); });
+    if ($("#stfAddGo")) $("#stfAddGo").onclick = () => { $("#stfAdd").scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $("#invName").focus({ preventScroll: true }), 350); };
     wireAdminReq(el); wireAdminInbox(el);
     el.querySelectorAll("[data-autoc]").forEach(b => b.onclick = () => { curId = b.dataset.autoc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; ctab = "team"; store.set("cm_tab", ctab); view = "course"; flash = {}; loadCourse().catch(showErr); });
-    el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { if (b.dataset.at === "pg") { location.href = "pg-admin.html"; return; } atab = b.dataset.at; store.set("cm_atab", atab); el.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-selected", x.dataset.at === atab)); el.querySelectorAll("[data-apane]").forEach(p => p.hidden = p.dataset.apane !== atab); if (atab === "research") openResearch(); if ((atab === "inbox" && !faqStats) || (atab === "courses" && !deptOv)) renderAdmin(); });
+    el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { if (b.dataset.at === "pg") { location.href = "pg-admin.html"; return; } atab = b.dataset.at; store.set("cm_atab", atab); el.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-selected", x.dataset.at === atab)); b.scrollIntoView({ block: "nearest", inline: "nearest" }); H.scrollTop(); el.querySelectorAll("[data-apane]").forEach(p => p.hidden = p.dataset.apane !== atab); if (atab === "research") openResearch(); if ((atab === "inbox" && !faqStats) || (atab === "courses" && !deptOv)) renderAdmin(); });
     if (atab === "research") openResearch();
     el.querySelectorAll("[data-sus]").forEach(b => b.onclick = () => { if (b.dataset.to === "suspended" && b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "متأكد؟ اضغط لإيقافه"; setTimeout(() => { if (b.isConnected) { b.dataset.c = ""; b.textContent = "إيقاف الحساب"; } }, 4000); return; } act(async () => { await rpc("admin_set_status", { p_email: b.dataset.sus, p_status: b.dataset.to }); say("admin", (b.dataset.to === "suspended" ? "أُوقف حساب " : "فُعِّل حساب ") + staffName(b.dataset.sus) + "."); }, async () => { await loadBase(); renderAdmin(); }); });
     el.querySelectorAll("[data-tpw]").forEach(b => b.onclick = () => act(async () => {
@@ -5694,12 +5738,13 @@
     if ($("#tpwCopy")) $("#tpwCopy").onclick = async () => { try { await navigator.clipboard.writeText(tpwMsg()); $("#tpwCopy").textContent = "نُسخت ✓"; } catch (e) { prompt("انسخ الرسالة:", tpwMsg()); } };
     if ($("#tpwShare")) $("#tpwShare").onclick = async () => { if (navigator.share) { try { await navigator.share({ text: tpwMsg() }); } catch (e) {} } else location.href = "https://wa.me/?text=" + encodeURIComponent(tpwMsg()); };
     if ($("#tpwClose")) $("#tpwClose").onclick = () => { tmpPw = null; renderAdmin(); };
-    $("#invBtn").onclick = () => act(async () => {
+    if ($("#invBtn")) $("#invBtn").onclick = () => act(async () => {
       const n = $("#invName").value.trim(), e = $("#invEmail").value.trim().toLowerCase(), r = $("#invRole").value;
       await rpc("admin_save_staff", { p_email: e, p_name: n, p_role: r });
       say("admin", "أُضيف " + n + ". أرسل إليه رابط صفحة المحاضرين: " + location.href.split("#")[0]);
     }, async () => { await loadBase(); renderAdmin(); });
-    // b181: تغيير الدور بقى محتاج تأكيد (كان بيتنفّذ من أول اختيار، و«مسؤول» بتدّي صلاحيات القسم كلها)، ولو اتلغى بيرجع للدور القديم\n    el.querySelectorAll("[data-role]").forEach(sel => { sel.dataset.prev = sel.value; sel.onchange = () => { const to = sel.value, who = staffName(sel.dataset.role), big = to === "admin" || to === "head"; if (!confirm(`تغيير دور ${who} من «${ROLE[sel.dataset.prev]}» إلى «${ROLE[to]}»؟${big ? "\n\nتنبيه: هذا الدور يعطي صلاحيات على القسم كله (كل المواد والحسابات)." : ""}`)) { sel.value = sel.dataset.prev; return; } act(async () => { await rpc("admin_set_role", { p_email: sel.dataset.role, p_role: to }); say("admin", "تغيّر دور " + who + " لـ" + ROLE[to] + "."); }, async () => { await loadBase(); renderAdmin(); }); }; });
+    // b181: تغيير الدور بقى محتاج تأكيد (كان بيتنفّذ من أول اختيار، و«مسؤول» بتدّي صلاحيات القسم كلها)، ولو اتلغى بيرجع للدور القديم
+    el.querySelectorAll("[data-role]").forEach(sel => { sel.dataset.prev = sel.value; sel.onchange = () => { const to = sel.value, who = staffName(sel.dataset.role), big = to === "admin" || to === "head"; if (!confirm(`تغيير دور ${who} من «${ROLE[sel.dataset.prev]}» إلى «${ROLE[to]}»؟${big ? "\n\nتنبيه: هذا الدور يعطي صلاحيات على القسم كله (كل المواد والحسابات)." : ""}`)) { sel.value = sel.dataset.prev; return; } act(async () => { await rpc("admin_set_role", { p_email: sel.dataset.role, p_role: to }); say("admin", "تغيّر دور " + who + " لـ" + ROLE[to] + "."); }, async () => { await loadBase(); renderAdmin(); }); }; });
     el.querySelectorAll("[data-dopen]").forEach(b => b.onclick = () => { curId = b.dataset.dopen; store.set("cm_course", curId); ctab = "reg"; store.set("cm_tab", ctab); view = "course"; flash = {}; loadCourse().catch(showErr); });
     const dr = $("#dovRef"); if (dr) dr.onclick = () => { deptOv = null; renderAdmin(); };
     if ($("#taCreate")) $("#taCreate").onchange = ev => act(async () => { await rpc("admin_set_ta_create", { p_on: ev.target.checked }); say("admin", ev.target.checked ? "أصبح بإمكان المعيدين إنشاء مواد." : "لن يتمكن المعيدون من إنشاء مواد."); }, async () => { await loadBase(); render(); });
