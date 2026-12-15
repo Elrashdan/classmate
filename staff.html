@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b266">
+<link rel="stylesheet" href="hd.css?v=b267">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b266"></script>
+<script src="common.js?v=b267"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b266"></script>
+<script src="hd.js?v=b267"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1389,8 +1389,8 @@
     const go = it => esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""));
     const ap = gradeSeg === "appeal";
     const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل"><button type="button" data-gseg="grade" class="${ap ? "" : "on"}" aria-pressed="${!ap}">بحاجة إلى تصحيح<i>${sum(gl)}</i></button><button type="button" data-gseg="appeal" class="${ap ? "on" : ""}" aria-pressed="${ap}" ${al.length ? "" : "disabled"}>تظلمات<i>${sum(al)}</i></button></div>`;
-    const cards = l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail ? " · " + esc(it.detail) : ""}</small></div></div>
-        <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? (ap ? "أقدمها " : "أقدمها ") + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
+    const cards = l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
+        <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? "أقدمها " + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
       : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
     const cs = courses.filter(c => !c.archived).map(c => ({ c, g: sum(gl.filter(x => x.course_id === c.id)), a: sum(al.filter(x => x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
     const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>موادك</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c" data-dhgo="${esc(c.id + "|grade||")}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
