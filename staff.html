@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b268">
+<link rel="stylesheet" href="hd.css?v=b269">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b268"></script>
+<script src="common.js?v=b269"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b268"></script>
+<script src="hd.js?v=b269"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1187,7 +1187,7 @@
     bellClose();
     if (!courses.some(c => c.id === cid)) { toast("هذه المادة غير متاحة في قائمتك."); return; }
     curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course";
-    flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" ? ref : null; tkForm = null;
+    flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null;
     fYear = "all"; fTerm = "all";
     loadCourse().then(() => {
       // تسليم اتعدّل أو مستني تصحيح: نفتح «عرض الأعمال» على الطالب نفسه على طول
@@ -1377,7 +1377,18 @@
       <div class="cp-l" id="cpList">${list.map(row).join("")}${oth.length ? `<small class="mut cp-h">مواد في فترات أخرى</small>${oth.map((x, i) => row(x, i + list.length)).join("")}` : ""}<p class="mut" id="cpNone" hidden>لا توجد مادة بهذا الاسم.</p></div>`, { title: "تغيير المادة", label: "تغيير المادة" });
   }
   /* التصحيح: كل التسليمات التي تنتظر التصحيح والتظلمات في موادك */
-  let gradeSeg = "grade";
+  let gradeSeg = "grade", board = null, boardAt = 0;
+  async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = await rpc("staff_task_board"); boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
+  function boardHtml(rel) {
+    if (board == null) return H.loading("جارٍ تحميل التكليفات…");
+    const l = board.filter(t => !!t.released === rel), pct = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
+    if (!l.length) return H.empty(rel ? "لم تُعلن درجات أي تكليف بعد" : "لا يوجد تكليف جاهز للإعلان", "peace", rel ? "حين تعلن درجات تكليف تظهر هنا مع نسبة ما رُصد ومتوسط الدرجات." : "حين ترصد درجات تكليف ولم تعلنها للطلبة بعد يظهر هنا لتراجعه وتعلنه.");
+    return l.map((t, i) => { const n = Number(t.n) || 0, g = Number(t.graded) || 0, sub = Number(t.sub) || 0, man = t.mode === "manual";
+      return `<div class="card tk"><div class="tk-h"><span class="ico ${rel ? "l" : ["a", "b"][i % 2]}">${H.I(rel ? "check" : "grade")}</span><div class="tk-t"><b>${esc(t.title)}</b><small>${esc(t.course || "")}${t.grp ? " · مجموعة " + esc(t.grp) : ""} · من ${gN(t.max_grade)}</small></div>${rel ? `<span class="chip ok">مُعلنة</span>` : `<span class="chip warn">غير معلنة</span>`}</div>
+        ${man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pct(sub, n)}%"></i></span><small class="num">سلّم ${sub} من ${n}</small></span>`}
+        <span class="tk-p"><span class="bar"><i class="b" style="width:${pct(g, n)}%"></i></span><small class="num">رُصدت ${g} من ${n}</small></span>
+        <div class="tk-f"><small>${t.avg != null ? "المتوسط " + gN(t.avg) + " من " + gN(t.max_grade) : ""}${t.last ? (t.avg != null ? " · " : "") + "آخر رصد " + esc(ago(t.last)) : ""}</small><button type="button" class="btn sm ${rel ? "out" : "pri"}" data-dhgo="${esc(t.course_id + "|task|" + t.id + "|")}">${rel ? "افتح" : "راجع وأعلن"}</button></div></div>`; }).join("");
+  }
   function gradeHtml() {
     const all = feed && feed.mine ? bVis(feed.mine) : null;
     if (all == null) return H.loading("جارٍ تحميل التسليمات…");
@@ -1388,8 +1399,11 @@
     const tTitle = it => { const m = String(it.title || "").match(/«(.+)»\s*$/); return m ? m[1] : it.title || ""; };
     const go = it => esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""));
     const ap = gradeSeg === "appeal";
-    const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل"><button type="button" data-gseg="grade" class="${ap ? "" : "on"}" aria-pressed="${!ap}">بحاجة إلى تصحيح<i>${sum(gl)}</i></button><button type="button" data-gseg="appeal" class="${ap ? "on" : ""}" aria-pressed="${ap}" ${al.length ? "" : "disabled"}>تظلمات<i>${sum(al)}</i></button></div>`;
-    const cards = l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
+    if (board == null || Date.now() - boardAt > 60000) loadBoard();
+    const bn = rel => board ? board.filter(t => !!t.released === rel).length : "…";
+    const sb = (k, label, cnt, dis) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" ${dis ? "disabled" : ""}>${label}<i>${cnt}</i></button>`;
+    const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل">${sb("grade", "بحاجة إلى تصحيح", sum(gl))}${sb("appeal", "تظلمات", sum(al), !al.length)}${sb("ready", "جاهز للإعلان", bn(false))}${sb("done", "أُعلن", bn(true))}</div>`;
+    const cards = gradeSeg === "ready" || gradeSeg === "done" ? boardHtml(gradeSeg === "done") : l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
         <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? "أقدمها " + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
       : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
     const cs = courses.filter(c => !c.archived).map(c => ({ c, g: sum(gl.filter(x => x.course_id === c.id)), a: sum(al.filter(x => x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
@@ -3351,7 +3365,7 @@
       if (!t.released && Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم أعلنها.");
       const noG = st.n - st.graded;
       if (!t.released && noG > 0 && !(await CM.confirm(`${CM.n(noG, CM.W.student)} بلا درجة حتى الآن، وسيظهر لكل منهم «لم تُرصد لك درجة». أي درجة ترصدها بعد الإعلان تظهر لصاحبها مباشرة.`, { ok: "إعلان الدرجات", cancel: "رجوع", title: "إعلان الدرجات المرصودة؟" }))) return;
-      act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { say("tasks", t.released ? "أُخفيت الدرجات عن الطلبة." : "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته."); await loadCourse(); });
+      act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { boardAt = 0; say("tasks", t.released ? "أُخفيت الدرجات عن الطلبة." : "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته."); await loadCourse(); });
     };
     const ed = $("#tkEdit"); if (ed) ed.onclick = () => { tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
     wireTaskForm(el, t);

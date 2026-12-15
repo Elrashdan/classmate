@@ -8128,3 +8128,28 @@ $a$, '');
   if f = o then raise exception 'b221 student_tasks pattern'; end if;
   execute f;
 end $do$;
+
+-- ===================== update-82: لوحة «التصحيح» لهيئة التدريس: «جاهز للإعلان» و«أُعلن» =====================
+-- قراءة فقط: التكليفات اللي اترصد فيها درجات في مواد العضو (صاحب المادة أو معيد فيها)، مع عدد الطلبة والتسليمات والمرصود.
+create or replace function public.staff_task_board() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare me text := my_email(); out json;
+begin
+  if staff_role() is null then raise exception 'not_allowed'; end if;
+  select coalesce(json_agg(x order by x.released, x.last desc nulls last), '[]') into out from (
+    select t.id, t.course_id, c.name course, t.title, t.max_grade, t.due_at, t.mode, t.grp, t.released,
+           (select count(*) from enrollments e where e.course_id = t.course_id and (coalesce(t.grp, '') = '' or e.grp = t.grp)) n,
+           count(s.submitted_at) sub,
+           count(s.grade) graded,
+           round(avg(s.grade), 2) avg,
+           max(s.graded_at) last
+      from courses c join tasks t on t.course_id = c.id
+      left join submissions s on s.task_id = t.id
+      where not c.archived and (c.owner_email = me or exists (select 1 from course_tas a where a.course_id = c.id and a.email = me))
+      group by t.id, c.name
+      having count(s.grade) > 0
+  ) x;
+  return out;
+end $$;
+revoke all on function public.staff_task_board() from public, anon;
+grant execute on function public.staff_task_board() to authenticated;
