@@ -1379,13 +1379,28 @@
   /* التصحيح: كل التسليمات التي تنتظر التصحيح والتظلمات في موادك */
   let gradeSeg = "grade", board = null, boardAt = 0;
   async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = await rpc("staff_task_board"); boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
+  /* b272: الالتماسات في شاشة التصحيح، من كل مواد المحاضر/المعيد (مثل طابور المادة) */
+  let ptAll = null, ptAt = 0;
+  async function loadPtAll() { if (loadPtAll.busy) return; loadPtAll.busy = 1;
+    const cs = courses.filter(c => !c.archived && !["admin", "viewer"].includes(role(c)));
+    try { const r = await Promise.all(cs.map(c => rpc("course_petitions", { cid: c.id }).then(l => (l || []).map(p => ({ ...p, course_id: c.id, course: c.name }))).catch(() => []))); ptAll = r.flat(); ptAt = Date.now(); } catch (e) { if (!ptAll) ptAll = []; }
+    loadPtAll.busy = 0; if (view === "grade") render(); }
+  function ptBoardHtml() {
+    if (ptAll == null) return H.loading("جارٍ تحميل الالتماسات…");
+    const l = ptAll.filter(p => p.status === "pending"), gs = {};
+    l.forEach(p => { const k = p.course_id + "|" + (p.task_id || p.task || ""); (gs[k] = gs[k] || { c: p.course_id, course: p.course, task: p.task, n: 0, since: p.created_at, sick: 0 }); gs[k].n++; if (p.kind === "sick") gs[k].sick++; if (p.created_at < gs[k].since) gs[k].since = p.created_at; });
+    const g = Object.values(gs).sort((a, b) => String(a.since).localeCompare(String(b.since)));
+    if (!g.length) return H.empty("لا التماسات بانتظار قرارك", "peace", "الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. حين يصل التماس في أي مادة من موادك يظهر هنا.");
+    return g.map(x => `<div class="card tk"><div class="tk-h"><span class="ico a">${H.I("inbox")}</span><div class="tk-t"><b>${esc(x.task || "تكليف")}</b><small>${esc(x.course || "")}${x.sick ? " · " + CM.n(x.sick, ["عذر مرضي", "عذران مرضيان", "أعذار مرضية", "عذرًا مرضيًا"]) : ""}</small></div></div>
+        <div class="tk-f"><span class="cnt inf"><b class="num">${x.n}</b> بانتظار قرارك</span><small>${x.since ? "أقدمها " + esc(ago(x.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${esc(x.c + "|petition||")}">راجع</button></div></div>`).join("");
+  }
   function boardHtml(rel) {
     if (board == null) return H.loading("جارٍ تحميل التكليفات…");
     const l = board.filter(t => !!t.released === rel), pct = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
     if (!l.length) return H.empty(rel ? "لم تُعلن درجات أي تكليف بعد" : "لا يوجد تكليف جاهز للإعلان", "peace", rel ? "حين تعلن درجات تكليف تظهر هنا مع نسبة ما رُصد ومتوسط الدرجات." : "حين ترصد درجات تكليف ولم تعلنها للطلبة بعد يظهر هنا لتراجعه وتعلنه.");
     return l.map((t, i) => { const n = Number(t.n) || 0, g = Number(t.graded) || 0, sub = Number(t.sub) || 0, man = t.mode === "manual";
-      return `<div class="card tk"><div class="tk-h"><span class="ico ${rel ? "l" : ["a", "b"][i % 2]}">${H.I(rel ? "check" : "grade")}</span><div class="tk-t"><b>${esc(t.title)}</b><small>${esc(t.course || "")}${t.grp ? " · مجموعة " + esc(t.grp) : ""} · من ${gN(t.max_grade)}</small></div>${rel ? `<span class="chip ok">مُعلنة</span>` : `<span class="chip warn">غير معلنة</span>`}</div>
-        ${man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pct(sub, n)}%"></i></span><small class="num">سلّم ${sub} من ${n}</small></span>`}
+      return `<div class="card tk"><div class="tk-h"><span class="ico ${rel ? "l" : ["a", "b"][i % 2]}">${H.I(rel ? "check" : "grade")}</span><div class="tk-t"><b>${esc(t.title)}</b><small>${esc(t.course || "")}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</small></div>${rel ? `<span class="chip ok">مُعلنة</span>` : `<span class="chip warn">غير معلنة</span>`}</div>
+        ${man ? "" : sub ? `<span class="tk-p"><span class="bar"><i class="l" style="width:${pct(sub, n)}%"></i></span><small class="num">سلّم ${sub} من ${n}</small></span>` : `<small class="tk-note mut">${H.I("help")} لم يرفع الطلبة ملفات في هذا التكليف، والدرجات رُصدت مباشرة من كشف الدرجات.</small>`}
         <span class="tk-p"><span class="bar"><i class="b" style="width:${pct(g, n)}%"></i></span><small class="num">رُصدت ${g} من ${n}</small></span>
         <div class="tk-f"><small>${t.avg != null ? "المتوسط " + gN(t.avg) + " من " + gN(t.max_grade) : ""}${t.last ? (t.avg != null ? " · " : "") + "آخر رصد " + esc(ago(t.last)) : ""}</small><button type="button" class="btn sm ${rel ? "out" : "pri"}" data-dhgo="${esc(t.course_id + "|task|" + t.id + "|")}">${rel ? "افتح" : "راجع وأعلن"}</button></div></div>`; }).join("");
   }
@@ -1394,16 +1409,17 @@
     if (all == null) return H.loading("جارٍ تحميل التسليمات…");
     const of = k => all.filter(x => x.kind === k), sum = l => l.reduce((s, x) => s + (Number(x.n) || 1), 0);
     const gl = of("grade"), al = of("appeal");
-    if (gradeSeg === "appeal" && !al.length) gradeSeg = "grade";
     const l = gradeSeg === "appeal" ? al : gl;
     const tTitle = it => { const m = String(it.title || "").match(/«(.+)»\s*$/); return m ? m[1] : it.title || ""; };
     const go = it => esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""));
     const ap = gradeSeg === "appeal";
     if (board == null || Date.now() - boardAt > 60000) loadBoard();
+    if (ptAll == null || Date.now() - ptAt > 60000) loadPtAll();
+    const ptN = ptAll ? ptAll.filter(p => p.status === "pending").length : "…";
     const bn = rel => board ? board.filter(t => !!t.released === rel).length : "…";
     const sb = (k, label, cnt, dis) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" ${dis ? "disabled" : ""}>${label}<i>${cnt}</i></button>`;
-    const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل">${sb("grade", "بحاجة إلى تصحيح", sum(gl))}${sb("appeal", "تظلمات", sum(al), !al.length)}${sb("ready", "جاهز للإعلان", bn(false))}${sb("done", "أُعلن", bn(true))}</div>`;
-    const cards = gradeSeg === "ready" || gradeSeg === "done" ? boardHtml(gradeSeg === "done") : l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
+    const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل">${sb("grade", "بحاجة إلى تصحيح", sum(gl))}${sb("appeal", "تظلمات", sum(al))}${sb("pt", "الالتماسات", ptN)}${sb("ready", "جاهز للإعلان", bn(false))}${sb("done", "أُعلن", bn(true))}</div>`;
+    const cards = gradeSeg === "pt" ? ptBoardHtml() : gradeSeg === "ready" || gradeSeg === "done" ? boardHtml(gradeSeg === "done") : l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
         <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? "أقدمها " + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
       : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
     const cs = courses.filter(c => !c.archived).map(c => ({ c, g: sum(gl.filter(x => x.course_id === c.id)), a: sum(al.filter(x => x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
