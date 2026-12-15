@@ -32,16 +32,16 @@
 <div class="grov" id="grOv" hidden></div>
 <div class="grov" id="phOv" hidden></div>
 <div class="grov" id="vcOv" hidden></div>
-<div class="overlay" id="overlay" hidden>
-  <div class="inner">
-    <h2 id="ovTitle"></h2>
-    <div class="ovgrid">
-      <div class="ovqr"><div class="qrimg" id="ovQr"></div><div class="qbar"><i id="ovQbar"></i></div><span class="lbl">امسح بكاميرا الهاتف · يتغيّر كل 15 ثانية</span></div>
-      <div class="ovcode"><span class="lbl">أو اكتب الرمز في التطبيق</span><div class="code" id="ovCode"></div><div class="bar"><i id="ovBar"></i></div></div>
+<div class="pjo" id="overlay" hidden role="dialog" aria-modal="true" aria-label="عرض رمز الحضور على جهاز العرض">
+  <div class="pjo-in">
+    <div class="pjo-l">
+      <div class="pjo-h"><img class="pjo-rb" src="art/h-scan.webp" alt=""><div><span class="pjo-live">التسجيل مفتوح</span><b id="ovTitle"></b><small id="ovSub"></small></div></div>
+      <div><small class="pjo-lbl">أو اكتب الرمز في التطبيق</small><div class="pjo-code" id="ovCode" dir="ltr"></div><div class="pjo-bar"><i id="ovBar"></i></div></div>
+      <div class="pjo-s"><div><b id="ovCount"></b><small id="ovCountL">سجّلوا</small></div><div><b id="ovLeft" dir="ltr"></b><small>متبقٍّ على إغلاق التسجيل</small></div></div>
     </div>
-    <div class="row" style="justify-content:center;gap:28px"><span class="lbl" id="ovLeft"></span><span class="lbl" id="ovCount"></span></div>
-    <div><button class="btn" id="ovClose" style="background:transparent;color:var(--board-ink);border-color:var(--board-dim)">إغلاق العرض</button></div>
+    <div class="pjo-q"><div class="pjo-qr" id="ovQr"></div><div class="pjo-bar q"><i id="ovQbar"></i></div><small>امسح الرمز بتطبيق حاضرو · يتغيّر كل 15 ثانية</small></div>
   </div>
+  <button class="pjo-x" id="ovClose" aria-label="إغلاق العرض" title="إغلاق العرض"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
 
 <div class="scanov" id="scanOv" hidden>
@@ -613,17 +613,18 @@
     const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     set("#bCode", code); set("#ovCode", code);
     const bar = $("#bBar"); if (bar) bar.style.width = pct + "%";
-    $("#ovBar").style.width = pct + "%";
+    const ob = $("#ovBar"); if (ob) ob.style.width = pct + "%";
     set("#bNext", "الرمز التالي بعد " + (left >= 60000 ? CM.mmss(left) : Math.max(0, Math.ceil(left / 1000)) + " ثانية"));
     // b195: المحاضرة المعاد فتحها مفتوحة لحد ما المحاضر ينهيها (حد أمان 12 ساعة)، فبدل «بعد 719:59»
     set("#bLeft", codeState.ends - Date.now() > 3 * 3600e3 ? "التسجيل مفتوح حتى تنهي المحاضرة" : "يُغلق التسجيل بعد " + CM.mmss(codeState.ends - Date.now()));
-    set("#ovLeft", "يُغلق التسجيل بعد " + CM.mmss(codeState.ends - Date.now()));
-    set("#ovCount", "حضر " + pres + " من " + exp.length);
-    if (s && c) set("#ovTitle", c.name + " · المحاضرة " + s.n + (s.kind === "outdoor" ? " (خارجية)" : "") + " · " + (s.grp ? "مجموعة " + s.grp : "الدفعة كاملة"));
+    set("#ovLeft", codeState.ends - Date.now() > 3 * 3600e3 ? "∞" : CM.mmss(codeState.ends - Date.now()));
+    set("#ovCount", String(pres)); set("#ovCountL", "سجّلوا من " + exp.length);
+    if (s && c) { set("#ovTitle", c.name); set("#ovSub", "المحاضرة " + s.n + " · " + (s.grp ? "المجموعة " + s.grp : "الدفعة كاملة") + (s.kind === "outdoor" ? " · خارج القاعة" : "")); }
     if (codeState.ends <= Date.now()) { codeState = null; clearTimeout(codeTimer); loadCourse(); }
   }
   setInterval(tick, 1000);
   $("#ovClose").onclick = () => { $("#overlay").hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#overlay").hidden) $("#ovClose").click(); });
 
   /* ======================= render ======================= */
   const ICO = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
