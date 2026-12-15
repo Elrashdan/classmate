@@ -60,12 +60,13 @@
   }
 
   /* ---------------- الرسم ---------------- */
+  const HI = n => (window.HDS ? HDS.I(n) : "⚠"), HE = (t, p, sub) => (window.HDS ? HDS.empty(t, p, sub) : `<div class="empty">${esc(t)}</div>`);
   function draw() {
     const el = X.ctx.el, C = X.cur, admin = X.ctx.isAdmin;
     const msg = X.msg ? `<div class="msg ${X.msg[0] === "!" ? "bad" : "ok"}">${esc(X.msg.replace(/^!/, ""))}</div>` : ""; X.msg = "";
     if (!C) {
       el.innerHTML = `<section class="panel"><div class="panel-h"><div><div class="eyebrow">الجدول الدراسي وتوزيع العمل</div><h2>لا يوجد جدول بعد</h2></div></div>${msg}
-        ${admin ? newFormHtml() : `<div class="empty">لم ينشر مسؤول القسم جدولًا بعد.</div>`}</section>`;
+        ${admin ? newFormHtml() : HE("لم ينشر مسؤول القسم جدولًا بعد", "think", "سيظهر الجدول هنا فور نشره.")}</section>`;
       return wire();
     }
     const tt = C.tt, cf = conflicts(), nCf = Object.keys(cf).length;
@@ -83,12 +84,12 @@
       ${X.setOpen ? settingsHtml() : ""}
       ${X.cohortEdit ? cohortFormHtml() : ""}
       <div class="tt-bar">
-        <div class="tkseg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
-        ${X.mode === "day" ? `<div class="tt-days">${tt.days.map(d => `<button class="cchip" aria-pressed="${X.day === d}" data-ttd="${d}">${DAY[d]}</button>`).join("")}</div>` : ""}
+        <div class="tkseg seg tt-seg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
+        ${X.mode === "day" ? `<div class="tt-days days">${tt.days.map(d => `<button class="${X.day === d ? "on" : ""}" aria-pressed="${X.day === d}" data-ttd="${d}"><b>${DAY[d]}</b></button>`).join("")}</div>` : ""}
         ${X.mode !== "load" ? `<label class="tt-who"><span class="small muted">إبراز:</span><select id="ttWho"><option value="">كل الفريق</option>${people.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>` : ""}
       </div>
-      ${nCf ? `<div class="msg warn small">⚠ في ${CM.n(nCf, CM.W.course)} فيها تعارض (الشخص نفسه أو المكان نفسه في الوقت نفسه). المواد المتعارضة عليها إطار أحمر، واضغطها لعرض التفاصيل.</div>` : ""}
-      ${!C.cohorts.length ? `<div class="empty">ابدأ بإضافة الفرق والشعب. ${admin ? `<button class="btn sm primary" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
+      ${nCf ? `<div class="tt-cf"><span class="ico r">${HI("warn")}</span><div><b>في ${CM.n(nCf, CM.W.course)} تعارض</b><small>الشخص نفسه أو المكان نفسه في الوقت نفسه. المواد المتعارضة عليها إطار أحمر، اضغطها لعرض التفاصيل.</small></div></div>` : ""}
+      ${!C.cohorts.length ? `<div class="tt-empty">${HE("ابدأ بإضافة الفرق والشعب", "wave")}${admin ? `<button class="btn sm primary pri" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
         : X.mode === "day" ? dayGrid(cf) : X.mode === "week" ? weekGrid(cf) : loadHtml(people)}
       <p class="small muted tt-legend">${tt.periods.map((p, i) => `الفترة ${PN[i]}: ${rng(p.from, p.to)}`).join(" · ")}</p>
     </section>
