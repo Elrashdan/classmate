@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b283">
+<link rel="stylesheet" href="hd.css?v=b284">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b283"></script>
+<script src="common.js?v=b284"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b283"></script>
+<script src="hd.js?v=b284"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -694,6 +694,13 @@
     const cb = $("#cband"), c0 = course(); if (cb && c0) { cb.outerHTML = courseBand(c0); const nb = $("#cband"); if (nb) { nb.classList.add("swap"); } }
     document.querySelectorAll("[data-ct]").forEach(b => { b.setAttribute("aria-selected", b.dataset.ct === k); b.classList.toggle("on", b.dataset.ct === k); });
     document.querySelectorAll(".tabpane").forEach(p => p.hidden = p.id !== "pane-" + k);
+    ctbShow();
+  }
+  function ctbShow() {
+    const tb = $(".tabs.ctb"), on = tb && tb.querySelector("[data-ct].on");
+    if (!tb || !on || tb.scrollWidth <= tb.clientWidth + 2) return;
+    const r = on.getBoundingClientRect(), t = tb.getBoundingClientRect();
+    if (r.left < t.left + 40 || r.right > t.right - 8) tb.scrollBy({ left: (r.left + r.width / 2) - (t.left + t.width / 2), behavior: "smooth" });
   }
   function tabBadges() {
     if (!D || !$(".ctb")) return;
@@ -1489,6 +1496,7 @@
     if (view === "grade") wireDash();
     document.querySelectorAll("[data-ct]").forEach(b => b.onclick = e => { e.preventDefault(); showTab(b.dataset.ct); });
     tabBadges();
+    requestAnimationFrame(ctbShow);
     const out = $("#out"); if (out) out.onclick = () => signOut();
     ["#goHelp", "#goHelp2"].forEach(s => { const gh = $(s); if (gh) gh.onclick = () => openStaffHelp(); });
     const pwm = (t, ok) => { const m = $("#pwMsg"); if (m) { m.className = "msg-l " + (ok ? "ok-t" : "bad-t"); m.textContent = t; } };
