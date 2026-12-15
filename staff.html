@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b300">
+<link rel="stylesheet" href="hd.css?v=b301">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b300"></script>
+<script src="common.js?v=b301"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b300"></script>
+<script src="timetable.js?v=b301"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b300"></script>
+<script src="hd.js?v=b301"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2784,12 +2784,22 @@
     return { n: rows.length, sub, late, graded, issues, avg: graded ? sum / graded : null };
   }
   const CHECK = { ok: ["ok", "لم يتغيّر"], changed: ["bad", "عُدِّل بعد التسليم"], missing: ["bad", "محذوف أو غير متاح"] };
+  // شريحة ملف التسليم في كشف الطلبة: اسم مختصر + نوع الملف، تفتح شاشة المعاينة، وزر صغير يفتحه في تبويب جديد
+  function tkFileChip(s, code, name) {
+    const drive = s.kind === "drive", raw = drive ? (s.file_name || "الملف").replace(/^\d{6,}\s*-\s*/, "") : "";
+    const m = drive ? raw.match(/\.([a-z0-9]{2,5})$/i) : null, ext = m ? m[1].toUpperCase() : drive ? "" : "رابط";
+    let host = ""; if (!drive) { try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch (er) { host = "رابط خارجي"; } }
+    const shown = drive ? (m ? raw.slice(0, -m[0].length) : raw) : host;
+    return `<div class="tk-file"><button type="button" class="tk-fc" data-view="${code}" title="${esc(drive ? raw : s.url)}" aria-label="عرض عمل ${esc(name)}">${ICO('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')}<span class="tk-fn">${esc(shown)}</span>${ext ? `<em>${esc(ext)}</em>` : ""}</button><a href="${esc(s.url)}" target="_blank" rel="noopener" class="tk-a" title="فتح في تبويب جديد" aria-label="فتح عمل ${esc(name)} في تبويب جديد">${ICO('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')}</a></div>`;
+  }
   // سطر الميدترم تحت بيانات اللائحة: كم محجوز له من الأعمال الفصلية، أو تنبيه صاحب المادة لاختياره
   function midLine(c) {
     if (!D.tasks.length) return "";
-    const ms = D.tasks.filter(isMid), p = mtPct(c), cw = c.cw_max;
-    if (!ms.length) return isOwner(c) ? `<p class="mt-line none">${ICO(MIDI)}<span>لم يُحدَّد الميدترم بعد. افتح تكليف الميدترم واختر «اجعله الميدترم» من قائمة ⋮، فتُحجز له ${gN(p)}% ثابتة من الأعمال الفصلية.</span></p>` : "";
-    return `<p class="mt-line">${ICO(MIDI)}<span><b>الميدترم ${gN(p)}%</b> من الأعمال الفصلية${cw ? ` (${gN(Math.round(cw * p) / 100)} من ${cw})` : ""} محجوزة لـ${ms.map(t => "«" + esc(t.title) + "»" + (t.grp ? " لمجموعة " + esc(t.grp) : "")).join(" و")}، ولا تُستبعد عند حساب أعلى التكليفات.</span></p>`;
+    const ms = D.tasks.filter(isMid), p = mtPct(c), cw = c.cw_max, own = isOwner(c);
+    const cand = D.tasks.filter(t => !isMid(t));
+    const pick = (lbl, pri) => own && cand.length ? CM.dd(lbl, cand.map(t => `<button type="button" class="dd-i" role="menuitem" data-mtset="${t.id}">${esc(t.title)}${t.grp ? ` <small class="mut">· مجموعة ${esc(t.grp)}</small>` : ""}</button>`), { end: true, cls: "mt-dd", primary: !!pri }) : "";
+    if (!ms.length) return own ? `<div class="mt-card none">${ICO(MIDI)}<span class="mt-tx"><b>الميدترم لم يُحدَّد بعد</b><small>تُحجز له ${gN(p)}% ثابتة من الأعمال الفصلية.</small></span>${pick("حدِّده", 1)}</div>` : "";
+    return `<div class="mt-card">${ICO(MIDI)}<span class="mt-tx"><b>الميدترم: ${ms.map(t => "«" + esc(t.title) + "»" + (t.grp ? " لمجموعة " + esc(t.grp) : "")).join(" و")}</b><small>${gN(p)}% ثابتة من الأعمال الفصلية${cw ? ` (${gN(Math.round(cw * p) / 100)} من ${cw})` : ""}، ولا تُحذف عند احتساب أعلى التكليفات.</small></span>${pick("تغيير")}</div>`;
   }
   function bylawLine(c) {
     if (!c.cw_max && !c.exam_max && !c.bylaw_code) return `<div class="msg warn small">لم تُربط المادة بمقرر في اللائحة بعد، فلن يظهر في كشف الدرجات عمود «الأعمال الفصلية» محوَّلًا إلى نهايتها العظمى.${isOwner(c) ? ` اربطها من تبويب «الفريق» ← «مقرر اللائحة».` : ""}</div>`;
@@ -3256,6 +3266,7 @@
     const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); const i = $("#tfTitle"); if (i) i.focus(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
+    el.querySelectorAll("[data-mtset]").forEach(b => b.onclick = () => { const x = D.tasks.find(y => y.id === b.dataset.mtset); const d = b.closest("details"); if (d) d.open = false; if (x) setMid(x, true); });
     if (vwKeep) setTimeout(() => { const d = el.querySelector("details.tk-vw"); if (d) { d.classList.add("still"); d.open = true; d.addEventListener("toggle", () => { if (!d.open) d.classList.remove("still"); }); } }, 0);
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
     const xmp = $("#tkMtPct"); if (xmp) xmp.onchange = () => setMidPct(xmp.value);
@@ -3413,7 +3424,7 @@
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
           return `<tr class="${tkEdits[e.student_code] ? "dirty" : ""}"><td class="c muted mono tk-n">${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${fixChip(s)}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div></div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
             ${man ? "" : `<td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${s.late || s.version > 1 ? `<span class="nm-tags">${s.late ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="muted">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
-            <td class="small tk-work">${s && s.url ? `<button class="btn sm tk-view" data-view="${code}">${ICO('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')} عرض العمل</button><a href="${esc(s.url)}" target="_blank" rel="noopener" class="tk-a" title="${esc(s.kind === "drive" ? (s.file_name || "الملف") : s.url)}">${esc(s.kind === "drive" ? (s.file_name || "الملف").replace(/^\d{6,}\s*-\s*/, "") : "رابط")}</a>${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
+            <td class="small tk-work">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             ${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
             : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" autocomplete="off">` : gN(s && s.grade)}</td>`}
             ${full ? `<td class="c tk-g tk-bn" data-th="بونص">${run ? `<input type="text" class="gin bin ${badVal(valOf(e.student_code, "bonus", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-b="${code}" value="${esc(valOf(e.student_code, "bonus", s))}" inputmode="decimal" autocomplete="off" placeholder="—">` : (s && Number(s.bonus) ? "+" + gN(s.bonus) : "")}</td>` : ""}
@@ -3716,9 +3727,15 @@
     let f = "sub", order = graderOrder(t, f);
     if (code && !order.includes(code)) { f = "all"; order = graderOrder(t, f); }
     grader = { tid: t.id, f, order, i: Math.max(0, code ? order.indexOf(code) : 0), msg: "", det: false };
-    $("#grOv").hidden = false; document.body.classList.add("noscroll"); gxFit(); drawGrader(true);
+    gxLook(); $("#grOv").hidden = false; document.body.classList.add("noscroll"); gxFit(); drawGrader(true);
   }
-  function closeGrader() { if (!grader) return; gvStop(); grader = null; $("#grOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks(); }
+  // شاشة المعاينة خارج إطار التطبيق، فتأخذ منه المظهر نفسه (فاتح/داكن، اللون، حجم الخط) لتظهر بالتصميم الجديد
+  function gxLook() {
+    const ov = $("#grOv"), app = document.querySelector(".screen:not(.grov)"); if (!ov || !app) return;
+    ov.classList.add("screen", "gxs"); ov.classList.toggle("dark", app.classList.contains("dark")); ov.dataset.pal = app.dataset.pal || "lime";
+    const z = app.style.getPropertyValue("--fs"); if (z) ov.style.setProperty("--fs", z); else ov.style.removeProperty("--fs");
+  }
+  function closeGrader() { if (!grader) return; gvStop(); grader = null; $("#grOv").hidden = true; $("#grOv").classList.remove("screen", "gxs", "dark"); document.body.classList.remove("noscroll"); renderTasks(); }
   // الشاشة بتتقاس على الجزء الظاهر فوق الكيبورد، فاللوحة اللي تحت بتطلع فوقه بدل ما تستخبى وراه
   function gxFit() {
     const ov = $("#grOv"), vv = window.visualViewport; if (!ov) return;
