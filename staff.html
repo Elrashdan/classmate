@@ -1319,7 +1319,7 @@
       nav: { items, on: sNavOn(), help: { a: 'id="goHelp2"' }, me: { name: me.name || "", short, sub: ROLE[me.role] || "" } },
       acct: { name: me.name || "", sub: [ROLE[me.role], me.email].filter(Boolean).join(" · "), items: acctItems },
       body: `<div class="pg sv-${view}${view === "course" ? " ct-" + ctab : ""}">${body}</div>`,
-      extra: H.appearance() + sPwSheet() + sNewCSheet() + (view === "course" ? sPickSheet() : "")
+      extra: H.appearance() + sPwSheet() + sNewCSheet() + (view === "course" ? sPickSheet() + sStartSheet() : "")
     });
   }
   function sPwSheet() {
@@ -1389,7 +1389,7 @@
       : r === "ta" ? `أنت معيد في هذه المادة. يمكنك بدء المحاضرات والموافقة على الطلبات والتسجيل اليدوي وإضافة طالب، أما رفع ملف الطلبة وإدارة الفريق فهما للمحاضر ${esc(staffName(c.owner_email))}.`
       : r === "admin" ? `هذه مادة ${esc(staffName(c.owner_email))}. لك فيها صلاحيات صاحب المادة كاملة بصفتك ${me.role === "head" ? "رئيس القسم" : "مسؤولًا"}، وكل ما تفعله يُكتب في سجل المادة باسمك.`
       : r === "viewer" ? `هذه مادة ${esc(staffName(c.owner_email))}. تطّلع عليها بصفتك مسؤولًا، للقراءة والتصدير فقط.` : "";
-    const panes = ["live", "students", "reg", "report", "tasks", "team", "log"].map(k => `<div class="tabpane" id="pane-${k}" role="tabpanel" ${ctab === k ? "" : "hidden"}>${k === "live" ? `<div id="sessionArea"></div><section id="livePanel"></section>` : `<section id="${{ students: "rosterPanel", reg: "regPanel", report: "reportPanel", tasks: "tasksPanel", team: "teamPanel", log: "auditPanel" }[k]}"></section>`}</div>`).join("");
+    const panes = ["live", "students", "reg", "report", "tasks", "team", "log"].map(k => `<div class="tabpane" id="pane-${k}" role="tabpanel" ${ctab === k ? "" : "hidden"}>${k === "live" ? `<div class="cols r lv-cols" id="lvCols"><div id="sessionArea" class="stack"></div><section id="livePanel" class="stack"></section></div>` : `<section id="${{ students: "rosterPanel", reg: "regPanel", report: "reportPanel", tasks: "tasksPanel", team: "teamPanel", log: "auditPanel" }[k]}"></section>`}</div>`).join("");
     return `${cHead(c)}${note ? `<div class="msg ${c.no_owner && isOwner(c) ? "warn" : "info"} c-role" role="note">${note}</div>` : ""}<div id="rsReqs" hidden></div>${panes}`;
   }
   function ttBody() { return `<div id="ttArea">${H.loading("جارٍ تحميل الجدول…")}</div>`; }
@@ -1581,12 +1581,26 @@
   }
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-reopen]"); if (b) { ev.preventDefault(); reopenSess(b.dataset.reopen); } });
   let ssAdv = false; // b225: «إعدادات المحاضرة» مطوية افتراضيًّا
+  /* b236: قسم «المحاضرة» على التصميم الجديد: عمودان أثناء المحاضرة، وبطاقة البدء مع حاضر والأرقام وآخر المحاضرات قبلها */
+  let ssGrp = null;
+  function lvLayout(two) { const w = $("#lvCols"); if (w) w.classList.toggle("one", !two); }
+  function lvSetupTop(c) { return dhKpis(c).replace('class="g4" id="dhKpis"', 'class="g4 lv-k" id="dhKpis"'); }
+  function lvRecent() {
+    const ss = D.sessions.filter(x => !x.cancelled && x.ended).sort((a, b) => new Date(b.started_at) - new Date(a.started_at)).slice(0, 4);
+    if (!ss.length) return "";
+    return `<div class="card pad0"><div class="ch" style="padding:16px 18px 0"><h4>آخر المحاضرات</h4><button type="button" class="lnk" data-tile="reg">الكشف كاملًا</button></div>${ss.map(x => { const exp = D.enroll.filter(e => isOwn(x, e)), p = exp.filter(e => counted((D.att[x.id] || {})[e.student_code])).length;
+      return `<div class="row"><span class="ico l">${H.I("cal")}</span><div class="t"><b>${esc(CM.fmtD(x.started_at))} · المحاضرة ${x.n}</b><small>${x.grp ? "المجموعة " + esc(x.grp) : "الدفعة كاملة"} · ${x.kind === "outdoor" ? "خارجية" : "في القاعة"}</small></div><span class="num mut">${p} من ${exp.length}</span></div>`; }).join("")}</div>`;
+  }
+  function lvWireTop(root) { root.querySelectorAll("[data-tile]").forEach(b => b.onclick = () => { ctab = b.dataset.tile; store.set("cm_tab", ctab); showTab(ctab); H.scrollTop(); }); }
+  function sStartSheet() { return H.sheet("start", `<div class="stack" id="startForm"></div>`, { title: "ابدأ محاضرة", label: "ابدأ محاضرة", cls: "ss-sh" }); }
   function renderSession() {
     const c = course(), s = running(), el = $("#sessionArea");
     if (!canRun(c)) {
-      if (!s) { el.innerHTML = `<section class="panel"><h2>لا توجد محاضرة جارية</h2><p class="muted small">يبدأ المحاضرات المحاضرُ أو المعيد المسؤول عن المادة.</p></section>`; return; }
+      lvLayout(false);
+      if (!s) { el.innerHTML = lvSetupTop(c) + `<div class="card lv-hero"><div class="t"><b>لا توجد محاضرة جارية</b><small>يبدأ المحاضرات المحاضرُ أو المعيد المسؤول عن المادة.</small></div>${H.R("sleep", "lv-rb")}</div>` + lvRecent(); lvWireTop(el); return; }
       const exp = D.enroll.filter(e => isOwn(s, e));
-      el.innerHTML = `<section class="panel"><div class="eyebrow">المحاضرة ${s.n} · ${s.grp ? "مجموعة " + esc(s.grp) : "الدفعة كاملة"}</div><h2>${isOpen(s) ? "التسجيل مفتوح الآن" : "أُغلق التسجيل"}</h2><p class="muted small">حضر ${exp.filter(e => counted((D.att[s.id] || {})[e.student_code])).length} من ${exp.length}. يظهر الرمز للمحاضر والمعيد فقط.</p></section>`;
+      el.innerHTML = `<div class="vis lvq"><span class="live">${s.grp ? "مجموعة " + esc(s.grp) : "الدفعة كاملة"} · المحاضرة ${s.n}</span><b class="lvq-t">${isOpen(s) ? "التسجيل مفتوح الآن" : "أُغلق التسجيل"}</b><small>حضر ${exp.filter(e => counted((D.att[s.id] || {})[e.student_code])).length} من ${exp.length}. يظهر الرمز للمحاضر والمعيد فقط.</small></div>`;
+      lvLayout(true);
       return;
     }
     if (!s) {
@@ -1594,36 +1608,32 @@
       let sugg = "", why = "";
       if (gs.length > 1) { const last = [...D.sessions].reverse().find(x => x.grp); sugg = last ? gs[(gs.indexOf(last.grp) + 1) % gs.length] : gs[0]; why = last ? `كانت آخر محاضرة للمجموعة ${last.grp}، فالدور الآن على المجموعة ${sugg}.` : ""; }
       // b180: كل الاختيارات والتنبيه المهم قبل زرار البدء (كانوا تحته)، والحقول القصيرة جنب بعض، والفورم بعرض معقول
-      el.innerHTML = reopenBar() + `<section class="panel ss-form">
-        <div><div class="eyebrow">المحاضرة ${n}</div><h2>ابدأ محاضرة جديدة</h2></div>
-        ${!D.enroll.length ? `<div class="msg warn">ارفع ملف الطلبة أولًا من تبويب «الطلبة».</div>` : ""}
-        <div class="ss-grid ss-grp">
-          ${gs.length > 1 ? `<label class="f ss-wide"><span>هذه المحاضرة لـ</span><select id="sGrp">${gs.map(g => `<option value="${esc(g)}" ${g === sugg ? "selected" : ""}>مجموعة ${esc(g)} (${CM.n(D.enroll.filter(e => e.grp === g).length, CM.W.student)})</option>`).join("")}<option value="">الدفعة كاملة</option></select></label>` : ""}
-        </div>
-        <details class="ss-adv" id="sAdv" ${ssAdv ? "open" : ""}><summary><span><b>إعدادات المحاضرة</b><span class="muted small">${kindPick === "outdoor" ? "خارجية" : "في القاعة"} · التسجيل مفتوح ${CM.n(+(store.get(kindPick === "outdoor" ? "cm_min_out" : "cm_min") || (kindPick === "outdoor" ? 30 : 10)), CM.W.minute)} · النطاق ${esc(store.get(kindPick === "outdoor" ? "cm_rad_out" : "cm_rad") || (kindPick === "outdoor" ? 200 : 80))} متر</span></span><span class="ss-adv-l">تغيير</span></summary>
-        <div class="ss-grid">
-          <label class="f ss-wide"><span>نوع المحاضرة</span><select id="sKind"><option value="hall" ${kindPick === "hall" ? "selected" : ""}>في القاعة</option><option value="outdoor" ${kindPick === "outdoor" ? "selected" : ""}>خارجية (رسم خارجي، زيارة…)</option></select></label>
-          <label class="f"><span>مدة فتح التسجيل (دقائق)</span><input type="text" id="sMin" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${esc(store.get(kindPick === "outdoor" ? "cm_min_out" : "cm_min") || (kindPick === "outdoor" ? 30 : 10))}"></label>
-          <label class="f"><span>${kindPick === "outdoor" ? "النطاق حول موقعك (متر)" : "نطاق القاعة (متر)"}</span><input type="text" id="sRad" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${esc(store.get(kindPick === "outdoor" ? "cm_rad_out" : "cm_rad") || (kindPick === "outdoor" ? 200 : 80))}"></label>
-        </div>
-        ${gs.length > 1 ? `<div class="ss-mk"><label class="row"><input type="checkbox" id="sMk"> السماح بالحضور التعويضي لطلبة المجموعة الأخرى</label><p class="muted small">${why} يُلغي الحضور التعويضي غيابًا واحدًا من غيابات الطالب في مجموعته.</p></div>` : ""}
-        </details>
+      lvLayout(false);
+      const ssMin = esc(store.get(kindPick === "outdoor" ? "cm_min_out" : "cm_min") || (kindPick === "outdoor" ? 30 : 10)), ssRad = esc(store.get(kindPick === "outdoor" ? "cm_rad_out" : "cm_rad") || (kindPick === "outdoor" ? 200 : 80));
+      el.innerHTML = reopenBar() + `<div class="vis lv-hero">${H.R("point", "lv-rb", 1)}<div class="lvh-t"><small>لا توجد محاضرة جارية الآن</small><b>${sugg ? "الدور على المجموعة " + esc(sugg) : "المحاضرة " + n}</b>${why ? `<p>${esc(why)}</p>` : `<p>ابدأ من داخل القاعة، ويسجّل الطلبة بالرمز من هواتفهم.</p>`}
+        <div class="now-a"><button type="button" class="btn lime" data-open="start" ${!D.enroll.length ? "disabled" : ""}>${H.I("play")} ابدأ المحاضرة ${n}</button></div></div></div>
+        ${!D.enroll.length ? `<div class="msg warn">ارفع ملف الطلبة أولًا من قسم «الطلبة».</div>` : ""}` + lvSetupTop(c) + lvRecent();
+      lvWireTop(el);
+      const sf = $("#startForm"), sfOpen = sf && sf.closest(".sht.on");
+      if (sf) sf.innerHTML = `
+        ${gs.length > 1 ? `<div><small class="mut">من الحاضر؟</small><div class="seg ss-seg" role="group" aria-label="المجموعة" data-keep-seg style="margin-top:6px">${gs.map(g => `<button type="button" data-ssg="${esc(g)}" class="${g === (ssGrp ?? sugg) ? "on" : ""}">مج ${esc(g)}<i>${D.enroll.filter(e => e.grp === g).length}</i></button>`).join("")}<button type="button" data-ssg="" class="${(ssGrp ?? sugg) === "" ? "on" : ""}">الدفعة كلها</button></div></div>` : ""}
+        <div class="g2"><label class="fld">نوع المحاضرة<select id="sKind"><option value="hall" ${kindPick === "hall" ? "selected" : ""}>في القاعة</option><option value="outdoor" ${kindPick === "outdoor" ? "selected" : ""}>خارجية (رسم خارجي، زيارة…)</option></select></label>
+        <label class="fld">مدة فتح التسجيل (دقائق)<input type="text" id="sMin" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${ssMin}" data-nokeep></label></div>
+        <div class="ss-loc"><span class="ico l">${H.I("pin")}</span><div class="t"><b>${kindPick === "outdoor" ? "النطاق حول موقعك" : "نطاق القاعة"}: ${ssRad} مترًا حول موقعك</b><small>${kindPick === "outdoor" ? "موقعك عند البدء يصبح مركز المكان، والرمز يظهر على هاتفك ملء الشاشة." : "ابدأ وأنت داخل القاعة: موقعك عند البدء يصبح مركزها."}</small></div><label class="ss-rad"><span class="sr">النطاق بالمتر</span><input type="text" id="sRad" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${ssRad}" data-nokeep></label></div>
+        ${gs.length > 1 ? `<label class="row ss-mk"><div class="t"><b>السماح بالحضور التعويضي</b><small>لطلبة المجموعات الأخرى · يُلغي غيابًا واحدًا من غيابات الطالب في مجموعته</small></div><input type="checkbox" id="sMk" class="tgl"></label>` : ""}
         ${startState && startState.geoFail ? `<div class="msg warn">${startState.geoFail === "denied" ? "رفض المتصفح إذن الموقع. فعّله من إعدادات المتصفح لموقع حاضرو، ثم أعد المحاولة." : "تعذّر تحديد موقعك. جرّب بالقرب من نافذة أو من الهاتف."}
-          <div class="row" style="margin-top:8px"><button class="btn sm" id="sRetry">أعد المحاولة</button><button class="btn sm ghost" id="sNoGeo">ابدأ دون التحقق من الموقع</button></div></div>` : ""}
-        <div class="msg ss-tip">${kindPick === "outdoor"
-          ? "<b>محاضرة خارجية:</b> موقعك عند البدء يصبح مركز المكان، والرمز يظهر على هاتفك لتعرضه ملء الشاشة. ومن تعذّر عليه الوصول للرمز أو الإنترنت، امسح بطاقة حضوره من «مسح بطاقات الطلبة»."
-          : "<b>ابدأ وأنت داخل القاعة:</b> موقعك عند البدء يصبح مركز القاعة، ويولّد الخادم مفتاحًا جديدًا لرمز هذه المحاضرة وحدها."}</div>
-        <button class="btn primary block ss-go" id="sStart" ${startState === "locating" || !D.enroll.length ? "disabled" : ""}>${startState === "locating" ? `<span class="spinner"></span> جارٍ تحديد موقعك…` : "ابدأ المحاضرة " + n}</button>
-      </section>`;
+          <div class="row" style="margin-top:8px;padding:0;border:0"><button class="btn sm" id="sRetry">أعد المحاولة</button><button class="btn sm ghost" id="sNoGeo">ابدأ دون التحقق من الموقع</button></div></div>` : ""}
+        <button class="btn pri blk lg" id="sStart" ${startState === "locating" || !D.enroll.length ? "disabled" : ""}>${startState === "locating" ? `<span class="spinner"></span> جارٍ تحديد موقعك…` : H.I("play") + " ابدأ المحاضرة " + n}</button>`;
+      if (!sf) return;
+      sf.querySelectorAll("[data-ssg]").forEach(b => b.onclick = () => { ssGrp = b.dataset.ssg; sf.querySelectorAll("[data-ssg]").forEach(x => x.classList.toggle("on", x === b)); });
       $("#sKind").onchange = () => { kindPick = $("#sKind").value; ssAdv = true; renderSession(); };
-      $("#sAdv").ontoggle = () => { ssAdv = $("#sAdv").open; };
       const start = async (geo) => {
         const kind = $("#sKind").value, out = kind === "outdoor";
-        const grp = $("#sGrp") ? $("#sGrp").value : "", mk = !!($("#sMk") && $("#sMk").checked), mins = Math.min(120, Math.max(1, +CM.normDigits($("#sMin").value) || (out ? 30 : 10))), rad = Math.min(500, Math.max(20, +CM.normDigits($("#sRad").value) || (out ? 200 : 80)));
+        const grp = gs.length > 1 ? (ssGrp ?? sugg) : "", mk = !!($("#sMk") && $("#sMk").checked), mins = Math.min(120, Math.max(1, +CM.normDigits($("#sMin").value) || (out ? 30 : 10))), rad = Math.min(500, Math.max(20, +CM.normDigits($("#sRad").value) || (out ? 200 : 80)));
         store.set(out ? "cm_min_out" : "cm_min", mins); store.set(out ? "cm_rad_out" : "cm_rad", rad);
         let pos = { lat: null, lng: null };
         if (geo) { startState = "locating"; renderSession(); pos = await CM.getPosition(20000); if (pos.error) { startState = { geoFail: pos.error, grp, mk }; return renderSession(); } }
-        try { await rpc("start_session", { cid: c.id, p_grp: grp, p_makeup: mk, p_minutes: mins, p_radius: rad, p_lat: pos.lat, p_lng: pos.lng, p_kind: kind }); liveTab = "all"; }
+        try { await rpc("start_session", { cid: c.id, p_grp: grp, p_makeup: mk, p_minutes: mins, p_radius: rad, p_lat: pos.lat, p_lng: pos.lng, p_kind: kind }); liveTab = "all"; ssGrp = null; H.close(); }
         catch (e) { showErr(e); }
         startState = null; await loadCourse().catch(showErr);
       };
@@ -1633,26 +1643,27 @@
       return;
     }
     const open = isOpen(s), outd = s.kind === "outdoor";
-    // b225: خطوات المحاضرة الثلاثة ظاهرة، وزرار رئيسي واحد للخطوة الحالية، والباقي في «خيارات أخرى»
-    const step = (i, t) => `<li class="${(open ? 1 : 2) === i ? "on" : (open ? 1 : 2) > i ? "done" : ""}"><i>${i}</i><span>${t}</span></li>`;
-    el.innerHTML = `<section class="board">
-      <div><div class="lbl">${esc(c.name)} ${progTag(c)} · المحاضرة ${s.n}${outd ? " · خارجية" : ""} · ${s.grp ? "مجموعة " + esc(s.grp) + (s.allow_makeup ? " · التعويض متاح" : " · التعويض غير متاح") : "الدفعة كاملة"}</div><h2>${open ? "التسجيل مفتوح: الطلبة يسجّلون الآن" : "التسجيل مغلق"}</h2></div>
-      <ol class="bd-steps" aria-label="خطوات المحاضرة">${step(1, "الطلبة يسجّلون بالرمز")}${step(2, "إغلاق التسجيل ومراجعة الطلبات")}${step(3, "إنهاء المحاضرة")}</ol>
-      <div class="bd-acts no-print">
-        ${open ? `<button class="btn primary bd-main" id="bProj">${outd ? "اعرض الرمز ملء الشاشة" : "اعرض الرمز على جهاز العرض"}</button><button class="btn" id="bClose">إغلاق التسجيل</button>`
-          : `<button class="btn primary bd-main" id="bEnd">إنهاء المحاضرة</button><button class="btn" id="bReopen">إعادة فتح التسجيل 10 دقائق</button>`}
-        ${CM.dd("خيارات أخرى", [`<button class="dd-i" id="bScan" title="للطالب الذي لا يتوفر لديه إنترنت أو GPS">مسح بطاقات الطلبة</button>`, open ? `<hr><button class="dd-i danger" id="bEnd">إنهاء المحاضرة الآن</button>` : ""], { end: true })}
-      </div>
-      ${open ? `<div class="bgrid"><div class="bqr"><div class="qrimg" id="bQr"></div><div class="qbar"><i id="bQbar"></i></div><span class="lbl">رمز QR · يتغيّر كل 15 ثانية</span></div>
-        <div class="bcode"><div class="code" id="bCode">··· ···</div><div class="bar"><i id="bBar"></i></div><div class="row between lbl"><span id="bNext"></span><span id="bLeft"></span></div></div></div>`
-        : `<p class="lbl">أُغلق التسجيل بالرمز ${s.closed_at ? "الساعة " + CM.fmtT(s.closed_at) : ""}. راجِع الطلبات المعلّقة تحت (موافقة أو رفض)، وسجّل يدويًّا من يلزم، أو امسح بطاقات الحضور من «خيارات أخرى»، ثم اضغط «إنهاء المحاضرة». أي طلب معلّق وقت الإنهاء يُحتسب غيابًا.</p>`}
-      <div class="lbl">${s.lat == null ? "دون التحقق من الموقع" : "النطاق " + s.radius + " متر حول مكان بدء المحاضرة"} · الطالب الذي لا يتوفر لديه إنترنت أو GPS: امسح بطاقة حضوره من هاتفه · بدأها ${esc(staffName(s.started_by))} الساعة ${CM.fmtT(s.started_at)}</div>
-    </section>`;
+    lvLayout(true);
+    const stp = (i, t) => { const cur = open ? 1 : 2; return `<span class="${cur === i ? "c" : cur > i ? "d" : ""}"><i>${cur > i ? H.I("check") : i}</i>${t}</span>`; };
+    const where = `${s.grp ? "المجموعة " + esc(s.grp) : "الدفعة كاملة"}${outd ? " · خارجية" : ""}${s.grp ? (s.allow_makeup ? " · التعويض متاح" : "") : ""}`;
+    el.innerHTML = `<div class="vis lvq${open ? "" : " shut"}">
+      <span class="live">${where} · ${open ? "التسجيل مفتوح" : "التسجيل مغلق"}</span>
+      ${open ? `<div class="qr lvq-qr" id="bQr" aria-label="رمز QR للتسجيل"></div><div class="lvq-qb"><i id="bQbar"></i></div>
+        <div class="gl lvq-code" id="bCode" dir="ltr">··· ···</div><div class="lvq-cb"><i id="bBar"></i></div>
+        <small class="lvq-s"><span id="bNext"></span> · <span id="bLeft"></span></small>`
+        : `<b class="lvq-t">أُغلق التسجيل بالرمز${s.closed_at ? " الساعة " + CM.fmtT(s.closed_at) : ""}</b><small class="lvq-s">راجِع الطلبات المعلّقة، وسجّل يدويًّا من يلزم، ثم أنهِ المحاضرة. أي طلب معلّق وقت الإنهاء يُحتسب غيابًا.</small>`}
+      <div class="now-a no-print">${open ? `<button class="btn" id="bProj">${H.I("proj")} ${outd ? "اعرض الرمز ملء الشاشة" : "اعرض على جهاز العرض"}</button>` : `<button class="btn" id="bReopen">${H.I("undo")} أعد فتح التسجيل 10 دقائق</button>`}<button type="button" class="ib lvq-more" data-open="lvmore" aria-label="خيارات أخرى" aria-haspopup="true">${H.I("more")}</button></div>
+    </div>
+    <div class="card lv-steps"><div class="steps" aria-label="خطوات المحاضرة">${stp(1, "الطلبة يسجّلون")}<em></em>${stp(2, "أغلق وراجع")}<em></em>${stp(3, "إنهاء")}</div>
+      <div class="lv-acts no-print">${open ? `<button class="btn pri" id="bClose">${H.I("lock")} أغلق التسجيل</button><button class="btn out" id="bScan2">${H.I("scan")} امسح البطاقات</button>` : `<button class="btn pri" id="bEnd">${H.I("stop")} أنهِ المحاضرة ${s.n}</button><button class="btn out" id="bScan2">${H.I("scan")} امسح البطاقات</button>`}</div>
+      <small class="mut lv-meta">${s.lat == null ? "دون التحقق من الموقع" : "النطاق " + s.radius + " متر حول مكان بدء المحاضرة"} · بدأها ${esc(staffName(s.started_by))} الساعة ${CM.fmtT(s.started_at)} · الطالب الذي لا يتوفر لديه إنترنت أو GPS: امسح بطاقة حضوره من هاتفه</small>
+    </div>
+    <div class="pop lecp lvm-pop" data-pop="lvmore" role="menu" aria-label="خيارات المحاضرة"><button type="button" class="mi" id="bScan" role="menuitem">${H.I("scan")} مسح بطاقات الطلبة</button>${open ? `<button type="button" class="mi dng" id="bEnd" role="menuitem">${H.I("stop")} إنهاء المحاضرة الآن</button>` : ""}</div>`;
     if (open) {
       $("#bProj").onclick = () => { $("#overlay").hidden = false; tick(); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
       $("#bClose").onclick = () => act(() => rpc("close_session", { sid: s.id }), loadCourse);
     }
-    $("#bScan").onclick = () => openScanner(s);
+    $("#bScan").onclick = () => openScanner(s); $("#bScan2").onclick = () => openScanner(s);
     // b208: إعادة فتح التسجيل بالرمز لنفس المحاضرة (نفس الحضور، من غير إنهاء)
     const ro = $("#bReopen"); if (ro) ro.onclick = async () => { ro.disabled = true; await act(() => rpc("reopen_registration", { sid: s.id, p_minutes: 10 }), loadCourse); ro.disabled = false; };
     paintQr();
@@ -1673,9 +1684,9 @@
   function keepScroll(sel, fn) {
     const el = $(sel), y = window.scrollY;
     const key = (x, i) => x.id || "i" + i, pos = {};
-    if (el) [...el.querySelectorAll(".list,.tbl-wrap")].forEach((x, i) => { pos[key(x, i)] = [x.scrollTop, x.scrollLeft]; });
+    if (el) [...el.querySelectorAll(".list,.tbl-wrap,.lvl")].forEach((x, i) => { pos[key(x, i)] = [x.scrollTop, x.scrollLeft]; });
     fn();
-    if (el) [...el.querySelectorAll(".list,.tbl-wrap")].forEach((x, i) => { const p = pos[key(x, i)]; if (p) { x.scrollTop = p[0]; x.scrollLeft = p[1]; } });
+    if (el) [...el.querySelectorAll(".list,.tbl-wrap,.lvl")].forEach((x, i) => { const p = pos[key(x, i)]; if (p) { x.scrollTop = p[0]; x.scrollLeft = p[1]; } });
     if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
   }
   /* ---------- live attendance ---------- */
@@ -1722,7 +1733,7 @@
     const el = $("#livePanel"); if (!el) return;
     const ae = document.activeElement, keepQ = ae && ae.id === "lvQ", selA = keepQ ? ae.selectionStart : 0, selB = keepQ ? ae.selectionEnd : 0;
     const c = course(), s = running() || D.sessions[D.sessions.length - 1];
-    if (!s) { el.innerHTML = `<h2>الحضور</h2><div class="empty">ابدأ أول محاضرة، وسيظهر هنا كل طالب فور تسجيله.</div>`; return; }
+    if (!s) { el.innerHTML = `<div class="card lv-first">${H.R("wave", "", 1)}<div class="t"><b>لم تبدأ أي محاضرة بعد</b><small>ابدأ أول محاضرة، وسيظهر هنا كل طالب فور تسجيله.</small></div></div>`; return; }
     if (lv.sid !== s.id) { lv = { sid: s.id, q: lv.q, sort: null, f: { st: null, grp: null } }; lvSel.clear(); }
     const recs = D.att[s.id] || {};
     const pres = D.enroll.filter(e => counted(recs[e.student_code]));
@@ -1750,33 +1761,33 @@
     const allChecked = shownSel.length && shownSel.every(k => lvSel.has(k));
     const TABN = { all: "الكل", pend: "معلّق", pres: "حاضر", rej: "محاولات مرفوضة", abs: "غائب" };
     const manCodes = Array.isArray(manFor) ? manFor : null;
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${s.grp ? "مجموعة " + esc(s.grp) : "الدفعة كاملة"} · ${esc(CM.fmtD(s.started_at))}${s.ended ? " · منتهية" : " · جارية الآن"}</div><h2>حضور المحاضرة ${s.n}</h2></div>
-      <div class="tabs" role="group">${Object.entries(TABN).map(([k, t]) => `<button data-lt="${k}" aria-pressed="${liveTab === k}">${t}${k === "pend" && pend.length ? ` <b class="cnt">${pend.length}</b>` : ""}</button>`).join("")}</div></div>
-      <div class="stats"><div class="stat"><b>${pres.length}</b><span>حاضر</span></div><div class="stat"><b>${pend.length}</b><span>بحاجة إلى موافقة</span></div><div class="stat"><b>${rej.length}</b><span>محاولة مرفوضة</span></div><div class="stat"><b>${abs.length}</b><span>${done ? "غائب" : "لم يسجّل بعد"}</span></div></div>
-      <div class="rs-bar">${CM.fq({ id: "lvQ", ph: "تصفية حضور هذه المحاضرة بالاسم أو الكود", value: lv.q })}
-        <span class="fq-n">${shown.length === items.length ? items.length + " في «" + TABN[liveTab] + "»" : "عرض " + shown.length + " من " + items.length}</span>
-        ${busy ? `<button class="btn sm ghost" id="lvClear">إلغاء الترتيب والتصفية</button>` : ""}</div>
-      ${editable && (shownPend.length || lvSel.size) ? `<div class="bulk">
-        ${lvSel.size ? `<b class="small">محدد ${lvSel.size}</b>` : ""}
-        ${selPend.length ? `<button class="btn sm primary" id="lvApSel">قبول المحدد (${selPend.length})</button><button class="btn sm danger" id="lvRjSel">${confirmKey === "rjsel" ? "متأكد؟ اضغط مرة أخرى" : "رفض المحدد (" + selPend.length + ")"}</button>` : ""}
-        ${selAbs.length ? `<button class="btn sm primary" id="lvManSel">تحضير المحدد (${selAbs.length})</button>` : ""}
-        ${!lvSel.size && shownPend.length ? `<button class="btn sm primary" id="lvApAll">${confirmKey === "apall" ? "متأكد؟ اضغط مرة أخرى" : "قبول الكل (" + shownPend.length + ")"}</button>` : ""}
-        ${lvSel.size ? `<button class="btn sm ghost" id="lvSelNone">إلغاء التحديد</button>` : ""}
-      </div>` : ""}
-      ${manCodes ? manBoxHtml(manCodes, "lvm") : ""}
-      ${shown.length ? `<div class="tbl-wrap" id="lvWrap" style="max-height:460px;overflow:auto"><table class="lvt"><thead><tr>
-        ${shownSel.length ? `<th class="cb"><input type="checkbox" id="lvAll" ${allChecked ? "checked" : ""} aria-label="تحديد الكل"></th>` : `<th class="cb"></th>`}
-        ${head("st")}${head("name")}<th></th>${head("code")}${head("grp")}${head("time")}<th>التفاصيل</th></tr></thead><tbody>
-        ${shown.map(it => { const code = it.e.student_code, can = editable && it.sel; return `<tr class="${lvSel.has(code) && can ? "sel" : ""}">
-          <td class="cb">${can ? `<input type="checkbox" data-sel="${esc(code)}" ${lvSel.has(code) ? "checked" : ""} aria-label="تحديد">` : ""}</td>
-          <td><span class="chip ${it.k}">${esc(it.chip)}</span></td>
-          <td class="nm">${esc(it.e.name)}</td>
-          <td><div class="row" style="flex-wrap:nowrap">${!editable ? "" : it.sel === "pend" ? `<button class="btn sm" data-ap="${esc(code)}">موافقة</button><button class="btn sm danger" data-rj="${esc(code)}">رفض</button>` : it.sel === "abs" ? `<button class="btn sm" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="btn sm ghost" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}">إلغاء</button>`}</div></td>
-          <td class="mono">${esc(code)}</td><td>${esc(it.e.grp || "—")}</td>
-          <td class="mono small">${it.r ? CM.fmtT(it.r.at) : ""}</td>
-          <td class="small muted">${[it.r && it.r.dist != null ? "على بعد " + CM.dist(it.r.dist) : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ")}</td>
-        </tr>`; }).join("")}
-      </tbody></table></div>` : q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}`;
+    const fb = (k, t) => { const C = LCOLS[k], srt = sort.col === k && !!lv.sort, flt = C.list && lv.f[k]; return `<button type="button" class="chip fbtn ${srt || flt ? "on" : ""}" data-lcol="${k}" aria-haspopup="true">${t}${sort.col === k && lv.sort ? (sort.dir > 0 ? " ▲" : " ▼") : ""}${flt ? " ·" : ""}${H.I("chevd")}</button>`; };
+    const kp = (n, t, cls) => `<div class="kpi ${cls}"><b class="num">${n}</b><small>${t}</small></div>`;
+    el.innerHTML = `<div class="ch lv-h"><div><small class="mut">${s.grp ? "المجموعة " + esc(s.grp) : "الدفعة كاملة"} · ${esc(CM.fmtD(s.started_at))}${s.ended ? " · منتهية" : " · جارية الآن"}</small><h3>حضور المحاضرة ${s.n}</h3></div></div>
+      <div class="g4 mini lv-k">${kp(pres.length, "حاضر", "ok")}${kp(pend.length, "بحاجة إلى موافقة", pend.length ? "warn" : "")}${kp(rej.length, "محاولة مرفوضة", rej.length ? "bad" : "")}${kp(abs.length, done ? "غائب" : "لم يسجّل بعد", "")}</div>
+      <div class="card pad0 lv-card">
+        <div class="row tbar lv-tb"><div class="seg lv-seg" role="group" aria-label="عرض الطلبة" data-keep-seg>${Object.entries(TABN).map(([k, t]) => `<button type="button" data-lt="${k}" class="${liveTab === k ? "on" : ""}" aria-pressed="${liveTab === k}">${t}<i>${{ all: pres.length + pend.length, pend: pend.length, pres: pres.length, rej: rej.length, abs: abs.length }[k]}</i></button>`).join("")}</div></div>
+        <div class="lv-fq">${CM.fq({ id: "lvQ", ph: "ابحث بالاسم أو الكود", value: lv.q })}</div>
+        <div class="lv-fl">${fb("st", "الحالة")}${fb("name", "الاسم")}${fb("grp", "المجموعة")}${fb("time", "الوقت")}<span class="mut lv-n">${shown.length === items.length ? items.length + " طالب" : "عرض " + shown.length + " من " + items.length}</span>${busy ? `<button type="button" class="btn sm txt" id="lvClear">${H.I("x")} إلغاء الترتيب والتصفية</button>` : ""}</div>
+        ${editable && (shownPend.length || lvSel.size) ? `<div class="bulk lv-bulk">
+          ${shownSel.length ? `<label class="lv-all"><input type="checkbox" id="lvAll" ${allChecked ? "checked" : ""} aria-label="تحديد الكل"> ${lvSel.size ? "محدد " + lvSel.size : "تحديد الكل"}</label>` : ""}
+          ${selPend.length ? `<button class="btn sm pri" id="lvApSel">${H.I("check")} قبول المحدد (${selPend.length})</button><button class="btn sm dng" id="lvRjSel">${confirmKey === "rjsel" ? "متأكد؟ اضغط مرة أخرى" : "رفض المحدد (" + selPend.length + ")"}</button>` : ""}
+          ${selAbs.length ? `<button class="btn sm pri" id="lvManSel">تحضير المحدد (${selAbs.length})</button>` : ""}
+          ${!lvSel.size && shownPend.length ? `<button class="btn sm pri" id="lvApAll">${confirmKey === "apall" ? "متأكد؟ اضغط مرة أخرى" : H.I("check") + " قبول الكل (" + shownPend.length + ")"}</button>` : ""}
+          ${lvSel.size ? `<button class="btn sm txt" id="lvSelNone">إلغاء التحديد</button>` : ""}
+        </div>` : ""}
+        ${manCodes ? `<div class="lv-man">${manBoxHtml(manCodes, "lvm")}</div>` : ""}
+      ${shown.length ? `<div class="lvl" id="lvWrap">
+        ${shown.map(it => { const code = it.e.student_code, can = editable && it.sel, det = [it.r ? CM.fmtT(it.r.at) : "", it.r && it.r.dist != null ? "على بعد " + CM.dist(it.r.dist) : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
+          return `<div class="row lv-r${lvSel.has(code) && can ? " sel" : ""}">
+          ${editable ? `<span class="lv-cb">${can ? `<input type="checkbox" data-sel="${esc(code)}" ${lvSel.has(code) ? "checked" : ""} aria-label="تحديد ${esc(it.e.name)}">` : ""}</span>` : ""}
+          <span class="av s ${H.avc(it.e.name)}">${esc(H.ini(it.e.name))}</span>
+          <div class="t"><b>${esc(it.e.name)}</b><small><span class="mono">${esc(code)}</span>${it.e.grp ? " · مج " + esc(it.e.grp) : ""}${det ? `<span class="only-ph"> · ${det}</span>` : ""}</small></div>
+          <div class="ra">${det ? `<small class="mut hide-ph lv-det">${det}</small>` : ""}<span class="chip ${it.k === "man" ? "info" : it.k}">${esc(it.chip)}</span>
+            ${!editable ? "" : it.sel === "pend" ? `<button class="btn sm pri" data-ap="${esc(code)}">موافقة</button><button class="ib dng" data-rj="${esc(code)}" aria-label="رفض ${esc(it.e.name)}" title="رفض">${H.I("x")}</button>` : it.sel === "abs" ? `<button class="btn sm out" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="ib" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}" title="إلغاء الحضور">${H.I("undo")}</button>`}</div>
+        </div>`; }).join("")}
+      </div>` : `<div class="lv-empty">${q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}</div>`}
+      </div>`;
     const after = async () => { if (running()) await refreshLive(); else await loadCourse(); };
     el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lvSel.clear(); confirmKey = null; renderLive(); });
     const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; renderLive(); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
