@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b246">
+<link rel="stylesheet" href="hd.css?v=b247">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b246"></script>
+<script src="hd.js?v=b247"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -4910,9 +4910,11 @@
   function pushSumHtml(c) {
     if (!D.enroll.length) return "";
     const on = D.enroll.filter(e => D.push.has(e.student_code)).length, off = D.enroll.length - on, pct = Math.round(on / D.enroll.length * 100);
-    return `<div class="push-sum"><div class="push-bar" role="img" aria-label="${pct}% فعّلوا الإشعارات"><i style="width:${pct}%"></i></div>
-      <span class="small"><b>${on}</b> من ${CM.n(D.enroll.length, CM.W.student)} فعّلوا الإشعارات على هواتفهم${off ? ` · <b>${off}</b> لم يفعّلوها بعد` : " ✓"}</span>
-      ${off ? `<button class="btn sm ghost" id="pushCopy">نسخ رسالة تذكير لهم</button>` : ""}</div>`;
+    return `<div class="push-sum${off ? "" : " ok"}"><span class="ico">${H.I("bell")}</span>
+      <div class="ps-t"><b>${off ? CM.n(off, CM.W.student) + " لم يفعّلوا الإشعارات" : "كل الطلبة فعّلوا الإشعارات"}</b>
+      <small>فعّلها ${on} من ${D.enroll.length}${off ? " · لن يصلهم تنبيه بدء المحاضرة" : ""}</small>
+      <div class="push-bar" role="img" aria-label="${pct}% فعّلوا الإشعارات"><i style="width:${pct}%"></i></div></div>
+      ${off ? `<button type="button" class="btn sm out" id="pushCopy">${H.I("copy")}<span>نسخ تذكير</span></button>` : ""}</div>`;
   }
   function wirePushSum(c) {
     const b = $("#pushCopy"); if (!b) return;
@@ -4920,7 +4922,7 @@
       const off = D.enroll.filter(e => !D.push.has(e.student_code)).sort(byGroupName);
       const t = `تذكير لطلبة مادة «${c.name}»: فعّلوا الإشعارات على حاضرو حتى يصلكم تنبيه بدء المحاضرة وإنذارات الغياب والدرجات.\nافتح الموقع واضغط «تفعيل الإشعارات». على الآيفون: من Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح حاضرو من الأيقونة ثم فعّلها.\n\nلم يفعّلها بعد (${off.length}):\n` + off.map(e => `- ${e.student_code} ${e.name}`).join("\n");
       try { await navigator.clipboard.writeText(t); b.textContent = "تم النسخ ✓"; } catch { prompt("انسخ الرسالة:", t); }
-      setTimeout(() => { b.textContent = "نسخ رسالة تذكير لهم"; }, 2500);
+      setTimeout(() => { b.innerHTML = `${H.I("copy")}<span>نسخ تذكير</span>`; }, 2500);
     };
   }
 
@@ -5005,7 +5007,7 @@
       ${msgHtml("roster")}
       ${splitHtml(c)}
       ${pushSumHtml(c)}
-      ${n ? `<div class="rg-tb rs-tb">${CM.fq({ id: "rsQ", ph: "ابحث بالاسم أو الكود في " + CM.n(n, CM.W.student), value: rv.q })}<span class="fq-n" id="rsCount"></span><button type="button" class="btn sm ghost" id="rsClear" ${busy ? "" : "hidden"}>${H.I("x")} إلغاء الترتيب والتصفية</button></div>
+      ${n ? `<div class="rg-tb rs-tb">${CM.fq({ id: "rsQ", ph: "ابحث في " + CM.n(n, CM.W.student), value: rv.q })}<span class="fq-n" id="rsCount" aria-live="polite"></span><button type="button" class="btn sm ghost" id="rsClear" ${busy ? "" : "hidden"}>${H.I("x")} إلغاء الترتيب والتصفية</button></div>
         <div id="rsList" class="rs-list"></div><div class="card pad0 rg-card rs-card" id="rsCard"><div class="tw" id="rsWrap"><table class="t reg rs" id="rsTbl"></table></div></div>`
         : H.empty("لا يوجد طلبة بعد", "think", mng ? "نزّل «نموذج إكسل» من «المزيد»، واملأه بأكواد الطلبة وأسمائهم ومجموعاتهم، ثم ارفعه. أو أضف طالبًا واحدًا بزر «طالب»." : "لم يرفع المحاضر ملف الطلبة بعد.")}
       ${add ? rsAddSheet(gOpts) : ""}
@@ -5079,7 +5081,7 @@
     const tb = $("#rsTbl"); if (!tb || !D) return;
     const c = course(), mng = canManage(c), rows = rosterRows(), ms = markSess();
     const busy = !!rv.q.trim() || !!rv.f.grp || !!rv.f.acc || !!rv.f.now || rv.sort.col !== "code" || rv.sort.dir !== 1;
-    const cnt = $("#rsCount"); if (cnt) cnt.textContent = rows.length === D.enroll.length ? CM.n(D.enroll.length, CM.W.student) + "" : "عرض " + rows.length + " من " + D.enroll.length;
+    const cnt = $("#rsCount"); if (cnt) cnt.textContent = rows.length === D.enroll.length ? "" : "عرض " + rows.length + " من " + D.enroll.length;
     const rc = $("#rsClear"); if (rc) rc.hidden = !busy;
     const lw = $("#rsList"), card = $("#rsCard");
     if (lw && rsMob()) { lw.hidden = false; if (card) card.hidden = true; tb.innerHTML = ""; return rosterListM(lw, rows, ms); }
