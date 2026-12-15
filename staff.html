@@ -1382,7 +1382,7 @@
     return H.sheet("cpick", `<label class="search"><span class="sr">ابحث عن مادة</span>${H.I("search")}<input type="search" id="cpQ" placeholder="ابحث باسم المادة" autocomplete="off" data-nokeep></label>
       <div class="cp-l" id="cpList">${list.map(row).join("")}${oth.length ? `<small class="mut cp-h">مواد في فترات أخرى</small>${oth.map((x, i) => row(x, i + list.length)).join("")}` : ""}<p class="mut" id="cpNone" hidden>لا توجد مادة بهذا الاسم.</p></div>`, { title: "تغيير المادة", label: "تغيير المادة" });
   }
-  /* التصحيح: كل التسليمات التي تنتظر التصحيح والتظلمات في موادك */
+  /* التصحيح: تسليمات المادة المفتوحة وتظلماتها والتماساتها (inCur) */
   let gradeSeg = "grade", board = null, boardAt = 0;
   async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = await rpc("staff_task_board"); boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
   /* b272: الالتماسات في شاشة التصحيح، من كل مواد المحاضر/المعيد (مثل طابور المادة) */
@@ -1399,7 +1399,7 @@
     const l = ptAll.filter(p => p.status === "pending"), gs = {};
     l.forEach(p => { const k = p.course_id + "|" + (p.task_id || p.task || ""); (gs[k] = gs[k] || { c: p.course_id, course: p.course, task: p.task, n: 0, since: p.created_at, sick: 0 }); gs[k].n++; if (p.kind === "sick") gs[k].sick++; if (p.created_at < gs[k].since) gs[k].since = p.created_at; });
     const g = Object.values(gs).sort((a, b) => String(a.since).localeCompare(String(b.since)));
-    if (!g.length) return H.empty("لا التماسات بانتظار قرارك", "peace", "الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. حين يصل التماس في أي مادة من موادك يظهر هنا.");
+    if (!g.length) return H.empty("لا التماسات بانتظار قرارك", "peace", "الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. حين يصل التماس في هذه المادة يظهر هنا.");
     return g.map(x => `<div class="card tk"><div class="tk-h"><span class="ico a">${H.I("inbox")}</span><div class="tk-t"><b>${esc(x.task || "تكليف")}</b><small>${esc(x.course || "")}${x.sick ? " · " + CM.n(x.sick, ["عذر مرضي", "عذران مرضيان", "أعذار مرضية", "عذرًا مرضيًا"]) : ""}</small></div></div>
         <div class="tk-f"><span class="cnt inf"><b class="num">${x.n}</b> بانتظار قرارك</span><small>${x.since ? "أقدمها " + esc(ago(x.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${esc(x.c + "|petition||")}">راجع</button></div></div>`).join("");
   }
@@ -1430,7 +1430,7 @@
     const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل">${sb("grade", "بحاجة إلى تصحيح", sum(gl))}${sb("appeal", "تظلمات", sum(al))}${sb("pt", "الالتماسات", ptN)}${sb("ready", "جاهز للإعلان", bn(false))}${sb("done", "أُعلن", bn(true))}</div>`;
     const cards = gradeSeg === "pt" ? ptBoardHtml() : gradeSeg === "ready" || gradeSeg === "done" ? boardHtml(gradeSeg === "done") : l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
         <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? "أقدمها " + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
-      : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
+      : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في هذه المادة.");
     const gid = gCid(), cs = gCs().map(c => ({ c, g: sum(every.filter(x => x.kind === "grade" && x.course_id === c.id)), a: sum(every.filter(x => x.kind === "appeal" && x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
     const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>بدّل المادة</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c${String(c.id) === String(gid) ? " on" : ""}" data-gcs="${esc(c.id)}" aria-pressed="${String(c.id) === String(gid)}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
     const gc = gCs().find(c => String(c.id) === String(gid));
