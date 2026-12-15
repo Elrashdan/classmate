@@ -221,7 +221,7 @@
         ${missMand.length ? `<div class="msg warn small"><b>سجّل المقررات الإجبارية أولًا:</b> ${missMand.map(c => esc(c.name)).join("، ")}. لا يُقبل تسجيل الاختياري قبلها.</div>` : ""}
         ${["general", "mandatory", "elective"].map(k => { const list = courses.filter(c => c.kind === k); if (!list.length) return "";
           return `<h3 class="pg-k">${KIND[k]}</h3><div class="pg-list">${list.map(c => { const m = mine(c.code), tk = taken(c.code);
-            return `<div class="pg-c ${m ? "on" : ""}"><div class="pg-ch"><b>${esc(c.name)}</b><span class="small muted">${esc(c.code)} · ${c.hours} ساعات${c.prereq ? " · متطلب سابق: " + esc((D.courses.find(x => x.code === c.prereq) || {}).name || c.prereq) : ""}</span></div>
+            return `<div class="pg-c ${m ? "on" : ""}"><div class="pg-ch"><b>${esc(c.name)}</b><span class="small muted"><bdi>${esc(c.code)}</bdi> · ${c.hours} ساعات${c.prereq ? " · متطلب سابق: " + esc((D.courses.find(x => x.code === c.prereq) || {}).name || c.prereq) : ""}</span></div>
               ${tk ? `<span class="chip ok">سجّلته في ${esc(tk.term)}</span>` : m ? `<div class="pgx-reg"><span class="chip ok">مسجّل مع ${esc(m.professor)}</span><button type="button" class="btn xs ghost" data-un="${m.id}" ${busy ? "disabled" : ""}>إلغاء التسجيل</button></div>`
               : `<div class="pg-profs">${byCode[c.code].map(o => { const left = o.capacity - o.taken; return `<button type="button" class="pgx-prof" data-reg="${o.id}" ${left > 0 && !busy ? "" : "disabled"}><b>${esc(o.professor)}</b><small>${left > 0 ? "متبقٍ " + left + " من " + o.capacity : "اكتمل العدد"}</small></button>`; }).join("")}</div>`}
             </div>`; }).join("")}</div>`; }).join("")}`}
