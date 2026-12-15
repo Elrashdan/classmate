@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b269">
+<link rel="stylesheet" href="hd.css?v=b270">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b269"></script>
+<script src="common.js?v=b270"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b269"></script>
+<script src="hd.js?v=b270"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1187,14 +1187,14 @@
     bellClose();
     if (!courses.some(c => c.id === cid)) { toast("هذه المادة غير متاحة في قائمتك."); return; }
     curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course";
-    flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null;
+    flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null; qSel = null; if (kind === "appeal" || kind === "petition") tkQ2 = kind === "appeal" ? "ap" : "pt"; else if (kind === "grade" || kind === "task") tkQ2 = "list";
     fYear = "all"; fTerm = "all";
     loadCourse().then(() => {
       // تسليم اتعدّل أو مستني تصحيح: نفتح «عرض الأعمال» على الطالب نفسه على طول
       if (kind === "grade" && ref) { const t = D.tasks.find(x => x.id === ref); if (t) { openGrader(t, code || undefined); return; } }
       // تظلم: ننزل لكارت تظلم الطالب نفسه ونعلّمه
-      if (kind === "appeal" && code) { const a = (D.appeals || []).find(x => x.student_code === code && (!ref || x.task_id === ref) && x.status === "pending"), el = a && document.querySelector(`[data-ap="${a.id}"]`);
-        if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("ap-hit"); setTimeout(() => el.classList.remove("ap-hit"), 2600); return; } }
+      if (kind === "appeal" && code) { const a = (D.appeals || []).find(x => x.student_code === code && (!ref || x.task_id === ref) && x.status === "pending");
+        if (a) { qSel = { k: "ap", id: a.id }; renderTasks(); return; } }
       const w = kind === "warn" ? $("#wAlert") : kind === "appeal" ? $("#apBox") : kind === "petition" ? $("#ptBox") : null; if (w) w.scrollIntoView({ block: "center" }); else H.scrollTop(); }).catch(showErr);
   }
   function bellOpen() {
@@ -3151,9 +3151,8 @@
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true })}</div></div>
       ${D.tasks.length ? stuPickHtml() : ""}
       ${msgHtml("tasks")}
-      ${petitionsHtml(c)}
-      ${appealsHtml(c)}
-      ${mimp ? mimpBox() : ""}
+      ${tkQSeg()}
+      ${tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
       ${bylawLine(c)}
       ${tkForm === "new" ? taskFormHtml(null) : ""}
       ${D.tasks.length ? tkToolbar() + (tkLay === "sheet" ? gbHtml() : tkSections().map(([lab, list]) => `${lab ? `<h3 class="sec-t tk-sec">${lab} <span class="muted small">${list.length}</span></h3>` : ""}<div class="tkg">${list.map(x => { const st = taskStats(x), past = new Date(x.due_at) < new Date(), man = isManual(x), g = tkStage(x, st, man, canEditTask(c, x)), chip = { empty: ["", "لا يوجد طلبة"], wait: ["", "في انتظار التسليم"], grade: ["warn", (man ? "للرصد: " : "للتصحيح: ") + g.left], rel: ["info", "جاهزة للإعلان"], done: ["ok", "الدرجات معلنة"] }[g.k], ic = { grade: "a", rel: "b", done: "l" }[g.k] || "";
@@ -3164,13 +3163,13 @@
           <span class="tk-p"><span class="bar"><i class="b" style="width:${pc(st.graded, st.n)}%"></i></span><small class="num">رُصدت ${st.graded} من ${st.n}</small></span>
           <span class="tk-f"><span class="chip ${chip[0]}">${chip[1]}</span><small>${st.avg != null ? "المتوسط " + gN(Math.round(st.avg * 10) / 10) + " من " + gN(x.max_grade) : ""}${st.issues ? ` · <b class="bad-t">${st.issues} ملف تغيّر</b>` : ""}</small>${H.I("chev", "chev")}</span>
         </button>`; }).join("")}</div>`).join(""))
-      : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
+      : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}`}
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
     wireTaskForm(el, null);
     const cka = $("#tkCheckAll"); if (cka) cka.onclick = () => checkAllFiles();
     const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); const i = $("#tfTitle"); if (i) i.focus(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
-    wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el);
+    wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
     const xbn = $("#tkBest"); if (xbn) xbn.oninput = () => { const n = parseInt(xbn.value, 10); store.set("cm_tkbest_" + course().id, n > 0 ? String(n) : "0"); };
     el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
@@ -4217,27 +4216,47 @@
     return `<details class="ap-box uf-box"><summary><b>محاولات رفع فشلت</b> <span class="chip warn">${CM.n(codes.length, CM.W.student)}</span> <span class="small muted">مفيدة عند مراجعة التماس أو شكوى «حاولت أرفع»</span></summary>
       ${codes.sort((a, b) => by[b].length - by[a].length).map(code => `<div class="uf-row"><b>${esc(nm(code))}</b> <span class="mono small muted" dir="ltr">${esc(code)}</span>${(subOf(t, code) || {}).submitted_at ? ' <span class="chip ok">سلّم لاحقًا</span>' : ' <span class="chip bad">لم يسلّم</span>'}${ufHtml(code, t.id)}</div>`).join("")}</details>`;
   }
+  // b270: الالتماسات والتظلمات طابوران منفصلان، والتفاصيل في نافذة عائمة (ورقة من أسفل على الموبايل)
+  let tkQ2 = "list", qSel = null, qShown = null;   // qSel = { k: "pt" | "ap", id }
+  const ptLapsed = p => p.status === "accepted" && p.until && new Date(p.until) < new Date() && !((D.subs[p.task_id] || {})[p.student_code] || {}).submitted_at;
+  const ptOpenL = () => (D.petitions || []).filter(p => p.status === "pending" || ptLapsed(p));
+  const apOpenL = () => (D.appeals || []).filter(a => a.status === "pending");
+  const qAv = n => `<span class="av s ${H.avc(n)}">${esc(H.ini(n))}</span>`;
+  const qHead = (x, sub) => `<div class="qd-h">${qAv(x.name || x.student_code)}<div class="qd-ht"><b>${esc(x.name || x.student_code)}</b><small class="mut"><span class="num" dir="ltr">${esc(x.student_code)}</span>${x.grp ? " · مجموعة " + esc(x.grp) : ""}${sub ? " · " + sub : ""}</small></div><button type="button" class="ib" aria-label="إغلاق" data-close>${H.I("x")}</button></div>`;
+  const qKpi = l => `<div class="qd-k">${l.filter(Boolean).map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("")}</div>`;
+  function tkQSeg() {
+    const pa = D.petitions || [], aa = D.appeals || [];
+    if (!pa.length && !aa.length) { tkQ2 = "list"; return ""; }
+    if ((tkQ2 === "pt" && !pa.length) || (tkQ2 === "ap" && !aa.length)) tkQ2 = "list";
+    const po = ptOpenL().length, ao = apOpenL().length;
+    const b = (k, l, n, hot) => `<button type="button" data-tkq="${k}" class="${tkQ2 === k ? "on" : ""}" aria-pressed="${tkQ2 === k}">${l}<i class="${hot ? "hot" : ""}">${n}</i></button>`;
+    return `<div class="seg tk-q" role="group" aria-label="ما تعرضه الصفحة">${b("list", "التكليفات", D.tasks.length)}${pa.length ? b("pt", "التماسات التسليم", po, po > 0) : ""}${aa.length ? b("ap", "التظلمات", ao, ao > 0) : ""}</div>`;
+  }
   function petitionsHtml(c) {
     // b200: التماس اتقبل والمهلة خلصت والطالب ماسلّمش: بيطلع مع المنتظرة، ومعاه «مدّ المهلة»
-    const lapsed = p => p.status === "accepted" && p.until && new Date(p.until) < new Date() && !((D.subs[p.task_id] || {})[p.student_code] || {}).submitted_at;
-    const all = D.petitions || [], open = all.filter(p => p.status === "pending" || lapsed(p)), old = all.filter(p => p.status !== "pending" && !lapsed(p));
+    const all = D.petitions || [], open = ptOpenL(), old = all.filter(p => p.status !== "pending" && !ptLapsed(p));
     if (!all.length) return "";
-    const can = canRun(c), until = d => { const u = new Date(Date.now() + d * 864e5); u.setHours(23, 59, 0, 0); return u; };
-    const card = p => `<article class="ap-c pt-c" data-pt="${p.id}">
-        <div class="ap-who"><b>${esc(p.name || p.student_code)}</b><span class="small muted"><span class="mono" dir="ltr">${esc(p.student_code)}</span>${p.grp ? "، مجموعة " + esc(p.grp) : ""}</span></div>
-        <div class="ap-what"><span class="chip">${esc(p.task)}</span><span class="chip ${p.kind === "sick" ? "warn" : ""}">${PT_K[p.kind]}</span><span class="small muted">${CM.fmtD(p.created_at)}</span></div>
-        ${p.note ? `<p class="ap-note">«${esc(p.note)}»</p>` : ""}
-        ${p.task_id ? ufHtml(p.student_code, p.task_id, p.status === "pending") : ""}
-        ${p.file_url ? `<a class="btn sm pt-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${ICO('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')} عرض الشهادة الطبية</a>` : p.kind === "sick" ? `<span class="chip bad">لا توجد شهادة مرفقة</span>` : ""}
-        ${p.status !== "pending" && !(lapsed(p) && can) ? `<div class="small ${p.status === "accepted" ? "ok-t" : "bad-t"}">${p.status === "accepted" ? (lapsed(p) ? "قُبل · انتهت المهلة " + fmtDT(p.until) + " ولم يسلّم" : "قُبل · التسليم مفتوح له حتى " + fmtDT(p.until)) : "رُفض · " + esc(p.reply)}${p.decided_by ? " · " + esc(p.decided_by) : ""}</div>`
-        : !can ? "" : lapsed(p) && !(ptDec && ptDec.id === p.id) ? `<div class="small bad-t">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div><div class="row"><button class="btn sm primary" data-pta="${p.id}">مدّ المهلة</button></div>`
-        : ptDec && ptDec.id === p.id ? (ptDec.accept
-          ? `<div class="pt-dec"><b>افتح له التسليم حتى:</b><div class="row">${[1, 2, 3, 7].map(d => `<button class="btn sm" data-ptu="${d}">${d === 1 ? "غدًا" : d === 7 ? "أسبوع" : CM.n(d, CM.W.day) + ""}<small class="muted">${CM.fmtD(until(d))}</small></button>`).join("")}</div><button class="btn sm ghost" id="ptX">إلغاء</button></div>`
-          : `<div class="pt-dec"><label class="f"><span>سبب الرفض (هيوصل للطالب)</span><input type="text" id="ptWhy" maxlength="300" placeholder="مثلًا: الشهادة غير واضحة أو ليست في يوم التسليم"></label><div class="row"><button class="btn sm danger" id="ptNo">رفض الالتماس</button><button class="btn sm ghost" id="ptX">إلغاء</button></div></div>`)
-          : `<div class="row"><button class="btn sm primary" data-pta="${p.id}">قبول وفتح التسليم</button><button class="btn sm ghost" data-ptr="${p.id}">رفض</button></div>`}
-      </article>`;
-    return `<section class="ap-box pt-box" id="ptBox"><div class="row between"><h3>${open.length ? `التماسات تسليم بانتظار قرارك <span class="chip warn">${open.length}</span>` : "التماسات التسليم"}</h3>${old.length ? `<button class="btn sm ghost" id="ptOld">${ptShowOld ? "إخفاء" : "عرض"} السابقة (${old.length})</button>` : ""}</div>
-      ${open.map(card).join("")}${ptShowOld ? old.map(card).join("") : ""}</section>`;
+    const row = p => { const lp = ptLapsed(p), st = p.status === "pending" ? ["warn", "بانتظار قرارك"] : lp ? ["bad", "انتهت المهلة"] : p.status === "accepted" ? ["ok", "قُبل"] : ["bad", "رُفض"];
+      return `<button type="button" class="row apl q-r" data-qopen="pt|${p.id}">${qAv(p.name || p.student_code)}<span class="t"><b>${esc(p.name || p.student_code)}</b><small>${esc(p.task || "")}${p.grp ? " · مجموعة " + esc(p.grp) : ""}</small></span><span class="ap-m"><span class="chip s ap-g q-k ${p.kind === "sick" ? "warn" : ""}">${PT_K[p.kind] || "سبب آخر"}</span><span class="chip s ap-r ${st[0]}">${st[1]}</span></span><small class="ap-d">${esc(ago(p.created_at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; };
+    return `<section class="card pad0 apls q-list" id="ptBox"><div class="row ap-h"><b>${open.length ? CM.n(open.length, ["التماس", "التماسان", "التماسات", "التماسًا"]) + " بانتظار قرارك" : "لا التماسات بانتظار قرارك"}</b>${old.length ? `<button type="button" class="btn sm out" id="ptOld">${ptShowOld ? "إخفاء" : "عرض"} السابقة <i class="num">${old.length}</i></button>` : ""}</div>
+      <div class="row ap-cols" aria-hidden="true"><span></span><span>الطالب والتكليف</span><span>السبب</span><span>الحالة</span><span>التاريخ</span><span></span></div>
+      ${open.map(row).join("")}${ptShowOld ? old.map(row).join("") : ""}${!open.length && !ptShowOld ? `<div class="q-none mut">${H.I("check")} لا يوجد ما ينتظر قرارك. ${old.length ? "اضغط «عرض السابقة» لترى ما قررته من قبل." : ""}</div>` : ""}</section>
+      <p class="mut ap-tip">${H.I("help")} الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. اضغط على أي التماس لترى تفاصيله وتقرر.</p>`;
+  }
+  function ptSheet(c, p) {
+    const can = canRun(c), lp = ptLapsed(p), until = d => { const u = new Date(Date.now() + d * 864e5); u.setHours(23, 59, 0, 0); return u; };
+    const dec = ptDec && ptDec.id === p.id;
+    const act = p.status !== "pending" && !(lp && can) ? `<div class="qd-st ${p.status === "accepted" ? "ok" : "bad"}">${p.status === "accepted" ? (lp ? "قُبل · انتهت المهلة " + fmtDT(p.until) + " ولم يسلّم" : "قُبل · التسليم مفتوح له حتى " + fmtDT(p.until)) : "رُفض · " + esc(p.reply)}${p.decided_by ? " · " + esc(p.decided_by) : ""}</div>`
+      : !can ? `<p class="mut small">القرار لصاحب المادة أو المعيد.</p>`
+      : dec && ptDec.accept ? `<div class="qd-dec"><b>افتح له التسليم حتى</b><div class="qd-days">${[1, 2, 3, 7].map(d => `<button type="button" class="btn out" data-ptu="${d}"><span>${d === 1 ? "غدًا" : d === 7 ? "أسبوع" : CM.n(d, CM.W.day)}</span><small class="mut">${CM.fmtD(until(d))}</small></button>`).join("")}</div><button type="button" class="btn sm out" id="ptX">رجوع</button></div>`
+      : dec ? `<div class="qd-dec"><label class="f"><span>سبب الرفض (يصل إلى الطالب)</span><input type="text" id="ptWhy" maxlength="300" placeholder="مثلًا: الشهادة غير واضحة أو ليست في يوم التسليم"></label><div class="qd-a"><button type="button" class="btn dng" id="ptNo">رفض الالتماس</button><button type="button" class="btn out" id="ptX">رجوع</button></div></div>`
+      : `${lp ? `<div class="qd-st bad">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div>` : ""}<div class="qd-a"><button type="button" class="btn pri" data-pta="${p.id}">${lp ? "مدّ المهلة" : "قبول وفتح التسليم"}</button>${lp ? "" : `<button type="button" class="btn out" data-ptr="${p.id}">رفض</button>`}</div>`;
+    return H.sheet("qd", `<div class="qd">${qHead(p, esc(ago(p.created_at)))}
+      ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], ["الشهادة", p.file_url ? "مرفقة" : p.kind === "sick" ? "غير مرفقة" : "لا تلزم"]])}
+      ${p.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(p.note)}»</div>` : ""}
+      ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} عرض الشهادة الطبية</a>` : ""}
+      ${p.task_id ? ufHtml(p.student_code, p.task_id, false) : ""}
+      ${act}</div>`, { cls: "stf q-sh", label: "تفاصيل الالتماس" });
   }
   function wirePetitions(el) {
     const o = el.querySelector("#ptOld"); if (o) o.onclick = () => { ptShowOld = !ptShowOld; renderTasks(); };
@@ -4251,25 +4270,45 @@
       rpc("petition_decide", { pid: ptDec.id, p_accept: false, p_until: null, p_reply: why }).then(() => done("رُفض الالتماس، ووصل السبب إلى الطالب.")).catch(showErr); };
   }
   function appealsHtml(c) {
-    const all = (D.appeals || []), open = all.filter(a => a.status === "pending"), old = all.filter(a => a.status !== "pending");
+    const all = (D.appeals || []), open = apOpenL(), old = all.filter(a => a.status !== "pending");
     if (!all.length) return "";
-    const can = canRun(c);
-    const imgOf = a => a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w600` : "";
-    return `<section class="ap-box" id="apBox"><div class="row between"><h3>${open.length ? `تظلمات بانتظار قرارك <span class="chip warn">${open.length}</span>` : "التظلمات"}</h3>${old.length ? `<button class="btn sm ghost" id="apOld">${apShowOld ? "إخفاء" : "عرض"} القرارات السابقة (${old.length})</button>` : ""}</div>
-      ${open.map(a => `<article class="ap-c" data-ap="${a.id}">
-        <div class="ap-who"><b>${esc(a.name || a.student_code)}</b><span class="small muted"><span class="mono" dir="ltr">${esc(a.student_code)}</span>${a.grp ? "، مجموعة " + esc(a.grp) : ""}</span></div>
-        <div class="ap-what"><span class="chip">${esc(a.task)}</span><span class="chip warn">${esc(AP_R[a.reason])}</span><span class="small">الدرجة الحالية: <b>${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "لم تُرصد"}</b> من ${gN(a.max)}</span></div>
-        ${a.note ? `<p class="ap-note">«${esc(a.note)}»</p>` : ""}
-        <div class="ap-fp small" data-apfp="${a.id}"></div>
-        <a class="ap-img" href="${esc(a.file_url)}" target="_blank" rel="noopener">${imgOf(a) ? `<img src="${esc(imgOf(a))}" alt="صورة المشروع" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>افتح صورة المشروع ↗</span></a>
-        ${can ? `<div class="ap-act">
-          <label class="f"><span>الدرجة الجديدة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label>
-          <button class="btn primary" data-apok="${a.id}">قبول ورصد الدرجة</button>
-          <label class="f"><span>أو سبب الرفض</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label>
-          <button class="btn danger" data-apno="${a.id}">رفض التظلم</button></div>` : `<p class="small muted">القرار لصاحب المادة أو المعيد.</p>`}
-      </article>`).join("")}
-      ${apShowOld ? `<div class="tbl-wrap"><table><thead><tr><th>الطالب</th><th>التكليف</th><th>السبب</th><th>القرار</th><th>بواسطة</th></tr></thead><tbody>${old.map(a => `<tr><td>${esc(a.name || a.student_code)}</td><td>${esc(a.task)}</td><td class="small">${esc(AP_R[a.reason])}</td><td class="small">${a.status === "accepted" ? `<span class="ok-t">قُبل · ${gN(a.old_grade ?? 0)} ← ${gN(a.new_grade)}</span>` : `<span class="bad-t">رُفض</span> · ${esc(a.reply)}`}</td><td class="small muted">${esc(a.decided_by || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    </section>`;
+    const g = a => a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—";
+    const row = a => { const pend = a.status === "pending", st = pend ? null : a.status === "accepted" ? ["ok", "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade)] : ["bad", "رُفض"];
+      return `<button type="button" class="row apl q-r" data-qopen="ap|${a.id}">${qAv(a.name || a.student_code)}<span class="t"><b>${esc(a.name || a.student_code)}</b><small>${esc(a.task || "")}${a.grp ? " · مجموعة " + esc(a.grp) : ""}</small></span><span class="ap-m"><span class="ap-g num" title="الدرجة الحالية من الدرجة العظمى"><b>${g(a)}</b><small>/${gN(a.max)}</small></span><span class="chip s ap-r ${st ? st[0] : a.reason === "not_graded" ? "warn" : ""}">${st ? st[1] : esc(AP_R[a.reason] || "سبب آخر")}</span></span><small class="ap-d">${esc(ago(a.created_at || a.at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; };
+    return `<section class="card pad0 apls q-list" id="apBox"><div class="row ap-h"><b>${open.length ? CM.n(open.length, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) + " بانتظار قرارك" : "لا تظلمات بانتظار قرارك"}</b>${old.length ? `<button type="button" class="btn sm out" id="apOld">${apShowOld ? "إخفاء" : "عرض"} القرارات السابقة <i class="num">${old.length}</i></button>` : ""}</div>
+      <div class="row ap-cols" aria-hidden="true"><span></span><span>الطالب والتكليف</span><span>الدرجة الحالية</span><span>السبب</span><span>التاريخ</span><span></span></div>
+      ${open.map(row).join("")}${apShowOld ? old.map(row).join("") : ""}${!open.length && !apShowOld ? `<div class="q-none mut">${H.I("check")} لا يوجد ما ينتظر قرارك. ${old.length ? "اضغط «عرض القرارات السابقة» لترى ما قررته من قبل." : ""}</div>` : ""}</section>
+      <p class="mut ap-tip">${H.I("help")} اضغط على أي تظلم لترى كلام الطالب وصورة مشروعه وتراجع الدرجة.</p>`;
+  }
+  function apSheet(c, a) {
+    const can = canRun(c), pend = a.status === "pending";
+    const imgOf = a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w600` : "";
+    const act = !pend ? `<div class="qd-st ${a.status === "accepted" ? "ok" : "bad"}">${a.status === "accepted" ? "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade) : "رُفض · " + esc(a.reply || "")}${a.decided_by ? " · " + esc(a.decided_by) : ""}</div>`
+      : !can ? `<p class="mut small">القرار لصاحب المادة أو المعيد.</p>`
+      : `<div class="qd-dec"><div class="qd-g"><label class="f"><span>الدرجة بعد المراجعة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button></div>
+          <div class="qd-g"><label class="f"><span>أو سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">رفض التظلم</button></div></div>`;
+    return H.sheet("qd", `<div class="qd">${qHead(a, esc(ago(a.created_at || a.at)))}
+      ${qKpi([["التكليف", esc(a.task || "")], ["الدرجة الحالية", `<span class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</span>`], ["السبب", esc(AP_R[a.reason] || "سبب آخر")]])}
+      <div class="ap-fp small" data-apfp="${a.id}"></div>
+      ${a.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(a.note)}»</div>` : ""}
+      ${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener">${imgOf ? `<img src="${esc(imgOf)}" alt="صورة المشروع" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} افتح صورة المشروع</span></a>` : ""}
+      ${act}</div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
+  }
+  function tkQSheet(c) {
+    if (!qSel) return "";
+    const x = qSel.k === "pt" ? (D.petitions || []).find(p => p.id === qSel.id) : (D.appeals || []).find(a => a.id === qSel.id);
+    if (!x) { qSel = null; return ""; }
+    return qSel.k === "pt" ? ptSheet(c, x) : apSheet(c, x);
+  }
+  function tkQSync(el) {
+    el.querySelectorAll("[data-tkq]").forEach(b => b.onclick = () => { tkQ2 = b.dataset.tkq; qSel = null; ptDec = null; renderTasks(); });
+    el.querySelectorAll("[data-qopen]").forEach(b => b.onclick = () => { const [k, id] = b.dataset.qopen.split("|"); qSel = { k, id }; ptDec = null; renderTasks(); });
+    const app = el.closest(".app"), p = el.querySelector('[data-pop="qd"]');
+    if (!qSel || !p) { if (qShown) { qShown = null; if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); } return; }
+    p.addEventListener("hd-close", () => { if (!qShown) return; qShown = null; qSel = null; ptDec = null; setTimeout(renderTasks, 260); });
+    const key = qSel.k + qSel.id;
+    if (qShown === key) { p.classList.add("on"); H.open("qd"); return; }
+    qShown = key; requestAnimationFrame(() => H.open("qd"));
   }
   // بصمة الملف المرفق بالتظلم مقابل بصمة التسليم الأصلي المسجّلة وقت الرفع
   const apFp = {};
