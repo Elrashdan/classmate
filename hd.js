@@ -1,6 +1,21 @@
 /* حاضرو: أدوات التصميم الجديد (b231). كل الشاشات الجديدة تُرسم داخل .screen وتستعمل HDS. */
 (function () {
   "use strict";
+  /* b309: لو ملف تنسيق وصل ناقص أو اتقطع (حصل على موبايل: نص hd.css بس اللي اتطبق)، علامة نهايته بتبقى ناقصة،
+     فنحمّله تاني مرة واحدة برابط جديد يتخطى أي نسخة ناقصة محفوظة في المتصفح أو في الشبكة */
+  (function cssGuard() {
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      [["hd.css", "--hd-end-1"], ["hd-2.css", "--hd-end-2"]].forEach(([f, v]) => {
+        if (cs.getPropertyValue(v).trim()) return;
+        const l = document.querySelector('link[rel="stylesheet"][href^="' + f + '"]');
+        if (!l || l.dataset.retry) return;
+        const n = l.cloneNode(); n.dataset.retry = "1";
+        n.href = l.getAttribute("href") + (l.getAttribute("href").includes("?") ? "&" : "?") + "r=" + Date.now();
+        n.onload = () => l.remove(); l.after(n);
+      });
+    } catch (e) {}
+  })();
   const CM = window.CM || {}, D = document, esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const st = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const P = 
