@@ -137,7 +137,7 @@
     if (!people.length) return `<div class="empty">لم يُوزَّع فريق على المواد بعد.</div>`;
     const tt = X.cur.tt;
     return `<div class="tbl-wrap"><table class="tt-load"><thead><tr><th>الاسم</th><th class="c">فترات في الأسبوع</th>${tt.days.map(d => `<th>${DAY[d]}</th>`).join("")}</tr></thead><tbody>
-      ${people.map(p => `<tr><td><b>${esc(p.n)}</b>${p.e ? "" : ` <span class="chip none small" title="غير مرتبط بحساب في Hadro">خارجي</span>`}</td><td class="c"><b>${ar(p.periods)}</b></td>${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return `<td class="small">${ss.map(s => `<div>${esc(s.title)} <span class="muted">(${pTime(tt, s.p_from, s.p_to)})</span></div>`).join("") || `<span class="muted">—</span>`}</td>`; }).join("")}</tr>`).join("")}
+      ${people.map(p => `<tr><td><b>${esc(p.n)}</b>${p.e ? "" : ` <span class="chip none small" title="غير مرتبط بحساب في حاضرو">خارجي</span>`}</td><td class="c"><b>${ar(p.periods)}</b></td>${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return `<td class="small">${ss.map(s => `<div>${esc(s.title)} <span class="muted">(${pTime(tt, s.p_from, s.p_to)})</span></div>`).join("") || `<span class="muted">—</span>`}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div>`;
   }
 
@@ -151,7 +151,7 @@
         <label class="f"><span>الفصل</span><select id="tnT"><option value="1">الأول</option><option value="2" ${m >= 2 && m < 7 ? "selected" : ""}>الثاني</option><option value="3">الصيفي</option></select></label>
         ${X.list.length ? `<label class="f"><span>ابدأ من</span><select id="tnC"><option value="">الفرق من مواد الفصل (فارغ)</option>${X.list.map(x => `<option value="${x.id}">نسخة من ${esc(x.academic_year)} · ${TERMS[x.term]}</option>`).join("")}</select></label>` : ""}
       </div>
-      <p class="small muted">تُنشأ الفرق والشعب وعدد الطلبة ومجموعاتهم تلقائيًّا من مواد الفصل المسجّلة في Hadro، ويمكنك تعديلها.</p>
+      <p class="small muted">تُنشأ الفرق والشعب وعدد الطلبة ومجموعاتهم تلقائيًّا من مواد الفصل المسجّلة في حاضرو، ويمكنك تعديلها.</p>
       <div class="row"><button class="btn primary" id="tnGo">إنشاء الجدول</button>${X.cur ? `<button class="btn ghost" id="tnX">إلغاء</button>` : ""}</div></div>`;
   }
   function settingsHtml() {
@@ -191,8 +191,8 @@
       <div class="hc-h"><b>${e.id ? "تعديل مادة" : "مادة جديدة"} · ${esc(cohortName(c))}</b><button class="btn sm ghost icon" id="tseX" aria-label="إغلاق">✕</button></div>
       <div class="hc-b tt-ed">
         ${issues.length ? `<div class="msg warn small">⚠ تعارض: ${issues.map(esc).join(" · ")}</div>` : ""}
-        <label class="f"><span>المادة</span><select id="tseC"><option value="">— مادة غير مسجلة في Hadro (اكتب اسمها) —</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-        ${!e.course_id ? `<label class="f"><span>اسم المادة</span><input id="tseT" value="${esc(e.title)}" placeholder="مثلًا: تصميم 3"></label>` : `<p class="small muted">المادة مرتبطة بـ Hadro، لذلك تظهر في جدول كل طالب مسجّل فيها مع فريق مجموعته ومكانها.</p>`}
+        <label class="f"><span>المادة</span><select id="tseC"><option value="">— مادة غير مسجلة في حاضرو (اكتب اسمها) —</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+        ${!e.course_id ? `<label class="f"><span>اسم المادة</span><input id="tseT" value="${esc(e.title)}" placeholder="مثلًا: تصميم 3"></label>` : `<p class="small muted">المادة مرتبطة بـ حاضرو، لذلك تظهر في جدول كل طالب مسجّل فيها مع فريق مجموعته ومكانها.</p>`}
         <div class="f"><span>اليوم</span><div class="cchips">${tt.days.map(d => `<button type="button" class="cchip" aria-pressed="${e.day === d}" data-sed="${d}" ${(c.off_days || []).includes(d) ? "disabled title='إجازة الفرقة'" : ""}>${DAY[d]}</button>`).join("")}</div></div>
         <div class="split-f">
           <label class="f"><span>من الفترة</span><select id="tseA">${tt.periods.map((p, i) => `<option value="${i + 1}" ${e.p_from === i + 1 ? "selected" : ""}>${PN[i]} (${t12(p.from)})</option>`).join("")}</select></label>
