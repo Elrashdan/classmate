@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b267">
+<link rel="stylesheet" href="hd.css?v=b268">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b267"></script>
+<script src="common.js?v=b268"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b267"></script>
+<script src="hd.js?v=b268"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2885,8 +2885,8 @@
     const common = all.filter(t => !t.grp || !gs.includes(t.grp)); if (common.length) out.push(["لكل المجموعات", common]);
     return out;
   }
-  const tkToolbar = () => `<div class="tk-sortbar no-print"><div class="cchips seg">${[["cards", "بطاقات التكليفات"], ["sheet", "كشف الدرجات"]].map(([k, l]) => `<button type="button" class="cchip" data-tklay="${k}" aria-pressed="${tkLay === k}">${l}</button>`).join("")}</div><label class="tk-sortrow"><span class="small muted">الترتيب</span><select id="tkSortSel" aria-label="ترتيب التكليفات">${[["az", "أبجدي"], ["new", "الأحدث أولًا"], ["old", "الأقدم أولًا"], ["due", "حسب موعد التسليم"]].map(([k, l]) => `<option value="${k}" ${tkSort === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-    ${tkLay !== "sheet" && courseGroups().length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "كل المجموعات"], ...courseGroups().map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${tkGrpNow() === k}">${esc(l)}</button>`).join("")}</div>
+  const tkToolbar = () => `<div class="tk-sortbar no-print"><div class="seg tk-lay" role="group" aria-label="طريقة العرض">${[["cards", "البطاقات", "grid"], ["sheet", "كشف الدرجات", "list"]].map(([k, l, i]) => `<button type="button" class="${tkLay === k ? "on" : ""}" data-tklay="${k}" aria-pressed="${tkLay === k}">${H.I(i)}${l}</button>`).join("")}</div><label class="tk-sortrow"><span class="small muted">الترتيب</span><select id="tkSortSel" aria-label="ترتيب التكليفات">${[["az", "أبجدي"], ["new", "الأحدث أولًا"], ["old", "الأقدم أولًا"], ["due", "حسب موعد التسليم"]].map(([k, l]) => `<option value="${k}" ${tkSort === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    ${tkLay !== "sheet" && courseGroups().length > 1 && D.tasks.some(t => t.grp) ? `<div class="seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "كل المجموعات"], ...courseGroups().map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="${tkGrpNow() === k ? "on" : ""}" data-tkgrp="${esc(k)}" aria-pressed="${tkGrpNow() === k}">${esc(l)}</button>`).join("")}</div>
       ${tkGrpNow() === "all" ? `<label class="row small tk-splitl"><input type="checkbox" id="tkSplit" ${tkSplit ? "checked" : ""}> تقسيم حسب المجموعة</label>` : ""}` : ""}</div>`;
   /* ---------- كشف الدرجات: الطلبة صفوف والتكليفات أعمدة، والرصد في الخانة مباشرة ويُحفظ تلقائيًّا ---------- */
   const gbAvg = e => { let got = 0, den = 0, any = false; D.tasks.forEach(t => { if (!(inTaskGrp(t, e) || hasWork(t, e.student_code))) return; den += Number(t.max_grade); const sb = subOf(t, e.student_code); if (sb && sb.grade != null) { any = true; got += totalOf(sb); } }); return any && den ? Math.round(got / den * 100) : null; };
@@ -3132,8 +3132,8 @@
     if (tkStu && !D.enroll.some(e => e.student_code === tkStu)) tkStu = null;
     if (tkStu) return renderStu(el, c);
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${esc(c.name)} · ${CM.n(D.tasks.length, CM.W.task)} · مجموع الدرجات ${gN(totalMax)}</div><h2>التكليفات والدرجات</h2></div>
-      <div class="row no-print">${canRun(c) && !tkForm ? `<button class="btn primary" id="tkNew">${ICO('<path d="M12 5v14M5 12h14"/>')} تكليف جديد</button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : D.tasks.length ? "الكشوف والأدوات" : "استيراد", [D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel" data-keep><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel" data-keep><span>يُحسب المتوسط على أعلى كم تكليف؟</span><input id="tkBest" type="number" inputmode="numeric" min="1" max="${tkMaxN() - 1}" step="1" placeholder="فارغة = كل التكليفات" value="${tkBestN() || ""}" aria-label="عدد التكليفات التي يُحسب عليها المتوسط"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل الكنترول + المراجعة (إكسل)</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل الكنترول + المراجعة (PDF)</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات">استيراد تكليفات ودرجاتها من إكسل</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>التكليفات والدرجات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + " · مجموع الدرجات " + gN(totalMax) : esc(c.name)}</small></div>
+      <div class="rg-ha no-print">${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew">${H.I("plus")}<span>تكليف جديد</span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : D.tasks.length ? "الكشوف والأدوات" : "استيراد", [D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel" data-keep><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel" data-keep><span>يُحسب المتوسط على أعلى كم تكليف؟</span><input id="tkBest" type="number" inputmode="numeric" min="1" max="${tkMaxN() - 1}" step="1" placeholder="فارغة = كل التكليفات" value="${tkBestN() || ""}" aria-label="عدد التكليفات التي يُحسب عليها المتوسط"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل الكنترول + المراجعة (إكسل)</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل الكنترول + المراجعة (PDF)</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات">استيراد تكليفات ودرجاتها من إكسل</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true })}</div></div>
       ${D.tasks.length ? stuPickHtml() : ""}
       ${msgHtml("tasks")}
@@ -3142,12 +3142,13 @@
       ${mimp ? mimpBox() : ""}
       ${bylawLine(c)}
       ${tkForm === "new" ? taskFormHtml(null) : ""}
-      ${D.tasks.length ? tkToolbar() + (tkLay === "sheet" ? gbHtml() : tkSections().map(([lab, list]) => `${lab ? `<h3 class="sec-t tk-sec">${lab} <span class="muted small">${list.length}</span></h3>` : ""}<div class="tk-grid">${list.map(x => { const st = taskStats(x), past = new Date(x.due_at) < new Date(), man = isManual(x), g = tkStage(x, st, man, canEditTask(c, x)), chip = { empty: ["none", "لا يوجد طلبة"], wait: ["none", "في انتظار التسليم"], grade: ["warn", (man ? "للرصد: " : "للتصحيح: ") + g.left], rel: ["warn", "جاهزة للإعلان"], done: ["ok", "الدرجات معلنة"] }[g.k];
-        return `<button class="tk-card" data-tk="${x.id}">
-          <span class="row between" style="align-items:flex-start"><b class="tk-name">${esc(x.title)}</b><span class="chip ${chip[0]}">${chip[1]}</span></span>
-          <span class="small muted">${man ? `<span class="chip man">رصد يدوي</span> ${hasDueDay(x) ? "الاستلام " + esc(dayStr(cmpDate(x))) + " · " : ""}` : (x.present_day ? "الطرح " + esc(dayStr(cmpDate(x))) + " · " : "") + (past ? "انتهى رفع الملفات" : "رفع الملفات حتى") + " " + esc(dueStr(x.due_at)) + " · "}من ${gN(x.max_grade)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!man && x.late === "close" ? " · يُغلق بعد الموعد" : ""}</span>
-          ${man ? "" : `<span class="tk-bars"><span><i style="width:${st.n ? st.sub / st.n * 100 : 0}%"></i></span><small>سلّم ${st.sub} من ${st.n}${st.late ? ` · متأخر ${st.late}` : ""}</small></span>`}
-          <span class="tk-bars g"><span><i style="width:${st.n ? st.graded / st.n * 100 : 0}%"></i></span><small>رُصدت ${st.graded} من ${st.n}${st.avg != null ? " · المتوسط " + gN(Math.round(st.avg * 10) / 10) : ""}${st.issues ? ` · <b class="bad-t">${st.issues} ملف تغيّر</b>` : ""}</small></span>
+      ${D.tasks.length ? tkToolbar() + (tkLay === "sheet" ? gbHtml() : tkSections().map(([lab, list]) => `${lab ? `<h3 class="sec-t tk-sec">${lab} <span class="muted small">${list.length}</span></h3>` : ""}<div class="tkg">${list.map(x => { const st = taskStats(x), past = new Date(x.due_at) < new Date(), man = isManual(x), g = tkStage(x, st, man, canEditTask(c, x)), chip = { empty: ["", "لا يوجد طلبة"], wait: ["", "في انتظار التسليم"], grade: ["warn", (man ? "للرصد: " : "للتصحيح: ") + g.left], rel: ["info", "جاهزة للإعلان"], done: ["ok", "الدرجات معلنة"] }[g.k], ic = { grade: "a", rel: "b", done: "l" }[g.k] || "";
+        const pc = (a, n) => n ? Math.round(a / n * 100) : 0;
+        return `<button type="button" class="card tk tkc" data-tk="${x.id}">
+          <span class="tk-h"><span class="ico ${ic}">${H.I(man ? "edit" : "task")}</span><span class="tk-t"><b>${esc(x.title)}</b><small>${man ? "رصد يدوي · " + (hasDueDay(x) ? "الاستلام " + esc(dayStr(cmpDate(x))) + " · " : "") : (x.present_day ? "الطرح " + esc(dayStr(cmpDate(x))) + " · " : "") + (past ? "انتهى الرفع " : "الرفع حتى ") + esc(dueStr(x.due_at)) + " · "}من ${gN(x.max_grade)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!man && x.late === "close" ? " · يُغلق بعد الموعد" : ""}</small></span></span>
+          ${man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(st.sub, st.n)}%"></i></span><small class="num">سلّم ${st.sub} من ${st.n}${st.late ? ` · متأخر ${st.late}` : ""}</small></span>`}
+          <span class="tk-p"><span class="bar"><i class="b" style="width:${pc(st.graded, st.n)}%"></i></span><small class="num">رُصدت ${st.graded} من ${st.n}</small></span>
+          <span class="tk-f"><span class="chip ${chip[0]}">${chip[1]}</span><small>${st.avg != null ? "المتوسط " + gN(Math.round(st.avg * 10) / 10) + " من " + gN(x.max_grade) : ""}${st.issues ? ` · <b class="bad-t">${st.issues} ملف تغيّر</b>` : ""}</small>${H.I("chev", "chev")}</span>
         </button>`; }).join("")}</div>`).join(""))
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
