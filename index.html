@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b243">
+<link rel="stylesheet" href="hd.css?v=b244">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -37,7 +37,7 @@
 <script src="drive.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b243"></script>
+<script src="hd.js?v=b244"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -1674,7 +1674,7 @@
     $("#tkOv").hidden = false; if (H) H.look(); renderTask(); loadTasks(true);
     try { if (!(history.state && history.state.tk)) history.pushState({ tk: id }, ""); } catch (e) {}
   }
-  function closeTask() { if (up) return; if (history.state && history.state.tk) { history.back(); return; } tkId = null; $("#tkOv").hidden = true; renderHome(); }
+  function closeTask() { if (up) return; if (ap) ap.top = 0; if (history.state && history.state.tk) { history.back(); return; } tkId = null; $("#tkOv").hidden = true; renderHome(); }
   const extTxt = t => new Date(t.ext_until).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const canSubmit = t => (t.mine && t.mine.fix) || t.mode !== "manual" && !t.refused && !(t.mine && t.mine.graded) && (t.late === "accept" || !!t.ext_until || new Date(t.due_at).getTime() >= nowS());
   function renderTask() {
@@ -1682,13 +1682,15 @@
     if (!t) { el.innerHTML = `<p class="muted">جارٍ التحميل…</p>`; return; }
     const m = t.mine || {}, [k, s] = tkState(t), sub = !!m.submitted_at, open = canSubmit(t);
     const stampOk = m.grade != null && m.kind === "drive" && HD.ready && HD.stampable(m.mime);
+    if (ap && ap.tid === t.id && !limited) { const st = el.scrollTop; el.innerHTML = appealView(t); el.scrollTop = ap.top ? st : 0; ap.top = 1; return wireAppeal(t); }
     el.innerHTML = `
       <div class="grab"></div><div class="ch tk-h"><span class="ico ${k === "ok" ? "l" : k === "bad" ? "r" : k === "warn" ? "a" : "b"}">${H.I("task")}</span><div class="tk-ht"><small>${esc(t.course)}</small><h4 id="tkTitle">${esc(t.title)}</h4></div><button class="ib" id="tkClose" ${up ? "disabled" : ""} aria-label="إغلاق">${H.I("x")}</button></div>
-      <div class="tk-meta"><span class="chip ${k}">${esc(s)}</span>${t.mode === "manual" ? "" : `${t.present_day ? `<span class="small">يوم طرح المشروع: <b>${esc(presTxt(t))}</b></span>` : ""}<span class="small">آخر موعد لرفع الملفات: ${esc(dueTxt(t))}</span>`}<span class="small muted">الدرجة العظمى ${gNum(t.max)}${Array.isArray(t.parts) && t.parts.length ? " (" + t.parts.map(p => esc(p.name) + " " + gNum(p.max)).join(" + ") + ")" : ""}</span></div>
+      <div class="tk-meta"><span class="chip ${k}">${esc(s)}</span></div>
+      <div class="tk-kv">${t.mode === "manual" ? "" : `${t.present_day ? `<div><small>يوم طرح المشروع</small><b>${esc(presTxt(t))}</b></div>` : ""}<div><small>آخر موعد لرفع الملفات</small><b>${esc(dueTxt(t))}</b></div>`}<div><small>الدرجة العظمى</small><b>${gNum(t.max)}</b>${Array.isArray(t.parts) && t.parts.length ? `<em>${t.parts.map(p => esc(p.name) + " " + gNum(p.max)).join(" + ")}</em>` : ""}</div></div>
       ${m.rejected ? `<div class="msg bad"><b>مشروعك مرفوض.</b> توجّه لأستاذ المادة.</div>` : ""}
       ${t.details ? `<p class="tk-det">${esc(t.details)}</p>` : ""}
       ${t.at_home && t.mode !== "manual" ? `<div class="msg small">يُنفَّذ هذا المشروع في البيت، ولا يُشترط الحضور يوم طرحه.</div>` : ""}
-      ${!t.at_home && t.absent_rule !== "refuse" && t.present_day && m.grade == null ? `<div class="msg warn small">من يغيب عن محاضرة يوم طرح المشروع يُحسب تسليمه متأخرًا.</div>` : ""}
+      ${!t.at_home && t.absent_rule !== "refuse" && t.present_day && m.grade == null ? `<p class="tk-note">${H.I("warn")}<span>من يغيب عن محاضرة يوم طرح المشروع يُحسب تسليمه متأخرًا.</span></p>` : ""}
       ${!t.at_home && t.absent_rule === "refuse" && !t.refused && m.grade == null ? `<div class="msg warn small">لا يُقبل ${t.mode === "manual" ? "المشروع" : "التسليم"} ممن يغيب عن محاضرة ${sDL(t)}.</div>` : ""}
       ${t.ext_until && m.grade == null && new Date(t.due_at).getTime() < nowS() ? `<div class="msg ok"><b>فُتح لك تسليم استثنائي</b> حتى ${esc(extTxt(t))}${t.ext_reason ? ` (${esc(t.ext_reason)})` : ""}. لا يُحسب تسليمك متأخرًا.</div>` : ""}
       ${Number(t.minus) && m.grade == null ? `<div class="msg warn"><b>عليك خصم ${gNum(t.minus)} من درجة هذا التكليف.</b>${t.minus_note ? " السبب: " + esc(t.minus_note) + "." : ""} سيُخصم من درجتك بعد التصحيح.</div>` : ""}
@@ -1813,6 +1815,34 @@
     up = null; renderTask();
   }
   /* ---------- التظلم على الدرجة ---------- */
+  const AP_S = { not_graded: "لا تظهر لي درجة رغم أنني سلّمت في الموعد", wrong_grade: "الدرجة هنا تختلف عن المكتوبة على مشروعي", other: "سأكتب السبب بنفسي" };
+  // b244: نافذة التظلم صفحة مستقلة مركّزة داخل نافذة التكليف: ثلاث خطوات مرقّمة وشريط أزرار ثابت بالأسفل
+  function appealView(t) {
+    const m = t.mine || {}, w = apWins[t.id], oth = ap.reason === "other", viaFile = HD.ready && ap.mode !== "link";
+    const fmtW = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const isImg = ap.file && /^image\//.test(ap.file.type);
+    if (ap.prev && (!ap.file || ap.prevOf !== ap.file)) { URL.revokeObjectURL(ap.prev); ap.prev = null; }
+    if (isImg && !ap.prev) { ap.prev = URL.createObjectURL(ap.file); ap.prevOf = ap.file; }
+    return `<div class="grab"></div>
+      <div class="ch tk-h apv-h"><button class="ib" id="apBack" ${up ? "disabled" : ""} aria-label="رجوع إلى التكليف">${H.I("chev", "flip")}</button><div class="tk-ht"><small>تقديم تظلم</small><h4 id="tkTitle">${esc(t.title)}</h4></div></div>
+      <div class="apv-sum"><div><small>درجتك المرصودة</small><b>${m.grade != null ? `${gNum(tot(m))} <span>من ${gNum(t.max)}</span>` : `<span>لم تُرصد بعد</span>`}</b></div>${w && w.open && w.until ? `<div><small>آخر موعد للتظلم</small><b class="apv-d">${esc(fmtW(w.until))}</b></div>` : ""}</div>
+      ${w && w.grant ? `<p class="tk-note ok">${H.I("check")}<span>فُتح لك تظلم جديد على هذا التكليف، ويمكنك تقديمه مرة واحدة.</span></p>` : ""}
+      <section class="apv-s"><div class="apv-n"><i>١</i><b>سبب التظلم</b></div>
+        <div class="apv-rs" role="radiogroup" aria-label="سبب التظلم">${Object.entries(AP_R).map(([k, l]) => `<label class="apv-r"><input type="radio" name="apR" value="${k}" ${ap.reason === k ? "checked" : ""}><span class="apv-o" aria-hidden="true"></span><span class="apv-t"><b>${l}</b><small>${AP_S[k]}</small></span></label>`).join("")}</div></section>
+      <section class="apv-s"><div class="apv-n"><i>٢</i><b>${oth ? "اكتب السبب" : "توضيح"}</b><em>${oth ? "مطلوب" : "اختياري"}</em></div>
+        <textarea id="apNote" rows="3" maxlength="1000" aria-label="${oth ? "السبب" : "توضيح"}" placeholder="${oth ? "اشرح سبب التظلم في سطر أو سطرين" : "مثال: الدرجة المكتوبة على المشروع ١٨ من ٢٠"}">${esc(ap.note || "")}</textarea></section>
+      <section class="apv-s"><div class="apv-n"><i>٣</i><b>صورة المشروع</b><em class="req">مطلوبة</em></div>
+        <p class="apv-hint">يظهر فيها <b>اسمك</b> و<b>الدرجة المكتوبة</b> على المشروع بوضوح.</p>
+        ${viaFile ? `<label class="filepick apv-drop${ap.file ? " has" : ""}"><input type="file" id="apFile" accept="image/*,application/pdf">${ap.file
+          ? `<span class="apv-f">${ap.prev ? `<img src="${ap.prev}" alt="">` : `<span class="apv-fi">${H.I("file")}</span>`}<span class="apv-ft"><b>${esc(ap.file.name)}</b><small>${HD.size(ap.file.size)} · اضغط لتغييرها</small></span><span class="apv-ok">${H.I("check")}</span></span>`
+          : `<span class="apv-e"><span class="apv-ei">${H.I("upload")}</span><b>صوّر المشروع أو اختر صورة</b><small>تُرفع إلى Google Drive الخاص بك</small></span>`}</label>
+          <button type="button" class="linkish small" id="apLink">لا أستطيع الرفع؟ الصق رابط الصورة</button>`
+        : `<label class="f"><span>رابط صورة المشروع (مفتوح لمن معه الرابط)</span><input type="url" id="apUrl" dir="ltr" placeholder="https://" value="${esc(ap.url || "")}"></label>${HD.ready ? `<button type="button" class="linkish small" id="apFileMode">ارفع صورة بدلًا من الرابط</button>` : ""}`}
+      </section>
+      ${ap.err ? `<div class="msg bad" role="alert">${esc(ap.err)}</div>` : ""}
+      <div class="apv-bar">${up ? `<div class="tk-up"><div class="row between small"><span>${esc(up.phase)}</span><span class="mono" id="upPct">${up.pct != null ? Math.round(up.pct * 100) + "%" : ""}</span></div><div class="qbar"><i id="upBar" style="width:${Math.round((up.pct || 0) * 100)}%"></i></div></div>`
+        : `<button class="btn ghost" id="apX">إلغاء</button><button class="btn primary" id="apGo">${H.I("send")}إرسال التظلم</button>`}</div>`;
+  }
   function appealHtml(t) {
     // b221: التظلم متاح على أي تكليف، حتى قبل إعلان الدرجات أو لو ما اترصدلكش درجة
     // b180: في الدخول للتكليفات فقط التظلم مقفول عمدًا (لازم من الهاتف المرتبط) — بنقول كده بدل ما القسم يختفي من غير سبب
@@ -1847,19 +1877,20 @@
       <div class="row"><button class="btn primary" id="apGo">إرسال التظلم</button><button class="btn ghost" id="apX">إلغاء</button></div></div>`;
   }
   function wireAppeal(t) {
-    const o = $("#apOpen"); if (o) o.onclick = () => { ap = { tid: t.id, reason: (t.mine || {}).grade != null ? "wrong_grade" : "not_graded", note: "", file: null, mode: "file" }; renderTask(); const f = $("#apForm"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    const o = $("#apOpen"); if (o) o.onclick = () => { ap = { tid: t.id, reason: (t.mine || {}).grade != null ? "wrong_grade" : "not_graded", note: "", file: null, mode: "file" }; renderTask(); };
     const wd = $("#apWd"); if (wd) wd.onclick = async () => { if (!confirm("سحب التظلم؟")) return; try { const a = appeals.find(x => x.task_id === t.id && x.status === "pending"); await rpc("student_appeal_withdraw", { p_token: token, aid: a.id }); appeals = await rpc("student_appeals", { p_token: token }) || []; } catch (e) { tkMsg = { k: "bad", t: errText(e) }; } renderTask(); };
-    if (!$("#apForm")) return;
+    if (!$("#apNote") && !$("#apUrl") && !$("#apFile")) return;
+    const bk = $("#apBack"); if (bk) bk.onclick = () => { if (up) return; if (ap && ap.prev) URL.revokeObjectURL(ap.prev); ap = null; renderTask(); };
     const keep = () => { const n = $("#apNote"); if (n) ap.note = n.value; const u = $("#apUrl"); if (u) ap.url = u.value.trim(); };
     document.querySelectorAll('input[name="apR"]').forEach(r => r.onchange = () => { keep(); ap.reason = r.value; ap.err = ""; renderTask(); });
-    $("#apX").onclick = () => { ap = null; renderTask(); };
+    const x = $("#apX"); if (x) x.onclick = () => { if (ap && ap.prev) URL.revokeObjectURL(ap.prev); ap = null; renderTask(); };
     const lk = $("#apLink"); if (lk) lk.onclick = () => { keep(); ap.mode = "link"; renderTask(); };
     const fm = $("#apFileMode"); if (fm) fm.onclick = () => { keep(); ap.mode = "file"; renderTask(); };
     const fi = $("#apFile"); if (fi) fi.onchange = async () => { const f = fi.files[0]; if (!f) return; keep();
       if (f.size > 50 * 1048576) { ap.err = "حجم الصورة كبير جدًّا (أكثر من 50 م.ب)."; return renderTask(); }
       try { const buf = await f.arrayBuffer(); ap.file = new File([buf], f.name, { type: f.type || "image/jpeg" }); ap.err = ""; } catch (e) { ap.err = "تعذّرت قراءة الصورة من هاتفك. احفظها في الهاتف أولًا ثم اخترها."; }
       renderTask(); };
-    $("#apGo").onclick = () => { keep(); sendAppeal(t); };
+    const go = $("#apGo"); if (go) go.onclick = () => { keep(); sendAppeal(t); };
   }
   async function sendAppeal(t) {
     if (up) return;
@@ -1883,7 +1914,7 @@
       }
       setUp("جارٍ إرسال التظلم…", 1);
       await rpc("student_appeal", { p_token: token, tid: t.id, p_reason: ap.reason, p_note: ap.note || "", p_file_id: fileId, p_url: viaFile ? (meta.webViewLink || "https://drive.google.com/file/d/" + meta.id + "/view") : ap.url, p_name: viaFile ? meta.name : "", p_mime: viaFile ? (meta.mimeType || ap.file.type) : null, p_size: viaFile ? (Number(meta.size) || ap.file.size) : null });
-      ap = null; tkMsg = { k: "ok", t: "أُرسل تظلمك. سيصلك تنبيه حين يراجعه المحاضر أو المعيد." };
+      if (ap.prev) URL.revokeObjectURL(ap.prev); ap = null; tkMsg = { k: "ok", t: "أُرسل تظلمك. سيصلك تنبيه حين يراجعه المحاضر أو المعيد." };
       appeals = await rpc("student_appeals", { p_token: token }).catch(() => appeals) || appeals;
     } catch (e) {
       if (fileId) HD.trash(fileId);
