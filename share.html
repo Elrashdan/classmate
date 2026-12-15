@@ -19,28 +19,31 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
-<style>.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}.tbl-wrap table{width:100%;border-collapse:collapse}.tbl-wrap th,.tbl-wrap td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start}.tbl-wrap th.c,.tbl-wrap td.c{text-align:center}</style>
+<link rel="stylesheet" href="hd.css?v=b305">
 </head>
-<body>
-<div class="wrap" id="app"></div>
+<body class="hd">
+<div class="screen pgx" id="scr"><div class="app bare"><main class="main" id="hdMain"><div class="pg" id="app"></div></main></div></div>
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
 <script src="common.js?v=b263"></script>
+<script src="hd.js?v=b305"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s), esc = CM.esc, app = $("#app");
   const key = (/[#&]k=([0-9a-f]{20,80})/i.exec(location.hash || "") || [])[1] || "";
-  const header = () => `<header class="top"><div class="brand">${CM.markHtml()}<div><h1 class="wm">hadro</h1><p class="muted small">${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</p></div></div><div class="row">${CM.themeBtn()}</div></header>`;
+  if (window.HDS) HDS.look();
+  const I = (n, c) => window.HDS ? HDS.I(n, c) : "";
+  const header = () => `<header class="top pgx-top"><span class="pgx-logo">${window.HDS ? HDS.LOGO() : ""}</span><div class="ttl"><b>حاضرو</b><small>${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</small></div></header>`;
   const gN = n => Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
   let D = null, busy = false, msg = null;
   const DL = t => t.present_day ? "يوم الطرح" : "يوم التسليم";
 
-  function fail(t) { app.innerHTML = header() + `<section class="panel col"><h2>تعذّر فتح الرابط</h2><p>${esc(t)}</p></section>`; }
+  function fail(t) { app.innerHTML = header() + `<section class="card panel pgx-gate">${window.HDS ? HDS.R("sorry", "rb") : ""}<h2>تعذّر فتح الرابط</h2><p class="muted">${esc(t)}</p></section>`; }
   async function load() {
     if (!key) return fail("الرابط غير مكتمل. تأكّد أنك نسخته كاملًا.");
-    app.innerHTML = header() + `<section class="panel col"><p class="muted"><span class="spinner"></span> جارٍ التحميل…</p></section>`;
+    app.innerHTML = header() + (window.HDS ? HDS.loading() : "");
     try { D = await CM.rpc("task_link_open", { p_key: key }); }
     catch (e) { const m = String(e.message || ""); return fail(/link_expired/.test(m) ? "انتهت صلاحية هذا الرابط. اطلب رابطًا جديدًا من المعيد أو المحاضر." : /link_invalid/.test(m) ? "هذا الرابط غير صحيح أو أُوقف. اطلب رابطًا جديدًا من المعيد أو المحاضر." : CM.errText(e)); }
     render();
@@ -53,17 +56,17 @@
   function render() {
     const t = D.task, rows = rowsOf(), sub = rows.filter(x => x.s && x.s.url), files = rows.filter(x => x.s && x.s.kind === "drive" && x.s.file_id);
     const stateOf = x => !x.s || !x.s.url ? (x.refused ? ["bad", "مرفوض: غائب " + DL(t)] : ["none", "لم يسلّم"]) : x.s.late || (x.absent && !x.excused) ? ["warn", "سُلِّم · متأخر" + (x.absent && !x.excused && !x.s.late ? " (غاب " + DL(t) + ")" : "")] : ["ok", "سُلِّم"];
-    app.innerHTML = header() + CM.band({ icon: CM.ICONS.share, eyebrow: esc(D.course) + (t.grp ? " · مجموعة " + esc(t.grp) : ""), title: esc(t.title), sub: "تنزيل ملفات الطلبة وكشف الدرجات" }) + `<section class="panel col">
+    app.innerHTML = header() + `<section class="pgx-hero"><div><small>${esc(D.course) + (t.grp ? " · مجموعة " + esc(t.grp) : "")}</small><h2>${esc(t.title)}</h2><p>تنزيل ملفات الطلبة وكشف الدرجات</p></div>${HDS.R("tablet", "rb")}</section>` + `<section class="card panel">
       <p class="small muted">${t.present_day ? "يوم طرح المشروع " + esc(new Date(t.present_day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })) + " · " : ""}آخر موعد لرفع الملفات ${esc(new Date(t.due_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }))} · الدرجة العظمى ${gN(t.max_grade)}</p>
-      <p><b>${sub.length}</b> سلّموا من <b>${rows.length}</b> طالبًا${files.length !== sub.length ? ` (${files.length} ملفًا على Drive، والباقي روابط)` : ""}.</p>
+      <p class="pgx-cnt"><b>${sub.length}</b> سلّموا من <b>${rows.length}</b> طالبًا${files.length !== sub.length ? ` (${files.length} ملفًا على Drive، والباقي روابط)` : ""}.</p>
       <div class="msg"><b>طريقة التصحيح:</b> اضغط «تنزيل كل الملفات» فتنزل الملفات مرقّمة بأسماء الطلبة، ومعها ملف إكسل «000 - كشف الدرجات والفهرس». اكتب الدرجات في ورقة «كشف الرصد» (لا تغيّر عمود الكود)، ثم أرسل الملف للمعيد أو المحاضر، فيرفعه على حاضرو وتُرصد الدرجات.</div>
       ${msg ? `<div class="msg ${msg.k}">${esc(msg.t)}</div>` : ""}
-      ${files.length ? `<button class="btn primary block" id="dlAll" ${busy ? "disabled" : ""}>${busy ? esc(busy) : "تنزيل كل الملفات + كشف الدرجات"}</button>` : ""}
-      <div class="row" style="gap:8px"><button class="btn" id="dlSheet" style="flex:1">كشف الدرجات وحده (إكسل)</button><button class="btn" id="dlPdf" style="flex:1">كشف الدرجات (PDF)</button></div>
+      ${files.length ? `<button type="button" class="btn primary block" id="dlAll" ${busy ? "disabled" : ""}>${busy ? esc(busy) : "تنزيل كل الملفات + كشف الدرجات"}</button>` : ""}
+      <div class="pgx-acts pgx-two"><button type="button" class="btn ghost" id="dlSheet">${I("download")}كشف الدرجات وحده (إكسل)</button><button type="button" class="btn ghost" id="dlPdf">${I("download")}كشف الدرجات (PDF)</button></div>
       <p class="small muted">على Chrome في الكمبيوتر تختار مجلدًا فتُحفظ فيه الملفات مباشرة، وعلى غيره تنزل في ملف مضغوط. الرابط صالح حتى ${esc(CM.fmtD(D.expires_at))}.</p>
       </section>
-      <section class="panel col"><div class="tbl-wrap"><table><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th><th>المجموعة</th><th>الحالة</th><th>العمل</th></tr></thead><tbody>
-      ${rows.map(x => { const [k, s] = stateOf(x); return `<tr><td class="c">${x.n}</td><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.grp || "—")}</td><td><span class="chip ${k}">${esc(s)}</span></td><td>${x.s && x.s.url ? `<a href="${esc(x.s.url)}" target="_blank" rel="noopener noreferrer">${x.s.kind === "drive" ? "فتح الملف" : "فتح الرابط"}</a>${x.s.kind === "drive" && x.s.size ? ` <small class="muted">${esc(HD.size(x.s.size))}</small>` : ""}` : ""}</td></tr>`; }).join("")}
+      <section class="card panel"><div class="tbl-wrap"><table><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th><th>المجموعة</th><th>الحالة</th><th>العمل</th></tr></thead><tbody>
+      ${rows.map(x => { const [k, s] = stateOf(x); return `<tr><td class="c">${x.n}</td><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.grp || "—")}</td><td><span class="chip ${k === "none" ? "" : k}">${esc(s)}</span></td><td>${x.s && x.s.url ? `<a href="${esc(x.s.url)}" target="_blank" rel="noopener noreferrer">${x.s.kind === "drive" ? "فتح الملف" : "فتح الرابط"}</a>${x.s.kind === "drive" && x.s.size ? ` <small class="muted">${esc(HD.size(x.s.size))}</small>` : ""}` : ""}</td></tr>`; }).join("")}
       </tbody></table></div></section>`;
     const pack = () => ({ base: HD.fileName(t.title + " - " + D.course + (t.grp ? " - مجموعة " + t.grp : "")), title: t.title, sub: D.course + (t.grp ? " · مجموعة " + t.grp : "") + " · " + new Date().toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }),
       max: t.max_grade, parts: t.parts, dl: DL(t), taskId: t.id, taskTitle: t.title, cid: t.course_id, rows });
