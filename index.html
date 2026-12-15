@@ -1030,7 +1030,7 @@
     if (ntL) ntL.querySelectorAll("[data-ntgo]").forEach(li => { const go = () => ntOpen(+li.dataset.ntgo); li.addEventListener("click", e => { if (e.target.closest("button")) return; go(); }); li.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
     const on = $("#pushOn"), on2 = $("#ntPush"); [on, on2].forEach(x => { if (x) x.onclick = enablePush; });
     wireSetup(); wireGate(); wireTT();
-    const hb = $("#helpBtn"); if (hb) hb.onclick = () => openHelp(hcUnread ? "list" : "ask");
+    ["#helpBtn", "#helpBtn2"].forEach(id => { const hb = $(id); if (hb) hb.onclick = () => { if (hdOn()) H.close(app); openHelp(hcUnread ? "list" : "ask"); }; });
     if (!wireNotifs.hc) { wireNotifs.hc = true; rpc("student_ticket_unread", { p_token: token }).then(n => { hcUnread = n || 0; if (hcUnread) renderHome(); }).catch(() => {}); if (location.hash === "#help") setTimeout(() => openHelp("list"), 300); }
     if (!ntTimer) { ntTimer = setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 60000); loadNotifs(); checkSub(); }
   }

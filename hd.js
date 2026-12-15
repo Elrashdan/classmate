@@ -78,7 +78,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const attrs = a => a ? " " + a : "";
   /* ---------- الهيكل: شريط علوي، تنقّل، قائمة الحساب ---------- */
   // o.items: [{k,l,ic,ctr,n,x6,a}]  o.on  o.me:{name,sub,av}  o.help:{a}
-  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل حاضر</button></div>` : ""}${o.me ? `<div class="me"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></div>` : ""}</nav>`;
+  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل حاضر</button></div>` : ""}${o.me ? `<button type="button" class="me" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></button>` : ""}</nav>`;
   // o: {title, sub, back:{a}, actions, bell:{n,a}, me:{name}, search}
   const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
   // o: {name, sub, items:[{ic,t,s,a,dng,hr}]}
@@ -126,6 +126,11 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   function appOf(el) { return (el && el.closest && (el.closest(".app") || el.closest(".screen"))) || D.querySelector(".screen .app"); }
   function place(p, btn, app) {
     if (!btn || !app) return;
+    if (p.dataset.pop === "acct") { ["top", "left", "right", "bottom"].forEach(k => p.style[k] = ""); p.style.insetInlineStart = p.style.insetInlineEnd = ""; p.classList.remove("fnav");
+      if (btn.closest(".nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
+        p.classList.add("fnav"); p.style.top = Math.max(12, Math.min(r.bottom - a.top - p.offsetHeight, app.offsetHeight - p.offsetHeight - 12)) + "px";
+        p.style.insetInlineEnd = "auto"; p.style.insetInlineStart = "auto"; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - r.left + 12) + "px"; } else { p.style.right = "auto"; p.style.left = (r.right - a.left + 12) + "px"; } }
+      return; }
     if (!(p.classList.contains("lecp") || (p.classList.contains("xf") && app.offsetWidth >= 600 && btn.classList.contains("xh")))) return;
     const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect();
     let x = r.left - a.left + r.width / 2 - p.offsetWidth / 2; x = Math.max(12, Math.min(app.offsetWidth - p.offsetWidth - 12, x));
@@ -155,13 +160,13 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   // يرسم الشاشة ويحافظ على مكان التمرير والقوائم المفتوحة
   function render(el, html, o) {
     o = o || {};
-    const m = el.querySelector(".main"), top = m && !o.top ? m.scrollTop : 0, keep = o.keepOpen === false ? new Set() : new Set(openK), mini = !!el.querySelector(".app.mini");
+    const was = !!el.querySelector(".app .nav"), m = el.querySelector(".main"), top = m && !o.top ? m.scrollTop : 0, keep = o.keepOpen === false ? new Set() : new Set(openK), mini = !!el.querySelector(".app.mini");
     const foc = D.activeElement && el.contains(D.activeElement) && D.activeElement.id;
     const vals = {}; el.querySelectorAll("input[id],textarea[id]").forEach(i => { if (i.type !== "file" && i.type !== "checkbox" && i.type !== "radio" && !i.hasAttribute("data-nokeep") && i.value) vals[i.id] = i.value; });
     el.classList.add("screen"); D.body.classList.add("hd");
     if (CM.html) CM.html(el, html); else el.innerHTML = html;
     look(el);
-    const app = el.querySelector(".app"); if (app && mini) app.classList.add("mini"); if (app) miniLab(app);
+    const app = el.querySelector(".app"); if (app && (mini || (!was && st.get("cm_hd_mini") === "1"))) app.classList.add("mini"); if (app) { if (was) app.classList.add("calm"); miniLab(app); }
     openK.clear();
     keep.forEach(k => { const p = el.querySelector(`[data-pop="${k}"]`); if (p) { p.classList.add("on"); openK.add(k); if (app) app.classList.add("ov"); } });
     el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]").forEach(p => { openK.add(p.dataset.pop); if (app) app.classList.add("ov"); });
@@ -179,7 +184,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const scr = t.closest(".screen"); if (!scr) return;
     if (t.closest('a[href="#"]')) e.preventDefault();
     const app = t.closest(".app") || scr;
-    const mn = t.closest("[data-mini]"); if (mn) { app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); miniLab(app); return; }
+    const mn = t.closest("[data-mini]"); if (mn) { app.classList.add("tg"); clearTimeout(app._tg); app._tg = setTimeout(() => app.classList.remove("tg"), 450); app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); miniLab(app); return; }
     const op = t.closest("[data-open]"); if (op) { e.preventDefault(); toggle(op.dataset.open, op); return; }
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
