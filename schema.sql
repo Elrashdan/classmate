@@ -2103,7 +2103,9 @@ begin
     case when n30 >= 4 then (select min(at) + interval '30 days' from (select at from device_moves where student_code = code order by at desc limit 4) x) end);
   if nxt <= now() then nxt := null; end if;
   if not coalesce(p_confirm, false) then
-    return json_build_object('info', true, 'label', st.device_label, 'bound_at', st.device_bound_at, 'next_at', nxt);
+    -- b233: pk = عدد البصمات، عشان شاشة النقل ما تعرضش «انقل ببصمتي» لطالب ما سجّلش بصمة
+    return json_build_object('info', true, 'label', st.device_label, 'bound_at', st.device_bound_at, 'next_at', nxt,
+      'pk', (select count(*) from student_passkeys where student_code = code));
   end if;
   if nxt is not null then raise exception 'move_too_soon'; end if;
   if exists (select 1 from students where device_id = p_device and student_code <> code) then raise exception 'device_taken'; end if;

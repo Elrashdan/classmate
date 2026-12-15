@@ -298,7 +298,7 @@
     // b191: نفس اسم المتصفح والهاتف (مثلًا Safari · iPhone و Safari · iPhone) = غالبًا نفس الهاتف والمتصفح مسح بيانات الموقع
     // (Safari بيعمل كده مع المواقع اللي ما اتفتحتش أسبوع). الشاشة كانت بتقول «فتحت من متصفح مختلف زي واتساب» وده غلط هنا،
     // وزرار البصمة (اللي بيحل المشكلة فورًا من غير موافقة المحاضر) كان في النص. دلوقتي: السبب الصح، والبصمة أولًا.
-    const wiped = !!i.label && i.label === devLabel;
+    const wiped = !!i.label && i.label === devLabel, pkMay = pk.ok && !(i.pk != null && Number(i.pk) === 0);
     if (isPhone) return renderMovePhone(i, can, old, wiped, when);
     authShell(`<section class="panel col mv-panel">
       <h2>${wiped ? (isIOS ? "مسح " + CM.iosBrName() + " بيانات الموقع من هاتفك" : "مُسحت بيانات الموقع من هذا المتصفح") : "الحساب مرتبط بمتصفح آخر"}</h2>
@@ -308,14 +308,14 @@
       ${wiped ? `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وهو نوع المتصفح نفسه الذي تفتح منه الآن. غالبًا هذا هاتفك نفسه، لكن ${isIOS ? CM.iosBrName() + " يمسح بيانات المواقع التي لا تُفتح لأسبوع" : "بيانات الموقع مُسحت من المتصفح"}، فلم يعد يتعرّف عليه.</p>`
         : `<p>حسابك مرتبط بـ <b>${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}، وأنت تفتح الآن من <b><bdi>${esc(devLabel)}</bdi></b>.</p>`}
       ${inAppWarn()}
-      ${wiped && pk.ok ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها الآن، فيرجع حسابك إلى هاتفك فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
+      ${wiped && pkMay ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها الآن، فيرجع حسابك إلى هاتفك فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
       ${wiped ? "" : `<div class="msg"><b>نفس هاتفك؟</b> غالبًا فتحت الموقع من متصفح مختلف، مثل رابط في واتساب أو كاميرا الهاتف. افتحه من ${old} وسيعمل مباشرة.</div>`}
       ${authMsg ? `<div class="msg bad">${esc(authMsg)}</div>` : ""}
       <button class="btn primary block" id="mvWeb" ${busy ? "disabled" : ""}>${busy && !move.sure ? `<span class="spinner"></span>` : "ادخل لتسليم التكليفات ومتابعة الدرجات"}</button>
       <p class="muted small mv-note">يبقى حسابك مرتبطًا بهاتفك، وتسجّل حضورك منه كالمعتاد.</p>
-      ${pk.ok && !wiped ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها، فينتقل حسابك إلى هنا فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
+      ${pkMay && !wiped ? `<div class="msg ok"><b>فعّلت الدخول ببصمة الوجه أو الإصبع من قبل؟</b> ادخل بها، فينتقل حسابك إلى هنا فورًا دون موافقة المحاضر.</div>${pkBtn("pkMv")}` : ""}
       <details class="mv-more" ${move.sure || wiped ? "open" : ""}>
-        <summary>${wiped ? "لم تفعّل البصمة من قبل؟ أرجِع حسابك إلى هذا المتصفح" : "غيّرت هاتفك أو مسحت بيانات المتصفح؟"}</summary>
+        <summary>${wiped ? (pkMay ? "لم تفعّل البصمة من قبل؟ أرجِع حسابك إلى هذا المتصفح" : "أرجِع حسابك إلى هذا المتصفح") : "غيّرت هاتفك أو مسحت بيانات المتصفح؟"}</summary>
         <ul class="mv-list"><li>سيتوقف حسابك على ${old}.</li><li>يظهر النقل للمحاضر، وحضورك خلال 12 ساعة بعده يحتاج موافقته.</li><li>يمكنك النقل مرة واحدة كل 3 أيام.</li></ul>
       </details>
       ${iosTip()}
@@ -326,12 +326,14 @@
      مفيش زرار «تسليم التكليفات فقط» إلا لو النقل مش متاح دلوقتي (نقل من أقل من 3 أيام)، عشان الطالب ما يتزنقش. */
   function renderMovePhone(i, can, old, wiped, when) {
     const fromIcon = isIOS && standalone && /iPhone|iPad/.test(i.label || "") && !/أيقونة/.test(i.label || "");
-    const pkFirst = pk.ok;
+    // b233: «انقل ببصمتي» يظهر أولًا فقط لو الحساب عنده بصمة فعلًا (السيرفر يرجّع pk = عدد البصمات).
+    // لو مالوش بصمة: النقل العادي هو الزر الوحيد. لو السيرفر قديم ومارجّعش pk: البصمة زر ثانوي تحت النقل.
+    const has = i.pk == null ? null : Number(i.pk) > 0, pkFirst = pk.ok && has === true, pkAlt = pk.ok && has === null;
     authShell(`<section class="panel col mv-panel mv-phone">
       <div class="mv-ic" aria-hidden="true">${FP_SVG}</div>
       <h2>${wiped ? "خطوة واحدة لترجع إلى حسابك" : "خطوة واحدة: انقل حسابك إلى هذا الهاتف"}</h2>
       <p class="mv-lead">${fromIcon ? `هذا طبيعي: أيقونة الشاشة الرئيسية يعاملها الآيفون كأنها هاتف جديد. حسابك الآن على <b class="nw">${old}</b>، فانقله إلى الأيقونة لتسجّل حضورك منها وتصلك الإشعارات.`
-        : wiped ? `مُسحت بيانات الموقع من هذا المتصفح، فلم يعد يتعرّف على هاتفك. ارجع إلى حسابك بالبصمة أو بالنقل.`
+        : wiped ? `مُسحت بيانات الموقع من هذا المتصفح، فلم يعد يتعرّف على هاتفك. ارجع إلى حسابك ${has === false ? "بنقله إلى هذا الهاتف" : "بالبصمة أو بالنقل"}.`
         : `حسابك مربوط بـ <b class="nw">${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}. لتسجّل حضورك من هذا الهاتف انقل حسابك إليه.`}</p>
       ${inAppWarn()}
       ${authMsg ? `<div class="msg bad" role="alert">${esc(authMsg)}</div>` : ""}
@@ -339,7 +341,8 @@
         <p class="muted small mv-note">الأسرع: ينتقل حسابك فورًا ودون موافقة المحاضر، لو كنت فعّلت البصمة من قبل.</p>` : ""}
       ${can ? `${pkFirst ? `<div class="mv-or"><span>أو</span></div>` : ""}
         <button class="btn ${move.sure ? "danger " : pkFirst ? "" : "primary "}block mv-big" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي إلى هذا الهاتف" : "انقل حسابي إلى هذا الهاتف"}</button>
-        <p class="muted small mv-note">${move.sure ? `سيتوقف حسابك على <span class="nw">${old}</span>. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.` : "لم تفعّل البصمة من قبل؟ استخدم هذا الزر."}</p>`
+        <p class="muted small mv-note">${move.sure ? `سيتوقف حسابك على <span class="nw">${old}</span>. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.` : pkFirst ? "لم تفعّل البصمة من قبل؟ استخدم هذا الزر." : "لا تحتاج هاتفك القديم ولا بصمة. بعد النقل تفعّل البصمة والإشعارات على هذا الهاتف."}</p>
+        ${pkAlt ? `<div class="mv-or"><span>أو</span></div><button class="btn block" id="pkMv" ${busy ? "disabled" : ""}>${FP_SVG} فعّلت البصمة من قبل؟ ادخل بها</button>` : ""}`
         : `<div class="msg warn">نقلت حسابك مؤخرًا، ويمكنك نقله مرة أخرى يوم ${esc(when(i.next_at))}. وإن احتجت قبل ذلك فاطلب من المحاضر «فك ربط الهاتف».</div>
         <button class="btn block" id="mvWeb" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : "ادخل مؤقتًا لتسليم التكليفات فقط"}</button>
         <p class="muted small mv-note">لن تستطيع تسجيل الحضور من هنا حتى تنقل حسابك.</p>`}
@@ -606,7 +609,7 @@
     try {
       home = await rpc("student_home", { p_token: token }); netFails = 0; pollFails = 0;
       if (!silent || Date.now() - formDueAt > 300000) { formDueAt = Date.now(); rpc("student_form_due", { p_token: token }).then(r => { const d = !!(r && r.due); if (d !== formDue) { formDue = d; if (home && !rf && !tkId) renderHome(); } }).catch(() => {}); }
-      if (!limited && pk.ok && pk.count == null) rpc("student_passkey_count", { p_token: token }).then(n => { pk.count = Number(n) || 0; if (home && !rf && !tkId) renderHome(); }).catch(() => {});
+      if (pk.ok && pk.count == null) rpc("student_passkey_count", { p_token: token }).then(n => { pk.count = Number(n) || 0; if (home && !rf && !tkId) renderHome(); }).catch(() => {});
       const q = qrGet();
       if (limited) {} else if (!silent || !q || q.code !== home.code) await refreshQrKey();
       else if (home.now_ms) { q.off = Number(home.now_ms) - Date.now(); store.set("cm_qr", JSON.stringify(q)); }
@@ -1143,10 +1146,10 @@
       <h2>خطوة واحدة: انقل حسابك إلى هذا الهاتف</h2>
       <p class="mv-lead">دخلت من هذا الهاتف لتسليم التكليفات فقط، وحسابك ما زال مربوطًا بـ <b><bdi>${esc(limited.label || "هاتفك القديم")}</bdi></b>. لتسجّل حضورك وتصلك الإشعارات انقل حسابك إلى هنا.</p>
       ${mvLim.msg ? `<div class="msg bad" role="alert">${esc(mvLim.msg)}</div>` : ""}
-      ${pk.ok ? `<button class="btn primary block mv-big" id="pkLim" ${mvLim.busy ? "disabled" : ""}>${FP_SVG} انقل حسابي ببصمتي</button>
+      ${pk.ok && pk.count > 0 ? `<button class="btn primary block mv-big" id="pkLim" ${mvLim.busy ? "disabled" : ""}>${FP_SVG} انقل حسابي ببصمتي</button>
         <p class="muted small mv-note">الأسرع: ينتقل حسابك فورًا ودون موافقة المحاضر، لو كنت فعّلت البصمة من قبل.</p><div class="mv-or"><span>أو</span></div>` : ""}
       <label class="f"><span>اكتب كلمة السر</span><input type="password" id="mvLimPass" autocomplete="current-password"></label>
-      <button class="btn ${pk.ok ? "" : "primary "}block mv-big" id="mvLimGo" ${mvLim.busy ? "disabled" : ""}>${mvLim.busy ? `<span class="spinner"></span>` : "انقل حسابي إلى هذا الهاتف"}</button>
+      <button class="btn ${pk.ok && pk.count > 0 ? "" : "primary "}block mv-big" id="mvLimGo" ${mvLim.busy ? "disabled" : ""}>${mvLim.busy ? `<span class="spinner"></span>` : "انقل حسابي إلى هذا الهاتف"}</button>
       <p class="muted small mv-note">سيتوقف حسابك على الهاتف القديم. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر.</p></section>`);
     const f = $("#mvLimPass"); if (f && keep) f.value = keep; if (f && foc) f.focus();
     $("#out").onclick = signOut;
