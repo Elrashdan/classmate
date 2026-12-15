@@ -443,18 +443,19 @@
   };
   function renderChoose() {
     closeQr && closeQr();
-    CM.html(app, header() + `
-      <section class="hd-welcome">
-        <div class="hw-art">${CM.mascot("wave")}</div>
-        <div class="hw-eb">${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</div>
-        <h2>أهلًا بك في حاضرو</h2>
-        <p class="hw-sub">الحضور والتكليفات والدرجات في مكان واحد.<br>اختر من أنت لنبدأ.</p>
-        <div class="hw-roles">
-          <button type="button" class="hw-role" id="chUg"><span class="hw-ri">${ICO.ug}</span><span class="hw-rt"><b>طالب بكالوريوس</b><small>الحضور والتكليفات والدرجات</small></span></button>
-          <a class="hw-role" href="pg.html" data-role="pg"><span class="hw-ri">${ICO.pg}</span><span class="hw-rt"><b>طالب دراسات عليا</b><small>الدبلوم والماجستير والدكتوراه</small></span></a>
-          <a class="hw-role" href="staff.html" data-role="staff"><span class="hw-ri">${ICO.st}</span><span class="hw-rt"><b>عضو هيئة تدريس أو معيد</b><small>المحاضرات والكشوف والإنذارات</small></span></a>
+    const W = window.HDS, I = W.I;
+    W.render(app, W.shell({ bare: 1, body: W.wl({ pose: "wave", anim: 1,
+      top: `${W.WLLOGO}${CM.langBtn("wl-pill")}`,
+      bub: `أهلًا! أنا <b>حاضر</b>. سأسجّل حضورك وأذكّرك بتكليفاتك.`,
+      chips: `<div class="wl-chips" aria-hidden="true"><span class="wl-chip c1"><span class="ico l">${I("check")}</span><span><b>حاضر</b><small>سُجّل حضورك في ثوانٍ</small></span></span><span class="wl-chip c2"><span class="ico b">${I("file")}</span><span><b>تكليف جديد</b><small>التسليم بعد يومين</small></span></span><span class="wl-chip c3"><span class="ico a">${I("bell")}</span><span><b>صُحّح تكليفك</b><small>17 من 20</small></span></span></div>`,
+      body: `<h2 class="h wl-h">من أنت؟</h2><p class="lead2">اختر لنعرض لك الشاشات التي تخصّك فقط</p>
+        <div class="wl-roles">
+          <button type="button" class="wl-role" id="chUg"><span class="ico l">${I("book")}</span><span class="t"><b>طالب بكالوريوس</b><small>سجّل حضورك وسلّم تكليفاتك</small></span>${I("chev", "chev")}</button>
+          <a class="wl-role" href="pg.html" data-role="pg"><span class="ico b">${I("proj")}</span><span class="t"><b>طالب دراسات عليا</b><small>الدبلوم والماجستير والدكتوراه</small></span>${I("chev", "chev")}</a>
+          <a class="wl-role" href="staff.html" data-role="staff"><span class="ico k">${I("users")}</span><span class="t"><b>عضو هيئة تدريس أو معيد</b><small>محاضرات وحضور وتصحيح</small></span>${I("chev", "chev")}</a>
         </div>
-      </section>`);
+        <p class="wl-foot">${I("help")} هل تحتاج إلى مساعدة؟ <button type="button" class="lnk" id="helpOut">اسأل حاضر</button></p>` }) }));
+    const ho = $("#helpOut"); if (ho) ho.onclick = () => openHelp("ask");
     $("#chUg").onclick = async () => {
       const v = await CM.intro("stu", [
         { eb: "تعرّف على حاضرو · 1 من 3", art: CM.illus("qr"), t: "سجّل حضورك في ثوانٍ", p: "امسح رمز المحاضرة من شاشة القاعة، أو اكتب الرمز بيدك إن تعذّر المسح." },
@@ -515,39 +516,37 @@
     if (move) return renderMove();
     if (inApp && !inAppGo) return renderInApp();
     const iconPk = isIOS && standalone && authTab === "login" && device && pk.ok;   // b224: أول فتح من أيقونة الآيفون: البصمة هي الطريق
-    CM.html(app, header() + `<div class="hd-authart">${authTab === "login" ? CM.mascot("wave") : CM.illus("password")}<h2>${authTab === "login" ? "مرحبًا بعودتك" : "أنشئ حسابك"}</h2><p>${authTab === "login" ? "ادخل بكود الطالب وكلمة السر" : "باستمارة التسجيل، في ثلاث خطوات"}</p></div>` + `
-      <section class="panel auth-panel">
-        <div class="tabs" role="group"><button id="tLogin" aria-pressed="${authTab === "login"}">دخول</button><button id="tReg" aria-pressed="${authTab === "reg"}">إنشاء حساب</button></div>
-        ${iconPk ? `<div class="msg ok"><b>فتحت حاضرو من الأيقونة؟</b> ادخل ببصمتك، فينتقل حسابك إلى الأيقونة فورًا.</div>${pkBtn("pkIn")}<div class="mv-or"><span>أو ادخل بالكود</span></div>` : ""}
-        ${authTab === "login" ? `
-          <h2>ادخل بكود الطالب</h2>
-          <label class="f"><span>كود الطالب</span><input type="text" id="code" inputmode="numeric" autocomplete="username" enterkeyhint="next" class="mono code-in" value="${esc(store.get("cm_last_code") || "")}"><small class="muted">تجد الكود أعلى استمارة التسجيل الخاصة بك.</small></label>
-          <label class="f"><span>كلمة السر</span><input type="password" id="pass" autocomplete="current-password" enterkeyhint="go"></label>
-          <div class="lg-forgot"><button type="button" class="lg-link" id="rsOpen">نسيت كلمة السر؟</button></div>
-        ` : `
-          <h2>أنشئ حسابك باستمارة التسجيل</h2>
-          
-          <ol class="rf-steps"><li class="on">ارفع استمارة التسجيل</li><li>راجع بياناتك وموادك</li><li>اختر كلمة السر وادخل</li></ol>
-          <p class="muted small">يرتبط الحساب بهذا الهاتف، فسجّل منه هو، ولا تستخدم التصفح الخفي.</p>
-          <details class="more"><summary>تفاصيل أكثر</summary><p>يكون أول تسجيل على <bdi>Hadro</bdi> <b>باستمارة الإرشاد الأكاديمي</b> التي تنزّلها من نظام ابن الهيثم. يقرأ البرنامج منها كودك واسمك ومستواك ومقرراتك، ويسجّلك في موادك تلقائيًّا، ثم تختار كلمة السر التي ستدخل بها.</p></details>
-        `}
-        ${sstore.get("cm_pending_qr") ? `<div class="msg">سجّل الدخول أولًا، وبعدها يُسجَّل حضورك بالرمز الذي مسحته. وإن انتهت صلاحيته فامسحه من الشاشة مرة أخرى.</div>` : ""}
-        ${inAppWarn()}
-        ${authNote ? `<div class="msg warn">${authNote}</div>` : ""}
-        ${authMsg ? `<div class="msg bad">${esc(authMsg)}</div>` : ""}
-        ${!device ? `<div class="msg warn">هذا المتصفح لا يحفظ البيانات (غالبًا بسبب وضع التصفح الخفي). افتح الموقع في متصفح عادي.</div>` : ""}
-        ${authTab === "login" ? `<button class="btn primary block" id="go" ${busy || !device ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : "دخول"}</button>` : `<button class="btn primary block" id="rfOpen" ${!device ? "disabled" : ""}>ارفع استمارة التسجيل</button>`}
-        ${authTab === "login" && device && !iconPk ? pkBtn("pkIn") : ""}
+    const W = window.HDS, I = W.I, lg = authTab === "login", uni = esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "");
+    const msgs = `${sstore.get("cm_pending_qr") ? `<div class="msg">سجّل الدخول أولًا، وبعدها يُسجَّل حضورك بالرمز الذي مسحته. وإن انتهت صلاحيته فامسحه من الشاشة مرة أخرى.</div>` : ""}${inAppWarn()}${authNote ? `<div class="msg warn">${authNote}</div>` : ""}${authMsg ? `<div class="msg bad">${esc(authMsg)}</div>` : ""}${!device ? `<div class="msg warn">هذا المتصفح لا يحفظ البيانات (غالبًا بسبب وضع التصفح الخفي). افتح الموقع في متصفح عادي.</div>` : ""}`;
+    const pkB = device && pk.ok ? `<button type="button" class="btn pri blk pk-btn" id="pkIn" style="height:56px" ${busy ? "disabled" : ""}>${I("finger")} ادخل ببصمتك</button><p class="mut sm-note">لمن فعّل البصمة على هذا الهاتف من قبل. أول مرة؟ ادخل بالكود وكلمة المرور.</p><div class="or"><span>أو بالكود</span></div>` : "";
+    const body = lg ? `<h2 class="h wl-h">دخول الطالب</h2>${uni ? `<p class="lead2">${uni}</p>` : ""}
+        ${iconPk ? `<div class="msg ok"><b>فتحت حاضرو من الأيقونة؟</b> ادخل ببصمتك، فينتقل حسابك إلى الأيقونة فورًا.</div>` : ""}${pkB}
+        <label class="fld">كود الطالب<input type="text" id="code" inputmode="numeric" autocomplete="username" enterkeyhint="next" dir="ltr" style="text-align:right" value="${esc(store.get("cm_last_code") || "")}"><small class="mut">تجد الكود أعلى استمارة التسجيل الخاصة بك.</small></label>
+        <label class="fld">كلمة المرور<input type="password" id="pass" autocomplete="current-password" enterkeyhint="go"></label>
+        <div class="wl-links"><button type="button" class="lnk" id="rsOpen">نسيت كلمة المرور؟</button></div>
+        ${msgs}
+        <button type="button" class="btn ${pkB ? "out" : "pri"} blk" id="go" ${busy || !device ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : pkB ? "دخول بالكود" : "دخول"}</button>
         ${iosTip()}
-        ${authTab === "login" ? `<div class="lg-alt"><p>غيّرت هاتفك؟ ادخل بكودك وكلمة السر كالمعتاد، وسيظهر لك زر «نقل الحساب».</p></div>` : ""}
-      </section>
-      <nav class="lg-foot" aria-label="روابط مساعدة"><button type="button" class="lg-link" id="helpOut">لديك مشكلة؟ اسأل مساعد حاضرو</button><span aria-hidden="true">·</span><button type="button" class="lg-link" id="chBack">صفحة الدخول الرئيسية</button></nav>`);
+        <p class="wl-note">غيّرت هاتفك؟ ادخل بكودك وكلمة المرور كالمعتاد، وسيظهر لك زر «نقل الحساب».</p>
+        <p class="wl-foot">أول مرة؟ <button type="button" class="lnk" id="tReg">ارفع استمارة التسجيل وأنشئ حسابك</button></p>`
+      : `<div class="steps"><span class="c"><i>1</i>الاستمارة</span><em></em><span><i>2</i>المراجعة</span><em></em><span><i>3</i>كلمة المرور</span></div>
+        <h2 class="h wl-h" style="margin-top:6px">أنشئ حسابك باستمارة التسجيل</h2>
+        <p class="lead2">يرتبط الحساب بهذا الهاتف، فسجّل منه هو، ولا تستخدم التصفح الخفي.</p>
+        <details class="more"><summary>تفاصيل أكثر</summary><p>يكون أول تسجيل في حاضرو <b>باستمارة الإرشاد الأكاديمي</b> التي تنزّلها من نظام ابن الهيثم. يقرأ البرنامج منها كودك واسمك ومستواك ومقرراتك، ويسجّلك في موادك تلقائيًّا، ثم تختار كلمة المرور التي ستدخل بها.</p></details>
+        ${msgs}
+        <button type="button" class="btn pri blk" id="rfOpen" style="height:52px" ${!device ? "disabled" : ""}>${I("upload")} ارفع استمارة التسجيل</button>
+        ${iosTip()}
+        <p class="wl-foot">لديك حساب؟ <button type="button" class="lnk" id="tLogin">ادخل بالكود</button></p>`;
+    W.render(app, W.shell({ bare: 1, body: W.wl({ pose: lg ? "point" : "think", cls: lg ? "" : "sm",
+      top: `<button type="button" class="ib" id="chBack" aria-label="رجوع">${I("chev", "flip")}</button>${W.WLLOGO}${CM.langBtn("wl-pill") || `<span class="wl-sp"></span>`}`,
+      bub: lg ? (pkB ? "أسرع طريقة: البصمة، ولن تحتاج إلى تذكّر كلمة المرور." : "ادخل بكود الطالب وكلمة المرور.") : "ارفع استمارة التسجيل، وسأقرأ منها بياناتك وموادك.",
+      body: body + `<p class="wl-foot">${I("help")} لديك مشكلة؟ <button type="button" class="lnk" id="helpOut">اسأل حاضر</button></p>` }) }));
     if (authKeep) { const k = authKeep, c = $("#code"), p = $("#pass"), p2 = $("#pass2"); authKeep = null;
       if (c && k.code) c.value = k.code; if (p && k.pass) p.value = k.pass;
       const f = k.pass && p2 ? p2 : p; if (f) setTimeout(() => f.focus(), 60); }
     $("#chBack").onclick = () => { chosen = false; authMsg = ""; authNote = ""; renderChoose(); };
-    $("#tLogin").onclick = () => { authTab = "login"; authMsg = ""; authNote = ""; renderAuth(); };
-    $("#tReg").onclick = () => { authTab = "reg"; authMsg = ""; authNote = ""; renderAuth(); };
+    const tl = $("#tLogin"); if (tl) tl.onclick = () => { authTab = "login"; authMsg = ""; authNote = ""; renderAuth(); };
+    const tr = $("#tReg"); if (tr) tr.onclick = () => { authTab = "reg"; authMsg = ""; authNote = ""; renderAuth(); };
     const go = $("#go"); if (go) go.onclick = submitAuth;
     const ro = $("#rfOpen"); if (ro) ro.onclick = () => openForm("reg");
     const pi = $("#pkIn"); if (pi) { pkLoginPrefetch(); pi.onclick = pkLoginUI; }

@@ -83,6 +83,9 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
   // o: {name, sub, items:[{ic,t,s,a,dng,hr}]}
   const acct = o => `<div class="pop" data-pop="acct" role="menu" aria-label="الحساب"><div class="who"><span class="av ${avc(o.name)}">${esc(ini(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.sub || "")}</small></div></div><hr>${o.items.map(it => it.hr ? "<hr>" : `<button type="button" role="menuitem" class="mi${it.dng ? " dng" : ""}"${attrs(it.a)}>${I(it.ic)}<span>${esc(it.t)}</span>${it.s ? `<small>${esc(it.s)}</small>` : ""}</button>`).join("")}</div>`;
+  // شاشات الترحيب والدخول: الروبوت فوق، والورقة البيضاء تحت (WL في صفحة التصميم)
+  const WLLOGO = `<div class="wel-logo"><span class="lg">${LOGO()}</span> حاضرو</div>`;
+  const wl = o => `<div class="wl${o.cls ? " " + o.cls : ""}"><div class="wl-top${o.topc ? " " + o.topc : ""}">${o.top || ""}</div><div class="wl-hero">${o.bub ? `<div class="wl-bub">${o.bub}</div>` : ""}<div class="wl-bot"><span class="wl-halo"></span>${R(o.pose || "wave", "rb", o.anim)}</div>${o.chips || ""}</div><div class="wl-sheet"><div class="wl-in">${o.body}</div></div></div>`;
   const shell = o => `<div class="app ${o.bare ? "bare" : ""}">${o.bare ? "" : topbar(o.top || {})}${o.bare || !o.nav ? "" : nav(o.nav)}<main class="main" id="hdMain">${o.body}</main><div class="scrim" data-close></div>${o.acct ? acct(o.acct) : ""}${o.extra || ""}</div>`;
   const sheet = (k, body, o) => { o = o || {}; return `<div class="sht ${o.cls || ""}${o.on ? " on" : ""}" data-pop="${k}" role="dialog" aria-modal="true"${o.label ? ` aria-label="${esc(o.label)}"` : ""}><div class="grab"></div>${o.title ? `<div class="sh-h"><b>${o.title}</b><button type="button" class="ib" aria-label="إغلاق" data-close>${I("x")}</button></div>` : ""}${body}</div>`; };
   const empty = (t, pose, sub) => `<div class="empty">${R(pose || "think", "rb")}<b>${esc(t)}</b>${sub ? `<p>${sub}</p>` : ""}</div>`;
@@ -192,5 +195,5 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   new MutationObserver(() => look()).observe(D.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   D.addEventListener("cm-look", () => look());
 
-  window.HDS = { I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, render, leave, look, scrollTop, setTheme, isDark, P };
+  window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
