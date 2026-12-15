@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b273">
+<link rel="stylesheet" href="hd.css?v=b274">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b273"></script>
+<script src="common.js?v=b274"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b273"></script>
+<script src="hd.js?v=b274"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1013,6 +1013,9 @@
     root.querySelectorAll("[data-dhg]").forEach(b => b.onclick = () => { dhGrp = b.dataset.dhg; const el = $("#dhChart"); if (el) { el.outerHTML = dhChart(course()); wireDash(); wirePicker(); } });
     root.querySelectorAll("[data-dhgo]").forEach(b => b.onclick = () => { const [cid, kind, ref, code] = b.dataset.dhgo.split("|"); bellGo(cid, kind, ref, code); });
     root.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; render(); });
+    const gSet = id => { if (!id || String(id) === String(curId)) return; curId = id; store.set("cm_course", curId); flash = {}; ptAll = null; render(); H.scrollTop(); loadCourse().catch(() => {}); };
+    root.querySelectorAll("[data-gcs]").forEach(b => b.onclick = () => gSet(b.dataset.gcs));
+    const gp = root.querySelector("#gqPick"); if (gp) gp.onchange = () => gSet(gp.value);
     root.querySelectorAll("[data-dhok]").forEach(b => b.onclick = () => { const v = b.dataset.dhok, i = v.lastIndexOf("|"), row = b.closest(".row");
       bellHideItem(v.slice(0, i), +v.slice(i + 1)); if (row) row.classList.add("gone"); setTimeout(() => { bellBadge(); dhRefresh(); }, 380); });
     root.querySelectorAll("[data-dhall]").forEach(b => b.onclick = () => bellOpen());
@@ -1304,7 +1307,7 @@
     if (view === "profile") return { title: "ملفي الشخصي", sub: ROLE[me.role] || "" };
     return { title: VTT[view] || "", sub: "" };
   }
-  function sUngraded() { const it = feed && feed.mine ? bVis(feed.mine).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
+  function sUngraded() { const it = feed && feed.mine ? gOf(bVis(feed.mine)).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
   function sShell(body) {
     const c = course(), t = sTitle(c), short = String(myStaff().name || me.name || "").replace(/^(د|م|أ\.?د)\.\s*/, "").trim().split(" ").slice(0, 2).join(" ");
     const live = !!(D && running()), ug = sUngraded();
@@ -1380,13 +1383,17 @@
   let gradeSeg = "grade", board = null, boardAt = 0;
   async function loadBoard() { if (loadBoard.busy) return; loadBoard.busy = 1; try { board = await rpc("staff_task_board"); boardAt = Date.now(); } catch (e) { if (!board) board = []; } loadBoard.busy = 0; if (view === "grade") render(); }
   /* b272: الالتماسات في شاشة التصحيح، من كل مواد المحاضر/المعيد (مثل طابور المادة) */
-  let ptAll = null, ptAt = 0;
+  let ptAll = null, ptAt = 0, ptCid = null;
+  /* b274: شاشة التصحيح تعرض المادة المفتوحة فقط (curId)، مثل باقي التطبيق */
+  function gCs() { return courses.filter(c => !c.archived && !["admin", "viewer"].includes(role(c))); }
+  function gCid() { const l = gCs(); return (l.find(c => String(c.id) === String(curId)) || l[0] || {}).id || null; }
+  const gOf = l => { const id = gCid(); return (l || []).filter(x => String(x.course_id) === String(id)); };
   async function loadPtAll() { if (loadPtAll.busy) return; loadPtAll.busy = 1;
-    const cs = courses.filter(c => !c.archived && !["admin", "viewer"].includes(role(c)));
+    const cid = gCid(), cs = gCs().filter(c => String(c.id) === String(cid)); ptCid = cid;
     try { const r = await Promise.all(cs.map(c => rpc("course_petitions", { cid: c.id }).then(l => (l || []).map(p => ({ ...p, course_id: c.id, course: c.name }))).catch(() => []))); ptAll = r.flat(); ptAt = Date.now(); } catch (e) { if (!ptAll) ptAll = []; }
     loadPtAll.busy = 0; if (view === "grade") render(); }
   function ptBoardHtml() {
-    if (ptAll == null) return H.loading("جارٍ تحميل الالتماسات…");
+    if (ptAll == null || ptCid !== gCid()) return H.loading("جارٍ تحميل الالتماسات…");
     const l = ptAll.filter(p => p.status === "pending"), gs = {};
     l.forEach(p => { const k = p.course_id + "|" + (p.task_id || p.task || ""); (gs[k] = gs[k] || { c: p.course_id, course: p.course, task: p.task, n: 0, since: p.created_at, sick: 0 }); gs[k].n++; if (p.kind === "sick") gs[k].sick++; if (p.created_at < gs[k].since) gs[k].since = p.created_at; });
     const g = Object.values(gs).sort((a, b) => String(a.since).localeCompare(String(b.since)));
@@ -1396,7 +1403,7 @@
   }
   function boardHtml(rel) {
     if (board == null) return H.loading("جارٍ تحميل التكليفات…");
-    const l = board.filter(t => !!t.released === rel), pct = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
+    const l = gOf(board).filter(t => !!t.released === rel), pct = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
     if (!l.length) return H.empty(rel ? "لم تُعلن درجات أي تكليف بعد" : "لا يوجد تكليف جاهز للإعلان", "peace", rel ? "حين تعلن درجات تكليف تظهر هنا مع نسبة ما رُصد ومتوسط الدرجات." : "حين ترصد درجات تكليف ولم تعلنها للطلبة بعد يظهر هنا لتراجعه وتعلنه.");
     return l.map((t, i) => { const n = Number(t.n) || 0, g = Number(t.graded) || 0, sub = Number(t.sub) || 0, man = t.mode === "manual";
       return `<div class="card tk"><div class="tk-h"><span class="ico ${rel ? "l" : ["a", "b"][i % 2]}">${H.I(rel ? "check" : "grade")}</span><div class="tk-t"><b>${esc(t.title)}</b><small>${esc(t.course || "")}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</small></div>${rel ? `<span class="chip ok">مُعلنة</span>` : `<span class="chip warn">غير معلنة</span>`}</div>
@@ -1405,7 +1412,7 @@
         <div class="tk-f"><small>${t.avg != null ? "المتوسط " + gN(t.avg) + " من " + gN(t.max_grade) : ""}${t.last ? (t.avg != null ? " · " : "") + "آخر رصد " + esc(ago(t.last)) : ""}</small><button type="button" class="btn sm ${rel ? "out" : "pri"}" data-dhgo="${esc(t.course_id + "|task|" + t.id + "|")}">${rel ? "افتح" : "راجع وأعلن"}</button></div></div>`; }).join("");
   }
   function gradeHtml() {
-    const all = feed && feed.mine ? bVis(feed.mine) : null;
+    const every = feed && feed.mine ? bVis(feed.mine) : null, all = every && gOf(every);
     if (all == null) return H.loading("جارٍ تحميل التسليمات…");
     const of = k => all.filter(x => x.kind === k), sum = l => l.reduce((s, x) => s + (Number(x.n) || 1), 0);
     const gl = of("grade"), al = of("appeal");
@@ -1414,17 +1421,19 @@
     const go = it => esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""));
     const ap = gradeSeg === "appeal";
     if (board == null || Date.now() - boardAt > 60000) loadBoard();
-    if (ptAll == null || Date.now() - ptAt > 60000) loadPtAll();
-    const ptN = ptAll ? ptAll.filter(p => p.status === "pending").length : "…";
-    const bn = rel => board ? board.filter(t => !!t.released === rel).length : "…";
+    if (ptAll == null || ptCid !== gCid() || Date.now() - ptAt > 60000) loadPtAll();
+    const ptN = ptAll && ptCid === gCid() ? ptAll.filter(p => p.status === "pending").length : "…";
+    const bn = rel => board ? gOf(board).filter(t => !!t.released === rel).length : "…";
     const sb = (k, label, cnt, dis) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" ${dis ? "disabled" : ""}>${label}<i>${cnt}</i></button>`;
     const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل">${sb("grade", "بحاجة إلى تصحيح", sum(gl))}${sb("appeal", "تظلمات", sum(al))}${sb("pt", "الالتماسات", ptN)}${sb("ready", "جاهز للإعلان", bn(false))}${sb("done", "أُعلن", bn(true))}</div>`;
     const cards = gradeSeg === "pt" ? ptBoardHtml() : gradeSeg === "ready" || gradeSeg === "done" ? boardHtml(gradeSeg === "done") : l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail && !/لم يُصحَّح/.test(it.detail) ? " · " + esc(it.detail) : ""}</small></div></div>
         <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? "أقدمها " + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
       : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
-    const cs = courses.filter(c => !c.archived).map(c => ({ c, g: sum(gl.filter(x => x.course_id === c.id)), a: sum(al.filter(x => x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
-    const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>موادك</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c" data-dhgo="${esc(c.id + "|grade||")}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
-    return `<div class="gq">${seg}<div class="cols tb2 gq-cols"><div class="stack">${cards}</div>${side}</div></div>`;
+    const gid = gCid(), cs = gCs().map(c => ({ c, g: sum(every.filter(x => x.kind === "grade" && x.course_id === c.id)), a: sum(every.filter(x => x.kind === "appeal" && x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
+    const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>بدّل المادة</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c${String(c.id) === String(gid) ? " on" : ""}" data-gcs="${esc(c.id)}" aria-pressed="${String(c.id) === String(gid)}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
+    const gc = gCs().find(c => String(c.id) === String(gid));
+    const head = gc ? `<div class="gq-cur"><span class="ico l">${H.I("book")}</span><span class="t"><small>التصحيح في مادة</small><b>${esc(gc.name)}</b></span>${gCs().length > 1 ? `<label class="tk-fsel gq-pick"><span class="sr">اختر المادة</span><select id="gqPick">${gCs().map(c => `<option value="${esc(c.id)}"${String(c.id) === String(gid) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}</div>` : "";
+    return `<div class="gq">${head}${seg}<div class="cols tb2 gq-cols"><div class="stack">${cards}</div>${side}</div></div>`;
   }
   function courseBody(c) {
     if (!c) return `<div class="stack">${H.empty(courses.length ? "لا توجد مواد في هذه الفترة" : "لا توجد مواد بعد", "think", courses.length ? "غيّر العام الدراسي أو الفصل من «موادي»، أو أنشئ مادة جديدة." : me.role === "ta" ? "عندما يضيفك محاضر معيدًا في مادة، ستظهر هنا." : "أضف مادة جديدة، ثم ارفع ملف الطلبة.")}</div>`;
