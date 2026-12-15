@@ -79,6 +79,12 @@
   const b64u = { dec: s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); },
     enc: b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") };
   const pk = { ok: !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext), count: null };
+  /* b243: البصمة محفوظة على الجهاز اللي اتسجّلت منه، مش في الحساب. طالب نقل حسابه بكلمة السر لهاتف جديد
+     وعنده بصمة على القديم كان pk.count > 0 فمكانش بيُطلب منه يفعّلها هنا. دلوقتي بعد أي نقل بكلمة السر
+     بنعلّم المتصفح ده إنه محتاج بصمة، وبنشيل العلامة لما يفعّلها أو يدخل بيها من هنا. */
+  const PK_NEED = "cm_pk_need";
+  const pkHereNeed = () => pk.ok && pk.count != null && (pk.count === 0 || (!!home && store.get(PK_NEED) === home.code));
+  const pkHereDone = () => store.del(PK_NEED);
   async function pkCall(body) {
     const cfg = window.CLASSMATE || {};
     let r; try { r = await fetch(cfg.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/passkey", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY }, body: JSON.stringify(body) }); }
@@ -116,7 +122,7 @@
     else { ch = await rpc("passkey_begin", { p_token: token }); credP = pkCreate(ch, signal); }
     const cred = await credP;
     await pkCall({ action: "register", challenge_id: ch.id, id: cred.id, clientDataJSON: b64u.enc(cred.response.clientDataJSON), attestationObject: b64u.enc(cred.response.attestationObject), label: devLabel });
-    pk.count = (pk.count || 0) + 1;
+    pk.count = (pk.count || 0) + 1; pkHereDone();
   }
   // رسالة الفشل في «تفعيل» البصمة (غير رسالة الدخول بها)
   const pkRegErr = (e, n) => e && e.name === "TimeoutError" ? "لم يظهر سؤال البصمة من الهاتف. اضغط الزر مرة أخرى."
@@ -140,7 +146,9 @@
     const run = pkRegister(ac ? ac.signal : undefined);   // متنادية في نفس اللمسة
     setTimeout(() => { if (pkRun.ac === ac && pkRun.busy) renderHome(); }, 8000);
     Promise.race([run, stuck]).then(() => { if (pkRun.ac !== ac) return; clearTimeout(wd); pkRun.busy = false; pkRun.ac = null; pkRun.fails = 0; done(null); },
-      e => { if (pkRun.ac !== ac) return; clearTimeout(wd); pkRun.busy = false; pkRun.ac = null; pkRun.fails++; pkLog(e, Date.now() - t0); pkPrefetch(); done(e); });
+      e => { if (pkRun.ac !== ac) return; clearTimeout(wd); pkRun.busy = false; pkRun.ac = null;
+        if (e && e.name === "InvalidStateError") { pkHereDone(); pkRun.fails = 0; return done(null); }   // البصمة موجودة على الجهاز ده فعلًا
+        pkRun.fails++; pkLog(e, Date.now() - t0); pkPrefetch(); done(e); });
     run.catch(() => {});
   }
   // b230: نفس مشكلة الآيفون في «الدخول بالبصمة»: نجيب التحدي مقدمًا، ونطلب البصمة في نفس اللمسة
@@ -156,7 +164,7 @@
     if (ch) aP = go(ch); else { ch = await rpc("passkey_begin", {}); aP = go(ch); }
     const a = await aP;
     const r = await pkCall({ action: "login", challenge_id: ch.id, id: a.id, clientDataJSON: b64u.enc(a.response.clientDataJSON), authenticatorData: b64u.enc(a.response.authenticatorData), signature: b64u.enc(a.response.signature), device, label: devLabel });
-    token = r.token; store.set("cm_token", token); setLim(false); if (r.code) store.set("cm_last_code", r.code);
+    token = r.token; store.set("cm_token", token); setLim(false); if (r.code) store.set("cm_last_code", r.code); pkHereDone();
   }
   async function pkLoginUI() {
     if (busy) return; busy = true; authMsg = "";
@@ -324,28 +332,33 @@
   }
   /* b224: شاشة «هاتف جديد» على الهاتف: خطوة واحدة واضحة = انقل حسابك هنا (بالبصمة أولًا، أو بالنقل العادي).
      مفيش زرار «تسليم التكليفات فقط» إلا لو النقل مش متاح دلوقتي (نقل من أقل من 3 أيام)، عشان الطالب ما يتزنقش. */
+  /* b224 + b243: شاشة «هاتف جديد» على الهاتف: زر واحد «انقل حسابي إلى هذا الهاتف».
+     لو للحساب بصمة، الضغطة بتجرّب الأول البصمة المحفوظة على الهاتف ده (المتصفح مابيسمحش نعرف ده من غير ما نسأل)؛
+     لو موجودة ينتقل فورًا ودون موافقة المحاضر، ولو مش موجودة (أو ألغى) ننقله بكلمة السر اللي كتبها، وبعدها يفعّل البصمة هنا.
+     «تسليم التكليفات فقط» بيظهر بس لو النقل بكلمة السر مش متاح دلوقتي (نقل من أقل من 3 أيام). */
+  const mvState = () => { const i = (move && move.info) || {}, has = i.pk == null ? null : Number(i.pk) > 0;
+    return { can: !i.next_at, has, pkTry: pk.ok && has !== false && !move.pkTried }; };
   function renderMovePhone(i, can, old, wiped, when) {
     const fromIcon = isIOS && standalone && /iPhone|iPad/.test(i.label || "") && !/أيقونة/.test(i.label || "");
-    // b233: «انقل ببصمتي» يظهر أولًا فقط لو الحساب عنده بصمة فعلًا (السيرفر يرجّع pk = عدد البصمات).
-    // لو مالوش بصمة: النقل العادي هو الزر الوحيد. لو السيرفر قديم ومارجّعش pk: البصمة زر ثانوي تحت النقل.
-    const has = i.pk == null ? null : Number(i.pk) > 0, pkFirst = pk.ok && has === true, pkAlt = pk.ok && has === null;
+    const { has, pkTry } = mvState(), noPkHere = move.pkTried && has !== false;
+    const main = pkTry || can;
     authShell(`<section class="panel col mv-panel mv-phone">
       <div class="mv-ic" aria-hidden="true">${FP_SVG}</div>
       <h2>${wiped ? "خطوة واحدة لترجع إلى حسابك" : "خطوة واحدة: انقل حسابك إلى هذا الهاتف"}</h2>
       <p class="mv-lead">${fromIcon ? `هذا طبيعي: أيقونة الشاشة الرئيسية يعاملها الآيفون كأنها هاتف جديد. حسابك الآن على <b class="nw">${old}</b>، فانقله إلى الأيقونة لتسجّل حضورك منها وتصلك الإشعارات.`
-        : wiped ? `مُسحت بيانات الموقع من هذا المتصفح، فلم يعد يتعرّف على هاتفك. ارجع إلى حسابك ${has === false ? "بنقله إلى هذا الهاتف" : "بالبصمة أو بالنقل"}.`
+        : wiped ? `مُسحت بيانات الموقع من هذا المتصفح، فلم يعد يتعرّف على هاتفك. انقل حسابك إليه مرة أخرى.`
         : `حسابك مربوط بـ <b class="nw">${old}</b>${i.bound_at ? ` منذ ${esc(when(i.bound_at))}` : ""}. لتسجّل حضورك من هذا الهاتف انقل حسابك إليه.`}</p>
       ${inAppWarn()}
+      ${noPkHere ? `<div class="msg" role="status">لا توجد بصمة لحسابك على هذا الهاتف${move.pkCancel ? "، أو أُلغي سؤال البصمة" : ""}. ${can ? "لا مشكلة: ننقل حسابك بكلمة السر التي كتبتها، وبعد النقل تفعّل البصمة على هذا الهاتف." : ""}</div>` : ""}
       ${authMsg ? `<div class="msg bad" role="alert">${esc(authMsg)}</div>` : ""}
-      ${pkFirst ? `<button class="btn primary block mv-big" id="pkMv" ${busy ? "disabled" : ""}>${busy && !move.sure ? `<span class="spinner"></span>` : FP_SVG + " انقل حسابي ببصمتي"}</button>
-        <p class="muted small mv-note">على حسابك بصمة مسجّلة من قبل، فبها ينتقل حسابك فورًا ودون موافقة المحاضر.</p>` : ""}
-      ${can ? `${pkFirst ? `<div class="mv-or"><span>أو</span></div>` : ""}
-        <button class="btn ${move.sure ? "danger " : pkFirst ? "" : "primary "}block mv-big" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي إلى هذا الهاتف" : "انقل حسابي إلى هذا الهاتف"}</button>
-        <p class="muted small mv-note">${move.sure ? `سيتوقف حسابك على <span class="nw">${old}</span>. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.` : pkFirst ? "لم تفعّل البصمة من قبل؟ استخدم هذا الزر." : "لا تحتاج هاتفك القديم ولا بصمة. بعد النقل تفعّل البصمة والإشعارات على هذا الهاتف."}</p>
-        ${pkAlt ? `<div class="mv-or"><span>أو</span></div><button class="btn block" id="pkMv" ${busy ? "disabled" : ""}>${FP_SVG} فعّلت البصمة من قبل؟ ادخل بها</button>` : ""}`
-        : `<div class="msg warn">نقلت حسابك مؤخرًا، ويمكنك نقله مرة أخرى يوم ${esc(when(i.next_at))}. وإن احتجت قبل ذلك فاطلب من المحاضر «فك ربط الهاتف».</div>
+      ${main ? `<button class="btn ${move.sure ? "danger " : "primary "}block mv-big" id="mvMain" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : (pkTry ? FP_SVG + " " : "") + (move.sure ? "تأكيد: انقل حسابي إلى هذا الهاتف" : "انقل حسابي إلى هذا الهاتف")}</button>
+        <p class="muted small mv-note">${move.sure ? `سيتوقف حسابك على <span class="nw">${old}</span>. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل بكلمة السر مرة واحدة كل 3 أيام.`
+          : pkTry ? `إن كانت بصمتك محفوظة على هذا الهاتف ينتقل حسابك بها فورًا ودون موافقة المحاضر.${can ? " وإن لم تكن، ننقله بكلمة السر التي كتبتها." : ""}`
+          : "لا تحتاج هاتفك القديم. بعد النقل تفعّل البصمة والإشعارات على هذا الهاتف."}</p>` : ""}
+      ${!can && !pkTry ? `<div class="msg warn">نقلت حسابك مؤخرًا، فلا يمكن نقله بكلمة السر قبل يوم ${esc(when(i.next_at))}. لتنقله الآن اطلب من المحاضر «فك ربط الهاتف»، ثم ادخل من هنا مرة أخرى.</div>
+        ${noPkHere ? `<button class="btn block" id="mvPkAgain" ${busy ? "disabled" : ""}>${FP_SVG} جرّب البصمة مرة أخرى</button>` : ""}
         <button class="btn block" id="mvWeb" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : "ادخل مؤقتًا لتسليم التكليفات فقط"}</button>
-        <p class="muted small mv-note">لن تستطيع تسجيل الحضور من هنا حتى تنقل حسابك.</p>`}
+        <p class="muted small mv-note">لن تستطيع تسجيل الحضور من هنا حتى تنقل حسابك.</p>` : ""}
       ${!wiped && !fromIcon ? `<details class="mv-more"><summary>هذا ليس هاتفًا جديدًا؟</summary><p class="small">غالبًا فتحت الموقع من متصفح آخر (مثل رابط في واتساب). افتحه من <span class="nw">${old}</span> وسيعمل مباشرة دون نقل.</p></details>` : ""}
       <button class="btn ghost block" id="mvBack">رجوع</button></section>`, "point", "");
     wireMove();
@@ -361,15 +374,31 @@
       } catch (e) { busy = false; authMsg = errText(e); renderMove(); }
     };
     $("#mvBack").onclick = () => { move = null; authMsg = ""; renderAuth(); };
-    if ($("#mvGo")) $("#mvGo").onclick = async () => {
+    const goPw = async () => {
       if (busy) return;
       if (!move.sure) { move.sure = true; authMsg = ""; return renderMove(); }   // الضغطة الأولى بتطلب التأكيد بس
       busy = true; authMsg = ""; renderMove();
       try {
         const r = await rpc("student_move_device", { p_code: move.code, p_password: move.pass, p_device: device, p_label: devLabel, p_confirm: true });
-        token = r.token; store.set("cm_token", token); setLim(false); store.set("cm_last_code", move.code); move = null; busy = false; await loadHome();
+        token = r.token; store.set("cm_token", token); setLim(false); store.set("cm_last_code", move.code); store.set(PK_NEED, move.code); move = null; busy = false; await loadHome();
       } catch (e) { busy = false; authMsg = errText(e); renderMove(); }
     };
+    if ($("#mvGo")) $("#mvGo").onclick = goPw;
+    // b243: البصمة أولًا (في نفس اللمسة)، ولو مفيش بصمة على الهاتف ده نكمّل بكلمة السر
+    const tryPk = () => {
+      if (busy) return; busy = true; authMsg = "";
+      const run = pkLogin();   // في نفس اللمسة، قبل إعادة الرسم
+      renderMove();
+      run.then(async () => { busy = false; move = null; await loadHome(); }, e => {
+        busy = false; if (!move) return;
+        const cancel = e && (e.name === "NotAllowedError" || e.name === "AbortError");
+        move.pkTried = true; move.pkCancel = cancel; authMsg = cancel ? "" : pkErr(e);
+        if (mvState().can) move.sure = true;
+        pkLoginPrefetch(); renderMove();
+      });
+    };
+    const mm = $("#mvMain"); if (mm) { const st = mvState(); if (st.pkTry) pkLoginPrefetch(); mm.onclick = () => mvState().pkTry ? tryPk() : goPw(); }
+    const pa = $("#mvPkAgain"); if (pa) { pkLoginPrefetch(); pa.onclick = () => { move.pkTried = false; tryPk(); }; }
   }
 
   /* ---------------- نسيت كلمة السر ---------------- */
@@ -866,7 +895,7 @@
   function setupNeed() {
     if (limited || !home || !token) return null;
     if (pk.ok && pk.count == null) return null;          // لسه بنسأل السيرفر
-    const pkNeed = pk.ok && pk.count === 0, k = pushNeed();
+    const pkNeed = pkHereNeed(), k = pushNeed();
     if (!pkNeed && k === "none") return null;
     return { pk: pkNeed, push: k };
   }
@@ -1049,7 +1078,7 @@
     const first = esc((home.name || "").split(" ")[0]), ini = esc(String(home.name || "؟").trim().charAt(0) || "؟");
     return `<header class="top st-top"><div class="brand"><span class="st-ava" aria-hidden="true">${ini}</span><div><h1 class="st-hi">أهلًا ${first}</h1><p class="small muted">كود <span class="mono">${esc(home.code)}</span>${home.courses.length ? " · " + (home.courses.length === 1 ? "مادة واحدة" : CM.n(home.courses.length, CM.W.course)) : ""}</p></div></div>
       <div class="row"><button class="btn icon bell" id="ntBtn" aria-label="التنبيهات" title="التنبيهات">${BELL}${nt.unread ? `<span class="nt-badge">${nt.unread > 9 ? "9+" : nt.unread}</span>` : ""}</button>
-      ${CM.dd(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${hcUnread ? `<i class="hc-dot">${hcUnread}</i>` : ""}<span class="dd-hide">القائمة</span>`, [`<div class="dd-h">${esc(home.name || "")}<small>${esc(home.code)}</small></div><button class="dd-i" id="helpBtn">المساعدة والتواصل${hcUnread ? ` <span class="chip bad">${hcUnread}</span>` : ""}</button><button class="dd-i" data-look-btn>المظهر (فاتح / داكن)</button>${CM.langBtn("dd-i")}<button class="dd-i" id="pwBtn">كلمة السر</button>${!limited && pk.ok && pk.count === 0 ? `<button class="dd-i" id="pkOn">تفعيل الدخول بالبصمة</button>` : ""}`, `<button class="dd-i danger" id="out">خروج</button>`], { end: true, ghost: true, title: "القائمة", cls: "st-acc" })}</div></header>`;
+      ${CM.dd(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${hcUnread ? `<i class="hc-dot">${hcUnread}</i>` : ""}<span class="dd-hide">القائمة</span>`, [`<div class="dd-h">${esc(home.name || "")}<small>${esc(home.code)}</small></div><button class="dd-i" id="helpBtn">المساعدة والتواصل${hcUnread ? ` <span class="chip bad">${hcUnread}</span>` : ""}</button><button class="dd-i" data-look-btn>المظهر (فاتح / داكن)</button>${CM.langBtn("dd-i")}<button class="dd-i" id="pwBtn">كلمة السر</button>${!limited && pkHereNeed() ? `<button class="dd-i" id="pkOn">تفعيل الدخول بالبصمة</button>` : ""}`, `<button class="dd-i danger" id="out">خروج</button>`], { end: true, ghost: true, title: "القائمة", cls: "st-acc" })}</div></header>`;
   }
   function stCourses(sel) {
     const L = 2 * Math.PI * 26;
@@ -1095,7 +1124,7 @@
         : `<span class="small muted">${PUSH_WHY}</span>${nt.msg ? `<span class="small bad-t">${esc(nt.msg)}</span>` : ""}`,
       a: k === "off" ? `<button type="button" class="btn primary sm" id="pushOn" ${nt.busy ? "disabled" : ""}>تفعيل الإشعارات</button>` : "", html: 1 });
     const skip = +(store.get("cm_pk_skip") || 0);
-    if (!limited && pk.ok && pk.count === 0 && !(skip && Date.now() - skip < 14 * 864e5)) rows.push({
+    if (!limited && pkHereNeed() && !(skip && Date.now() - skip < 14 * 864e5)) rows.push({
       t: ios ? "احمِ حسابك بالبصمة" : "ادخل ببصمتك بدل كلمة السر",
       d: ios ? "يمسح Safari بيانات المواقع التي لا تُفتح لأسبوع، فيظهر أن حسابك على هاتف آخر. البصمة ترجعه إلى هاتفك بلمسة دون موافقة أحد." : "أسرع من كلمة السر، وترجع بها إلى حسابك إن ظهر يومًا أنه «مرتبط بهاتف آخر».",
       a: `<button type="button" class="btn primary sm" id="pkCardOn">فعّل البصمة</button><button type="button" class="btn ghost sm" id="pkCardLater">لاحقًا</button>` });
@@ -1141,36 +1170,40 @@
   let mvLim = { busy: false, msg: "" };
   function renderLimPhone() {
     const keep = ($("#mvLimPass") || {}).value || "", foc = document.activeElement && document.activeElement.id === "mvLimPass";
+    const lpk = pk.ok && pk.count > 0 && !mvLim.pkTried;
     CM.html(app, header(`<button class="btn sm ghost" id="out">خروج</button>`) + `<section class="panel col mv-panel mv-phone">
       <div class="mv-ic" aria-hidden="true">${FP_SVG}</div>
       <h2>خطوة واحدة: انقل حسابك إلى هذا الهاتف</h2>
       <p class="mv-lead">دخلت من هذا الهاتف لتسليم التكليفات فقط، وحسابك ما زال مربوطًا بـ <b><bdi>${esc(limited.label || "هاتفك القديم")}</bdi></b>. لتسجّل حضورك وتصلك الإشعارات انقل حسابك إلى هنا.</p>
+      ${mvLim.pkTried ? `<div class="msg" role="status">لا توجد بصمة لحسابك على هذا الهاتف. اكتب كلمة السر لتنقل حسابك إليه، وبعد النقل تفعّل البصمة هنا.</div>` : ""}
       ${mvLim.msg ? `<div class="msg bad" role="alert">${esc(mvLim.msg)}</div>` : ""}
-      ${pk.ok && pk.count > 0 ? `<button class="btn primary block mv-big" id="pkLim" ${mvLim.busy ? "disabled" : ""}>${FP_SVG} انقل حسابي ببصمتي</button>
-        <p class="muted small mv-note">على حسابك بصمة مسجّلة من قبل، فبها ينتقل حسابك فورًا ودون موافقة المحاضر.</p><div class="mv-or"><span>أو</span></div>` : ""}
-      <label class="f"><span>اكتب كلمة السر</span><input type="password" id="mvLimPass" autocomplete="current-password"></label>
-      <button class="btn ${pk.ok && pk.count > 0 ? "" : "primary "}block mv-big" id="mvLimGo" ${mvLim.busy ? "disabled" : ""}>${mvLim.busy ? `<span class="spinner"></span>` : "انقل حسابي إلى هذا الهاتف"}</button>
-      <p class="muted small mv-note">سيتوقف حسابك على الهاتف القديم. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر.</p></section>`);
+      ${lpk ? `<button class="btn primary block mv-big" id="pkLim" ${mvLim.busy ? "disabled" : ""}>${mvLim.busy ? `<span class="spinner"></span>` : FP_SVG + " انقل حسابي إلى هذا الهاتف"}</button>
+        <p class="muted small mv-note">إن كانت بصمتك محفوظة على هذا الهاتف ينتقل حسابك بها فورًا ودون موافقة المحاضر، وإلا تنقله بكلمة السر.</p>`
+      : `<label class="f"><span>اكتب كلمة السر</span><input type="password" id="mvLimPass" autocomplete="current-password"></label>
+      <button class="btn primary block mv-big" id="mvLimGo" ${mvLim.busy ? "disabled" : ""}>${mvLim.busy ? `<span class="spinner"></span>` : "انقل حسابي إلى هذا الهاتف"}</button>
+      <p class="muted small mv-note">سيتوقف حسابك على الهاتف القديم. حضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر.</p>`}</section>`);
     const f = $("#mvLimPass"); if (f && keep) f.value = keep; if (f && foc) f.focus();
     $("#out").onclick = signOut;
-    const pl = $("#pkLim"); if (pl) pl.onclick = async () => {
-      if (mvLim.busy) return; mvLim = { busy: true, msg: "" }; renderLimPhone();
-      try { await pkLogin(); mvLim = { busy: false, msg: "" }; await loadHome(); }
-      catch (e) { mvLim = { busy: false, msg: pkErr(e) }; renderLimPhone(); }
-    };
-    $("#mvLimGo").onclick = async () => {
+    const pl = $("#pkLim"); if (pl) { pkLoginPrefetch(); pl.onclick = () => {
+      if (mvLim.busy) return; mvLim = { busy: true, msg: "" };
+      const run = pkLogin();   // في نفس اللمسة
+      renderLimPhone();
+      run.then(async () => { mvLim = { busy: false, msg: "" }; await loadHome(); },
+        e => { const cancel = e && (e.name === "NotAllowedError" || e.name === "AbortError"); mvLim = { busy: false, msg: cancel ? "" : pkErr(e), pkTried: true }; renderLimPhone(); const f2 = $("#mvLimPass"); if (f2) f2.focus(); });
+    }; }
+    const lg = $("#mvLimGo"); if (lg) lg.onclick = async () => {
       if (mvLim.busy) return;
       const pass = ($("#mvLimPass") || {}).value || "";
       if (!pass) { mvLim.msg = "اكتب كلمة السر أولًا."; return renderLimPhone(); }
-      mvLim = { busy: true, msg: "" }; renderLimPhone();
+      mvLim = { busy: true, msg: "", pkTried: mvLim.pkTried }; renderLimPhone();
       try {
         const r = await rpc("student_move_device", { p_code: home.code, p_password: pass, p_device: device, p_label: devLabel, p_confirm: true });
         if (r.error) throw { message: r.error };
-        token = r.token; store.set("cm_token", token); setLim(false); mvLim = { busy: false, msg: "" }; await loadHome();
+        token = r.token; store.set("cm_token", token); setLim(false); store.set(PK_NEED, home.code); mvLim = { busy: false, msg: "" }; await loadHome();
       } catch (e) {
         const m = String(e.message || "");
         if (m.includes("move_too_soon")) { setLim(Object.assign({}, limited, { wait: true })); mvLim = { busy: false, msg: "" }; pkMsg = "!" + errText(e); return renderHome(); }
-        mvLim = { busy: false, msg: errText(e) }; renderLimPhone();
+        mvLim = { busy: false, msg: errText(e), pkTried: mvLim.pkTried }; renderLimPhone();
       }
     };
   }
@@ -1432,7 +1465,7 @@
     const sub = `كود ${esc(home.code)}${home.courses.length ? " · " + (home.courses.length === 1 ? "مادة واحدة" : CM.n(home.courses.length, CM.W.course)) : ""}`;
     const acctItems = [{ ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
     if (CM.i18nOn && CM.i18nOn()) acctItems.push({ ic: "globe", t: "English / العربية", a: 'data-lang-toggle' });
-    if (!limited && pk.ok && pk.count === 0) acctItems.push({ ic: "finger", t: "تفعيل الدخول بالبصمة", a: 'id="pkOn"' });
+    if (!limited && pkHereNeed()) acctItems.push({ ic: "finger", t: "تفعيل الدخول بالبصمة", a: 'id="pkOn"' });
     acctItems.push({ ic: "key", t: "تغيير كلمة السر", a: 'data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", s: hcUnread ? hcUnread + " رد جديد" : "", a: 'id="helpBtn"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
     const sheets = home.courses.filter(c => stCan(c) || results[c.id]).map(c => (stCan(c) ? stPick(c) + stCode(c) : "") + stRes(c)).join("");
     return H.shell({
@@ -1490,7 +1523,7 @@
       try {
         const r = await rpc("student_move_device", { p_code: home.code, p_password: pass, p_device: device, p_label: devLabel, p_confirm: true });
         if (r.error) throw { message: r.error };
-        token = r.token; store.set("cm_token", token); setLim(false); mvHome = { open: false, msg: "", busy: false };
+        token = r.token; store.set("cm_token", token); setLim(false); store.set(PK_NEED, home.code); mvHome = { open: false, msg: "", busy: false };
         await loadHome();
       } catch (e) { mvHome.busy = false; mvHome.msg = errText(e); renderHome(); }
     };
