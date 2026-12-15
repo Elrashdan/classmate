@@ -4198,7 +4198,7 @@
       ${msgHtml("areq")}
       ${pend.length ? `<div class="rq-list">${pend.map(r => `<article class="card rq">
         <div class="rq-h"><span class="av s ${H.avc(r.name)}" aria-hidden="true">${esc(H.ini(r.name))}</span><div class="rq-who"><b>${esc(r.name)}</b><small class="mono" dir="ltr">${esc(r.email)}${r.phone ? " · " + esc(r.phone) : ""}</small></div><span class="rq-t">${fmtAgo(r.created_at)}</span></div>
-        <div class="rq-chips"><span class="chip info">يطلب حساب ${RL[r.role]}</span>${r.push ? `<span class="chip ok">${H.I("bell")}يصله إشعار بالقرار</span>` : `<span class="chip">لم يفعّل الإشعارات</span>`}</div>
+        <div class="rq-chips"><span class="chip info">يطلب حساب ${RL[r.role] || "محاضر"}</span>${r.push ? `<span class="chip ok">يصله إشعار بالقرار</span>` : `<span class="chip">لم يفعّل الإشعارات</span>`}</div>
         ${r.note ? `<p class="rq-note">«${esc(r.note)}»</p>` : ""}
         <div class="rq-acts">
           <label class="rq-sel"><span>الصفة</span><select data-rqrole="${r.id}"><option value="ta" ${(rqRole[r.id] || r.role) === "ta" ? "selected" : ""}>معيد</option><option value="lecturer" ${(rqRole[r.id] || r.role) === "lecturer" ? "selected" : ""}>محاضر</option></select></label>
@@ -4215,7 +4215,7 @@
     el.querySelectorAll("[data-rqok]").forEach(b => b.onclick = () => act(async () => {
       const r = adminReqs.find(x => x.id === b.dataset.rqok);
       await rpc("admin_decide_request", { p_id: r.id, p_ok: true, p_role: rqRole[r.id] || r.role, p_reply: "" });
-      say("areq", `تمت الموافقة على ${r.name}${r.push ? "، ووصله إشعار بأنه يستطيع الدخول الآن." : ". مفعّلش الإشعارات، فابعتله إنه يدخل من «متابعة طلبك» أو يختار كلمة السر."}`);
+      say("areq", `تمت الموافقة على ${r.name}${r.push ? "، ووصله إشعار بأنه يستطيع الدخول الآن." : ". لم يفعّل الإشعارات، فأبلغه أن يدخل من «متابعة طلبك» أو يختار كلمة السر."}`);
     }, async () => { await loadBase(); walerts = null; renderAdmin(); }));
     el.querySelectorAll("[data-rqno]").forEach(b => b.onclick = () => { const x = el.querySelector(`[data-rqbox="${b.dataset.rqno}"]`); x.hidden = !x.hidden; if (!x.hidden) x.querySelector("input").focus(); });
     el.querySelectorAll("[data-rqnogo]").forEach(b => b.onclick = () => act(async () => {
@@ -4234,7 +4234,6 @@
       <div class="panel-h"><div><div class="eyebrow">من الطلبة والمعيدين والمحاضرين</div><h2>الاستفسارات والشكاوى والمقترحات</h2></div></div>
       ${t ? "" : `<div class="seg adm-seg" role="group" aria-label="حالة الرسائل">${[["open", "بانتظار الرد"], ["answered", "تم الرد"], ["closed", "مغلقة"], ["all", "الكل"]].map(([k, l]) => `<button type="button" class="${inboxF === k ? "on" : ""}" data-tkf="${k}" aria-pressed="${inboxF === k}">${l}</button>`).join("")}</div>`}
       ${msgHtml("inbox")}
-      ${!t ? faqStatsHtml() : ""}
       ${t ? `<div class="card ib-th">
           <button type="button" class="btn sm out ib-bk" id="tkBack">${H.I("chev", "flip")}كل الرسائل</button>
           <div class="ib-h"><b>${esc(t.subject)}</b><span class="chip ${TK_CAT[t.category][1]}">${TK_CAT[t.category][0]}</span><span class="chip ${TK_ST[t.status][1]}">${TK_ST[t.status][0]}</span></div>
@@ -4245,6 +4244,7 @@
         </div>`
       : adminTks.length ? `<div class="list ib-list">${adminTks.map(x => `<button type="button" class="li ib-it${x.unread ? " unread" : ""}" data-tko="${x.id}"><span class="ico">${H.I(x.category === "problem" ? "warn" : x.category === "suggestion" ? "spark" : x.category === "complaint" ? "shield" : "help")}</span><span class="who"><b>${x.unread ? `<i class="ib-dot" aria-label="غير مقروءة"></i>` : ""}${esc(x.subject)}</b><small>${TK_CAT[x.category][0]} · ${x.kind === "student" ? "طالب" : "هيئة التدريس"}: ${esc(x.name || "")}${x.course ? " · " + esc(x.course) : ""} · ${fmtAgo(x.updated_at)}</small></span><span class="chip ${TK_ST[x.status][1]}">${TK_ST[x.status][0]}</span></button>`).join("")}</div>`
       : `<div class="card adm-emp">${H.empty("لا توجد رسائل هنا", "think", inboxF === "open" ? "كل الرسائل تم الرد عليها." : "جرّب حالة أخرى من الأعلى.")}</div>`}
+      ${!t ? faqStatsHtml() : ""}
     </section>`;
   }
   function faqStatsHtml() {
