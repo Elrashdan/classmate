@@ -65,6 +65,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
 };;
   P.asc = "M12 19V5M6 11l6-6 6 6"; P.desc = "M12 5v14M6 13l6 6 6-6";
   P.refresh = "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"; P.cam = "M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z";
+  P.side = "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4v16M10 9.5 7.5 12l2.5 2.5";
   P.home2 = P.home; P.msg = "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"; P.google = "M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.5v2.1h2.7c1.6-1.5 2.5-3.6 2.5-6.2zM12 20c2.3 0 4.2-.8 5.5-2.1l-2.7-2.1c-.7.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.6v2.1A8 8 0 0 0 12 20zM7.3 13.2a4.8 4.8 0 0 1 0-3V8H4.6a8 8 0 0 0 0 7.2zM12 7.4c1.2 0 2.3.4 3.2 1.2l2.4-2.4A8 8 0 0 0 4.6 8l2.7 2.1C8 8.9 9.8 7.4 12 7.4z";
   const I = (n, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
   const R = (pose, cls, anim) => `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
@@ -77,7 +78,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const attrs = a => a ? " " + a : "";
   /* ---------- الهيكل: شريط علوي، تنقّل، قائمة الحساب ---------- */
   // o.items: [{k,l,ic,ctr,n,x6,a}]  o.on  o.me:{name,sub,av}  o.help:{a}
-  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini aria-label="تصغير القائمة وتكبيرها">${I("chev")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل حاضر</button></div>` : ""}${o.me ? `<div class="me"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></div>` : ""}</nav>`;
+  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل حاضر</button></div>` : ""}${o.me ? `<div class="me"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></div>` : ""}</nav>`;
   // o: {title, sub, back:{a}, actions, bell:{n,a}, me:{name}, search}
   const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
   // o: {name, sub, items:[{ic,t,s,a,dng,hr}]}
@@ -157,7 +158,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     el.classList.add("screen"); D.body.classList.add("hd");
     if (CM.html) CM.html(el, html); else el.innerHTML = html;
     look(el);
-    const app = el.querySelector(".app"); if (app && mini) app.classList.add("mini");
+    const app = el.querySelector(".app"); if (app && mini) app.classList.add("mini"); if (app) miniLab(app);
     openK.clear();
     keep.forEach(k => { const p = el.querySelector(`[data-pop="${k}"]`); if (p) { p.classList.add("on"); openK.add(k); if (app) app.classList.add("ov"); } });
     el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]").forEach(p => { openK.add(p.dataset.pop); if (app) app.classList.add("ov"); });
@@ -166,6 +167,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (foc) { const f = D.getElementById(foc); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
   function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
+  // زرار تصغير القائمة: النص والوصف حسب الحالة
+  function miniLab(app) { const m = app.classList.contains("mini"), t = m ? "توسيع القائمة" : "تصغير القائمة"; app.querySelectorAll(".clp[data-mini]").forEach(b => { b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!m)); }); }
   const scrollTop = () => { const m = D.querySelector(".screen .main"); if (m) m.scrollTop = 0; };
 
   D.addEventListener("click", e => {
@@ -173,7 +176,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const scr = t.closest(".screen"); if (!scr) return;
     if (t.closest('a[href="#"]')) e.preventDefault();
     const app = t.closest(".app") || scr;
-    const mn = t.closest("[data-mini]"); if (mn) { app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); return; }
+    const mn = t.closest("[data-mini]"); if (mn) { app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); miniLab(app); return; }
     const op = t.closest("[data-open]"); if (op) { e.preventDefault(); toggle(op.dataset.open, op); return; }
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
