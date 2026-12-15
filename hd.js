@@ -174,6 +174,17 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const n = el.querySelector(".main"); if (n && top) n.scrollTop = top;
     if (foc) { const f = D.getElementById(foc); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
+  // يعيد رسم جزء من الشاشة ويُبقي القوائم والنوافذ المفتوحة فيه مفتوحة في مكانها بدون حركة
+  function keep(el, fn) {
+    const was = el ? [...el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]")].map(p => [p.dataset.pop, p.getAttribute("style") || ""]) : [];
+    fn();
+    if (!el) return;
+    const app = appOf(el);
+    was.forEach(([k, sty]) => { const p = el.querySelector(`[data-pop="${k}"]`); if (!p) { openK.delete(k); return; }
+      p.style.transition = "none"; if (sty) p.setAttribute("style", sty + ";transition:none"); p.classList.add("on"); openK.add(k);
+      void p.offsetWidth; requestAnimationFrame(() => { p.style.transition = ""; }); });
+    if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov");
+  }
   function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
   // زرار تصغير القائمة: النص والوصف حسب الحالة
   function miniLab(app) { const m = app.classList.contains("mini"), t = m ? "توسيع القائمة" : "تصغير القائمة"; app.querySelectorAll(".clp[data-mini]").forEach(b => { b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!m)); }); }
@@ -200,5 +211,5 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   new MutationObserver(() => look()).observe(D.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   D.addEventListener("cm-look", () => look());
 
-  window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, render, leave, look, scrollTop, setTheme, isDark, P };
+  window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
