@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b262">
+<link rel="stylesheet" href="hd.css?v=b263">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b231"></script>
+<script src="common.js?v=b263"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b262"></script>
+<script src="hd.js?v=b263"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -5259,43 +5259,63 @@
     const c = course(), el = $("#teamPanel"), mng = isOwner(c);
     const cands = staff.filter(u => u.status !== "suspended" && u.email !== c.owner_email && !D.tas.some(t => t.email === u.email));
     const team = [...D.tas].sort((a, b) => (a.kind === "co" ? 0 : 1) - (b.kind === "co" ? 0 : 1));
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">القائمون على المادة</div><h2>فريق المادة</h2></div></div>
+    // b263: شاشة الفريق على التصميم: بطاقة الفريق وآخر التعديلات جنبًا إلى جنب، ثم إعدادات المادة
+    const pf = profOf(c), avs = n => `<span class="av s ${H.avc(n || "؟")}">${esc(H.ini(n || "؟"))}</span>`;
+    const ttChip = t => `<span class="chip s info" title="${esc(t)}">من الجدول</span>`;
+    const AUI = { att: "check", dev: "phone", grade: "grade", other: "edit" }, aud = (D.audit || []).slice(0, 4);
+    const nTeam = (c.no_owner ? 0 : 1) + team.length, tmOpen = [...el.querySelectorAll(".sht.on[data-pop],.pop.on[data-pop]")].map(x => x.dataset.pop);
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">${CM.n(nTeam, CM.W.member)} · ${esc(c.name)}</small></div></div>
       ${msgHtml("team")}
-      <div class="list" style="max-height:none">
-        ${(() => { const pf = profOf(c); return `<div class="li man prof-li"><span class="chip ok">أستاذ المادة</span>${profEdit && mng
-          ? `<div class="who"><input type="text" id="profIn" maxlength="160" value="${esc(pf.src === "manual" ? pf.name : "")}" placeholder="${esc(pf.name || "اكتب الاسم كما يظهر على الختم")}"><small>اتركه فارغًا ليأخذ البرنامج الاسم من الجدول الدراسي.</small></div><div class="acts"><button class="btn sm primary" id="profSave">حفظ</button><button class="btn sm ghost" id="profCancel">إلغاء</button></div>`
-          : `<div class="who"><b>${esc(pf.name || "—")}</b><small>${PROF_SRC[pf.src] || ""} · يظهر اسمه مع الدرجة على ختم أعمال الطلبة</small></div><div class="acts">${mng ? `<button class="btn sm ghost" id="profEditB">تعديل</button>` : ""}</div>`}</div>`; })()}
-        ${c.no_owner ? `<div class="li man"><span class="chip warn">المحاضر المسؤول</span><div class="who"><b>لم يُحدَّد بعد</b><small>أُنشئت المادة من استمارات الطلبة. وعندما ينشئ محاضرها في الجدول الدراسي حسابًا، أو يكتبه المسؤول على المادة في الجدول، تنتقل إليه تلقائيًّا.</small></div><span></span></div>`
-          : `<div class="li man"><span class="chip man">صاحب المادة</span><div class="who"><b>${esc(staffName(c.owner_email))}${c.owner_auto ? ` <span class="chip ok small" title="حُدِّد المحاضر المسؤول تلقائيًّا من الجدول الدراسي، وإذا تغيّر في الجدول يتغير هنا">من الجدول الدراسي</span>` : ""}</b><small class="mono">${esc(c.owner_email)}</small></div><span></span></div>`}
-        ${team.map(t => `<div class="li ${t.kind === "co" ? "man" : ""}"><span class="chip ${t.kind === "co" ? "man" : "none"}">${t.kind === "co" ? "محاضر مشارك" : "معيد"}</span><div class="who"><b>${esc(staffName(t.email))}${t.src === "tt" ? ` <span class="chip ok small" title="أُضيف تلقائيًّا لأنه مكتوب في الجدول الدراسي على هذه المادة. وإذا حُذف أو نُقل إلى مادة أخرى في الجدول يُحذف من هنا تلقائيًّا، وإذا حذفته أنت فلن يعود.">من الجدول الدراسي</span>` : ""}</b><small class="mono">${esc(t.email)}</small></div><div class="acts">${mng ? `<button class="btn sm ghost" data-kind="${esc(t.email)}" data-to="${t.kind === "co" ? "ta" : "co"}">${t.kind === "co" ? "تحويله إلى معيد" : "تحويله إلى محاضر مشارك"}</button><button class="btn sm ghost danger" data-rmta="${esc(t.email)}">إزالة</button>` : ""}</div></div>`).join("")}
+      <div class="cols e tm-cols">
+        <div class="card pad0 tm-card"><div class="ch"><h4>القائمون على المادة</h4>${mng && cands.length ? `<button type="button" class="btn sm out" data-open="tmadd">${H.I("plus")}<span>إضافة</span></button>` : ""}</div>
+          ${profEdit && mng
+            ? `<div class="row tm-pe"><span class="ico">${H.I("edit")}</span><div class="t"><label class="f"><span>أستاذ المادة كما يظهر على الختم</span><input type="text" id="profIn" maxlength="160" value="${esc(pf.src === "manual" ? pf.name : "")}" placeholder="${esc(pf.name || "اكتب الاسم كما يظهر على الختم")}"></label><small>اتركه فارغًا ليأخذ البرنامج الاسم من الجدول الدراسي.</small><div class="tm-pa"><button type="button" class="btn sm pri" id="profSave">احفظ</button><button type="button" class="btn sm out" id="profCancel">إلغاء</button></div></div></div>`
+            : `<div class="row">${avs(pf.name)}<div class="t"><b>${esc(pf.name || "—")}</b><small>أستاذ المادة · ${PROF_SRC[pf.src] || ""} · يظهر اسمه على ختم أعمال الطلبة</small></div>${mng ? `<button type="button" class="ib tm-ib" id="profEditB" aria-label="تعديل اسم أستاذ المادة" title="تعديل">${H.I("edit")}</button>` : ""}</div>`}
+          ${c.no_owner ? `<div class="row"><span class="ico">${H.I("warn")}</span><div class="t"><b>لم يُحدَّد المحاضر المسؤول بعد</b><small>أُنشئت المادة من استمارات الطلبة. وعندما ينشئ محاضرها في الجدول الدراسي حسابًا، أو يكتبه المسؤول على المادة في الجدول، تنتقل إليه تلقائيًّا.</small></div></div>`
+            : `<div class="row">${avs(staffName(c.owner_email))}<div class="t"><b>${esc(staffName(c.owner_email))}</b><small>المحاضر المسؤول · <bdi>${esc(c.owner_email)}</bdi></small></div>${c.owner_auto ? ttChip("حُدِّد المحاضر المسؤول تلقائيًّا من الجدول الدراسي، وإذا تغيّر في الجدول يتغير هنا") : ""}</div>`}
+          ${team.map((t, i) => `<div class="row">${avs(staffName(t.email))}<div class="t"><b>${esc(staffName(t.email))}</b><small>${t.kind === "co" ? "محاضر مشارك" : "معيد"} · <bdi>${esc(t.email)}</bdi></small></div>${t.src === "tt" ? ttChip("أُضيف تلقائيًّا لأنه مكتوب في الجدول الدراسي على هذه المادة. وإذا حُذف أو نُقل إلى مادة أخرى في الجدول يُحذف من هنا تلقائيًّا، وإذا حذفته أنت فلن يعود.") : ""}
+            ${mng ? `<button type="button" class="ib tm-ib" data-open="tm${i}" aria-haspopup="menu" aria-label="خيارات ${esc(staffName(t.email))}">${H.I("more")}</button>
+            <div class="pop lecp" data-pop="tm${i}" role="menu"><button type="button" class="mi" role="menuitem" data-kind="${esc(t.email)}" data-to="${t.kind === "co" ? "ta" : "co"}">${H.I("users")} ${t.kind === "co" ? "تحويله إلى معيد" : "تحويله إلى محاضر مشارك"}</button><hr><button type="button" class="mi dng" role="menuitem" data-rmta="${esc(t.email)}">${H.I("x")} إزالته من الفريق</button></div>` : ""}</div>`).join("")}
+          ${!team.length ? `<div class="row tm-none"><small class="mut">لا يوجد محاضر مشارك أو معيد على المادة بعد.</small></div>` : ""}
+          ${mng ? `<div class="tm-note"><b>المحاضر المشارك</b> يقوم بكل ما تقوم به في المحاضرات والطلبة والكشف (ومنه تعديل المحاضرات المنتهية)، باستثناء حذف المادة وتعديل بياناتها وإدارة الفريق. <b>المعيد</b> يبدأ المحاضرات، ويوافق على الطلبات، ويسجّل يدويًّا، ويضيف طالبًا، لكنه لا يرفع ملف الطلبة ولا يعدّل المحاضرات بعد انتهائها.${cands.length ? "" : " لا توجد حسابات أخرى لإضافتها؛ إن لم يكن المحاضر أو المعيد موجودًا، فاطلب من مسؤول القسم إضافته."}</div>` : ""}
+        </div>
+        <div class="card pad0 tm-card"><div class="ch"><h4>آخر التعديلات</h4>${(D.audit || []).length ? `<a class="lnk" href="#" id="tmLog">السجل كاملًا</a>` : ""}</div>
+          ${aud.length ? aud.map(a => `<div class="row"><span class="ico">${H.I(AUI[auditKind(a)] || "edit")}</span><div class="t"><b class="tm-at">${esc(staffName(a.actor))}: ${esc(auditTxt(a))}</b><small>${esc(dayLabel(a.at))} ${CM.fmtT(a.at)}</small></div></div>`).join("") : `<div class="tm-empty">${H.empty("لا توجد تعديلات حتى الآن", "think", "يظهر هنا كل تسجيل يدوي أو تعديل درجة أو فك ربط هاتف.")}</div>`}
+        </div>
       </div>
-      ${mng ? (cands.length ? `<div class="settings"><label class="f"><span>إضافة إلى الفريق</span><select id="taPick">${cands.map(u => `<option value="${esc(u.email)}">${esc(u.name)} (${ROLE[u.role]})</option>`).join("")}</select></label><label class="f"><span>بصفته</span><select id="taKind"><option value="co">محاضر مشارك</option><option value="ta" selected>معيد</option></select></label><button class="btn" id="taAdd">أضف</button></div>` : `<p class="muted small">لا توجد حسابات أخرى لإضافتها. إن لم يكن المحاضر أو المعيد موجودًا، فاطلب من مسؤول القسم إضافته.</p>`)
-        + `<p class="muted small"><b>المحاضر المشارك</b> يقوم بكل ما تقوم به في المحاضرات والطلبة والكشف (ومنه تعديل المحاضرات المنتهية)، باستثناء حذف المادة وتعديل بياناتها وإدارة الفريق. <b>المعيد</b> يبدأ المحاضرات، ويوافق على الطلبات، ويسجّل يدويًّا، ويضيف طالبًا، لكنه لا يرفع ملف الطلبة ولا يعدّل المحاضرات بعد انتهائها.</p>` : ""}
-      ${mng || me.role === "admin" ? `<div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px">
-        <h3>إعدادات المادة</h3>
+      ${mng || me.role === "admin" ? `<div class="card tm-set"><div class="ch"><h4>إعدادات المادة</h4></div>
         ${msgHtml("course")}
-        ${mng ? `${c.level ? "" : `<div class="msg bad small">هذه المادة غير مصنَّفة بعد. اختر العام والفصل الدراسي والمستوى، ثم اضغط «حفظ».</div>`}
-        <div class="settings"><label class="f"><span>اسم المادة</span><input type="text" id="cName" value="${esc(c.name)}"></label>${classFields("e", c)}<button class="btn" id="cRename">حفظ بيانات المادة</button></div>
-        <div class="bylaw-box"><h3>مقرر اللائحة</h3>
-          <p class="small muted">يُستخدم في كشف الدرجات: تُحوَّل درجات التكليفات إلى النهاية العظمى للأعمال الفصلية.${progOf(c) === "خاص" ? " لائحة البرنامج الخاص غير مضافة بعد، فاكتب البيانات يدويًّا أو اختر أقرب مقرر." : ""}</p>
-          <div class="settings">
-            ${CAT.length ? `<label class="f" style="grid-column:1/-1"><span>اختر من لائحة قسم الديكور (يناير 2021)</span><select id="blPick">${catOptions(catFor(c), CAT.findIndex(e => (e.p ? e.p + " " : "") + e.c === c.bylaw_code && (e.cw ?? null) === (c.cw_max ?? null)))}</select></label>` : ""}
-            <label class="f"><span>كود المقرر</span><input type="text" id="blCode" value="${esc(c.bylaw_code || "")}" placeholder="عد 40301"></label>
+        ${mng ? `${c.level ? "" : `<div class="msg bad">هذه المادة غير مصنَّفة بعد. اختر العام والفصل الدراسي والمستوى، ثم اضغط «احفظ بيانات المادة».</div>`}
+        <div class="g3 tm-g"><label class="f"><span>اسم المادة</span><input type="text" id="cName" value="${esc(c.name)}"></label>${classFields("e", c)}</div>
+        <div class="tm-a"><button type="button" class="btn pri" id="cRename">احفظ بيانات المادة</button></div>
+        <div class="tm-sec"><h4>مقرر اللائحة</h4>
+          <small class="mut">يُستخدم في كشف الدرجات: تُحوَّل درجات التكليفات إلى النهاية العظمى للأعمال الفصلية.${progOf(c) === "خاص" ? " لائحة البرنامج الخاص غير مضافة بعد، فاكتب البيانات يدويًّا أو اختر أقرب مقرر." : ""}</small>
+          ${CAT.length ? `<label class="f tm-wide"><span>اختر من لائحة قسم الديكور (يناير 2021)</span><select id="blPick">${catOptions(catFor(c), CAT.findIndex(e => (e.p ? e.p + " " : "") + e.c === c.bylaw_code && (e.cw ?? null) === (c.cw_max ?? null)))}</select></label>` : ""}
+          <div class="g4 tm-g"><label class="f"><span>كود المقرر</span><input type="text" id="blCode" value="${esc(c.bylaw_code || "")}" placeholder="عد 40301"></label>
             <label class="f"><span>الأعمال الفصلية</span><input type="number" id="blCw" min="0" max="1000" value="${c.cw_max ?? ""}"></label>
             <label class="f"><span>الامتحان</span><input type="number" id="blEx" min="0" max="1000" value="${c.exam_max ?? ""}"></label>
-            <label class="f"><span>الساعات المعتمدة</span><input type="number" id="blCr" min="0" max="30" value="${c.credits ?? ""}"></label>
-            <button class="btn" id="blSave">حفظ مقرر اللائحة</button>
-          </div></div>
-        <div class="set-row"><div><b>الأرشفة</b><span class="muted small">تُخفي المادة عن الطلبة في نهاية الفصل، وتحتفظ بالكشف والدرجات. يمكن إعادتها في أي وقت.</span></div><button class="btn sm" id="arch">${c.archived ? "إعادة المادة من الأرشيف" : "أرشفة المادة"}</button></div>` : ""}
-        ${me.role === "head" && c.owner_email !== me.email ? "" : `<section class="dz" aria-labelledby="dzT"><h3 id="dzT">منطقة الخطر</h3>
-          <div class="set-row"><div><b>حذف المادة نهائيًّا</b><span class="muted small">يحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة. لا يمكن التراجع عنه.</span></div><button class="btn sm danger" id="delAsk">حذف المادة…</button></div></section>`}
-      </div>` : ""}`;
+            <label class="f"><span>الساعات المعتمدة</span><input type="number" id="blCr" min="0" max="30" value="${c.credits ?? ""}"></label></div>
+          <div class="tm-a"><button type="button" class="btn out" id="blSave">احفظ مقرر اللائحة</button></div></div>
+        <div class="row tm-r"><span class="ico">${H.I("inbox")}</span><div class="t"><b>الأرشفة</b><small>تُخفي المادة عن الطلبة في نهاية الفصل، وتحتفظ بالكشف والدرجات. يمكن إعادتها في أي وقت.</small></div><button type="button" class="btn sm out" id="arch">${c.archived ? "أعدها من الأرشيف" : "أرشف المادة"}</button></div>` : ""}
+        ${me.role === "head" && c.owner_email !== me.email ? "" : `<section class="row tm-r tm-dz" aria-labelledby="dzT"><span class="ico">${H.I("warn")}</span><div class="t"><b id="dzT">حذف المادة نهائيًّا</b><small>يحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة. لا يمكن التراجع عنه.</small></div><button type="button" class="btn sm dng" id="delAsk">احذف المادة…</button></section>`}
+      </div>` : ""}
+      ${mng && cands.length ? H.sheet("tmadd", `<div class="stack"><small class="mut">اختر الحساب وصفته في المادة. يظهر له المقرر فور إضافته.</small>
+        <label class="f"><span>الحساب</span><select id="taPick">${cands.map(u => `<option value="${esc(u.email)}">${esc(u.name)} (${ROLE[u.role]})</option>`).join("")}</select></label>
+        <label class="f"><span>بصفته</span><select id="taKind"><option value="co">محاضر مشارك</option><option value="ta" selected>معيد</option></select></label>
+        <div class="lec-act"><button type="button" class="btn pri" id="taAdd">${H.I("plus")} أضف إلى الفريق</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { title: "إضافة إلى الفريق", label: "إضافة إلى الفريق", cls: "rg-sh" }) : ""}
+      ${H.sheet("tmdel", `<div class="stack" role="alertdialog" aria-labelledby="dzH"><b id="dzH" class="tm-dh">حذف «${esc(c.name)}» نهائيًّا؟</b>
+        <small class="mut">سيُحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة وتكليفاتها. إذا احتجت الكشف فصدّره إلى إكسل أولًا.</small>
+        <label class="f"><span>للتأكيد اكتب اسم المادة كما هو: <b>${esc(c.name)}</b></span><input type="text" id="delName" autocomplete="off" data-nokeep></label>
+        <div class="msg bad" id="delErr" hidden></div>
+        <div class="lec-act"><button type="button" class="btn dng" id="delGo" disabled>احذف المادة نهائيًّا</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { label: "حذف المادة", cls: "stf" })}`;
+    tmOpen.forEach(k => { const x = el.querySelector(`[data-pop="${k}"]`); if (x) x.classList.add("on"); });
+    const tl = $("#tmLog"); if (tl) tl.onclick = ev => { ev.preventDefault(); showTab("log"); };
     const pe = $("#profEditB"); if (pe) pe.onclick = () => { profEdit = true; renderTeam(); const i = $("#profIn"); if (i) i.focus(); };
     const pc = $("#profCancel"); if (pc) pc.onclick = () => { profEdit = false; renderTeam(); };
     const ps = $("#profSave"); if (ps) ps.onclick = () => act(async () => { profs[c.id] = await rpc("set_course_prof", { cid: c.id, p_name: $("#profIn").value }); profEdit = false; }, async () => { say("team", "حُفظ اسم أستاذ المادة."); renderTeam(); });
-    el.querySelectorAll("[data-rmta]").forEach(b => b.onclick = () => act(() => rpc("remove_ta", { cid: c.id, p_email: b.dataset.rmta }), async () => { await loadBase(); await loadCourse(); }));
-    const ta = $("#taAdd"); if (ta) ta.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: $("#taPick").value, p_kind: $("#taKind").value }), async () => { await loadBase(); await loadCourse(); });
-    el.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: b.dataset.kind, p_kind: b.dataset.to }), async () => { await loadBase(); await loadCourse(); }));
+    el.querySelectorAll("[data-rmta]").forEach(b => b.onclick = () => act(() => rpc("remove_ta", { cid: c.id, p_email: b.dataset.rmta }), async () => { H.close(); await loadBase(); await loadCourse(); }));
+    const ta = $("#taAdd"); if (ta) ta.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: $("#taPick").value, p_kind: $("#taKind").value }), async () => { H.close(); await loadBase(); await loadCourse(); });
+    el.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: b.dataset.kind, p_kind: b.dataset.to }), async () => { H.close(); await loadBase(); await loadCourse(); }));
     const ar = $("#arch"); if (ar) ar.onclick = () => act(() => rpc("set_course_archived", { cid: c.id, p_archived: !c.archived }), async () => { await loadBase(); await loadCourse(); });
     const rn = $("#cRename"); if (rn) rn.onclick = () => {
       const n = $("#cName").value.trim();
@@ -5317,20 +5337,10 @@
     };
     // b175: حذف المادة في نافذة تأكيد مستقلة (اكتب اسم المادة)، لا داخل الصفحة
     const da = $("#delAsk"); if (da) da.onclick = () => {
-      const ov = document.createElement("div"); ov.className = "sheet-ov dz-ov";
-      ov.innerHTML = `<div class="sheet dz-dlg" role="alertdialog" aria-modal="true" aria-labelledby="dzH"><h3 id="dzH">حذف «${esc(c.name)}» نهائيًّا؟</h3>
-        <p class="small">سيُحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة وتكليفاتها. إذا احتجت الكشف فصدّره إلى إكسل أولًا.</p>
-        <label class="f"><span>للتأكيد اكتب اسم المادة كما هو: <b>${esc(c.name)}</b></span><input type="text" id="delName" autocomplete="off"></label>
-        <p class="small bad-t" id="delErr" hidden></p>
-        <div class="row"><button class="btn danger" id="delGo" disabled>حذف المادة نهائيًّا</button><button class="btn ghost" id="delCancel">إلغاء</button></div></div>`;
-      document.body.appendChild(ov);
-      const close = () => { ov.remove(); document.removeEventListener("keydown", onEsc); da.focus(); };
-      const onEsc = e => { if (e.key === "Escape") close(); };
-      document.addEventListener("keydown", onEsc);
-      ov.onclick = e => { if (e.target === ov) close(); };
-      const inp = ov.querySelector("#delName"), go = ov.querySelector("#delGo"), er = ov.querySelector("#delErr");
+      const inp = $("#delName"), go = $("#delGo"), er = $("#delErr");
+      inp.value = ""; go.disabled = true; er.hidden = true; H.open("tmdel", da);
+      const close = () => H.close();
       inp.oninput = () => { go.disabled = inp.value.trim() !== c.name.trim(); };
-      ov.querySelector("#delCancel").onclick = close;
       go.onclick = async () => {
         const typed = inp.value.trim(); if (typed !== c.name.trim()) return;
         go.disabled = true; go.textContent = "جارٍ الحذف…";
@@ -5339,9 +5349,8 @@
           close(); confirmKey = null; flash = {}; curId = null; store.del("cm_course");
           await loadBase(); await loadCourse();
           toast("حُذفت المادة «" + c.name + "».");
-        } catch (e) { er.textContent = errText(e); er.hidden = false; go.disabled = false; go.textContent = "حذف المادة نهائيًّا"; }
+        } catch (e) { er.textContent = errText(e); er.hidden = false; go.disabled = false; go.textContent = "احذف المادة نهائيًّا"; }
       };
-      setTimeout(() => inp.focus(), 30);
     };
   }
 
