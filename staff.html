@@ -660,14 +660,17 @@
   let lastRise = null;
   function navMark() {
     try {
-      const st = { v: view, t: view === "course" ? ctab : null }, cur = history.state;
+      const st = { v: view, t: view === "course" ? ctab : null, tk: view === "course" && ctab === "tasks" && tkSel ? String(tkSel) : null }, cur = history.state;
       if (!cur || cur.v === undefined) history.replaceState(st, "");
-      else if (cur.v !== st.v || cur.t !== st.t) history.pushState(st, "");
+      else if (cur.v !== st.v || cur.t !== st.t || (cur.tk || null) !== st.tk) history.pushState(st, "");
     } catch (e) {}
   }
   /* b305: فتح تكليف أو تصحيح من «التصحيح» أو الرئيسية أو التنبيهات بيفتكر الشاشة اللي جه منها ومكانه فيها،
      فزر الرجوع (في التكليف أو في الشريط العلوي أو زر الهاتف) يرجّعه لنفس الشاشة ونفس المكان، مش لقائمة تكليفات المادة */
-  let retV = null;
+  let retV = null, tkListY = 0;
+  /* b306: فتح تكليف من قائمة تكليفات المادة بقى خطوة في سجل التنقل، فزر رجوع الهاتف يقفل التكليف ويرجّع نفس القائمة ونفس مكان التمرير بدل ما يطلع على «موادي» */
+  const tkBackHist = () => { const s = history.state; return !!(s && s.v === "course" && s.tk && String(s.tk) === String(tkSel) && history.length > 1); };
+  const tkListRestore = () => requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = tkListY; });
   const mainEl = () => document.querySelector(".screen:not(.grov) .main");
   function retSave() { retV = view !== "course" ? { v: view, sv: sview, y: (mainEl() || {}).scrollTop || 0, hist: !!(history.state && history.state.v === view), hl: history.length } : null; }
   function goRet() {
@@ -680,12 +683,18 @@
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sret]"); if (!b || !me) return; e.preventDefault(); if (!goRet()) sGo("courses"); });
   window.addEventListener("popstate", e => {
     const s = e.state; if (!me || !s || s.v === undefined) return;
+    const ntk = s.v === "course" && s.t === "tasks" && s.tk ? String(s.tk) : null;
+    const tkClose = !retV && view === "course" && s.v === "course" && tkSel && !ntk;
+    if (tkClose && Object.keys(tkEdits).length && confirmKey !== "tkleave") { try { history.pushState({ v: "course", t: "tasks", tk: String(tkSel) }, ""); } catch (er) {}
+      confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; }
+    if (tkClose) confirmKey = null;
     closeFpop(); const was = view; view = s.v;
     const rp = retV && retV.v === s.v ? retV : null; if (rp) { retV = null; sview = rp.sv; tkSel = null; } else if (s.v !== "course") retV = null;
     if (s.t) { ctab = s.t; store.set("cm_tab", ctab); }
+    if (!rp && s.v === "course" && String(ntk || "") !== String(tkSel || "")) { tkSel = ntk; tkForm = null; tkEdits = {}; gimp = null; if (ntk) { tkFilter = "all"; tkQ = ""; } }
     if ((was === "admin" || was === "timetable") && view === "course") loadCourse().catch(showErr);
     else { if (view === "admin" || view === "timetable") stopLoops(); render(); }
-    if (rp) requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = rp.y; }); else H.scrollTop();
+    if (rp) requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = rp.y; }); else if (tkClose) tkListRestore(); else H.scrollTop();
   });
   function unlockScroll() {
     try { if (view !== "course" || ctab !== "tasks") { gbFull = false; document.documentElement.classList.remove("gb-lock"); } } catch (e) {}
@@ -3306,7 +3315,7 @@
     const sp = $("#tkSplit"); if (sp) sp.onchange = () => { tkSplit = sp.checked; store.set("cm_tksplit", tkSplit ? "1" : "0"); renderTasks(); };
     const xb = $("#tkXls"); if (xb) xb.onclick = () => exportGrades(false);
     const xp = $("#tkPdf"); if (xp) xp.onclick = () => exportGrades(true);
-    el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { retV = null; tkSel = b.dataset.tk; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); el.scrollIntoView({ block: "start" }); });
+    el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = b.dataset.tk; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
   // القيم الأصلية كما تُعرض في الخانات
   // تقسيم الدرجة على مشاريع فرعية: t.parts = [{name, max}] و s.parts = [درجة أو null]، والمفاتيح p0, p1…
@@ -3464,7 +3473,7 @@
       </section></div>`;
     const dirtyCount = () => { const n = Object.keys(tkEdits).length, b = $("#tkSave"); if (b) { b.hidden = !n; $("#tkDirty").textContent = n + " تغيير لم يُحفظ"; } };
     dirtyCount();
-    $("#tkBack").onclick = () => { if (Object.keys(tkEdits).length && confirmKey !== "tkleave") { confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; } confirmKey = null; if (goRet()) return; tkSel = null; tkEdits = {}; tkForm = null; gimp = null; renderTasks(); };
+    $("#tkBack").onclick = () => { if (Object.keys(tkEdits).length && confirmKey !== "tkleave") { confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; } confirmKey = null; if (goRet()) return; if (tkBackHist()) { tkEdits = {}; history.back(); return; } tkSel = null; tkEdits = {}; tkForm = null; gimp = null; renderTasks(); navMark(); tkListRestore(); };
     const fsel = $("#tkF"); if (fsel) fsel.onchange = () => { tkFilter = fsel.value; renderTasks(); };
     const ful = $("#tkFull"); if (ful) ful.onclick = () => { tkFull = !tkFull; store.set("cm_tkfull", tkFull ? "1" : "0"); renderTasks(); };
     const ao = $("#tkAddOpen"); if (ao) ao.onclick = () => { tkAddOpen = tkAddOpen === t.id ? null : t.id; renderTasks(); const x = $("#tkAddX"); if (x) x.closest(".tk-addx").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
