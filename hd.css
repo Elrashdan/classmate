@@ -1518,7 +1518,7 @@ body:has(#app.screen) > footer.legal{display:none}
 .screen .tabpane h3{margin:0;font-size:calc(16px*var(--fs,1));font-weight:600}
 .screen .muted{color:var(--mute)}
 .screen .small{font-size:calc(13.5px*var(--fs,1));line-height:1.6}
-.screen .tabpane p{margin:0}
+:where(.screen .tabpane) p{margin:0}
 .screen .mono{font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .screen .bad-t{color:var(--red)}.screen .warn-t{color:var(--amber)}
 .screen .list{display:grid;background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--ring),0 1px 2px rgba(18,21,23,.05),0 10px 24px -16px rgba(18,21,23,.22);overflow:hidden}
@@ -3029,3 +3029,82 @@ body:has(#app.screen) > footer.legal{display:none}
  .screen .tt-scroll{border-radius:20px;max-height:calc(100vh - 260px)}
 }
 @media print{.screen .tt-bar,.screen .tt-add{display:none!important}}
+
+/* b291: Readex Pro draws the tails of ح ج خ ع ي about twice as deep as the font says (0.49em against 0.25em),
+   so any one-line label cut with overflow:hidden lost the bottom of those letters. One-line labels now cut
+   only sideways; two-line titles get room under the last line. */
+@supports (overflow:clip){
+.top .ttl b:where(.screen,.screen *),
+.gx2-ttl small:where(.screen,.screen *),
+.gx2-ttl b:where(.screen,.screen *),
+.gx2-who .nm b:where(.screen,.screen *),
+.gx2-who .nm small:where(.screen,.screen *),
+.now-t small:where(.screen,.screen *),
+.pk-ctx .t b:where(.screen,.screen *),
+.row.trow .t b:where(.screen,.screen *),
+.row.trow .t small:where(.screen,.screen *),
+h4.one:where(.screen,.screen *),
+.kv b:where(.screen,.screen *),
+.tk .tk-t small:where(.screen,.screen *),
+.tk .tk-f small:where(.screen,.screen *),
+.xck>span:where(.screen,.screen *),
+.ell:where(.screen,.screen *),
+.apl>.t b:where(.screen,.screen *),
+.apl>.t small:where(.screen,.screen *),
+.ap-cols span:where(.screen,.screen *),
+.screen .g4.mini .kpi small,
+.screen .sq-it b,
+.screen .lv-r .t b,
+.screen .lv-det,
+.screen .lv-r .t small,
+.screen .reg .nm-t b,
+.screen .reg .lh small.lh-off,
+.screen .pop.fp .xf-h b,
+.screen .pop.fp .xf-s button,
+.screen .rgm-r .t b,
+.screen .rgm-row .t b,
+.screen .rgm-sel select,
+.screen .rs-rows .rs-row .t b,
+.screen .tkx .apv-ft b,
+.screen .stg.idle .say-m span,
+.screen .rs-rows .rs-row .t small,
+.screen table.t.rs td.nm b,
+.screen .rp-al .t b,
+.screen #reportPanel .card.pad0>.row .t small,
+.lvl-it .t b:where(.screen,.screen *),
+.lvl-it .t small:where(.screen,.screen *),
+:where(.screen,.screen *) .apl>.t b,
+:where(.screen,.screen *) .apl>.t small,
+:where(.screen,.screen *) .apl .ap-r,
+:where(.screen,.screen *) .ap-cols span,
+:where(.screen,.screen *) .qd-ht b,
+:where(.screen,.screen *) .tk-q button,
+.screen .gb-tt,
+.screen .gb1-n b,
+.screen .gb1-n small,
+.screen .stu-file a,
+.screen .tk-sf .tfm-nm,
+.screen .pf-ct b,
+.screen .pf-ct small,
+.screen .crs-prd .prd-t b,
+.screen .tk-acts>.tk-ap>summary.btn span{overflow-x:clip;overflow-y:visible;min-width:0}
+}
+.now-t b:where(.screen,.screen *),
+.tk .tk-t b:where(.screen,.screen *),
+.chd-t b:where(.screen,.screen *),
+.nmw>span:last-child:where(.screen,.screen *),
+.tdet .td-h h4:where(.screen,.screen *),
+.screen .stg.idle .say b.say-t,
+.screen .stg.idle .say b.say-t.sm,
+.screen .dh-cp .cp-t b,
+.screen .top.tk-on .tk-tt b{padding-bottom:.22em;line-height:1.45}
+/* b291: صفحة التكليف — الخطوات ثم التعليمات ثم الأزرار أجزاء منفصلة، والدرجة العظمى كبسولة في سطر الأزرار */
+.screen .tkx-card .tkx-now{margin-top:14px}
+.screen .tkx-card .tkx-dock{margin-top:14px}
+.screen .tk-acts>.tk-max{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink2);font-size:calc(13.5px*var(--fs,1));font-weight:500;white-space:nowrap}
+.screen .tk-acts>.tk-max b{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;color:var(--ink);font-size:calc(15px*var(--fs,1))}
+@container app (max-width:599px){
+  .screen .tkh .tk-acts>.tk-max{min-height:38px;padding:0 12px;font-size:calc(13px*var(--fs,1))}
+  .screen .tkx-card .tkx-now{margin-top:12px}
+  .screen .tkx-card .tkx-dock{margin-top:12px}
+}
