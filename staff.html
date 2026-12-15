@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b279">
+<link rel="stylesheet" href="hd.css?v=b280">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b279"></script>
+<script src="common.js?v=b280"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b279"></script>
+<script src="hd.js?v=b280"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -921,10 +921,20 @@
   const cCode = x => x ? String(x.bylaw_code || "").trim() : "";
   const cShort = x => esc(cCode(x) || (String(x.name).length > 18 ? String(x.name).slice(0, 17) + "…" : x.name));
   // اختيار المادة في الرئيسية: أزرار مقسّمة بأكواد المواد (كما في التصميم) + «كل موادي»
-  function dhChips(c) {
-    const rc = recentCourses().filter(x => !c || x.id !== c.id && !x.archived).slice(0, 2), list = [c, ...rc].filter(Boolean);
-    return `<div class="seg dh-cs" data-keep-seg role="tablist" aria-label="المادة">${list.map(x => `<button type="button" role="tab" class="${c && x.id === c.id ? "on" : ""}" aria-selected="${!!c && x.id === c.id}" data-pkc="${x.id}" title="${esc(x.name)}"><bdi dir="auto">${cShort(x)}</bdi></button>`).join("")}${courses.length > list.length ? `<button type="button" data-sgo="courses">${H.I("book")}<span class="hide-ph">كل موادي</span></button>` : ""}</div>`;
+  // b279: مبدّل المادة الموحّد (الرئيسية والتصحيح): يغيّر curId نفسه عبر data-gcs → gSet
+  function coursePick(c, pool, label) {
+    const seen = new Set(), list = [];
+    [c, ...recentCourses(), ...pool].forEach(x => { if (x && !x.archived && pool.some(y => String(y.id) === String(x.id)) && !seen.has(String(x.id))) { seen.add(String(x.id)); list.push(x); } });
+    const top = list.slice(0, 8), on = x => c && String(x.id) === String(c.id), many = pool.filter(x => !x.archived).length > 1;
+    const ok = `<svg class="cp-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`;
+    const ico = `<span class="cp-i" aria-hidden="true">${H.I("book")}</span>`;
+    const t = `<span class="cp-t"><small>${label}</small><b>${c ? esc(c.name) : "اختر مادة"}</b></span>`;
+    if (!many) return `<div class="dh-cp one">${ico}${t}</div>`;
+    return `<details class="dd dh-cp"><summary title="${esc(c ? c.name : "")}" aria-label="${label}: ${esc(c ? c.name : "")}، اضغط لتبديل المادة">${ico}${t}<span class="cp-sw">تبديل<svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="dd-m cp-m"><div class="dd-h">اختر المادة التي تريد عرضها</div>${top.map(x => `<button type="button" class="cp-r${on(x) ? " on" : ""}" data-gcs="${x.id}" aria-current="${on(x) ? "true" : "false"}"><span><b>${esc(x.name)}</b>${cCode(x) ? `<small><bdi dir="ltr">${esc(cCode(x))}</bdi></small>` : ""}</span>${on(x) ? ok : ""}</button>`).join("")}${pool.length > top.length ? `<button type="button" class="cp-r cp-all" data-sgo="courses"><span><b>كل موادي</b><small>${CM.n(pool.length, CM.W.course)}</small></span></button>` : ""}</div></details>`;
   }
+
+
   function dhHero(c) {
     if (!c) return "";
     const has = D && D.cid === c.id, s = has ? running() : null;
@@ -964,7 +974,7 @@
     return `<div class="g4" id="dhKpis">${K.map(k => `<button type="button" class="kpi" data-tile="${k.t}"><small>${k.l}</small><b data-count="${k.v == null ? "" : k.v}" data-u="${k.v != null && k.u ? k.u : ""}">${k.v == null ? "—" : k.v}${k.v != null && k.u ? k.u : ""}</b><em class="${k.c}">${k.e}</em>${H.spark(k.sp, k.bad ? "var(--red)" : "var(--limeink)")}</button>`).join("")}</div>`;
   }
   function dhChart(c) {
-    const head = `<div class="ch"><h4>الحضور في كل محاضرة</h4>${dhChips(c)}</div>`;
+    const head = `<div class="ch"><h4>الحضور في كل محاضرة</h4></div>`;
     if (!D || D.cid !== c.id) return `<div class="card" id="dhChart">${head}${H.loading("جارٍ تحميل المحاضرات…")}</div>`;
     const gs = groupsOf(); if (dhGrp !== "all" && !gs.includes(dhGrp)) dhGrp = "all";
     const rows = dhGrp === "all" ? D.enroll : D.enroll.filter(e => e.grp === dhGrp);
@@ -1002,7 +1012,7 @@
   }
   function homeHtml(c) {
     if (!c) return `<div class="cols"><div class="stack">${H.empty(me.role === "ta" ? "لا مواد لك بعد" : "لا توجد مواد بعد", "wave", me.role === "ta" ? "عندما يضيفك محاضر معيدًا في مادة، ستظهر هنا." : "أضف أول مادة من اللائحة لتبدأ.")}${canCreate() ? `<button type="button" class="btn pri" data-sgo="newc" style="justify-self:center">${H.I("plus")} مادة جديدة</button>` : ""}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div>`;
-    return `<div class="cols"><div class="stack">${dhHero(c)}${dhKpis(c)}${dhChart(c)}${homeAlertsHtml()}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div><div hidden>${myTTHtml()}</div>`;
+    return `<div class="hm-cp">${coursePick(c, courses, "المادة المعروضة")}</div><div class="cols"><div class="stack">${dhHero(c)}${dhKpis(c)}${dhChart(c)}${homeAlertsHtml()}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div><div hidden>${myTTHtml()}</div>`;
   }
   function dhRefresh() {
     if (view !== "home") return; const c = course();
@@ -1236,9 +1246,9 @@
     if (!walerts || Date.now() - walertsAt > 120000) {
       if (!homeAlertsHtml.busy) { homeAlertsHtml.busy = true; Promise.all([rpc("my_warning_alerts"), me.role === "admin" ? rpc("admin_inbox_counts").catch(() => ({})) : {}]).then(([r, ib]) => { walerts = r || []; inbox = ib || {}; walertsAt = Date.now(); }, () => { walerts = walerts || []; walertsAt = Date.now(); })
         .finally(() => { homeAlertsHtml.busy = false; const h = $("#homeAlerts"); if (h && view === "home") { h.outerHTML = homeAlertsHtml(); wireHomeAlerts(); } }); }
-      return `<div id="homeAlerts">${walerts && (walerts.length || adminCards()) ? alertsBody() : ""}</div>`;
+      return `<div id="homeAlerts">${walerts && (curWal().length || adminCards()) ? alertsBody() : ""}</div>`;
     }
-    return `<div id="homeAlerts">${walerts.length || adminCards() ? alertsBody() : ""}</div>`;
+    return `<div id="homeAlerts">${curWal().length || adminCards() ? alertsBody() : ""}</div>`;
     function adminCards() {
       if (me.role !== "admin") return "";
       const ps = CM.pushState();
@@ -1246,8 +1256,10 @@
         + (inbox.tickets ? `<button class="walert-c info" data-goat="inbox">${ICO('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>')}<span><b>رسائل بانتظار ردك (${inbox.tickets})</b><small>استفسارات وشكاوى ومقترحات${inbox.unread ? ` · ${inbox.unread} غير مقروءة` : ""}</small></span><em>فتح ←</em></button>` : "")
         + (staffPush === false && ps === "ask" ? `<div class="walert-c info push-ask">${ICO('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>')}<span><b>فعّل إشعارات الهاتف</b><small>يوصلك إشعار بطلبات التسجيل والرسائل الجديدة أول بأول</small></span><button class="btn sm primary" id="stPushOn">تفعيل</button></div>` : "");
     }
+    function curWal() { return (walerts || []).filter(a => String(a.course_id) === String(curId)); }
     function alertsBody() {
-      return `<h3 class="sec-t">تنبيهات</h3><div class="walerts">${adminCards()}${walerts.map(a => `<button class="walert-c" data-wal="${a.course_id}">${ICO('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>')}<span><b>${esc(a.name)}</b><small><span>${CM.n(a.n, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا</span> · ${Object.entries(a.levels || {}).sort((x, y) => y[0] - x[0]).map(([l, k]) => `<span>${CM.WARN[l].t}</span> ${k}`).join(CM.sep)}</small></span><em>عرض وإبلاغ ←</em></button>`).join("")}</div>`;
+      const wl = curWal(), lv = a => Object.entries(a.levels || {}).sort((x, y) => y[0] - x[0]);
+      return `<h3 class="sec-t">تنبيهات</h3><div class="walerts">${adminCards()}${wl.map(a => `<button type="button" class="walert-c warn" data-wal="${a.course_id}">${ICO('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>')}<span><b>${CM.n(a.n, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا</b><small class="wl-lv">${lv(a).map(([l, k]) => `<i>${CM.WARN[l].t}<em>${k}</em></i>`).join("")}</small></span><em>عرض وإبلاغ</em></button>`).join("")}</div>`;
     }
   }
   function wireHomeAlerts() {
@@ -1449,7 +1461,7 @@
     const gid = gCid(), cs = gCs().map(c => ({ c, g: sum(every.filter(x => x.kind === "grade" && x.course_id === c.id)), a: sum(every.filter(x => x.kind === "appeal" && x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
     const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>بدّل المادة</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c${String(c.id) === String(gid) ? " on" : ""}" data-gcs="${esc(c.id)}" aria-pressed="${String(c.id) === String(gid)}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
     const gc = gCs().find(c => String(c.id) === String(gid));
-    const head = gc ? `<div class="gq-cur"><span class="ico l">${H.I("book")}</span><span class="t"><small>التصحيح في مادة</small><b>${esc(gc.name)}</b></span>${gCs().length > 1 ? `<label class="tk-fsel gq-pick"><span class="sr">اختر المادة</span><select id="gqPick">${gCs().map(c => `<option value="${esc(c.id)}"${String(c.id) === String(gid) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}</div>` : "";
+    const head = gc ? `<div class="hm-cp gq-cp">${coursePick(gc, gCs(), "التصحيح في مادة")}</div>` : "";
     return `<div class="gq">${head}${seg}<div class="cols tb2 gq-cols"><div class="stack">${cards}</div>${side}</div></div>`;
   }
   function courseBody(c) {
