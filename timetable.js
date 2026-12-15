@@ -205,6 +205,8 @@
     return `<div class="tt-lcs">${people.map(p => `<div class="tt-lc"><div class="tt-lch"><b>${esc(p.n)}</b>${p.e ? "" : `<span class="chip none small" title="غير مرتبط بحساب في حاضرو">خارجي</span>`}<span class="tt-lcn">${CM.n(p.periods, CM.W.period)}</span></div>
       ${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return ss.length ? `<div class="tt-lcd"><span>${DAY[d]}</span><div>${ss.map(s => `<span>${esc(s.title)} <i>${pTime(tt, s.p_from, s.p_to)}</i></span>`).join("")}</div></div>` : ""; }).join("")}</div>`).join("")}</div>`;
   }
+  const MIC = n => `<span class="dd-ic">${HI(n)}</span>`;
+  const MROW = (at, n, t, sub, x) => `<button class="dd-i tt-mi${x || ""}" ${at}>${MIC(n)}<span class="tt-mt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
   function phHtml(cf, nCf, people, msg) {
     const C = X.cur, tt = C.tt, admin = X.ctx.isAdmin;
     const pick = X.list.length > 1
@@ -214,11 +216,12 @@
     const flt = X.mode !== "load" && people2.length ? CM.dd(`${HI("filter")}${X.who ? `<i class="tk-vwn">1</i>` : ""}`, [`<div class="dd-h">إبراز مواد عضو هيئة تدريس</div>`,
       `<label class="dd-sel"><span>تظهر مواده واضحة وتخفت باقي المواد.</span><select id="ttWho"><option value="">كل الفريق</option>${people2.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>`],
       { end: true, cls: "tt-flt", title: "إبراز عضو هيئة تدريس" }) : "";
+    // b303: قائمة «المزيد» بتصميم حاضرو: مجموعات في بطاقات، أيقونة لكل صف، مفتاح للنشر، تصدير في زرّين، والفرق في قائمة فرعية واحدة
     const more = CM.dd(HI("more"), [
-      admin ? `<button class="dd-i" id="ttPub">${tt.published ? "إخفاء الجدول عن الطلبة" : "نشر الجدول للطلبة"}</button>` : "",
-      `<div class="dd-h">تصدير</div>`, `<button class="dd-i" id="ttXls">إكسل بنفس شكل الجدول الرسمي</button>`, `<button class="dd-i" id="ttPdf">PDF للطباعة</button>`,
-      X.who ? `<button class="dd-i" id="ttXlsWho">جدول ${esc(X.who.split("|")[1])} فقط</button>` : "",
-      admin ? `<div class="dd-h">إعداد الجدول</div><button class="dd-i" id="ttSet">الفترات والأيام والأماكن والعنوان</button><button class="dd-i" id="ttAddC">إضافة فرقة أو شعبة</button>${C.cohorts.map(c => `<button class="dd-i" data-ttc="${c.id}">تعديل ${esc(cohortName(c))}</button>`).join("")}<hr><button class="dd-i" id="ttNew">جدول لفصل دراسي جديد</button><button class="dd-i danger" id="ttDel">حذف هذا الجدول</button>` : ""
+      admin ? `<div class="dd-grp"><button class="dd-i tt-mi tt-pubr${tt.published ? " on" : ""}" id="ttPub" role="switch" aria-checked="${!!tt.published}">${MIC("eye")}<span class="tt-mt"><b>ظاهر للطلبة</b><small>${tt.published ? "منشور: يراه الطلبة الآن" : "مسودة: لا يراه الطلبة بعد"}</small></span><i class="tt-sw" aria-hidden="true"></i></button></div>` : "",
+      `<div class="dd-grp"><div class="dd-h">تصدير</div><div class="tt-exp"><button class="dd-i" id="ttXls">${HI("download")}<span><b>إكسل</b><small>بشكل الجدول الرسمي</small></span></button><button class="dd-i" id="ttPdf">${HI("file")}<span><b>PDF</b><small>للطباعة</small></span></button></div>${X.who ? MROW('id="ttXlsWho"', "download", `جدول ${esc(X.who.split("|")[1])} فقط`, "إكسل") : ""}</div>`,
+      admin ? `<div class="dd-grp"><div class="dd-h">إعداد الجدول</div>${MROW('id="ttSet"', "gear", "الفترات والأيام والأماكن", "وعنوان الجدول")}${MROW('id="ttAddC"', "plus", "إضافة فرقة أو شعبة")}${C.cohorts.length ? `<details class="tt-msub"><summary class="dd-i tt-mi">${MIC("users")}<span class="tt-mt"><b>تعديل الفرق والشعب</b><small>اختر الفرقة لتعديلها</small></span><i class="tt-cn">${C.cohorts.length}</i>${HI("chevd")}</summary><div class="tt-cl">${C.cohorts.map(c => `<button class="dd-i" data-ttc="${c.id}">${esc(cohortName(c))}</button>`).join("")}</div></details>` : ""}</div>
+      <div class="dd-grp">${MROW('id="ttNew"', "cal", "جدول لفصل دراسي جديد")}${MROW('id="ttDel"', "trash", "حذف هذا الجدول", "", " danger")}</div>` : ""
     ], { end: true, cls: "tt-more", title: "خيارات الجدول" });
     const today = new Date().getDay();
     return `<section class="panel tt-wrap tt-mob">
