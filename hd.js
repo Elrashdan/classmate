@@ -145,7 +145,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     app.querySelectorAll(".pop.on,.sht.on").forEach(x => { if (x !== p) { x.classList.remove("on"); openK.delete(x.dataset.pop); } });
     p.classList.add("on"); app.classList.add("ov"); openK.add(k); place(p, btn, app);
     p.dispatchEvent(new CustomEvent("hd-open", { bubbles: true }));
-    const isSh = p.classList.contains("sht"), f = p.querySelector("[autofocus]") || (isSh ? (p.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea") || p.querySelector("[data-close]") || (p.tabIndex = -1, p)) : p.querySelector(".mi,button:not([data-close]):not(.dng),input")); if (f && !matchMedia("(hover:none)").matches) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    const isSh = p.classList.contains("sht"), f = p.querySelector("[autofocus]") || (isSh ? (p.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea") || (p.tabIndex = -1, p)) : p.querySelector(".mi,button:not([data-close]):not(.dng),input")); if (f && !matchMedia("(hover:none)").matches) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
     return true;
   }
   function close(app) {
