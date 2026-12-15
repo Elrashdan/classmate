@@ -27,8 +27,8 @@
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
-<div class="qrov" id="qrOv" hidden><div class="in" id="qrIn"></div></div>
-<div class="stscan" id="stScan" hidden><video id="stVid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="foot"><b id="stMsg">وجّه الكاميرا نحو رمز QR على الشاشة</b><button class="btn" id="stClose">إغلاق الكاميرا</button></div></div>
+<div class="screen hd-layer full" id="qrOv" hidden><div class="app bare"><main class="main" id="qrIn"></main></div></div>
+<div class="screen hd-layer full" id="stScan" hidden role="dialog" aria-modal="true" aria-label="امسح رمز الحضور"></div>
 <div class="screen hd-layer" id="tkOv" hidden><div class="app ov"><div class="scrim"></div><div class="sht on tkx" id="tkIn" role="dialog" aria-modal="true" aria-labelledby="tkTitle"></div></div></div>
 
 <script src="vendor/qrcode.js?v=b231"></script>
@@ -639,24 +639,28 @@
   const wireQrCta = () => document.querySelectorAll("#qrBtn, [data-qrcard]").forEach(b => b.onclick = openQr);
   let qrTimer = null, qrStep = null, wake = null;
   function qrMsg(title, body) {
-    $("#qrIn").innerHTML = `<h2>${esc(title)}</h2><p class="hint">${esc(body)}</p><button class="btn" id="qrClose">رجوع</button>`;
+    $("#qrIn").innerHTML = qrFrame(`<div class="vis myc">${window.HDS.R("think", "card-rb")}<b class="myc-n">${esc(title)}</b><p class="myc-p">${esc(body)}</p></div>`);
     $("#qrClose").onclick = closeQr;
   }
   function openQr() {
     const q = qrGet();
-    $("#qrOv").hidden = false;
+    $("#qrOv").hidden = false; if (window.HDS) window.HDS.look($("#qrOv"));
     if (!q || !q.key) return qrMsg("بطاقة الحضور ليست جاهزة بعد", "افتح التطبيق مرة واحدة وأنت متصل بالإنترنت، وبعدها تعمل البطاقة حتى دون إنترنت.");
     if (typeof window.qrcode !== "function") return qrMsg("تعذّر عرض البطاقة", "افتح التطبيق مرة واحدة وأنت متصل بالإنترنت ليُحمَّل، وبعدها يعمل دون إنترنت.");
-    $("#qrIn").innerHTML = `<div><div class="hint mono">${esc(q.code)}</div><h2>${esc(q.name || "")}</h2></div>
-      <div class="qrbox" id="qrBox"></div>
-      <div class="live"><span class="dot"></span><span id="qrClock"></span></div>
-      <div class="qbar"><i id="qrBar"></i></div>
-      <p class="hint">اعرض هذه الشاشة على المحاضر أو المعيد ليمسحها. تتغيّر البطاقة كل 15 ثانية، لذا لا تصلح صورة الشاشة. وإذا تعذّر المسح فارفع سطوع الشاشة.</p>
-      <button class="btn" id="qrClose">رجوع</button>`;
+    $("#qrIn").innerHTML = qrFrame(`<div class="vis myc">${window.HDS.R("peace", "card-rb")}<div><b class="myc-n">${esc(q.name || "")}</b><small class="num myc-c">${esc(q.code)}</small></div>
+      <div class="qr myc-q" id="qrBox"></div>
+      <div class="myc-r"><span id="qrRing"></span><span class="gl" id="qrClock"></span></div>
+      <span class="chip dk">${window.HDS.I("wifi")} يعمل دون إنترنت</span></div>
+      <p class="mut myc-h">اعرض البطاقة على المحاضر أو المعيد ليمسحها، وارفع سطوع الشاشة. تتغير كل 15 ثانية، لذا لا تصلح صورة منها، ولا يمكن التسجيل بها من هاتف آخر.</p>`);
     $("#qrClose").onclick = closeQr;
     qrStep = null; clearInterval(qrTimer); qrTick(); qrTimer = setInterval(qrTick, 500);
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wake = w; }).catch(() => {}); } catch (e) {}
   }
+  function qrFrame(inner) {
+    const H = window.HDS;
+    return `${H.topbar({ back: { a: 'id="qrClose"' }, title: "بطاقتي", sub: "يمسحها المحاضر إذا لم يكن هاتفك متصلًا" })}<div class="pg myc-pg">${inner}</div>`;
+  }
+  const secAr = n => n === 1 ? "ثانية" : n === 2 ? "ثانيتين" : n <= 10 ? n + " ثوانٍ" : n + " ثانية";
   function closeQr() {
     clearInterval(qrTimer); qrTimer = null; $("#qrOv").hidden = true;
     if (wake) { wake.release().catch(() => {}); wake = null; }
@@ -664,8 +668,9 @@
   async function qrTick() {
     const q = qrGet(); if (!q || $("#qrOv").hidden) return;
     const now = Date.now() + (Number(q.off) || 0), step = Math.floor(now / CM.QR_STEP);
-    const clk = $("#qrClock"); if (clk) clk.textContent = new Date(now).toLocaleTimeString("en-GB");
-    const bar = $("#qrBar"); if (bar) bar.style.width = (100 - (now % CM.QR_STEP) / CM.QR_STEP * 100) + "%";
+    const left = CM.QR_STEP - now % CM.QR_STEP, sec = Math.max(1, Math.ceil(left / 1000));
+    const clk = $("#qrClock"); if (clk && clk.dataset.s !== String(sec)) { clk.dataset.s = sec; clk.textContent = "تتجدد بعد " + secAr(sec); }
+    const rg = $("#qrRing"); if (rg && window.HDS) rg.innerHTML = window.HDS.ring(left / CM.QR_STEP * 100, 30, 4, "var(--lime)", "");
     if (step === qrStep) return;
     qrStep = step;
     try {
@@ -1510,7 +1515,7 @@
     app.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { const cid = b.dataset.c, v = drafts[cid] || ""; drafts[cid] = b.dataset.kp === "del" ? v.slice(0, -1) : (v + b.dataset.kp).slice(0, 6); stPaint(cid); });
     app.querySelectorAll("[data-ci]").forEach(b => b.onclick = () => checkIn(b.dataset.ci));
     app.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => { const f = retryOf[b.dataset.retry]; delete retryOf[b.dataset.retry]; results[b.dataset.retry] = null; H.close(app); if (f) f(); else renderHome(); });
-    app.querySelectorAll("[data-qrscan]").forEach(b => b.onclick = () => { H.close(app); openStScan(); });
+    app.querySelectorAll("[data-qrscan]").forEach(b => b.onclick = () => { H.close(app); openStScan(b.dataset.qrscan); });
     app.querySelectorAll("[data-ack]").forEach(b => b.onclick = () => ackWarning(b.dataset.ack, b));
     app.querySelectorAll("[data-task]").forEach(b => b.onclick = () => { H.close(app); openTask(b.dataset.task); });
     app.querySelectorAll("[data-tkf]").forEach(b => b.onclick = () => { tkF = b.dataset.tkf; stTk = null; renderHome(); });
@@ -1984,28 +1989,45 @@
   }
   let stStream = null, stTimer = null, stDet = null, stBusy = false;
   const loadJsQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "vendor/jsQR.js"; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
-  async function openStScan() {
+  let stCid = null, stTorch = false;
+  function stView(cid) {
+    const H = window.HDS, c = home && cid ? home.courses.find(x => String(x.id) === String(cid)) : null, se = c && c.session;
+    $("#stScan").innerHTML = `<div class="app bare"><main class="main cam-main"><div class="cam scan-live"><video id="stVid" playsinline muted autoplay></video>
+      <div class="cam-top"><button type="button" class="ib" id="stClose" aria-label="إغلاق الكاميرا">${H.I("chev", "flip")}</button><b class="cam-t">امسح الـQR</b><button type="button" class="ib" id="stTorch" aria-label="الفلاش" aria-pressed="false" hidden>${H.I("spark")}</button><span class="ib-sp" id="stSp" aria-hidden="true"></span></div>
+      <div class="cam-mid"><div class="cam-box" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="ln"></span></div><p id="stMsg" role="status">جارٍ فتح الكاميرا…</p></div>
+      <div class="cam-bot">${c ? `<div class="cam-ctx"><span class="live">${esc(c.name)}</span><span>${se && se.kind === "outdoor" ? "الرمز على هاتف المحاضر" : "الرمز على شاشة المدرج"}</span></div>` : ""}
+      ${c && se ? `<button type="button" class="btn cam-alt" id="stAlt">${H.I("hash")} اكتب الكود بدلًا من ذلك</button>` : ""}</div></div></main></div>`;
+    $("#stClose").onclick = closeStScan;
+    const alt = $("#stAlt"); if (alt) alt.onclick = () => { closeStScan(); const inner = app.querySelector(".app"); if (!H.open("code-" + cid, inner)) { codeOpen[cid] = true; renderHome(); } };
+    $("#stTorch").onclick = async () => { const tr = stStream && stStream.getVideoTracks()[0]; if (!tr) return; try { stTorch = !stTorch; await tr.applyConstraints({ advanced: [{ torch: stTorch }] }); $("#stTorch").setAttribute("aria-pressed", stTorch); $("#stTorch").classList.toggle("on", stTorch); } catch (e) { stTorch = false; } };
+  }
+  async function openStScan(cid) {
     if (!CM.seen("scan")) { const v = await CM.intro("scan", [{ eb: "أول مرة · تسجيل الحضور", art: CM.mascot("scan"), t: "امسح الرمز… وانتهى", p: "وجّه الكاميرا إلى الرمز الظاهر على شاشة القاعة. ستظهر علامة ✓ حين يُسجَّل حضورك.", tips: ["اسمح للمتصفح باستخدام الكاميرا والموقع", "إن تعذّر المسح فاكتب الرمز المكوّن من 6 أرقام"] }], { doneText: "افتح الكاميرا" }); if (v !== "done") return; }
-    const ov = $("#stScan"), msg = $("#stMsg");
-    ov.hidden = false; msg.textContent = "جارٍ فتح الكاميرا…";
+    stCid = cid || null; stTorch = false; stView(stCid);
+    const ov = $("#stScan"), msg = () => $("#stMsg");
+    ov.hidden = false; if (window.HDS) window.HDS.look(ov);
+    try { $("#stClose").focus({ preventScroll: true }); } catch (e) {}
     try {
       stStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      if (ov.hidden) { stStream.getTracks().forEach(t => t.stop()); stStream = null; return; }
       const v = $("#stVid"); v.srcObject = stStream; await v.play().catch(() => {});
+      try { const tr = stStream.getVideoTracks()[0], cp = tr && tr.getCapabilities && tr.getCapabilities(); if (cp && cp.torch) { $("#stTorch").hidden = false; $("#stSp").hidden = true; } } catch (e) {}
       try { if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) stDet = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { stDet = null; }
       if (!stDet) await loadJsQR();
-      msg.textContent = "وجّه الكاميرا نحو رمز QR على الشاشة";
+      msg().textContent = "وجّه الكاميرا إلى رمز QR على الشاشة، وسيُسجَّل حضورك تلقائيًا";
       stTimer = setInterval(stFrame, 250);
     } catch (e) {
-      msg.textContent = e && e.name === "NotAllowedError" ? "رُفض إذن الكاميرا. اسمح للمتصفح باستخدامها، أو افتح كاميرا الهاتف وامسح الرمز منها، أو اكتب الرمز الرقمي." : "تعذّر فتح الكاميرا. افتح كاميرا الهاتف وامسح الرمز منها، أو اكتب الرمز الرقمي.";
+      ov.classList.add("cam-off");
+      if (msg()) msg().textContent = e && e.name === "NotAllowedError" ? "رُفض إذن الكاميرا. اسمح للمتصفح باستخدامها، أو افتح كاميرا الهاتف وامسح الرمز منها، أو اكتب الرمز الرقمي." : "تعذّر فتح الكاميرا. افتح كاميرا الهاتف وامسح الرمز منها، أو اكتب الرمز الرقمي.";
     }
   }
   function closeStScan() {
     clearInterval(stTimer); stTimer = null;
     if (stStream) stStream.getTracks().forEach(t => t.stop()); stStream = null;
-    $("#stScan").hidden = true;
+    const ov = $("#stScan"); ov.hidden = true; ov.classList.remove("cam-off"); ov.innerHTML = "";
   }
   async function stFrame() {
-    const v = $("#stVid"); if (stBusy || !v.videoWidth) return;
+    const v = $("#stVid"); if (stBusy || !v || !v.videoWidth) return;
     stBusy = true;
     try {
       let text = null;
@@ -2023,7 +2045,7 @@
     } catch (e) {}
     stBusy = false;
   }
-  $("#stClose").onclick = closeStScan;
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#stScan").hidden) closeStScan(); else if (!$("#qrOv").hidden) closeQr(); });
 
   /* ---------------- check in ---------------- */
   async function checkIn(cid) {
