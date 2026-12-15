@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b284">
+<link rel="stylesheet" href="hd.css?v=b285">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b284"></script>
+<script src="common.js?v=b285"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b284"></script>
+<script src="hd.js?v=b285"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -3204,6 +3204,7 @@
     if (!tkForm) tfMinus.for = null;
     const el = $("#tasksPanel"); if (!el || !D) return;
     const c = course(), t = tkSel && D.tasks.find(x => x.id === tkSel);
+    tkTop(c, t);
     if (t) return renderTask(el, c, t);
     if (tkStu && !D.enroll.some(e => e.student_code === tkStu)) tkStu = null;
     if (tkStu) return renderStu(el, c);
@@ -3282,10 +3283,19 @@
     const S = man ? [["رصد الدرجات", `رُصدت ${st.graded} من ${st.n}`], rel]
       : [["استلام التسليمات", `سلّم ${st.sub} من ${st.n}${st.late ? " · متأخر " + st.late : ""}`], ["التصحيح", `صُحّح ${st.sub - g.left} من ${st.sub}`], rel];
     const at = g.k === "empty" ? 0 : (man ? { grade: 1, rel: 2, done: 3 } : { wait: 1, grade: 2, rel: 3, done: 4 })[g.k] || 0;
-    return `<ol class="bd-steps tk-steps no-print${man ? " two" : ""}">${S.map(([l, s], i) => { const n = i + 1; return `<li class="${n < at ? "done" : n === at ? "on" : ""}"${n === at ? ' aria-current="step"' : ""}><i>${n < at ? "✓" : n}</i><span><b>${l}</b><small>${s}</small></span></li>`; }).join("")}</ol>`;
+    return `<ol class="bd-steps tk-steps no-print${man ? " two" : ""}">${S.map(([l, s], i) => { const n = i + 1; const dn = n < at || (n === S.length && t.released); return `<li class="${dn ? "done" : n === at ? "on" : ""}"${n === at ? ' aria-current="step"' : ""}><i>${dn ? "✓" : n}</i><span><b>${l}</b><small>${s}</small></span></li>`; }).join("")}</ol>`;
   }
   // سطر قصير تحت عنوان التكليف، والتفاصيل كلها في «تفاصيل التكليف وشروطه»
   const tkSumLine = (t, man) => `الدرجة من ${gN(t.max_grade)}${man ? (hasDueDay(t) ? " · الاستلام " + esc(dayStr(cmpDate(t))) : "") : " · آخر موعد " + esc(dueStr(t.due_at))} · ${t.released ? "الدرجات معلنة للطلبة" : "الدرجات لم تُعلن بعد"}`;
+  // b285: على الموبايل يصير الشريط العلوي هو رأس التكليف (رجوع للتكليفات + العنوان + المادة)، فلا تتكدّس ثلاثة رؤوس
+  function tkTop(c, t) {
+    const top = document.querySelector(".screen header.top"); if (!top) return;
+    top.querySelectorAll(".tk-tb").forEach(x => x.remove()); top.classList.toggle("tk-on", !!t);
+    if (!t) return;
+    top.insertAdjacentHTML("afterbegin", `<button type="button" class="ib tk-tb" id="tkBackTop" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${H.I("chev", "flip")}</button>`);
+    const ttl = top.querySelector(".ttl"); if (ttl) ttl.insertAdjacentHTML("beforeend", `<span class="tk-tb tk-tt"><b>${esc(t.title)}</b><small>${esc(c.name)}${isManual(t) ? " · رصد يدوي" : ""}</small></span>`);
+    $("#tkBackTop").onclick = () => { const b = $("#tkBack"); if (b) b.click(); };
+  }
   function renderTask(el, c, t) {
     const rows = taskRows(t), st = taskStats(t), edit = canEditTask(c, t), run = canRun(c), gs = groupsOf(), man = isManual(t);
     const q = normAr(tkQ);
@@ -3340,8 +3350,8 @@
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
-        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man)}</p></div></div>
-      <div class="tk-acts no-print">${acts}${more}</div>
+        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man)}</p></div>
+        <div class="tk-acts no-print">${acts}${more}</div></div>
       ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
       ${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
@@ -3375,7 +3385,7 @@
       ${tkAddOpen === t.id && extraOut.length ? `<div class="tk-addx no-print small"><span class="muted">طالب من مجموعة أخرى سلّم مع هذه المجموعة؟</span><select id="tkAddX" data-spick="ابحث عن الطالب لإضافته استثناءً…"><option value="">أضفه إلى الكشف استثناءً…</option>${extraOut.map(e => `<option value="${esc(e.student_code)}">${esc(e.name)} · ${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</option>`).join("")}</select><button class="btn sm ghost" id="tkAddX0">إغلاق</button></div>` : ""}
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
-          return `<tr class="${tkEdits[e.student_code] ? "dirty" : ""}"><td class="c muted mono">${n}</td><td class="mono">${code}</td><td class="nm"><div class="nm-c"><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${fixChip(s)}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div></div></td>${gs.length > 1 && !t.grp ? `<td class="c">${esc(e.grp || "—")}</td>` : ""}
+          return `<tr class="${tkEdits[e.student_code] ? "dirty" : ""}"><td class="c muted mono tk-n">${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${fixChip(s)}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div></div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
             ${man ? "" : `<td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${s.late || s.version > 1 ? `<span class="nm-tags">${s.late ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="muted">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
             <td class="small tk-work">${s && s.url ? `<button class="btn sm tk-view" data-view="${code}">${ICO('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')} عرض العمل</button><a href="${esc(s.url)}" target="_blank" rel="noopener" class="tk-a" title="${esc(s.kind === "drive" ? (s.file_name || "الملف") : s.url)}">${esc(s.kind === "drive" ? (s.file_name || "الملف").replace(/^\d{6,}\s*-\s*/, "") : "رابط")}</a>${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             ${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
