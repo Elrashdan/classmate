@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b265">
+<link rel="stylesheet" href="hd.css?v=b266">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b265"></script>
+<script src="common.js?v=b266"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b265"></script>
+<script src="hd.js?v=b266"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1012,6 +1012,7 @@
     root.querySelectorAll("[data-tile]").forEach(b => { const go = () => { view = "course"; sview = "courses"; ctab = b.dataset.tile; store.set("cm_tab", ctab); render(); H.scrollTop(); }; b.onclick = go; if (b.getAttribute("role") === "button") b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
     root.querySelectorAll("[data-dhg]").forEach(b => b.onclick = () => { dhGrp = b.dataset.dhg; const el = $("#dhChart"); if (el) { el.outerHTML = dhChart(course()); wireDash(); wirePicker(); } });
     root.querySelectorAll("[data-dhgo]").forEach(b => b.onclick = () => { const [cid, kind, ref, code] = b.dataset.dhgo.split("|"); bellGo(cid, kind, ref, code); });
+    root.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; render(); });
     root.querySelectorAll("[data-dhok]").forEach(b => b.onclick = () => { const v = b.dataset.dhok, i = v.lastIndexOf("|"), row = b.closest(".row");
       bellHideItem(v.slice(0, i), +v.slice(i + 1)); if (row) row.classList.add("gone"); setTimeout(() => { bellBadge(); dhRefresh(); }, 380); });
     root.querySelectorAll("[data-dhall]").forEach(b => b.onclick = () => bellOpen());
@@ -1375,13 +1376,25 @@
     return H.sheet("cpick", `<label class="search"><span class="sr">ابحث عن مادة</span>${H.I("search")}<input type="search" id="cpQ" placeholder="ابحث باسم المادة" autocomplete="off" data-nokeep></label>
       <div class="cp-l" id="cpList">${list.map(row).join("")}${oth.length ? `<small class="mut cp-h">مواد في فترات أخرى</small>${oth.map((x, i) => row(x, i + list.length)).join("")}` : ""}<p class="mut" id="cpNone" hidden>لا توجد مادة بهذا الاسم.</p></div>`, { title: "تغيير المادة", label: "تغيير المادة" });
   }
-  /* التصحيح: كل التسليمات التي تنتظر التصحيح في موادك */
+  /* التصحيح: كل التسليمات التي تنتظر التصحيح والتظلمات في موادك */
+  let gradeSeg = "grade";
   function gradeHtml() {
-    const l = feed && feed.mine ? bVis(feed.mine).filter(x => x.kind === "grade") : null;
-    if (l == null) return H.loading("جارٍ تحميل التسليمات…");
-    if (!l.length) return H.empty("لا تسليمات تنتظر التصحيح", "peace", "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
-    const by = {}; l.forEach(it => (by[it.course_id] = by[it.course_id] || { name: it.course, items: [] }).items.push(it));
-    return `<div class="stack">${Object.values(by).map(g => `<div class="card pad0"><div class="row tbar"><b style="flex:1;font-weight:600">${esc(g.name)}</b><span class="chip">${g.items.reduce((s, x) => s + (Number(x.n) || 1), 0)}</span></div>${g.items.map(it => `<div class="row"><span class="ico r">${H.I("task")}</span><div class="t"><b>${esc(it.title)}</b><small>${it.detail ? esc(it.detail) + " · " : ""}${esc(ago(it.since))}</small></div><button type="button" class="btn sm" data-dhgo="${esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""))}">صحّح</button></div>`).join("")}</div>`).join("")}</div>`;
+    const all = feed && feed.mine ? bVis(feed.mine) : null;
+    if (all == null) return H.loading("جارٍ تحميل التسليمات…");
+    const of = k => all.filter(x => x.kind === k), sum = l => l.reduce((s, x) => s + (Number(x.n) || 1), 0);
+    const gl = of("grade"), al = of("appeal");
+    if (gradeSeg === "appeal" && !al.length) gradeSeg = "grade";
+    const l = gradeSeg === "appeal" ? al : gl;
+    const tTitle = it => { const m = String(it.title || "").match(/«(.+)»\s*$/); return m ? m[1] : it.title || ""; };
+    const go = it => esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""));
+    const ap = gradeSeg === "appeal";
+    const seg = `<div class="seg gq-seg" role="group" aria-label="نوع العمل"><button type="button" data-gseg="grade" class="${ap ? "" : "on"}" aria-pressed="${!ap}">بحاجة إلى تصحيح<i>${sum(gl)}</i></button><button type="button" data-gseg="appeal" class="${ap ? "on" : ""}" aria-pressed="${ap}" ${al.length ? "" : "disabled"}>تظلمات<i>${sum(al)}</i></button></div>`;
+    const cards = l.length ? l.map((it, i) => `<div class="card tk"><div class="tk-h"><span class="ico ${ap ? "b" : ["a", "l", "b"][i % 3]}">${H.I(ap ? "inbox" : "task")}</span><div class="tk-t"><b>${esc(tTitle(it))}</b><small>${esc(it.course || "")}${it.detail ? " · " + esc(it.detail) : ""}</small></div></div>
+        <div class="tk-f"><span class="cnt${ap ? " inf" : ""}"><b class="num">${Number(it.n) || 1}</b> ${ap ? "بانتظار الرد" : "للتصحيح"}</span><small>${it.since ? (ap ? "أقدمها " : "أقدمها ") + esc(ago(it.since)) : ""}</small><button type="button" class="btn sm pri" data-dhgo="${go(it)}">${ap ? "راجع" : "صحّح"}</button></div></div>`).join("")
+      : H.empty(ap ? "لا توجد تظلمات بانتظار الرد" : "لا تسليمات تنتظر التصحيح", "peace", ap ? "" : "حين يسلّم الطلبة تكليفًا تظهر هنا كل التسليمات التي لم تُصحَّح بعد في موادك.");
+    const cs = courses.filter(c => !c.archived).map(c => ({ c, g: sum(gl.filter(x => x.course_id === c.id)), a: sum(al.filter(x => x.course_id === c.id)) })).sort((x, y) => (y.g + y.a) - (x.g + x.a) || x.c.name.localeCompare(y.c.name, "ar")).slice(0, 8);
+    const side = cs.length ? `<div class="card pad0 gq-side hide-ph"><div class="ch gq-sh"><h4>موادك</h4></div>${cs.map(({ c, g, a }, i) => `<button type="button" class="row gq-c" data-dhgo="${esc(c.id + "|grade||")}"><span class="ico ${["l", "b", "a", "r"][i % 4]}">${H.I("book")}</span><span class="t"><b>${esc(c.name)}</b><small>${g ? CM.n(g, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " للتصحيح" : "لا تسليمات للتصحيح"}${a ? " · " + CM.n(a, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) : ""}</small></span>${H.I("chev", "chev")}</button>`).join("")}</div>` : "";
+    return `<div class="gq">${seg}<div class="cols tb2 gq-cols"><div class="stack">${cards}</div>${side}</div></div>`;
   }
   function courseBody(c) {
     if (!c) return `<div class="stack">${H.empty(courses.length ? "لا توجد مواد في هذه الفترة" : "لا توجد مواد بعد", "think", courses.length ? "غيّر العام الدراسي أو الفصل من «موادي»، أو أنشئ مادة جديدة." : me.role === "ta" ? "عندما يضيفك محاضر معيدًا في مادة، ستظهر هنا." : "أضف مادة جديدة، ثم ارفع ملف الطلبة.")}</div>`;
