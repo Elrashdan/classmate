@@ -229,5 +229,67 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   new MutationObserver(() => look()).observe(D.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   D.addEventListener("cm-look", () => look());
 
+  // b313: النوافذ السفلية على الهاتف تتبع الإصبع، وتُغلق بالسحب لأسفل أو بالضغط خارجها أو بزر الرجوع في النظام
+  const SHQ = ".sht.on,details.dd[open]>.dd-m";
+  const isBottom = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom >= innerHeight - 4 && r.width >= innerWidth * .9 && innerWidth < 600; };
+  const openSheets = () => [...D.querySelectorAll(SHQ)].filter(el => !el.closest("#tkOv") && isBottom(el));
+  function shut(sh) {
+    if (!sh) return;
+    if (sh.classList.contains("dd-m")) { const d = sh.parentElement; if (d) d.open = false; return; }
+    const ov = sh.closest("#tkOv"); if (ov) { const sc = ov.querySelector(".scrim"); if (sc) sc.click(); return; }
+    const x = sh.querySelector(":scope [data-close]:not(.scrim),:scope .dlg-x,:scope .sh-x"); if (x) { x.click(); return; }
+    const app = appOf(sh), sc = app && app.querySelector(":scope>.scrim[data-close],:scope>.scrim"); if (sc) { sc.click(); if (!sh.classList.contains("on")) return; }
+    close(app);
+  }
+  let dg = null, dgEnd = 0;
+  D.addEventListener("click", e => { if (performance.now() - dgEnd < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const noDrag = t => t.closest("input,textarea,select,[contenteditable],.no-drag,.gq-seg,.tabs,.seg,.days");
+  function dStart(x, y, t) {
+    const sh = t.closest(SHQ); if (!sh || !isBottom(sh) || noDrag(t)) return;
+    const r = sh.getBoundingClientRect(), head = y - r.top < 56 || !!t.closest(".grab");
+    let n = t; while (n && n !== sh.parentElement) { if (n.scrollTop > 0) return; n = n.parentElement; }
+    if (!head && sh.scrollTop > 0) return;
+    dg = { sh, y0: y, y: y, t0: performance.now(), lt: performance.now(), v: 0, on: false, h: r.height };
+  }
+  function dMove(y, ev) {
+    if (!dg) return; const dy = y - dg.y0;
+    if (!dg.on) { if (dy < -4) { dg = null; return; } if (dy < 7) return; dg.on = true; dg.sh.style.transition = "none"; dg.sh.classList.add("dragging"); }
+    const now = performance.now(); dg.v = (y - dg.y) / Math.max(1, now - dg.lt); dg.y = y; dg.lt = now;
+    dg.sh.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    if (ev && ev.cancelable) ev.preventDefault();
+  }
+  function dEnd() {
+    if (!dg) return; const g = dg; dg = null; if (!g.on) return;
+    const dy = g.y - g.y0, sh = g.sh, red = D.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    dgEnd = performance.now();
+    const tidy = () => { sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("dragging"); };
+    if (dy > g.h * .3 || (g.v > .5 && dy > 20)) {
+      sh.style.transition = red ? "none" : "transform .2s cubic-bezier(.2,.7,.3,1)"; sh.style.transform = "translateY(110%)";
+      setTimeout(() => { shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
+    } else { sh.style.transition = red ? "none" : "transform .22s cubic-bezier(.2,.8,.3,1.1)"; sh.style.transform = "translateY(0)"; setTimeout(tidy, 240); }
+  }
+  D.addEventListener("touchstart", e => { if (e.touches.length === 1) dStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+  D.addEventListener("touchmove", e => { if (dg && e.touches.length === 1) dMove(e.touches[0].clientY, e); }, { passive: false });
+  D.addEventListener("touchend", dEnd, { passive: true });
+  D.addEventListener("touchcancel", () => { if (dg && dg.on) { dg.y = dg.y0; dEnd(); } dg = null; }, { passive: true });
+  D.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0 && e.target.closest) dStart(e.clientX, e.clientY, e.target); });
+  D.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && dg) dMove(e.clientY, e); });
+  D.addEventListener("pointerup", e => { if (e.pointerType === "mouse") dEnd(); });
+  // زر الرجوع: فتح نافذة سفلية يضيف خطوة في السجل، والرجوع يغلقها بدل أن يغادر الصفحة
+  let ign = 0, sq = 0;
+  const hs = () => history.state || {};
+  function hSync() {
+    sq = 0; const on = openSheets().length > 0;
+    try {
+      if (on && !hs().hdSh) history.pushState(Object.assign({}, hs(), { hdSh: 1 }), "");
+      else if (!on && hs().hdSh) { ign++; history.back(); }
+    } catch (e) {}
+  }
+  const hQ = () => { if (!sq) { sq = 1; setTimeout(hSync, 60); } };
+  new MutationObserver(hQ).observe(D.documentElement, { subtree: true, attributes: true, attributeFilter: ["class", "open"] });
+  window.addEventListener("popstate", e => {
+    if (ign) { ign--; e.stopImmediatePropagation(); return; }
+    const o = openSheets(); if (o.length && !(e.state && e.state.hdSh)) { e.stopImmediatePropagation(); o.forEach(shut); }
+  });
   window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();

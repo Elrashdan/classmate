@@ -2178,5 +2178,58 @@ html.dk #bellPop{--ctl-bd:#7f8b91}
 html.dk :is(.hc-tabs,.hc-ask,.hc-new):not(.screen *){--ctl-bd:#7f8b91}
 .hc-tabs:not(.screen *){box-shadow:inset 0 0 0 1.5px var(--ctl-bd)}
 :is(.hc-ask,.hc-new) :is(input,textarea,select):not(.screen *){border-color:var(--ctl-bd)}
+/* b313: عائلة واحدة لصفوف التبويبات على الهاتف: صف واحد يتمرّر، بلا إطار حوله، أقراص 40px بحدّ الأزرار الثانوية */
+@container app (max-width:599px){
+  .screen.screen :is(.gq-seg,.tabs.ctb){display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;width:auto;height:auto;margin-inline:-2px;padding:2px 2px 6px;padding-inline-end:32px;background:none;border:0;border-radius:0;box-shadow:none;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 32px);mask-image:linear-gradient(to right,transparent 0,#000 32px)}
+  .screen.screen :is(.gq-seg,.tabs.ctb)::-webkit-scrollbar{display:none}
+  .screen.screen:dir(ltr) :is(.gq-seg,.tabs.ctb){-webkit-mask-image:linear-gradient(to left,transparent 0,#000 32px);mask-image:linear-gradient(to left,transparent 0,#000 32px)}
+  .screen.screen .gq-seg>button,.screen.screen .tabs.ctb>a{flex:0 0 auto;position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-width:0;width:auto;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 var(--ctl-w) var(--ctl-bd);font-size:calc(14px*var(--fs,1));font-weight:500;white-space:nowrap;scroll-snap-align:start;transition:background-color .16s,color .16s,box-shadow .16s}
+  .screen.screen .gq-seg>button.on,.screen.screen .tabs.ctb>a.on{background:var(--visor);color:#fff;box-shadow:none;font-weight:600}
+  .screen.screen.dark .gq-seg>button.on,.screen.screen.dark .tabs.ctb>a.on{background:var(--lime);color:#121517}
+  .screen.screen .tabs.ctb>a svg{width:18px;height:18px;flex:none;opacity:1}
+  .screen.screen .tabs.ctb>a i{position:static;margin:0}
+}
+/* b313: كشف الطلبة على الهاتف: بطاقة لكل طالب. الاسم أولًا، ثم سطر بيانات خافت، ثم الدرجات في صف واحد متساوٍ، ثم الملف والملاحظة */
+@container app (max-width:599px){
+  .screen.screen .tk-tbl{display:block;border:0;background:none}
+  .screen.screen .tk-tbl thead{display:none}
+  .screen.screen .tk-tbl tbody{display:flex;flex-direction:column;gap:10px}
+  .screen.screen .tk-tbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:relative;margin:0;padding:12px 14px;padding-inline-start:46px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+  .screen.screen .tk-tbl tr.dirty{box-shadow:inset 0 0 0 var(--ctl-w) var(--visor)}
+  .screen.screen.dark .tk-tbl tr.dirty{box-shadow:inset 0 0 0 var(--ctl-w) var(--lime)}
+  .screen.screen .tk-tbl tr::before,.screen.screen .tk-tbl tr::after{content:"";display:block;flex:0 0 100%;height:0;margin:0;padding:0;border:0;background:none}
+  .screen.screen .tk-tbl tr::before{order:3}
+  .screen.screen .tk-tbl tr::after{order:7}
+  .screen.screen .tk-tbl td{display:block;min-width:0;width:auto;padding:0;border:0;background:none;text-align:start}
+  .screen.screen .tk-tbl td.tk-n{position:absolute;top:14px;inset-inline-start:12px;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:12px;font-weight:600}
+  .screen.screen .tk-tbl td.nm{order:1;flex:1 1 0}
+  .screen.screen .tk-tbl td.nm .nm-t{font-size:calc(16px*var(--fs,1));font-weight:700;color:var(--ink);text-align:start}
+  .screen.screen .tk-tbl td.nm .nm-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .screen.screen .tk-tbl td.tk-st{order:2;flex:0 0 auto}
+  .screen.screen .tk-tbl td.tk-st:empty{display:none}
+  .screen.screen .tk-tbl :is(td.tk-cd,td.tk-mj,td.tk-subc){order:4;color:var(--mute);font-size:calc(12.5px*var(--fs,1))}
+  .screen.screen .tk-tbl td.tk-mj{order:5}
+  .screen.screen .tk-tbl td.tk-mj::before{content:"مجموعة "}
+  .screen.screen .tk-tbl td.tk-subc{order:6;flex:1 1 auto}
+  .screen.screen .tk-tbl td.tk-subc .cell-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .screen.screen .tk-tbl td.tk-cd::after{content:"·";margin-inline-start:8px;color:var(--mute)}
+  .screen.screen .tk-tbl td.tk-g{order:8;flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l l" "i s";align-items:center;gap:2px 4px;padding:6px 8px 8px;border-radius:12px;background:var(--soft);text-align:start}
+  .screen.screen .tk-tbl td.tk-g::before{content:attr(data-th);grid-area:l;color:var(--mute);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen.screen .tk-tbl td.tk-g[data-of]::after{content:attr(data-of);grid-area:s;color:var(--mute);font-size:12px;font-family:inherit}
+  .screen.screen .tk-tbl td.tk-g .gin{grid-area:i;width:100%;min-width:0;height:40px;padding:0 6px;border-radius:10px;background:var(--card);font-size:16px;font-weight:700;text-align:center}
+  .screen.screen .tk-tbl td.tk-tt{grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "i";background:none;box-shadow:inset 0 0 0 1px var(--line)}
+  .screen.screen .tk-tbl td.tk-tt b{grid-area:i;display:block;height:40px;line-height:40px;font-size:20px;font-weight:700;text-align:center;color:var(--ink)}
+  .screen.screen .tk-tbl td.tk-work{order:9;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .screen.screen .tk-tbl td.tk-work:has(>.muted:only-child){display:none}
+  .screen.screen .tk-tbl td.tk-work .tk-note{flex:1 1 100%;font-size:12.5px}
+  .screen.screen .tk-tbl td.tk-fb{order:10;flex:1 1 100%}
+  .screen.screen .tk-tbl td.tk-fb .fin{width:100%;height:40px;font-size:16px}
+  .screen.screen .tk-tbl td.tk-fb:not(:has(.fin)):empty{display:none}
+  .screen.screen #tkWrap{overflow:visible;border:0;background:none;box-shadow:none}
+}
+/* b313: سحب النوافذ السفلية بالإصبع */
+.screen .sht .grab,.screen .sht .dlg-h{touch-action:none}
+.screen .sht,.screen details.dd>.dd-m{overscroll-behavior:contain}
+.screen .sht.dragging,.screen .dd-m.dragging{will-change:transform}
 /* b309: علامة نهاية الجزء الثاني */
 :root{--hd-end-2:1}
