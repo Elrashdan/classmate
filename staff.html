@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b231">
+<link rel="stylesheet" href="hd.css?v=b243">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b231"></script>
+<script src="hd.js?v=b243"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -4925,102 +4925,128 @@
   }
 
   /* ---------- roster ---------- */
-  function renderRoster() {
-    const c = course(), el = $("#rosterPanel"), mng = canManage(c), add = canRun(c);
-    const gOpts = [...new Set(["أ", "ب", "ج", ...groupsOf()])].sort();
-    el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">${CM.n(D.enroll.length, CM.W.student)}</div><h2>طلبة المادة</h2></div>
-      <div class="row">${add ? `<button class="btn sm ${addOpen ? "primary" : ""}" id="stAddT">إضافة طالب</button>` : ""}${CM.dd("المزيد", [add && D.enroll.length > 1 && groupsOf().length && !split ? `<button class="dd-i" id="spAll">إعادة تقسيم المجموعات</button>` : "", mng ? `<label class="dd-i" for="xls">رفع ملف إكسل</label>` : "", mng ? `<button class="dd-i" id="rsTpl">تنزيل نموذج إكسل</button>` : ""], { end: true })}${mng ? `<input type="file" id="xls" accept=".xlsx,.xls,.csv" hidden>` : ""}</div></div>
+  /* b242: شاشة الطلبة على التصميم الجديد — رأس، شريط بحث، قائمة على الموبايل وجدول على الأكبر، وملف الطالب نافذة عائمة */
+  const rsMob = () => matchMedia("(max-width: 760px)").matches;
+  let rsSheet = null, rsConfirm = null, addErr = "";
+  const ACC_DOT = { bound: "ok", reg: "warn", none: "none" };
+  const ACC_CHIP = { bound: "ok", reg: "warn", none: "" };
+  function renderRoster() { keepScroll("#rosterPanel", () => { const el = $("#rosterPanel"); if (!el) return; if (H.keep) H.keep(el, _renderRoster); else _renderRoster(); }); }
+  function rsAddSheet(gOpts) {
+    return H.sheet("rsadd", `<div class="stack rs-add" id="rsAddBox">
+      <small class="mut">يظهر الطالب في الكشف من الآن، ويمكنه إنشاء حساب بكوده.</small>
+      ${addErr ? `<div class="msg bad">${esc(addErr)}</div>` : ""}
+      <div class="rs-addf">
+        <label class="f"><span>كود الطالب</span><input type="text" id="stCode" class="num" inputmode="numeric" autocomplete="off" value="${esc(addDraft.code)}"></label>
+        <label class="f"><span>المجموعة</span><select id="stGrp"><option value="">دون مجموعة</option>${gOpts.map(g => `<option value="${esc(g)}" ${addDraft.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>
+        <label class="f rs-wide"><span>الاسم</span><input type="text" id="stName" autocomplete="off" value="${esc(addDraft.name)}"></label>
+        <label class="f rs-wide"><span>رمز التفعيل (اختياري)</span><input type="text" id="stPin" class="num" inputmode="numeric" autocomplete="off" value="${esc(addDraft.pin)}"></label>
+      </div>
+      <div class="lec-act"><button type="button" class="btn pri" id="stSave">${H.I("plus")} أضف الطالب</button><button type="button" class="btn out" data-close>إغلاق</button></div>
+    </div>`, { title: "إضافة طالب", label: "إضافة طالب", cls: "rg-sh rs-addsh" });
+  }
+  function rsFileSheet() {
+    const e = rsSheet && D && D.enroll.find(x => x.student_code === rsSheet);
+    if (!e) { rsSheet = null; return ""; }
+    const c = course(), mng = canManage(c), ms = markSess(), b = D.bindings[e.student_code] || {}, code = e.student_code, a = attendance(e), ab = absences(e), lv = CM.lvl(ab), acc = accOf(e);
+    const r = ms && (D.att[ms.id] || {})[code], locked = D.locked && D.locked.has(code);
+    const last = D.sessions.filter(s => counted((D.att[s.id] || {})[code])).sort((x, y) => new Date(y.started_at) - new Date(x.started_at))[0];
+    const cf = (k, t, ico, danger) => `<button type="button" class="btn ${danger ? "dng" : "out"} blk${rsConfirm === k ? " cf" : ""}" data-rsa="${k}">${H.I(ico)} ${rsConfirm === k ? "اضغط مرة ثانية للتأكيد" : t}</button>`;
+    const info = [["finger", "الحساب", ACC[acc] + (b.device_bound && b.device_label ? " · " + b.device_label : "")],
+      ["cal", "آخر حضور", last ? CM.fmtD(last.started_at) + " · المحاضرة " + last.n : "لم يُسجَّل حضوره بعد"],
+      ["bell", "الإشعارات", D.push && D.push.has(code) ? "مفعّلة على هاتفه" : "لم يفعّلها بعد"]];
+    if (b.moved_at && Date.now() - new Date(b.moved_at) < 30 * 864e5) info.push(["phone", "نقل الحساب", "نقل حسابه بنفسه " + CM.fmtD(b.moved_at)]);
+    if (e.source === "form") info.push(["users", "الإضافة", "أضاف نفسه من الاستمارة"]);
+    const kpi = [[a.own ? a.pct + "%" : "—", "الحضور"], [String(ab), "غياب"], [CM.WARN[lv].t, "الحالة"]];
+    return H.sheet("rsfile", `<div class="rsf" id="rsFile">
+      <div class="rsf-h"><span class="av ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><div class="rsf-n"><b>${esc(e.name)}</b><small class="mut num">${esc(code)}${e.grp ? " · المجموعة " + esc(e.grp) : " · دون مجموعة"}</small></div><button type="button" class="ib" data-close aria-label="إغلاق">${H.I("x")}</button></div>
+      <div class="rsf-k">${kpi.map(([v, t], i) => `<div class="kpi${i === 2 && lv ? " l" + lv : ""}"><b${i < 2 ? ' class="num"' : ""}>${esc(v)}</b><small>${t}</small></div>`).join("")}</div>
+      <div class="card pad0 rsf-i">${info.map(([i, t, v]) => `<div class="row"><span class="ico">${H.I(i)}</span><div class="t"><small>${t}</small><b>${esc(v)}</b></div></div>`).join("")}</div>
+      ${ms ? `<div class="rsf-s"><b class="rsf-st">المحاضرة ${ms.n} الجارية</b>${counted(r) ? `<div class="msg ok">مسجَّل حاضرًا في المحاضرة ${ms.n}.</div>` : r ? `<button type="button" class="btn pri blk" data-rsa="ap">${H.I("check")} اعتماد حضوره في المحاضرة ${ms.n}</button>`
+        : `<small class="mut">تحضير يدوي${isOwn(ms, e) ? "" : " (تعويض مع مجموعة أخرى)"}: اختر السبب ليُسجَّل حاضرًا مباشرة.</small><div class="cchips">${MAN_REASONS.map(x => `<button type="button" class="cchip" data-rsr="${esc(x)}">${esc(x)}</button>`).join("")}</div>`}</div>` : ""}
+      ${mng ? `<b class="rsf-st">المجموعة</b><label class="f"><span class="sr">المجموعة</span><select data-rsg>${[...new Set(["", "أ", "ب", "ج", ...groupsOf(), e.grp || ""])].map(g => `<option value="${esc(g)}" ${(e.grp || "") === g ? "selected" : ""}>${g ? "مجموعة " + esc(g) : "دون مجموعة"}</option>`).join("")}</select></label>
+      ${locked || b.device_bound ? `<b class="rsf-st">إدارة الحساب</b><div class="stack rsf-a">${locked ? `<button type="button" class="btn out blk" data-rsa="unl">${H.I("lock")} إلغاء قفل الحساب</button>` : ""}${b.device_bound ? cf("dev", "فك ربط الهاتف", "phone") : ""}</div>${b.device_bound ? `<small class="mut rsf-hint">«فك ربط الهاتف» إذا غيّر الطالب هاتفه ولم يستطع نقل حسابه بنفسه، فيدخل من الهاتف الجديد بكلمة السر نفسها.</small>` : ""}` : ""}
+      <div class="rsf-dz" role="group" aria-labelledby="rsDz"><b id="rsDz">منطقة الخطر</b><small>لا يمكن التراجع عن ${b.registered || b.device_bound ? "هذين الإجراءين. يحتاج كلٌّ منهما" : "هذا الإجراء. يحتاج"} ضغطتين.</small>
+        <div class="stack rsf-a">${b.registered || b.device_bound ? cf("acc", "حذف حساب الطالب", "trash", true) : ""}${cf("rm", "إزالته من المادة", "x", true)}</div></div>` : ""}
+    </div>`, { label: "ملف الطالب: " + e.name, cls: "stf rs-file" });
+  }
+  function openRsFile(code) { rsSheet = code; rsConfirm = null; renderRoster(); requestAnimationFrame(() => H.open("rsfile")); }
+  function wireRsFile(el) {
+    const p = el.querySelector('[data-pop="rsfile"]'); if (!p) return;
+    p.addEventListener("hd-close", () => { rsSheet = null; rsConfirm = null; });
+    const e = D.enroll.find(x => x.student_code === rsSheet); if (!e) return;
+    const c = course(), ms = markSess();
+    const done = (fn, msg) => act(async () => { await fn(); H.close(); rsSheet = null; rsConfirm = null; if (msg) say("roster", msg); }, loadCourse);
+    p.querySelectorAll("[data-rsr]").forEach(x => x.onclick = () => done(() => rpc("mark_manual", { sid: ms.id, code: e.student_code, p_reason: x.dataset.rsr }), "سُجِّل " + e.name + " حاضرًا في المحاضرة " + ms.n + "."));
+    const g = p.querySelector("[data-rsg]"); if (g) g.onchange = () => act(() => rpc("set_group", { cid: c.id, code: e.student_code, p_grp: g.value }), loadCourse);
+    p.querySelectorAll("[data-rsa]").forEach(x => x.onclick = () => { const k = x.dataset.rsa;
+      if (k === "ap") return done(() => rpc("approve_attendance", { sid: ms.id, code: e.student_code }));
+      if (k === "unl") return done(() => rpc("student_unlock", { cid: c.id, code: e.student_code }), "اتفك قفل حساب " + e.name + "، ويمكنه الدخول الآن.");
+      if (rsConfirm !== k) { rsConfirm = k; setTimeout(() => { if (rsConfirm === k && rsSheet) { rsConfirm = null; renderRoster(); } }, 4000); return renderRoster(); }
+      if (k === "dev") return done(() => rpc("reset_device", { cid: c.id, code: e.student_code }), "فُكّ ربط هاتف " + e.name + ".");
+      if (k === "acc") return done(() => rpc("reset_account", { cid: c.id, code: e.student_code }), "حُذف حساب " + e.name + ". يمكنه إنشاء حساب جديد بكوده.");
+      if (k === "rm") return done(() => rpc("remove_student", { cid: c.id, code: e.student_code }), "أُزيل " + e.name + " من المادة.");
+    });
+  }
+  function _renderRoster() {
+    const c = course(), el = $("#rosterPanel"); if (!el || !D) return;
+    const mng = canManage(c), add = canRun(c), n = D.enroll.length, gs = groupsOf();
+    const gOpts = [...new Set(["أ", "ب", "ج", ...gs])].sort();
+    const ae = document.activeElement, keepQ = ae && ae.id === "rsQ", selA = keepQ ? ae.selectionStart : 0, selB = keepQ ? ae.selectionEnd : 0;
+    const reSplit = add && n > 1 && gs.length && !split;
+    const more = mng || reSplit ? `<button type="button" class="btn sm out" data-open="rsmore" aria-haspopup="menu">${H.I("more")}<span>المزيد</span></button>
+      <div class="pop lecp rg-more" data-pop="rsmore" role="menu" aria-label="المزيد من خيارات الطلبة">
+        ${mng ? `<div class="dd-h">ملف الطلبة</div><label class="mi" for="xls" role="menuitem">${H.I("upload")}<span>رفع ملف إكسل</span></label><button type="button" class="mi" id="rsTpl" role="menuitem">${H.I("download")}<span>تنزيل نموذج إكسل</span></button>` : ""}
+        ${reSplit ? `${mng ? "<hr>" : ""}<button type="button" class="mi" id="spAll" role="menuitem">${H.I("group")}<span>إعادة تقسيم المجموعات</span></button>` : ""}
+        ${mng ? `<hr><p class="rs-note">يتضمن الملف عمودًا للكود وعمودًا للاسم، ويمكن إضافة عمودَي «المجموعة» و«رمز التفعيل». رفع ملف جديد يستبدل القائمة كلها، ويبقى الحضور السابق محفوظًا.</p>` : ""}
+      </div>` : "";
+    const busy = !!rv.q.trim() || !!rv.f.grp || !!rv.f.acc || !!rv.f.now || rv.sort.col !== "code" || rv.sort.dir !== 1;
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>طلبة المادة</h3><small class="mut">${CM.n(n, CM.W.student)}${gs.length ? " · " + CM.n(gs.length, CM.W.group) : ""}</small></div>
+        <div class="rg-ha">${mng ? `<label class="btn sm out hide-ph" for="xls" role="button" tabindex="0">${H.I("upload")}<span>رفع إكسل</span></label>` : ""}${add ? `<button type="button" class="btn sm pri" id="stAddT" data-open="rsadd" aria-haspopup="dialog">${H.I("plus")}<span>طالب</span></button>` : ""}${more}${mng ? `<input type="file" id="xls" accept=".xlsx,.xls,.csv" hidden>` : ""}</div></div>
       ${msgHtml("roster")}
       ${splitHtml(c)}
       ${pushSumHtml(c)}
-      ${add && addOpen ? `<div class="manbox" style="background:var(--sunk);border-radius:8px;padding:12px">
-        <div class="settings" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-          <label class="f"><span>كود الطالب</span><input type="text" id="stCode" class="mono" style="text-align:start" inputmode="numeric" value="${esc(addDraft.code)}"></label>
-          <label class="f" style="grid-column:span 2"><span>الاسم</span><input type="text" id="stName" value="${esc(addDraft.name)}"></label>
-          <label class="f"><span>المجموعة</span><select id="stGrp"><option value="">دون مجموعة</option>${gOpts.map(g => `<option value="${esc(g)}" ${addDraft.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>
-          <label class="f"><span>رمز التفعيل (اختياري)</span><input type="text" id="stPin" class="mono" style="text-align:start" inputmode="numeric" value="${esc(addDraft.pin)}"></label>
-        </div>
-        <div class="row"><button class="btn sm primary" id="stSave">أضف الطالب</button><button class="btn sm ghost" id="stCancel">إلغاء</button><span class="muted small">يظهر الطالب في الكشف من الآن، ويمكنه إنشاء حساب بكوده.</span></div>
-      </div>` : ""}
-      ${mng ? `<details class="more"><summary>عن ملف الطلبة</summary><p class="muted small">يتضمن الملف عمودًا للكود وعمودًا للاسم، ويمكن إضافة عمودَي «المجموعة» (أ / ب) و«رمز التفعيل». رفع ملف جديد يستبدل القائمة كلها (يُزال أي طالب غير موجود في الملف الجديد)، ويبقى الحضور السابق محفوظًا. لإضافة طالب واحد استخدم «إضافة طالب».</p></details>` : ""}
-      ${D.enroll.length ? `<div class="rs-bar">
-          ${CM.fq({ id: "rsQ", ph: "تصفية قائمة الطلبة بالاسم أو الكود", value: rv.q })}
-          <span class="fq-n" id="rsCount"></span>
-          <button class="btn sm ghost" id="rsClear" hidden>إلغاء الترتيب والتصفية</button>
-        </div>
-        <div class="rs-list" id="rsList"></div><div class="tbl-wrap" id="rsWrap" style="max-height:480px;overflow:auto"><table id="rsTbl"></table></div>` : `<div class="empty">${mng ? "نزّل «نموذج إكسل»، واملاه بأكواد الطلبة وأسمائهم ومجموعاتهم، ولاحقًا ارفعه." : "لم يرفع المحاضر ملف الطلبة بعد."}</div>`}
-      ${mng && D.enroll.length ? `<p class="muted small rs-help">«فك ربط الهاتف» إذا غيّر الطالب هاتفه، فيدخل من الهاتف الجديد بكلمة السر نفسها. «حذف الحساب» إذا نسي كلمة السر أو أنشأ شخص آخر حسابًا بكوده، فينشئ حسابًا جديدًا. «إزالة من المادة» تحذفه من الكشف، وإذا أعدته لاحقًا عاد حضوره السابق.</p>` : ""}`;
+      ${n ? `<div class="rg-tb rs-tb">${CM.fq({ id: "rsQ", ph: "ابحث بالاسم أو الكود في " + CM.n(n, CM.W.student), value: rv.q })}<span class="fq-n" id="rsCount"></span><button type="button" class="btn sm ghost" id="rsClear" ${busy ? "" : "hidden"}>${H.I("x")} إلغاء الترتيب والتصفية</button></div>
+        <div id="rsList" class="rs-list"></div><div class="card pad0 rg-card rs-card" id="rsCard"><div class="tw" id="rsWrap"><table class="t reg rs" id="rsTbl"></table></div></div>`
+        : H.empty("لا يوجد طلبة بعد", "think", mng ? "نزّل «نموذج إكسل» من «المزيد»، واملأه بأكواد الطلبة وأسمائهم ومجموعاتهم، ثم ارفعه. أو أضف طالبًا واحدًا بزر «طالب»." : "لم يرفع المحاضر ملف الطلبة بعد.")}
+      ${add ? rsAddSheet(gOpts) : ""}
+      ${rsFileSheet()}`;
     const x = $("#xls"); if (x) x.onchange = ev => importFile(ev.target.files[0]);
-    const tp = $("#rsTpl"); if (tp) tp.onclick = () => rosterTemplate().catch(showErr);
+    el.querySelectorAll('label[for="xls"][tabindex]').forEach(l => l.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); x && x.click(); } });
+    const tp = $("#rsTpl"); if (tp) tp.onclick = () => { H.close(); rosterTemplate().catch(showErr); };
     wireSplit(c); wirePushSum(c);
-    const at = $("#stAddT"); if (at) at.onclick = () => { addOpen = !addOpen; renderRoster(); const i = $("#stCode"); if (i) i.focus(); };
-    const keep = () => { addDraft = { code: $("#stCode").value, name: $("#stName").value, grp: $("#stGrp").value, pin: $("#stPin").value }; };
-    ["#stCode", "#stName", "#stPin"].forEach(q => { const i = $(q); if (i) i.oninput = keep; });
-    const sg = $("#stGrp"); if (sg) sg.onchange = keep;
-    const sc = $("#stCancel"); if (sc) sc.onclick = () => { addOpen = false; addDraft = { code: "", name: "", grp: "", pin: "" }; renderRoster(); };
+    const kd = () => { addDraft = { code: $("#stCode").value, name: $("#stName").value, grp: $("#stGrp").value, pin: $("#stPin").value }; };
+    ["#stCode", "#stName", "#stPin"].forEach(q => { const i = $(q); if (i) i.oninput = kd; });
+    const sg = $("#stGrp"); if (sg) sg.onchange = kd;
+    const ap = el.querySelector('[data-pop="rsadd"]'); if (ap) { ap.addEventListener("hd-open", () => { addOpen = true; }); ap.addEventListener("hd-close", () => { addOpen = false; addErr = ""; }); }
     const ss = $("#stSave"); if (ss) ss.onclick = async () => {
-      keep();
+      kd();
       const d = { code: addDraft.code.trim(), name: addDraft.name.trim(), grp: addDraft.grp, pin: addDraft.pin.trim() };
-      if (!d.code || !d.name) { say("roster", "!اكتب كود الطالب واسمه."); return renderRoster(); }
+      if (!d.code || !d.name) { addErr = "اكتب كود الطالب واسمه."; renderRoster(); const i = $(d.code ? "#stName" : "#stCode"); if (i) i.focus(); return; }
+      ss.disabled = true;
       try {
         await rpc("add_student", { cid: c.id, p_code: d.code, p_name: d.name, p_grp: d.grp, p_pin: d.pin });
-        say("roster", "أُضيف " + d.name + " (" + d.code + ")" + (d.grp ? " في مجموعة " + d.grp : "") + ".");
-        addDraft = { code: "", name: "", grp: d.grp, pin: "" };
-        await loadCourse();
-      } catch (e) { say("roster", "!" + errText(e)); renderRoster(); }
+        addErr = ""; addDraft = { code: "", name: "", grp: d.grp, pin: "" };
+        H.toast("أُضيف " + d.name + " (" + d.code + ")" + (d.grp ? " في مجموعة " + d.grp : "") + ".");
+        await loadCourse(); const i = $("#stCode"); if (i) i.focus();
+      } catch (e) { addErr = errText(e); renderRoster(); }
     };
-    const rq = $("#rsQ"); if (rq) rq.oninput = () => { rv.q = rq.value; renderRosterTable(); };
+    const rq = $("#rsQ"); if (rq) { rq.oninput = () => { rv.q = rq.value; renderRosterTable(); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
     const rc = $("#rsClear"); if (rc) rc.onclick = () => { rv.q = ""; rv.sort = { col: "code", dir: 1 }; rv.f = { grp: null, acc: null, now: null }; if (rq) rq.value = ""; closeFpop(); renderRosterTable(); };
     const rw = $("#rsWrap"); if (rw) rw.onscroll = scrollClose;
+    wireRsFile(el);
     renderRosterTable();
   }
-
-  /* b168: الطلبة على الموبايل — صف بسيط لكل طالب، والإجراءات في ورقة من تحت */
-  const ACC_DOT = { bound: "ok", reg: "warn", none: "none" };
-  let rsSheet = null, rsConfirm = null;
   function rosterListM(lw, rows, ms) {
-    const cnt = $("#rsCount"); if (cnt) cnt.textContent = rows.length === D.enroll.length ? CM.n(D.enroll.length, CM.W.student) + "" : "عرض " + rows.length + " من " + D.enroll.length;
-    const nowTag = e => { if (!ms) return ""; const r = (D.att[ms.id] || {})[e.student_code]; return counted(r) ? `<span class="rs-now ok">حاضر</span>` : r ? `<span class="rs-now warn">معلّق</span>` : `<span class="rs-now">لم يُسجَّل</span>`; };
     const gs = groupsOf(), noAcc = D.enroll.filter(e => accOf(e) === "none").length, fk = rv.f.acc ? "acc" : rv.f.grp ? "g:" + [...rv.f.grp][0] : "all";
-    const chips = gs.length || noAcc ? `<div class="rgm-f rs-f">${[["all", "الكل " + D.enroll.length], ...gs.map(g => ["g:" + g, "مجموعة " + g + " " + D.enroll.filter(e => e.grp === g).length]), ...(noAcc ? [["acc", "بلا حساب " + noAcc]] : [])].map(([k, t]) => `<button type="button" data-rsf="${esc(k)}" aria-pressed="${fk === k}">${esc(t)}</button>`).join("")}</div>` : "";
-    const sortBy = ["name", "code", "grp", "acc", ...(ms ? ["now"] : [])].map(k => { const on = rv.sort.col === k; return `<button type="button" data-rso="${k}" aria-pressed="${on}">${k === "now" ? "حضور المحاضرة " + ms.n : RCOLS[k].t}${on ? (rv.sort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; }).join("");
-    lw.innerHTML = chips + `<div class="rs-sort"><span class="muted small">ترتيب حسب</span>${sortBy}</div><div class="rs-rows">` + (rows.length ? rows.map(e => `<button type="button" class="rs-row" data-rss="${esc(e.student_code)}"><span class="rs-av">${esc((e.name || "؟").trim().charAt(0))}<i class="rs-dot ${ACC_DOT[accOf(e)]}" title="${ACC[accOf(e)]}"></i></span><span class="rs-t"><b>${esc(e.name)}</b><small><span class="mono">${esc(e.student_code)}</span>${e.grp ? " · مجموعة " + esc(e.grp) : ""}${e.source === "form" ? " · بالاستمارة" : ""}</small></span>${nowTag(e)}${(() => { const a = attendance(e), ab = absences(e); return `<span class="rs-end">${lvChip(ab) || ""}<span class="rs-p${a.own && a.pct < 75 ? " low" : ""}">${a.own ? a.pct + "%" : "—"}<small>حضور</small></span></span>`; })()}</button>`).join("")
+    const nowTag = e => { if (!ms) return ""; const r = (D.att[ms.id] || {})[e.student_code]; return counted(r) ? `<span class="chip ok">حاضر</span>` : r ? `<span class="chip warn">معلّق</span>` : `<span class="chip">لم يُسجَّل</span>`; };
+    const chips = gs.length || noAcc ? `<div class="cchips rs-f" role="group" aria-label="تصفية">${[["all", "الكل", D.enroll.length], ...gs.map(g => ["g:" + g, "مجموعة " + g, D.enroll.filter(e => e.grp === g).length]), ...(D.enroll.some(e => !e.grp) && gs.length ? [["g:", "دون مجموعة", D.enroll.filter(e => !e.grp).length]] : []), ...(noAcc ? [["acc", "بلا حساب", noAcc]] : [])].map(([k, t, m]) => `<button type="button" class="cchip${fk === k ? " on" : ""}" data-rsf="${esc(k)}" aria-pressed="${fk === k}">${esc(t)} <b>${m}</b></button>`).join("")}</div>` : "";
+    const sortBy = ["name", "code", "grp", "acc", ...(ms ? ["now"] : [])].map(k => { const on = rv.sort.col === k; return `<button type="button" class="${on ? "on" : ""}" data-rso="${k}" aria-pressed="${on}">${k === "now" ? "المحاضرة " + ms.n : RCOLS[k].t}${on ? H.I(rv.sort.dir > 0 ? "asc" : "desc") : ""}</button>`; }).join("");
+    lw.innerHTML = chips + `<div class="rs-sort"><small class="mut">ترتيب حسب</small><div class="seg">${sortBy}</div></div><div class="card pad0 rs-rows">` + (rows.length ? rows.map(e => { const acc = accOf(e);
+      return `<button type="button" class="row rs-row" data-rss="${esc(e.student_code)}" aria-label="ملف الطالب ${esc(e.name)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · المجموعة " + esc(e.grp) : ""}</small></span><span class="ra">${nowTag(e)}<i class="rs-dot ${ACC_DOT[acc]}" title="${esc(ACC[acc])}" aria-label="${esc(ACC[acc])}"></i></span></button>`; }).join("")
       : `<div class="empty">لا يوجد طلبة مطابقون للبحث.</div>`) + `</div>`;
     lw.querySelectorAll("[data-rso]").forEach(b => b.onclick = () => { const k = b.dataset.rso; rv.sort = { col: k, dir: rv.sort.col === k ? -rv.sort.dir : 1 }; renderRosterTable(); });
     lw.querySelectorAll("[data-rsf]").forEach(b => b.onclick = () => { const k = b.dataset.rsf; rv.f.grp = k.startsWith("g:") ? new Set([k.slice(2)]) : null; rv.f.acc = k === "acc" ? new Set(["none"]) : null; renderRosterTable(); });
-    lw.querySelectorAll("[data-rss]").forEach(b => b.onclick = () => { rsSheet = b.dataset.rss; rsConfirm = null; rosterSheet(); });
-    if (rsSheet) rosterSheet();
-  }
-  function rosterSheet() {
-    let ov = $("#rsSh"); const e = D && D.enroll.find(x => x.student_code === rsSheet);
-    if (!e) { if (ov) ov.remove(); rsSheet = null; return; }
-    const c = course(), mng = canManage(c), ms = markSess(), b = D.bindings[e.student_code] || {}, code = esc(e.student_code), a = attendance(e), ab = absences(e);
-    const r = ms && (D.att[ms.id] || {})[e.student_code];
-    const cf = (k, t, danger) => `<button type="button" class="sh-a${danger ? " danger" : ""}${rsConfirm === k ? " cf" : ""}" data-rsa="${k}">${rsConfirm === k ? "اضغط مرة ثانية للتأكيد" : t}</button>`;
-    if (!ov) { ov = document.createElement("div"); ov.id = "rsSh"; ov.className = "sheet-ov"; document.body.appendChild(ov); ov.onclick = ev => { if (ev.target === ov) { ov.remove(); rsSheet = null; } }; }
-    ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(e.name)}">
-      <div class="sh-hd"><span class="rs-av lg">${esc((e.name || "؟").trim().charAt(0))}</span><div><h3>${esc(e.name)}</h3><p class="muted small"><span class="mono">${code}</span>${e.grp ? " · مجموعة " + esc(e.grp) : ""}</p></div><button type="button" class="sh-x" data-rsx aria-label="إغلاق">✕</button></div>
-      <div class="sh-k"><div><b>${a.own ? a.pct + "%" : "—"}</b><small>الحضور</small></div><div><b>${ab}</b><small>غياب</small></div><div><b class="rs-dot-t ${ACC_DOT[accOf(e)]}">●</b><small>${ACC[accOf(e)]}</small></div></div>
-      ${ms ? (counted(r) ? `<div class="msg ok">مسجَّل حاضرًا في المحاضرة ${ms.n}.</div>` : r ? `<button type="button" class="btn primary block" data-rsa="ap">اعتماد حضوره في المحاضرة ${ms.n}</button>`
-        : `<div class="sh-sec"><b>تحضير يدوي في المحاضرة ${ms.n}${isOwn(ms, e) ? "" : " (تعويض)"}</b><div class="cchips">${MAN_REASONS.map(x => `<button type="button" class="cchip" data-rsr="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>`) : ""}
-      ${mng ? `<label class="f"><span>المجموعة</span><select data-rsg>${[...new Set(["", "أ", "ب", "ج", e.grp])].map(g => `<option value="${esc(g)}" ${e.grp === g ? "selected" : ""}>${g ? "مجموعة " + esc(g) : "دون مجموعة"}</option>`).join("")}</select></label>
-      ${(D.locked && D.locked.has(e.student_code)) || b.device_bound ? `<div class="sh-acts">${D.locked && D.locked.has(e.student_code) ? `<button type="button" class="sh-a" data-rsa="unl">فك قفل الحساب</button>` : ""}${b.device_bound ? cf("dev", "فك ربط الهاتف") : ""}</div>` : ""}
-      <div class="sh-danger" role="group" aria-labelledby="rsDz"><b id="rsDz">منطقة الخطر</b><small>لا يمكن التراجع عن هذين الإجراءين. يحتاج كلٌّ منهما ضغطتين.</small>
-        <div class="sh-acts">${b.registered || b.device_bound ? cf("acc", "حذف حساب الطالب", true) : ""}${cf("rm", "إزالة من المادة", true)}</div></div>` : ""}
-    </div>`;
-    const close = () => { ov.remove(); rsSheet = null; };
-    const done = async (fn, msg) => { try { await fn(); close(); if (msg) say("roster", msg); await loadCourse(); } catch (x) { showErr(x); } };
-    ov.querySelector("[data-rsx]").onclick = close;
-    ov.querySelectorAll("[data-rsr]").forEach(x => x.onclick = () => done(() => rpc("mark_manual", { sid: ms.id, code: e.student_code, p_reason: x.dataset.rsr }), "سُجِّل " + e.name + " حاضرًا في المحاضرة " + ms.n + "."));
-    const g = ov.querySelector("[data-rsg]"); if (g) g.onchange = () => done(() => rpc("set_group", { cid: c.id, code: e.student_code, p_grp: g.value }));
-    ov.querySelectorAll("[data-rsa]").forEach(x => x.onclick = () => { const k = x.dataset.rsa;
-      if (k === "ap") return done(() => rpc("approve_attendance", { sid: ms.id, code: e.student_code }));
-      if (k === "unl") return done(() => rpc("student_unlock", { cid: c.id, code: e.student_code }), "اتفك قفل حساب " + e.name + ".");
-      if (rsConfirm !== k) { rsConfirm = k; setTimeout(() => { if (rsConfirm === k && rsSheet) { rsConfirm = null; rosterSheet(); } }, 4000); return rosterSheet(); }
-      if (k === "dev") return done(() => rpc("reset_device", { cid: c.id, code: e.student_code }), "فُكّ ربط هاتف " + e.name + ".");
-      if (k === "acc") return done(() => rpc("reset_account", { cid: c.id, code: e.student_code }), "حُذف حساب " + e.name + ".");
-      if (k === "rm") return done(() => rpc("remove_student", { cid: c.id, code: e.student_code }), "أُزيل " + e.name + " من المادة.");
-    });
+    lw.querySelectorAll("[data-rss]").forEach(b => b.onclick = () => openRsFile(b.dataset.rss));
   }
   /* ---------- roster table: search + Excel-style sort & filter per column ---------- */
   let rv = { cid: null, q: "", sort: { col: "code", dir: 1 }, f: { grp: null, acc: null } }, fpopCol = null;
@@ -5051,44 +5077,44 @@
   }
   function renderRosterTable() {
     const tb = $("#rsTbl"); if (!tb || !D) return;
-    const c = course(), mng = canManage(c), rows = rosterRows(), ms = markSess(), ncol = 4 + (ms ? 1 : 0) + (mng ? 1 : 0);
-    const lw = $("#rsList"); if (lw) { lw.hidden = false; $("#rsWrap").hidden = true; return rosterListM(lw, rows, ms); }
-    if (rosterMan && (!ms || counted((D.att[ms.id] || {})[rosterMan]))) rosterMan = null;
-    const head = k => { const C = RCOLS[k], srt = rv.sort.col === k, flt = C.list && rv.f[k];
-      return `<th><button class="fh ${srt || flt ? "on" : ""}" data-fcol="${k}" aria-haspopup="true">${k === "now" && ms ? "المحاضرة " + ms.n : C.t}<span class="fh-i">${srt ? (rv.sort.dir > 0 ? "▲" : "▼") : ""}${flt ? "⏷" : ""}<b>▾</b></span></button></th>`; };
-    const nowCell = e => { const r = (D.att[ms.id] || {})[e.student_code], code = esc(e.student_code);
-      if (counted(r)) return `<span class="chip ${r.status === "manual" || r.makeup ? "man" : "ok"}">${r.makeup ? "تعويض" : r.status === "manual" ? "يدوي" : r.via === "scan" ? "حاضر · بطاقة" : r.via === "qr" ? "حاضر · QR" : "حاضر"}</span>`;
-      if (r) return `<span class="chip warn">معلّق</span> <button class="btn sm" data-rap="${code}">موافقة</button>`;
-      return `<button class="btn sm primary" data-rman="${code}" ${rosterMan === e.student_code ? "aria-pressed=\"true\"" : ""}>تحضير${isOwn(ms, e) ? "" : " (تعويض)"}</button>`; };
-    tb.innerHTML = `<thead><tr>${head("code")}${head("name")}${ms ? head("now") : ""}${head("grp")}${head("acc")}${mng ? "<th></th>" : ""}</tr></thead><tbody>
-      ${rows.length ? rows.map(e => { const b = D.bindings[e.student_code] || {}; return `<tr><td class="mono">${esc(e.student_code)}</td><td class="nm"><div class="nm-c"><span class="nm-t" title="${esc(e.name)}">${esc(e.name)}</span>${e.source === "form" ? `<span class="nm-tags"><span class="chip warn small" title="أضاف نفسه من استمارة التسجيل الأكاديمي${e.added_at ? " يوم " + esc(CM.fmtD(e.added_at)) : ""}، ولم يرد في ملف الطلبة الذي رفعته. راجِعه، وأزِله إن لم يكن من طلبة المادة.">بالاستمارة</span></span>` : ""}</div></td>${ms ? `<td style="white-space:nowrap">${nowCell(e)}</td>` : ""}
-        <td>${mng ? `<select data-grp="${esc(e.student_code)}" style="width:auto;padding:3px 6px">${[...new Set(["", "أ", "ب", "ج", e.grp])].map(g => `<option value="${esc(g)}" ${e.grp === g ? "selected" : ""}>${esc(g) || "—"}</option>`).join("")}</select>` : esc(e.grp || "—")}</td>
-        <td>${b.device_bound ? `<span class="chip ok"${b.device_label ? ` title="${esc(b.device_label)}"` : ""}>مرتبط بهاتف</span>${b.moved_at && Date.now() - new Date(b.moved_at) < 30 * 864e5 ? `<div class="small muted">نقل حسابه بنفسه ${esc(CM.fmtD(b.moved_at))}</div>` : ""}` : b.registered ? `<span class="chip warn">بانتظار ربط هاتف</span>` : `<span class="chip none">لم ينشئ حسابًا</span>`}</td>
-        ${mng ? `<td><button type="button" class="btn sm ghost rs-more" data-rsmore aria-expanded="${String(confirmKey || "").endsWith(":" + e.student_code)}">إدارة الحساب ⌄</button><div class="row rs-acts${String(confirmKey || "").endsWith(":" + e.student_code) ? " on" : ""}" style="flex-wrap:nowrap">${D.locked && D.locked.has(e.student_code) ? `<button class="btn sm" data-unl="${esc(e.student_code)}" title="الحساب مقفل بسبب محاولات دخول خاطئة كثيرة">فك القفل</button>` : ""}${b.device_bound ? `<button class="btn sm ghost" data-dev="${esc(e.student_code)}">${confirmKey === "dev:" + e.student_code ? "متأكد؟" : "فك ربط الهاتف"}</button>` : ""}${b.registered ? `<button class="btn sm ghost danger" data-acc="${esc(e.student_code)}">${confirmKey === "acc:" + e.student_code ? "متأكد؟" : "حذف الحساب"}</button>` : ""}<button class="btn sm ghost danger" data-rmst="${esc(e.student_code)}">${confirmKey === "rmst:" + e.student_code ? "متأكد؟" : "إزالة من المادة"}</button></div></td>` : ""}</tr>
-        ${ms && rosterMan === e.student_code ? `<tr class="manrow"><td colspan="${ncol}">${manBoxHtml([e.student_code], "rsm")}<span class="small muted">اضغط أحد الأسباب ليُسجَّل الحضور مباشرة، أو اكتب سببًا واضغط «تسجيله حاضرًا».</span></td></tr>` : ""}`; }).join("")
-        : `<tr><td colspan="${ncol}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
-      </tbody>`;
+    const c = course(), mng = canManage(c), rows = rosterRows(), ms = markSess();
     const busy = !!rv.q.trim() || !!rv.f.grp || !!rv.f.acc || !!rv.f.now || rv.sort.col !== "code" || rv.sort.dir !== 1;
     const cnt = $("#rsCount"); if (cnt) cnt.textContent = rows.length === D.enroll.length ? CM.n(D.enroll.length, CM.W.student) + "" : "عرض " + rows.length + " من " + D.enroll.length;
     const rc = $("#rsClear"); if (rc) rc.hidden = !busy;
+    const lw = $("#rsList"), card = $("#rsCard");
+    if (lw && rsMob()) { lw.hidden = false; if (card) card.hidden = true; tb.innerHTML = ""; return rosterListM(lw, rows, ms); }
+    if (lw) { lw.hidden = true; lw.innerHTML = ""; } if (card) card.hidden = false;
+    if (rosterMan && (!ms || counted((D.att[ms.id] || {})[rosterMan]))) rosterMan = null;
+    const ncol = 5 + (ms ? 1 : 0);
+    const head = (k, cls) => { const C = RCOLS[k], srt = rv.sort.col === k, flt = C.list && rv.f[k], st = flt ? "f" : srt ? (rv.sort.dir > 0 ? "asc" : "desc") : "", lab = k === "now" && ms ? "المحاضرة " + ms.n : C.t;
+      return `<th class="${cls || ""}"><button type="button" class="xh ${st}" data-fcol="${k}" aria-haspopup="true" aria-label="فرز وتصفية عمود ${esc(lab)}"><span class="xl">${esc(lab)}</span><span class="xi">${H.I(st === "asc" ? "asc" : st === "desc" ? "desc" : st === "f" ? "filter" : "chevd")}</span></button></th>`; };
+    const nowCell = e => { const r = (D.att[ms.id] || {})[e.student_code], code = esc(e.student_code);
+      if (counted(r)) return `<span class="chip ${r.status === "manual" || r.makeup ? "info" : "ok"}">${r.makeup ? "تعويض" : r.status === "manual" ? "يدوي" : r.via === "scan" ? "حاضر · بطاقة" : r.via === "qr" ? "حاضر · QR" : "حاضر"}</span>`;
+      if (r) return `<span class="rs-now"><span class="chip warn">معلّق</span><button type="button" class="btn sm out" data-rap="${code}">موافقة</button></span>`;
+      return `<button type="button" class="btn sm ${rosterMan === e.student_code ? "out" : "pri"}" data-rman="${code}" aria-expanded="${rosterMan === e.student_code}">تحضير${isOwn(ms, e) ? "" : " (تعويض)"}</button>`; };
+    const accCell = e => { const b = D.bindings[e.student_code] || {}, a = accOf(e);
+      return `<span class="chip ${ACC_CHIP[a]}"${b.device_bound && b.device_label ? ` title="${esc(b.device_label)}"` : ""}>${esc(ACC[a])}</span>${b.moved_at && Date.now() - new Date(b.moved_at) < 30 * 864e5 ? `<small class="mut rs-mv">نقل حسابه بنفسه ${esc(CM.fmtD(b.moved_at))}</small>` : ""}${D.locked && D.locked.has(e.student_code) ? `<span class="chip bad">مقفول</span>` : ""}`; };
+    const grpCell = e => mng ? `<select class="rs-gsel" data-grp="${esc(e.student_code)}" aria-label="مجموعة ${esc(e.name)}">${[...new Set(["", "أ", "ب", "ج", ...groupsOf(), e.grp || ""])].map(g => `<option value="${esc(g)}" ${(e.grp || "") === g ? "selected" : ""}>${g ? esc(g) : "—"}</option>`).join("")}</select>` : esc(e.grp || "—");
+    tb.innerHTML = `<thead><tr>${head("name", "nm-h")}${head("code")}${ms ? head("now", "st-h") : ""}${head("grp")}${head("acc", "st-h")}<th class="rs-x"><span class="sr">ملف الطالب</span></th></tr></thead><tbody>
+      ${rows.length ? rows.map(e => `<tr${rsSheet === e.student_code ? ' class="cur"' : ""}><td class="nm"><div class="nm-c"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><button type="button" class="nm-t rs-open" data-rss="${esc(e.student_code)}" title="${esc(e.name)}"><b>${esc(e.name)}</b>${e.source === "form" ? `<small class="mut">أضاف نفسه من الاستمارة</small>` : ""}</button></div></td>
+        <td class="num">${esc(e.student_code)}</td>${ms ? `<td>${nowCell(e)}</td>` : ""}<td>${grpCell(e)}</td><td class="rs-acc">${accCell(e)}</td>
+        <td class="rs-x"><button type="button" class="ib" data-rss="${esc(e.student_code)}" aria-label="ملف الطالب ${esc(e.name)}">${H.I("more")}</button></td></tr>
+        ${ms && rosterMan === e.student_code ? `<tr class="manrow"><td colspan="${ncol}">${manBoxHtml([e.student_code], "rsm")}<small class="mut">اضغط أحد الأسباب ليُسجَّل الحضور مباشرة، أو اكتب سببًا واضغط «تسجيله حاضرًا».</small></td></tr>` : ""}`).join("")
+        : `<tr><td colspan="${ncol}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
+      </tbody>`;
     tb.querySelectorAll("[data-fcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === b.dataset.fcol ? closeFpop() : openFpop(b, RG, ""); });
-    const again = () => { renderRosterTable(); };
-    tb.querySelectorAll("[data-rsmore]").forEach(b => b.onclick = () => { const x = b.nextElementSibling; const on = !x.classList.contains("on"); x.classList.toggle("on", on); b.setAttribute("aria-expanded", on); });
+    tb.querySelectorAll("[data-rss]").forEach(b => b.onclick = () => openRsFile(b.dataset.rss));
+    tb.querySelectorAll("[data-grp]").forEach(sel => sel.onchange = () => act(() => rpc("set_group", { cid: c.id, code: sel.dataset.grp, p_grp: sel.value }), loadCourse));
     if (ms) {
       const afterMark = async () => { await refreshLive(); keepScroll("#rosterPanel", renderRosterTable); };
       tb.querySelectorAll("[data-rman]").forEach(b => b.onclick = () => { rosterMan = rosterMan === b.dataset.rman ? null : b.dataset.rman; manDraft = ""; keepScroll("#rosterPanel", renderRosterTable); const i = $("#rsmReason"); if (i) { i.focus({ preventScroll: true }); } });
       tb.querySelectorAll("[data-rap]").forEach(b => b.onclick = () => act(() => rpc("approve_attendance", { sid: ms.id, code: b.dataset.rap }), afterMark));
       if (rosterMan) {
         const code = rosterMan;
-        wireManBox(tb, "rsm", [code], ms.id, ok => { rosterMan = null; if (ok) say("roster", "سُجِّل " + nameOf(code) + " حاضر في المحاضرة " + ms.n + "."); keepScroll("#rosterPanel", renderRoster); });
+        wireManBox(tb, "rsm", [code], ms.id, ok => { rosterMan = null; if (ok) say("roster", "سُجِّل " + nameOf(code) + " حاضرًا في المحاضرة " + ms.n + "."); renderRoster(); });
         tb.querySelectorAll("[data-mq]").forEach(q => q.onclick = () => { const inp = $("#rsmReason"); inp.value = q.dataset.mq; manDraft = q.dataset.mq; $("#rsmSave").click(); });
       }
     }
-    tb.querySelectorAll("[data-rmst]").forEach(b => b.onclick = () => { const k = "rmst:" + b.dataset.rmst; if (confirmKey !== k) { confirmKey = k; return again(); } confirmKey = null; const nm = nameOf(b.dataset.rmst); act(async () => { await rpc("remove_student", { cid: c.id, code: b.dataset.rmst }); say("roster", "أُزيل " + nm + " من المادة."); }, loadCourse); });
-    tb.querySelectorAll("[data-grp]").forEach(sel => sel.onchange = () => act(() => rpc("set_group", { cid: c.id, code: sel.dataset.grp, p_grp: sel.value }), loadCourse));
-    tb.querySelectorAll("[data-unl]").forEach(b => b.onclick = () => act(async () => { await rpc("student_unlock", { cid: c.id, code: b.dataset.unl }); say("roster", "اتفك قفل حساب " + nameOf(b.dataset.unl) + "، ويمكنه الدخول الآن."); }, loadCourse));
-    tb.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => { const k = "dev:" + b.dataset.dev; if (confirmKey !== k) { confirmKey = k; return again(); } confirmKey = null; act(async () => { await rpc("reset_device", { cid: c.id, code: b.dataset.dev }); say("roster", "فُكّ ربط هاتف " + nameOf(b.dataset.dev) + ". سيرتبط الحساب بالهاتف الجديد عند أول تسجيل دخول."); }, loadCourse); });
-    tb.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { const k = "acc:" + b.dataset.acc; if (confirmKey !== k) { confirmKey = k; return again(); } confirmKey = null; act(async () => { await rpc("reset_account", { cid: c.id, code: b.dataset.acc }); say("roster", "حُذف حساب " + nameOf(b.dataset.acc) + ". يمكنه إنشاء حساب جديد من «إنشاء حساب»."); }, loadCourse); });
   }
   let fpopAt = 0;
   const scrollClose = () => { if (Date.now() - fpopAt > 400) closeFpop(); };
