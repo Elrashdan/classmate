@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b247">
+<link rel="stylesheet" href="hd.css?v=b248">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b247"></script>
+<script src="hd.js?v=b248"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -4911,8 +4911,8 @@
     if (!D.enroll.length) return "";
     const on = D.enroll.filter(e => D.push.has(e.student_code)).length, off = D.enroll.length - on, pct = Math.round(on / D.enroll.length * 100);
     return `<div class="push-sum${off ? "" : " ok"}"><span class="ico">${H.I("bell")}</span>
-      <div class="ps-t"><b>${off ? CM.n(off, CM.W.student) + " لم يفعّلوا الإشعارات" : "كل الطلبة فعّلوا الإشعارات"}</b>
-      <small>فعّلها ${on} من ${D.enroll.length}${off ? " · لن يصلهم تنبيه بدء المحاضرة" : ""}</small>
+      <div class="ps-t"><b>${off ? off + " لم يفعّلوا الإشعارات" : "كل الطلبة فعّلوا الإشعارات"}</b>
+      <small>فعّلها ${on} من ${D.enroll.length}${off ? "، ولن يصل الباقين تنبيه بدء المحاضرة" : ""}</small>
       <div class="push-bar" role="img" aria-label="${pct}% فعّلوا الإشعارات"><i style="width:${pct}%"></i></div></div>
       ${off ? `<button type="button" class="btn sm out" id="pushCopy">${H.I("copy")}<span>نسخ تذكير</span></button>` : ""}</div>`;
   }
@@ -5043,7 +5043,7 @@
     const nowTag = e => { if (!ms) return ""; const r = (D.att[ms.id] || {})[e.student_code]; return counted(r) ? `<span class="chip ok">حاضر</span>` : r ? `<span class="chip warn">معلّق</span>` : `<span class="chip">لم يُسجَّل</span>`; };
     const chips = gs.length || noAcc ? `<div class="cchips rs-f" role="group" aria-label="تصفية">${[["all", "الكل", D.enroll.length], ...gs.map(g => ["g:" + g, "مجموعة " + g, D.enroll.filter(e => e.grp === g).length]), ...(D.enroll.some(e => !e.grp) && gs.length ? [["g:", "دون مجموعة", D.enroll.filter(e => !e.grp).length]] : []), ...(noAcc ? [["acc", "بلا حساب", noAcc]] : [])].map(([k, t, m]) => `<button type="button" class="cchip${fk === k ? " on" : ""}" data-rsf="${esc(k)}" aria-pressed="${fk === k}">${esc(t)} <b>${m}</b></button>`).join("")}</div>` : "";
     const sortBy = ["name", "code", "grp", "acc", ...(ms ? ["now"] : [])].map(k => { const on = rv.sort.col === k; return `<button type="button" class="${on ? "on" : ""}" data-rso="${k}" aria-pressed="${on}">${k === "now" ? "المحاضرة " + ms.n : RCOLS[k].t}${on ? H.I(rv.sort.dir > 0 ? "asc" : "desc") : ""}</button>`; }).join("");
-    lw.innerHTML = chips + `<div class="rs-sort"><small class="mut">ترتيب حسب</small><div class="seg">${sortBy}</div></div><div class="card pad0 rs-rows">` + (rows.length ? rows.map(e => { const acc = accOf(e);
+    lw.innerHTML = chips + `<div class="rs-sort"><small class="mut" aria-hidden="true">ترتيب حسب</small><div class="seg" role="group" aria-label="ترتيب حسب">${sortBy}</div></div><div class="card pad0 rs-rows">` + (rows.length ? rows.map(e => { const acc = accOf(e);
       return `<button type="button" class="row rs-row" data-rss="${esc(e.student_code)}" aria-label="ملف الطالب ${esc(e.name)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · المجموعة " + esc(e.grp) : ""}</small></span><span class="ra">${nowTag(e)}<i class="rs-dot ${ACC_DOT[acc]}" title="${esc(ACC[acc])}" aria-label="${esc(ACC[acc])}"></i></span></button>`; }).join("")
       : `<div class="empty">لا يوجد طلبة مطابقون للبحث.</div>`) + `</div>`;
     lw.querySelectorAll("[data-rso]").forEach(b => b.onclick = () => { const k = b.dataset.rso; rv.sort = { col: k, dir: rv.sort.col === k ? -rv.sort.dir : 1 }; renderRosterTable(); });
