@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b263">
+<link rel="stylesheet" href="hd.css?v=b264">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b263"></script>
+<script src="common.js?v=b264"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b263"></script>
+<script src="hd.js?v=b264"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -5262,7 +5262,7 @@
     // b263: شاشة الفريق على التصميم: بطاقة الفريق وآخر التعديلات جنبًا إلى جنب، ثم إعدادات المادة
     const pf = profOf(c), avs = n => `<span class="av s ${H.avc(n || "؟")}">${esc(H.ini(n || "؟"))}</span>`;
     const ttChip = t => `<span class="chip s info" title="${esc(t)}">من الجدول</span>`;
-    const AUI = { att: "check", dev: "phone", grade: "grade", other: "edit" }, aud = (D.audit || []).slice(0, 4);
+    const aud = (D.audit || []).slice(0, 4);
     const nTeam = (c.no_owner ? 0 : 1) + team.length, tmOpen = [...el.querySelectorAll(".sht.on[data-pop],.pop.on[data-pop]")].map(x => x.dataset.pop);
     el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">${CM.n(nTeam, CM.W.member)} · ${esc(c.name)}</small></div></div>
       ${msgHtml("team")}
@@ -5280,7 +5280,7 @@
           ${mng ? `<div class="tm-note"><b>المحاضر المشارك</b> يقوم بكل ما تقوم به في المحاضرات والطلبة والكشف (ومنه تعديل المحاضرات المنتهية)، باستثناء حذف المادة وتعديل بياناتها وإدارة الفريق. <b>المعيد</b> يبدأ المحاضرات، ويوافق على الطلبات، ويسجّل يدويًّا، ويضيف طالبًا، لكنه لا يرفع ملف الطلبة ولا يعدّل المحاضرات بعد انتهائها.${cands.length ? "" : " لا توجد حسابات أخرى لإضافتها؛ إن لم يكن المحاضر أو المعيد موجودًا، فاطلب من مسؤول القسم إضافته."}</div>` : ""}
         </div>
         <div class="card pad0 tm-card"><div class="ch"><h4>آخر التعديلات</h4>${(D.audit || []).length ? `<a class="lnk" href="#" id="tmLog">السجل كاملًا</a>` : ""}</div>
-          ${aud.length ? aud.map(a => `<div class="row"><span class="ico">${H.I(AUI[auditKind(a)] || "edit")}</span><div class="t"><b class="tm-at">${esc(staffName(a.actor))}: ${esc(auditTxt(a))}</b><small>${esc(dayLabel(a.at))} ${CM.fmtT(a.at)}</small></div></div>`).join("") : `<div class="tm-empty">${H.empty("لا توجد تعديلات حتى الآن", "think", "يظهر هنا كل تسجيل يدوي أو تعديل درجة أو فك ربط هاتف.")}</div>`}
+          ${aud.length ? aud.map(a => `<div class="row"><span class="ico">${H.I(auditIco(a))}</span><div class="t"><b class="tm-at">${esc(staffName(a.actor))}: ${esc(auditTxt(a))}</b><small>${esc(dayLabel(a.at))} ${CM.fmtT(a.at)}</small></div></div>`).join("") : `<div class="tm-empty">${H.empty("لا توجد تعديلات حتى الآن", "think", "يظهر هنا كل تسجيل يدوي أو تعديل درجة أو فك ربط هاتف.")}</div>`}
         </div>
       </div>
       ${mng || me.role === "admin" ? `<div class="card tm-set"><div class="ch"><h4>إعدادات المادة</h4></div>
@@ -5359,20 +5359,25 @@
   const auditKind = a => { const t = String(a.action || ""); const hit = AUDIT_F.slice(1, -1).find(([, , rx]) => rx.test(t)); return hit ? hit[0] : "other"; };
   const dayLabel = d => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString(); return same(x, t) ? "اليوم" : same(x, y) ? "أمس" : x.toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }); };
   let auditF = "all";
+  const auditIco = a => { const t = String(a.action || ""); if (/فتح المحاضرة|بدأ.{0,3} محاضرة/.test(t)) return "play"; if (/أنهى|أغلق المحاضرة/.test(t)) return "stop"; return { att: "check", dev: "phone", grade: "grade", other: "edit" }[auditKind(a)]; };
   function auditList(items, showCourse) {
-    if (!items.length) return `<div class="empty">لا توجد تعديلات حتى الآن.</div>`;
-    let last = "";
-    return `<div class="list al-list">${items.map(a => { const c = courses.find(x => x.id === a.course_id), dl = dayLabel(a.at), head = dl !== last ? `<div class="al-day">${esc(dl)}</div>` : ""; last = dl;
-      return `${head}<div class="li"><span class="small muted mono">${CM.fmtT(a.at)}</span><div class="who"><b>${esc(staffName(a.actor))}</b><small>${esc(auditTxt(a))}${showCourse && c ? " · " + esc(c.name) : ""}</small></div><span></span></div>`; }).join("")}</div>`;
+    if (!items.length) return `<div class="card al-card">${H.empty("لا توجد تعديلات حتى الآن", "think", "يظهر هنا كل تسجيل يدوي أو تعديل درجة أو فك ربط هاتف.")}</div>`;
+    const days = [];
+    items.forEach(a => { const dl = dayLabel(a.at); if (!days.length || days[days.length - 1][0] !== dl) days.push([dl, []]); days[days.length - 1][1].push(a); });
+    return days.map(([dl, xs]) => `<section class="card pad0 al-card"><div class="ch al-dh"><h4>${esc(dl)}</h4><span class="chip s">${xs.length}</span></div>${xs.map(a => { const c = showCourse && courses.find(x => x.id === a.course_id);
+      return `<div class="row al-r"><span class="ico">${H.I(auditIco(a))}</span><div class="t"><b class="tm-at">${esc(staffName(a.actor))}: ${esc(auditTxt(a))}</b>${c ? `<small>${esc(c.name)}</small>` : ""}</div><span class="al-tm">${CM.fmtT(a.at)}</span></div>`; }).join("")}</section>`).join("");
   }
   function renderAudit() {
     const all = D.audit || [], n = k => k === "all" ? all.length : all.filter(a => auditKind(a) === k).length;
+    if (auditF !== "all" && !n(auditF)) auditF = "all";
     const list = auditF === "all" ? all : all.filter(a => auditKind(a) === auditF);
-    $("#auditPanel").innerHTML = `<div class="panel-h"><div><div class="eyebrow">من فعل ماذا ومتى</div><h2>سجل تعديلات المادة</h2></div></div>
-      <p class="muted small">يُسجَّل هنا كل تسجيل يدوي، وكل موافقة أو رفض، وكل إلغاء حضور أو فك ربط هاتف أو نقل طالب بين المجموعات، ولا يمكن لأحد حذفه.</p>
-      ${all.length ? `<div class="cchips al-f" role="group" aria-label="نوع التعديل">${AUDIT_F.filter(([k]) => k === "all" || n(k)).map(([k, t]) => `<button type="button" class="cchip" data-alf="${k}" aria-pressed="${auditF === k}">${t} <b>${n(k)}</b></button>`).join("")}</div>` : ""}
-      ${auditList(list, false)}`;
-    $("#auditPanel").querySelectorAll("[data-alf]").forEach(b => b.onclick = () => { auditF = b.dataset.alf; renderAudit(); });
+    const el = $("#auditPanel"), sl = (el.querySelector(".al-seg") || {}).scrollLeft || 0;
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>سجل التعديلات</h3><small class="mut">من فعل ماذا ومتى · لا يمكن لأحد حذف السجل</small></div></div>
+      ${all.length ? `<div class="seg al-seg" role="group" aria-label="نوع التعديل">${AUDIT_F.filter(([k]) => k === "all" || n(k)).map(([k, t]) => `<button type="button" class="${auditF === k ? "on" : ""}" data-alf="${k}" aria-pressed="${auditF === k}">${t}<i>${n(k)}</i></button>`).join("")}</div>` : ""}
+      <div class="al-wrap">${auditList(list, false)}</div>
+      <p class="al-note">يُسجَّل هنا كل تسجيل يدوي، وكل موافقة أو رفض، وكل إلغاء حضور أو فك ربط هاتف أو نقل طالب بين المجموعات.</p>`;
+    const sg = el.querySelector(".al-seg"); if (sg) sg.scrollLeft = sl;
+    el.querySelectorAll("[data-alf]").forEach(b => b.onclick = () => { auditF = b.dataset.alf; renderAudit(); });
   }
 
   /* ======================= admin ======================= */
