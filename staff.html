@@ -1024,7 +1024,7 @@
   /* ---------- موادي ---------- */
   let cArch = false;
   function coursesHtml() {
-    const all = filtered(), cur = all.filter(x => !x.archived), arc = all.filter(x => x.archived), list = cArch ? arc : cur;
+    const all = filtered(), cur = all.filter(x => !x.archived), arc = courses.filter(x => x.archived).sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar")), list = cArch ? arc : cur;
     const fm = feed && feed.mine ? bVis(feed.mine) : [];
     const ug = id => fm.filter(x => String(x.course_id) === String(id) && x.kind === "grade").reduce((s, x) => s + (Number(x.n) || 1), 0);
     const wn = id => fm.filter(x => String(x.course_id) === String(id) && x.kind === "warn").reduce((s, x) => s + (Number(x.n) || 1), 0);
@@ -1035,13 +1035,20 @@
     const filt = `<div class="chips-r">${["all", ...yearList()].map(v => `<button type="button" class="chip${fYear === v ? " on" : ""}" data-pky="${esc(v)}" aria-pressed="${fYear === v}">${v === "all" ? "كل الأعوام" : esc(v)}${v === nowYear() ? " · الحالي" : ""}</button>`).join("")}<span class="sep"></span>${["all", ...Object.keys(TERMS)].map(k => `<button type="button" class="chip${fTerm === k ? " on" : ""}" data-pkt="${esc(k)}" aria-pressed="${fTerm === k}">${k === "all" ? "كل الفصول" : esc(TERMS[k].replace("الفصل الدراسي ", "الفصل "))}</button>`).join("")}</div>`;
     const card = (x, i) => { const s = D && D.cid === x.id ? D : null, st = s ? lectureStats(s.sessions, s.enroll) : null, avg = st && st.length ? Math.round(st.reduce((a, y) => a + y.pct, 0) / st.length) : null, g = ug(x.id), w = wn(x.id), on = lv(x.id), r = rl(x);
       return `<button type="button" class="card crs" data-pkc="${x.id}"><div style="display:flex;gap:10px;align-items:center"><span class="ico ${cols[i % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0;text-align:start"><b>${esc(x.name)}</b><small class="mut" style="display:block">${[cCode(x) ? `<bdi dir="ltr">${esc(cCode(x))}</bdi>` : "", esc(clsLabel(x))].filter(Boolean).join(" · ")}</small></div>${on ? `<span class="chip ok">جارية</span>` : r ? `<span class="chip">${r}</span>` : ""}</div>
-        <div class="crs-s"><div><b class="num">${s ? s.enroll.length : "—"}</b><small>طالب</small></div><div><b class="num">${avg == null ? "—" : avg + "%"}</b><small>حضور</small></div><div><b class="num">${g}</b><small>للتصحيح</small></div></div>
+        <div class="crs-s"><div><b class="num" data-crsn="${x.id}">${s ? s.enroll.length : crsN[x.id] != null ? crsN[x.id] : "—"}</b><small>طالب</small></div><div><b class="num">${avg == null ? "—" : avg + "%"}</b><small>حضور</small></div><div><b class="num">${g}</b><small>للتصحيح</small></div></div>
         <small class="mut" style="text-align:start">${w ? `<span class="t-bad">${CM.n(w, CM.W.student)} وصلوا إلى إنذار جديد</span>` : x.no_owner ? "لم يُحدَّد محاضر بعد" : esc(ownerName(x) || "")}</small></button>`; };
-    return `<div class="stack"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" data-keep-seg style="flex:0 1 300px"><button type="button" class="${cArch ? "" : "on"}" data-carch="0">الحالية<i>${cur.length}</i></button><button type="button" class="${cArch ? "on" : ""}" data-carch="1">الأرشيف<i>${arc.length}</i></button></div>${canCreate() ? `<button type="button" class="btn sm pri only-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : ""}</div>${filt}
+    return `<div class="stack"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" data-keep-seg style="flex:0 1 300px"><button type="button" class="${cArch ? "" : "on"}" data-carch="0">الحالية<i>${cur.length}</i></button><button type="button" class="${cArch ? "on" : ""}" data-carch="1">الأرشيف<i>${arc.length}</i></button></div>${canCreate() ? `<button type="button" class="btn sm pri only-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : ""}</div>${cArch ? "" : filt}
       ${list.length ? `<div class="g3">${list.map(card).join("")}</div>` : H.empty(cArch ? "لا مواد في الأرشيف" : courses.length ? "لا مواد بهذا الاختيار" : "لا توجد مواد بعد", cArch ? "sleep" : "think", cArch ? "" : courses.length ? "غيّر العام أو الفصل لتظهر موادك." : canCreate() ? "أضف أول مادة من اللائحة." : "عندما تُضاف إلى مادة ستظهر هنا.")}</div>`;
+  }
+  const crsN = {};
+  async function crsCounts() {
+    const need = courses.filter(x => crsN[x.id] == null && !(D && D.cid === x.id)).map(x => x.id).slice(0, 40);
+    await Promise.all(need.map(id => sb.from("enrollments").select("course_id", { count: "exact", head: true }).eq("course_id", id)
+      .then(r => { if (!r.error && r.count != null) { crsN[id] = r.count; const el = document.querySelector(`[data-crsn="${id}"]`); if (el) el.textContent = r.count; } }, () => {})));
   }
   function wireCourses() {
     const root = $("#hdMain"); if (!root) return;
+    crsCounts();
     root.querySelectorAll("[data-carch]").forEach(b => b.onclick = () => { cArch = b.dataset.carch === "1"; render(); });
     root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); });
     root.querySelectorAll("[data-pky]").forEach(b => b.onclick = () => { fYear = b.dataset.pky; store.set("cm_year", fYear); render(); });
