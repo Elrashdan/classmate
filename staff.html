@@ -1022,9 +1022,11 @@
       const meta = [s.myRoom || s.room, st === "live" ? "جارية الآن" : st === "done" ? "انتهت" : (a - hm < 60 ? "بعد " + CM.n(a - hm, CM.W.minute) : "")].filter(Boolean).join(" · ");
       return `<div class="it"><div class="tm" dir="ltr">${esc(TT.t12(dhPer(s.p_from).from))}</div><div class="slot${st === "live" ? " now" : ""}${st === "done" ? " done" : ""}"><b>${esc(s.title)}${s.myGroups && s.myGroups.length ? " · المجموعة " + esc(s.myGroups.join("، ")) : ""}</b><small>${esc(meta)}</small></div></div>`; }).join("")}</div></div>`;
   }
+  // b303: مدخل الإدارة على الموبايل (في الشريط الجانبي على التابلت والكمبيوتر)
+  const dhAdmCard = () => isDept() ? `<button type="button" class="hm-adm" data-sgo="admin"><span class="hm-adm-ic">${H.I("shield")}</span><span class="hm-adm-t"><b>${me.role === "head" ? "متابعة القسم" : "الإدارة"}</b><small>${me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم"}</small></span>${H.I("chev", "hm-adm-ch")}</button>` : "";
   function homeHtml(c) {
     if (!c) return `<div class="cols"><div class="stack">${H.empty(me.role === "ta" ? "لا مواد لك بعد" : "لا توجد مواد بعد", "wave", me.role === "ta" ? "عندما يضيفك محاضر معيدًا في مادة، ستظهر هنا." : "أضف أول مادة من اللائحة لتبدأ.")}${canCreate() ? `<button type="button" class="btn pri" data-sgo="newc" style="justify-self:center">${H.I("plus")} مادة جديدة</button>` : ""}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div>`;
-    return `<div class="hm-cp">${coursePick(c, cScopeOn() ? courses.filter(mineC).concat(courses.filter(x => !mineC(x))) : courses, "المادة المعروضة")}</div><div class="cols"><div class="stack">${dhHero(c)}${dhKpis(c)}${dhChart(c)}${homeAlertsHtml()}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div><div hidden>${myTTHtml()}</div>`;
+    return `<div class="hm-cp">${coursePick(c, cScopeOn() ? courses.filter(mineC).concat(courses.filter(x => !mineC(x))) : courses, "المادة المعروضة")}</div><div class="cols"><div class="stack">${dhHero(c)}${dhAdmCard()}${dhKpis(c)}${dhChart(c)}${homeAlertsHtml()}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div><div hidden>${myTTHtml()}</div>`;
   }
   function dhRefresh() {
     if (view !== "home") return; const c = course();
@@ -1360,7 +1362,7 @@
     if (courses.length) items.push({ k: "live", l: live ? "المحاضرة الجارية" : "ابدأ محاضرة", ic: "live", ctr: 1, a: 'data-sgo="live"' });
     items.push({ k: "grade", l: "التصحيح", ic: "task", n: ug ? String(ug > 99 ? "99+" : ug) : "", a: 'data-sgo="grade"' }, { k: "tt", l: "الجدول", ic: "cal", a: 'data-sgo="tt"' });
     if (isDept()) items.push({ k: "admin", l: me.role === "head" ? "متابعة القسم" : "الإدارة", ic: "shield", x6: 1, a: 'data-sgo="admin"' });
-    const acctItems = [{ ic: "users", t: "ملفي الشخصي", s: ROLE[me.role] || "", a: 'id="goProf"' }, { ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
+    const acctItems = [...(isDept() ? [{ ic: "shield", t: me.role === "head" ? "متابعة القسم" : "الإدارة", s: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات والتقارير", a: 'data-sgo="admin"' }] : []), { ic: "users", t: "ملفي الشخصي", s: ROLE[me.role] || "", a: 'id="goProf"' }, { ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
     if (CM.i18nOn && CM.i18nOn()) acctItems.push({ ic: "globe", t: CM.lang === "en" ? "العربية" : "English", a: `data-lang-btn="${CM.lang === "en" ? "ar" : "en"}" data-keep` });   // b303: يغيّر اللغة فعلًا (كان بلا معالج)
     acctItems.push({ ic: "key", t: "كلمة السر", s: "للدخول دون رسالة على البريد", a: 'id="pwSet" data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", a: 'id="goHelp"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
     const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
