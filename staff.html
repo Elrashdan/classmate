@@ -695,11 +695,12 @@
   function tabBadges() {
     if (!D || !$(".ctb")) return;
     const s = running(), pend = s ? Object.values(D.att[s.id] || {}).filter(r => r.status === "pending").length : 0;
-    const put = (k, html) => document.querySelectorAll(`[data-tbx="${k}"]`).forEach(el => { const t = String(html).replace(/<[^>]+>/g, ""), m = /title="([^"]*)"/.exec(html); el.textContent = t; el.className = k === "live" && s && !pend ? "lv" : ""; if (m) el.title = m[1]; else el.removeAttribute("title"); });
-    put("live", s && !s.ended ? (pend ? `<b class="tb" title="${pend} طلب معلّق">${pend}</b>` : `<b title="توجد محاضرة جارية">●</b>`) : "");
+    // نص الشارة وعنوانها يُمرَّران كنص صريح، بلا HTML
+    const put = (k, txt, title) => document.querySelectorAll(`[data-tbx="${k}"]`).forEach(el => { el.textContent = txt ? String(txt) : ""; el.className = k === "live" && s && !pend ? "lv" : ""; if (txt && title) el.title = title; else el.removeAttribute("title"); });
+    put("live", s && !s.ended ? (pend ? pend : "●") : "", s && !s.ended ? (pend ? `${pend} طلب معلّق` : "توجد محاضرة جارية") : "");
     const ug = D.enroll.length > 1 && groupsOf().length ? D.enroll.filter(e => !e.grp).length : 0;
-    put("students", ug ? `<b class="tb" title="${CM.n(ug, CM.W.student)} دون مجموعة">${ug}</b>` : "");
-    const wp = warnPending().length; put("report", wp ? `<b class="tb" title="${CM.n(wp, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا">${wp}</b>` : "");
+    put("students", ug || "", `${CM.n(ug, CM.W.student)} دون مجموعة`);
+    const wp = warnPending().length; put("report", wp || "", `${CM.n(wp, CM.W.student)} وصلوا إلى إنذار جديد ولم يُبلَّغوا`);
   }
   // المادة الجديدة: القائمة بحسب البرنامج والفصل الدراسي
   function ncRefresh() {
@@ -4612,7 +4613,7 @@
             <td><input type="text" class="gin" data-pg2="${code}" inputmode="decimal" autocomplete="off" value="${esc(valOf(e.student_code, "grade", s))}"></td>
             <td><input type="text" class="gin bin" data-pb2="${code}" inputmode="decimal" autocomplete="off" placeholder="—" value="${esc(valOf(e.student_code, "bonus", s))}"></td></tr>`; }).join("")}
           </tbody></table></aside></div></div>`;
-    const img = $("#phImg"); img.src = photo.urls[photo.idx]; img.style.transform = `rotate(${photo.rot}deg) scale(${photo.zoom})`;
+    const img = $("#phImg"), u = String(photo.urls[photo.idx] || ""); if (u.startsWith("blob:")) img.src = u; img.style.transform = `rotate(${photo.rot}deg) scale(${photo.zoom})`;
     if (!full) return;
     ov.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { photo.idx = +b.dataset.pg; drawPhoto(true); });
     $("#phZi").onclick = () => { photo.zoom = Math.min(4, photo.zoom * 1.25); drawPhoto(false); };
