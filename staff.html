@@ -669,11 +669,11 @@
      فزر الرجوع (في التكليف أو في الشريط العلوي أو زر الهاتف) يرجّعه لنفس الشاشة ونفس المكان، مش لقائمة تكليفات المادة */
   let retV = null;
   const mainEl = () => document.querySelector(".screen:not(.grov) .main");
-  function retSave() { retV = view !== "course" ? { v: view, sv: sview, y: (mainEl() || {}).scrollTop || 0, hist: !!(history.state && history.state.v === view) } : null; }
+  function retSave() { retV = view !== "course" ? { v: view, sv: sview, y: (mainEl() || {}).scrollTop || 0, hist: !!(history.state && history.state.v === view), hl: history.length } : null; }
   function goRet() {
     const r = retV; if (!r) return false;
     tkSel = null; tkEdits = {}; tkForm = null; gimp = null; closeFpop();
-    if (r.hist && history.state && history.state.v === "course") { history.back(); return true; }
+    if (r.hist && history.state && history.state.v === "course" && history.length > r.hl) { history.back(); return true; }
     retV = null; view = r.v; sview = r.sv; if (view === "admin" || view === "timetable") stopLoops(); render();
     requestAnimationFrame(() => { const m = mainEl(); if (m) m.scrollTop = r.y; }); return true;
   }
