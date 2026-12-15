@@ -184,6 +184,13 @@
     return `<header class="top"${token ? "" : " data-pre"}><div class="brand">${CM.markHtml()}<div><h1 class="wm">hadro</h1><p class="muted small">${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</p></div></div><div class="row">${token ? "" : CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}${extra || ""}</div></header>`;
   }
 
+  function authShell(html, pose, bub) {
+    document.body.classList.remove("has-stnav");
+    const W = window.HDS;
+    if (!W) { app.innerHTML = header() + html; return; }
+    W.render(app, W.shell({ bare: 1, body: W.wl({ cls: "sm lg", pose: pose || "think", bub: bub || "", top: `${W.WLLOGO}${token ? "" : CM.langBtn("wl-pill")}`, body: html }) }));
+    W.scrollTop && W.scrollTop(app);
+  }
   /* ---------------- sign in / first time ---------------- */
   /* ---------------- التسجيل باستمارة التسجيل (ابن الهيثم) ---------------- */
   const LVN = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس"];
@@ -239,8 +246,8 @@
         <div class="rf-list">${its.map(x => { const st = RFST[x.status] || ["", x.status]; return `<div class="rf-it"><span><b>${esc(x.name || "")}</b><small class="muted mono">${esc(x.code || "")}</small><small class="${st[0] === "bad" ? "bad-t" : st[0] === "ok" ? "ok-t" : "muted"}">${esc(st[1])}</small></span></div>`; }).join("")}</div>
         <button class="btn primary block" id="rfDone">متابعة</button>`;
     }
-    app.innerHTML = header() + `<section class="panel col"><h2>${rf.mode === "reg" ? "التسجيل باستمارة التسجيل" : "إضافة موادي من استمارة التسجيل"}</h2>${body}
-      ${rf.stage !== "done" && rf.stage !== "reading" ? `<button class="btn ghost block" id="rfBack">رجوع</button>` : ""}</section>`;
+    authShell(`<section class="panel col"><h2>${rf.mode === "reg" ? "التسجيل باستمارة التسجيل" : "إضافة موادي من استمارة التسجيل"}</h2>${body}
+      ${rf.stage !== "done" && rf.stage !== "reading" ? `<button class="btn ghost block" id="rfBack">رجوع</button>` : ""}</section>`, "think", rf.stage === "done" ? "تمت قراءة استمارتك" : rf.stage === "reading" ? "أقرأ استمارتك الآن…" : rf.stage === "review" ? "راجِع ما قرأتُه من استمارتك" : "");
     const fi = $("#rfFile"); if (fi) fi.onchange = () => { const f = fi.files && fi.files[0]; if (f) readForm(f); };
     const bk = $("#rfBack"); if (bk) bk.onclick = closeForm;
     const ag = $("#rfAgain"); if (ag) ag.onclick = () => { rf.stage = "pick"; rf.msg = ""; renderForm(); };
@@ -293,7 +300,7 @@
     // وزرار البصمة (اللي بيحل المشكلة فورًا من غير موافقة المحاضر) كان في النص. دلوقتي: السبب الصح، والبصمة أولًا.
     const wiped = !!i.label && i.label === devLabel;
     if (isPhone) return renderMovePhone(i, can, old, wiped, when);
-    app.innerHTML = header() + `<section class="panel col mv-panel">
+    authShell(`<section class="panel col mv-panel">
       <h2>${wiped ? (isIOS ? "مسح " + CM.iosBrName() + " بيانات الموقع من هاتفك" : "مُسحت بيانات الموقع من هذا المتصفح") : "الحساب مرتبط بمتصفح آخر"}</h2>
       ${can ? `<button class="btn danger block mv-top" id="mvGo" ${busy ? "disabled" : ""}>${busy && move.sure ? `<span class="spinner"></span>` : move.sure ? "تأكيد: انقل حسابي وأوقفه على الهاتف الآخر" : "انقل حسابي إلى هذا المتصفح"}</button>
       <p class="muted small mv-note">سيتوقف حسابك على ${old}، وحضورك خلال 12 ساعة بعد النقل يحتاج موافقة المحاضر، والنقل مرة واحدة كل 3 أيام.</p>`
@@ -312,7 +319,7 @@
         <ul class="mv-list"><li>سيتوقف حسابك على ${old}.</li><li>يظهر النقل للمحاضر، وحضورك خلال 12 ساعة بعده يحتاج موافقته.</li><li>يمكنك النقل مرة واحدة كل 3 أيام.</li></ul>
       </details>
       ${iosTip()}
-      <button class="btn ghost block" id="mvBack">رجوع</button></section>`;
+      <button class="btn ghost block" id="mvBack">رجوع</button></section>`, "point", "");
     wireMove();
   }
   /* b224: شاشة «هاتف جديد» على الهاتف: خطوة واحدة واضحة = انقل حسابك هنا (بالبصمة أولًا، أو بالنقل العادي).
@@ -320,7 +327,7 @@
   function renderMovePhone(i, can, old, wiped, when) {
     const fromIcon = isIOS && standalone && /iPhone|iPad/.test(i.label || "") && !/أيقونة/.test(i.label || "");
     const pkFirst = pk.ok;
-    app.innerHTML = header() + `<section class="panel col mv-panel mv-phone">
+    authShell(`<section class="panel col mv-panel mv-phone">
       <div class="mv-ic" aria-hidden="true">${FP_SVG}</div>
       <h2>${wiped ? "خطوة واحدة لترجع إلى حسابك" : "خطوة واحدة: انقل حسابك إلى هذا الهاتف"}</h2>
       <p class="mv-lead">${fromIcon ? `هذا طبيعي: أيقونة الشاشة الرئيسية يعاملها الآيفون كأنها هاتف جديد. حسابك الآن على <b class="nw">${old}</b>، فانقله إلى الأيقونة لتسجّل حضورك منها وتصلك الإشعارات.`
@@ -337,7 +344,7 @@
         <button class="btn block" id="mvWeb" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : "ادخل مؤقتًا لتسليم التكليفات فقط"}</button>
         <p class="muted small mv-note">لن تستطيع تسجيل الحضور من هنا حتى تنقل حسابك.</p>`}
       ${!wiped && !fromIcon ? `<details class="mv-more"><summary>هذا ليس هاتفًا جديدًا؟</summary><p class="small">غالبًا فتحت الموقع من متصفح آخر (مثل رابط في واتساب). افتحه من <span class="nw">${old}</span> وسيعمل مباشرة دون نقل.</p></details>` : ""}
-      <button class="btn ghost block" id="mvBack">رجوع</button></section>`;
+      <button class="btn ghost block" id="mvBack">رجوع</button></section>`, "point", "");
     wireMove();
   }
   function wireMove() {
@@ -405,7 +412,7 @@
       <label class="f"><span>أعد كتابة كلمة السر الجديدة</span><input type="password" id="rsPass2" autocomplete="new-password"></label>
       ${rs.msg ? `<div class="msg bad">${esc(rs.msg)}</div>` : ""}
       <button class="btn primary block" id="rsFin" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : "حفظ كلمة السر والدخول"}</button>`;
-    CM.html(app, header() + `<div class="hd-authart">${CM.illus("padlock")}</div><section class="panel col"><h2>استعادة كلمة السر</h2>${body}<button class="btn ghost block" id="rsBack">${st === "wait" ? "إلغاء الطلب والرجوع" : "رجوع"}</button></section>`);
+    authShell(`<section class="panel col"><h2>استعادة كلمة السر</h2>${body}<button class="btn ghost block" id="rsBack">${st === "wait" ? "إلغاء الطلب والرجوع" : "رجوع"}</button></section>`, "think", st === "wait" ? "في انتظار موافقة المحاضر" : "");
     $("#rsBack").onclick = () => { if (st === "wait") store.del("cm_reset"); clearInterval(rsTimer); rs = null; busy = false; renderAuth(); };
     const run = async fn => { if (busy) return; let v; try { v = rsVals(); } catch (m) { rs.msg = m; return renderReset(); } rs.msg = ""; busy = true; renderReset();
       try { if (await rsTryDevice(v)) return; await fn(v); } catch (e) { busy = false; rs.msg = typeof e === "string" ? e : pkErr(e); renderReset(); } };
@@ -495,7 +502,7 @@
   function renderInApp() {
     const android = /Android/i.test(UA), br = isIOS ? "Safari" : "Chrome";
     const intent = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end";
-    CM.html(app, header() + `<section class="panel col mv-panel mv-phone">
+    authShell(`<section class="panel col mv-panel mv-phone">
       <div class="mv-ic" aria-hidden="true">${HOME_SVG}</div>
       <h2>افتح حاضرو في ${br}</h2>
       <p class="mv-lead">أنت الآن داخل ${esc(inApp)}. حسابك يرتبط بالمتصفح الذي تدخل منه، والإشعارات لا تعمل داخل ${esc(inApp)}.</p>
@@ -504,7 +511,7 @@
       <ol class="pg-steps sg-hint">${android ? `<li>إن لم يفتح Chrome: اضغط النقاط الثلاث <b>⋮</b> أعلى الشاشة ← <b>«فتح في Chrome»</b> أو «فتح في المتصفح».</li>` : `<li>اضغط النقاط الثلاث <b>⋯</b> أو زر المشاركة ← <b>«فتح في Safari»</b> أو «فتح في المتصفح».</li>`}
         <li>أو انسخ الرابط بالزر بالأعلى، وافتح <b>${br}</b> والصقه في خانة العنوان.</li></ol>
       <details class="mv-more"><summary>لا أستطيع فتح المتصفح</summary><p class="small">ادخل من هنا مؤقتًا، لكن لن تصلك الإشعارات، وستحتاج إلى نقل حسابك حين تفتح من ${br}.</p><button class="btn ghost block" id="iaGo">متابعة هنا على أي حال</button></details>
-      <button class="btn ghost block" id="iaBack">رجوع</button></section>`);
+      <button class="btn ghost block" id="iaBack">رجوع</button></section>`, "point", "");
     $("#iaCopy").onclick = async () => { try { await navigator.clipboard.writeText(location.href); inAppCopied = true; } catch (e) { prompt("انسخ الرابط:", location.href); } renderInApp(); };
     $("#iaGo").onclick = () => { inAppGo = true; renderAuth(); };
     $("#iaBack").onclick = () => { chosen = false; renderChoose(); };
