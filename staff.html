@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b255">
+<link rel="stylesheet" href="hd.css?v=b256">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -61,7 +61,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b255"></script>
+<script src="hd.js?v=b256"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2546,8 +2546,8 @@
       </tbody></table></div></div>` : ""}
       <div class="card pad0" id="rpList"><div class="ch"><h4>الطلبة الذين لديهم غياب${rpLevel !== null ? `<span class="chip s ${CM.WARN[rpLevel].k}">${CM.WARN[rpLevel].t}</span>` : ""}</h4>${rpLevel !== null ? `<button type="button" class="btn sm out no-print" id="rpAll">عرض الكل</button>` : ""}</div>
         ${lvAll.length ? `<div class="rp-qb no-print">${CM.fq({ id: "rpQ", ph: "تصفية بالاسم أو الكود", value: rpQ })}${q ? CM.fqCount(list.length, lvAll.length) : ""}</div>` : ""}
-        ${list.length ? `<div class="tw rp-tw" id="rpWrap" style="max-height:520px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c rp-gc">المجموعة</th>` : ""}<th class="c">الغياب</th><th class="c rp-px">الحضور</th><th>الحالة</th><th class="rp-px">الإشعار</th><th class="rp-px">غاب في</th><th class="rp-px">التالي</th></tr></thead><tbody>
-          ${list.map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}${x.e.grp ? `<span class="rp-po"> · مجموعة ${esc(x.e.grp)} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></span>` : ""}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c rp-px"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab)}</td><td class="small rp-px">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "—"}</td><td class="small mut num rp-px">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small rp-px">${next(x.ab)}</td></tr>`; }).join("")}
+        ${list.length ? `<div class="tw rp-tw" id="rpWrap" style="max-height:520px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c rp-gc">المجموعة</th>` : ""}<th class="c">الغياب</th><th class="c rp-px">الحضور</th><th>الحالة</th><th class="rp-px">الإشعار</th><th class="rp-px rp-tx">غاب في</th><th class="rp-px">التالي</th></tr></thead><tbody>
+          ${list.map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}${x.e.grp ? `<span class="rp-po"> · مجموعة ${esc(x.e.grp)} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></span>` : ""}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c rp-px"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab)}</td><td class="small rp-px">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "—"}</td><td class="small mut num rp-px rp-tx">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small rp-px">${next(x.ab)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="rp-none">${H.I(q ? "search" : "check")}<span>${q ? "لا يوجد طالب بهذا الاسم أو الكود." : "لا يوجد طلبة لديهم غياب هنا."}</span></div>`}
       </div>`;
     wireWarnAlert(c, rows);
