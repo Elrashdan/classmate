@@ -1073,7 +1073,8 @@
       /* b218: على الموبايل البحث العام بيتفتح من زرار عدسة ويغطي الهيدر */
       const qSet = on => { const h = $("header.top"); if (!h) return; h.classList.toggle("q-open", on); const q = $("#topQ"); if (on && q) q.focus(); if (!on) { const b = $("#topQR"); if (b) b.hidden = true; if (q) q.value = ""; } };
       document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-topq]"); if (t) qSet(t.dataset.topq === "open"); });
-      document.addEventListener("keydown", e => { if (e.key === "Escape" && $("header.top.q-open")) qSet(false); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape" && $("header.top.q-open")) qSet(false);
+        if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { const q = $("#topQ"); if (q) { e.preventDefault(); if (q.offsetParent) q.focus(); else qSet(true); } } });
       document.addEventListener("click", e => { const b = $("#topQR"); if (b && (!e.target.closest || !e.target.closest(".sq"))) b.hidden = true; }); }
   }
   let inbox = {};
@@ -1304,8 +1305,8 @@
     const acctItems = [{ ic: "users", t: "ملفي الشخصي", s: ROLE[me.role] || "", a: 'id="goProf"' }, { ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
     if (CM.i18nOn && CM.i18nOn()) acctItems.push({ ic: "globe", t: "English / العربية", a: "data-lang-toggle" });
     acctItems.push({ ic: "key", t: "كلمة السر", s: "للدخول دون رسالة على البريد", a: 'id="pwSet" data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", a: 'id="goHelp"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
-    const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><div class="sq-pop" id="topQR" hidden></div></div>`;
-    const actions = view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "";
+    const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
+    const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
     return H.shell({
       top: { title: t.title, sub: t.sub, back: t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } },
       nav: { items, on: sNavOn(), help: { a: 'id="goHelp2"' }, me: { name: me.name || "", short, sub: ROLE[me.role] || "" } },
