@@ -2102,6 +2102,8 @@ begin
   nxt := greatest(last_at + interval '3 days',
     case when n30 >= 4 then (select min(at) + interval '30 days' from (select at from device_moves where student_code = code order by at desc limit 4) x) end);
   if nxt <= now() then nxt := null; end if;
+  -- حساب التجربة (الكود 1) مستثنى من مهلة النقل بطلب أحمد، 15 ديسمبر 2026
+  if code = '1' then nxt := null; end if;
   if not coalesce(p_confirm, false) then
     -- b233: pk = عدد البصمات، عشان شاشة النقل ما تعرضش «انقل ببصمتي» لطالب ما سجّلش بصمة
     return json_build_object('info', true, 'label', st.device_label, 'bound_at', st.device_bound_at, 'next_at', nxt,
