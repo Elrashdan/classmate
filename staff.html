@@ -1136,10 +1136,10 @@
     const draw = () => { const r = dhSearch(i.value); box.hidden = !i.value.trim();
       box.innerHTML = r.length ? r.map(x => `<button type="button" class="sq-it" data-sqk="${x.k}" data-sqi="${esc(x.id)}"><em>${KN[x.k]}</em><span><b>${esc(x.t)}</b><small>${esc(x.s || "")}</small></span></button>`).join("") : `<p class="small muted" style="padding:10px 12px">لا توجد نتائج${D ? "" : " (افتح مادة للبحث في طلبتها)"}.</p>`;
       box.querySelectorAll("[data-sqk]").forEach(b => b.onclick = () => { const k = b.dataset.sqk, id = b.dataset.sqi; i.value = ""; box.hidden = true; retSave();
-        if (k === "c") { curId = id; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; flash = {}; loadCourse().catch(showErr); return; }
+        if (k === "c") { curId = id; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); return; }
         if (k === "s") { rv = { cid: D.cid, q: id, sort: { col: "code", dir: 1 }, f: { grp: null, acc: null, now: null } }; ctab = "students"; }
         else { ctab = "tasks"; tkSel = id; }
-        store.set("cm_tab", ctab); view = "course"; render(); H.scrollTop(); }); };
+        store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; render(); H.scrollTop(); }); };
     i.oninput = draw; i.onfocus = () => { if (i.value.trim()) draw(); };
     i.onkeydown = e => { if (e.key === "Escape") { i.value = ""; box.hidden = true; i.blur(); } else if (e.key === "Enter") { const f = box.querySelector("[data-sqk]"); if (f) f.click(); } };
     if (!wireSearch.on) { wireSearch.on = 1;
@@ -1250,7 +1250,7 @@
     bellClose();
     if (!courses.some(c => c.id === cid)) { toast("هذه المادة غير متاحة في قائمتك."); return; }
     retSave();
-    curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course";
+    curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses";
     flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null; qSel = null; if (kind === "appeal" || kind === "petition") tkQ2 = kind === "appeal" ? "ap" : "pt"; else if (kind === "grade" || kind === "task") tkQ2 = "list";
     fYear = "all"; fTerm = "all";
     loadCourse().then(() => {
@@ -1310,7 +1310,7 @@
     document.querySelectorAll("[data-goat]").forEach(b => b.onclick = () => { atab = b.dataset.goat; store.set("cm_atab", atab); view = "admin"; stopLoops(); render(); });
     const sp = $("#stPushOn"); if (sp) sp.onclick = async () => { sp.disabled = true; try { await rpc("staff_push_subscribe", { p_sub: await CM.pushSubscribe(), p_label: navigator.platform || "" }); staffPush = true; sp.closest(".push-ask").remove(); } catch (e) { sp.disabled = false; toast(errText(e)); } };
     document.querySelectorAll("[data-wal]").forEach(b => b.onclick = () => {
-      curId = b.dataset.wal; store.set("cm_course", curId); ctab = "report"; store.set("cm_tab", ctab); view = "course";
+      curId = b.dataset.wal; store.set("cm_course", curId); ctab = "report"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses";
       flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null;
       loadCourse().then(() => { const w = $("#wAlert"); if (w) w.scrollIntoView({ block: "center" }); }).catch(showErr);
     });
@@ -1348,7 +1348,7 @@
     const gh = $("#goHome"); if (gh) gh.onclick = () => { view = "home"; render(); H.scrollTop(); };
     const gp = $("#goProf"); if (gp) gp.onclick = () => { view = view === "profile" ? "home" : "profile"; render(); H.scrollTop(); };
     const hp = $("#homePick"); if (hp) hp.onchange = () => { curId = hp.value; store.set("cm_course", curId); flash = {}; liveTab = "all"; regGroup = "all"; startState = null; fYear = "all"; fTerm = "all"; loadCourse().catch(showErr); };
-    document.querySelectorAll("[data-tile]").forEach(b => b.onclick = () => { view = "course"; ctab = b.dataset.tile; store.set("cm_tab", ctab); render(); H.scrollTop(); });
+    document.querySelectorAll("[data-tile]").forEach(b => b.onclick = () => { view = "course"; sview = b.dataset.tile === "live" ? "live" : sview === "live" ? "courses" : sview; ctab = b.dataset.tile; store.set("cm_tab", ctab); render(); H.scrollTop(); });
     document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
       const g = b.dataset.go;
       if (g === "profile") { view = "profile"; render(); }
@@ -1357,7 +1357,7 @@
       else if (g === "newc") sGo("newc");
       H.scrollTop();
     });
-    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; loadCourse().catch(showErr); });
+    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; if (sview === "live") sview = "courses"; loadCourse().catch(showErr); });
     const ps = $("#prSave"); if (ps) ps.onclick = async () => {
       const m = $("#prMsg"); ps.disabled = true;
       try { await rpc("staff_update_me", { p_name: $("#prName").value, p_title: $("#prTitle").value, p_specialty: $("#prSpec").value, p_phone: $("#prPhone").value });
@@ -5745,7 +5745,7 @@
     el.querySelectorAll("[data-stf]").forEach(b => b.onclick = () => { stfF = b.dataset.stf; el.querySelectorAll("[data-stf]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); stfApply(); });
     if ($("#stfAddGo")) $("#stfAddGo").onclick = () => { $("#stfAdd").scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $("#invName").focus({ preventScroll: true }), 350); };
     wireAdminReq(el); wireAdminInbox(el);
-    el.querySelectorAll("[data-autoc]").forEach(b => b.onclick = () => { curId = b.dataset.autoc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; ctab = "team"; store.set("cm_tab", ctab); view = "course"; flash = {}; loadCourse().catch(showErr); });
+    el.querySelectorAll("[data-autoc]").forEach(b => b.onclick = () => { curId = b.dataset.autoc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; ctab = "team"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); });
     el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { if (b.dataset.at === "pg") { location.href = "pg-admin.html"; return; } atab = b.dataset.at; store.set("cm_atab", atab); el.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-selected", x.dataset.at === atab)); b.scrollIntoView({ block: "nearest", inline: "nearest" }); H.scrollTop(); el.querySelectorAll("[data-apane]").forEach(p => p.hidden = p.dataset.apane !== atab); if (atab === "research") openResearch(); if ((atab === "inbox" && !faqStats) || (atab === "courses" && !deptOv)) renderAdmin(); });
     if (atab === "research") openResearch();
     el.querySelectorAll("[data-sus]").forEach(b => b.onclick = () => { if (b.dataset.to === "suspended" && b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "متأكد؟ اضغط لإيقافه"; setTimeout(() => { if (b.isConnected) { b.dataset.c = ""; b.textContent = "إيقاف الحساب"; } }, 4000); return; } act(async () => { await rpc("admin_set_status", { p_email: b.dataset.sus, p_status: b.dataset.to }); say("admin", (b.dataset.to === "suspended" ? "أُوقف حساب " : "فُعِّل حساب ") + staffName(b.dataset.sus) + "."); }, async () => { await loadBase(); renderAdmin(); }); });
@@ -5766,7 +5766,7 @@
     }, async () => { await loadBase(); renderAdmin(); });
     // b181: تغيير الدور بقى محتاج تأكيد (كان بيتنفّذ من أول اختيار، و«مسؤول» بتدّي صلاحيات القسم كلها)، ولو اتلغى بيرجع للدور القديم
     el.querySelectorAll("[data-role]").forEach(sel => { sel.dataset.prev = sel.value; sel.onchange = () => { const to = sel.value, who = staffName(sel.dataset.role), big = to === "admin" || to === "head"; if (!confirm(`تغيير دور ${who} من «${ROLE[sel.dataset.prev]}» إلى «${ROLE[to]}»؟${big ? "\n\nتنبيه: هذا الدور يعطي صلاحيات على القسم كله (كل المواد والحسابات)." : ""}`)) { sel.value = sel.dataset.prev; return; } act(async () => { await rpc("admin_set_role", { p_email: sel.dataset.role, p_role: to }); say("admin", "تغيّر دور " + who + " لـ" + ROLE[to] + "."); }, async () => { await loadBase(); renderAdmin(); }); }; });
-    el.querySelectorAll("[data-dopen]").forEach(b => b.onclick = () => { curId = b.dataset.dopen; store.set("cm_course", curId); ctab = "reg"; store.set("cm_tab", ctab); view = "course"; flash = {}; loadCourse().catch(showErr); });
+    el.querySelectorAll("[data-dopen]").forEach(b => b.onclick = () => { curId = b.dataset.dopen; store.set("cm_course", curId); ctab = "reg"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); });
     const dr = $("#dovRef"); if (dr) dr.onclick = () => { deptOv = null; renderAdmin(); };
     if ($("#taCreate")) $("#taCreate").onchange = ev => act(async () => { await rpc("admin_set_ta_create", { p_on: ev.target.checked }); say("admin", ev.target.checked ? "أصبح بإمكان المعيدين إنشاء مواد." : "لن يتمكن المعيدون من إنشاء مواد."); }, async () => { await loadBase(); render(); });
     if ($("#domSave")) $("#domSave").onclick = () => act(async () => { await rpc("admin_set_domain", { p_domain: $("#domIn").value }); say("admin", "حُفظ النطاق."); }, async () => { await loadBase(); renderAdmin(); });
