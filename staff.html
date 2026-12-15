@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b299">
+<link rel="stylesheet" href="hd.css?v=b300">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b299"></script>
+<script src="common.js?v=b300"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b299"></script>
+<script src="timetable.js?v=b300"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b299"></script>
+<script src="hd.js?v=b300"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -2716,6 +2716,11 @@
   // الطالب في مجموعة التكليف؟ وإلا يظهر استثناءً لو سلّم أو رُصدت له درجة (مثلًا نُقل من مجموعة لأخرى، أو سلّم مع مجموعة غير مجموعته)
   const inTaskGrp = (t, e) => !t.grp || e.grp === t.grp;
   const hasWork = (t, code) => { const s = subOf(t, code); return !!(s && (s.submitted_at || s.url || s.grade != null)); };
+  // الميدترم: تكليف واحد للطالب له نسبة ثابتة من الأعمال الفصلية (20% افتراضيًّا) ولا يُستبعد عند «أعلى N تكليف»
+  const isMid = t => !!(t && t.is_midterm);
+  const mtPct = c => { const p = Number((c || course() || {}).midterm_pct); return p > 0 && p < 100 ? p : 20; };
+  const MIDI = '<path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>';
+  const midChip = t => isMid(t) ? `<span class="chip ok mt-chip" title="الميدترم: ${mtPct()}% ثابتة من الأعمال الفصلية، لا تُستبعد">ميدترم</span>` : "";
   const isExtra = (t, e) => !inTaskGrp(t, e);
   const taskRows = t => D.enroll.filter(e => inTaskGrp(t, e) || hasWork(t, e.student_code) || (tkExtra[t.id] && tkExtra[t.id].has(e.student_code)))
     .slice().sort((a, b) => (isExtra(t, a) - isExtra(t, b)) || byGroupName(a, b));
@@ -2779,6 +2784,13 @@
     return { n: rows.length, sub, late, graded, issues, avg: graded ? sum / graded : null };
   }
   const CHECK = { ok: ["ok", "لم يتغيّر"], changed: ["bad", "عُدِّل بعد التسليم"], missing: ["bad", "محذوف أو غير متاح"] };
+  // سطر الميدترم تحت بيانات اللائحة: كم محجوز له من الأعمال الفصلية، أو تنبيه صاحب المادة لاختياره
+  function midLine(c) {
+    if (!D.tasks.length) return "";
+    const ms = D.tasks.filter(isMid), p = mtPct(c), cw = c.cw_max;
+    if (!ms.length) return isOwner(c) ? `<p class="mt-line none">${ICO(MIDI)}<span>لم يُحدَّد الميدترم بعد. افتح تكليف الميدترم واختر «اجعله الميدترم» من قائمة ⋮، فتُحجز له ${gN(p)}% ثابتة من الأعمال الفصلية.</span></p>` : "";
+    return `<p class="mt-line">${ICO(MIDI)}<span><b>الميدترم ${gN(p)}%</b> من الأعمال الفصلية${cw ? ` (${gN(Math.round(cw * p) / 100)} من ${cw})` : ""} محجوزة لـ${ms.map(t => "«" + esc(t.title) + "»" + (t.grp ? " لمجموعة " + esc(t.grp) : "")).join(" و")}، ولا تُستبعد عند حساب أعلى التكليفات.</span></p>`;
+  }
   function bylawLine(c) {
     if (!c.cw_max && !c.exam_max && !c.bylaw_code) return `<div class="msg warn small">لم تُربط المادة بمقرر في اللائحة بعد، فلن يظهر في كشف الدرجات عمود «الأعمال الفصلية» محوَّلًا إلى نهايتها العظمى.${isOwner(c) ? ` اربطها من تبويب «الفريق» ← «مقرر اللائحة».` : ""}</div>`;
     return `<details class="tk-byl"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>اللائحة <b>${esc(c.bylaw_code || "—")}</b> · المجموع <b>${(c.cw_max || 0) + (c.exam_max || 0)}</b></span><svg class="dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><dl><div><dt>مقرر اللائحة</dt><dd>${esc(c.bylaw_code || "—")}</dd></div>${c.credits ? `<div><dt>الساعات</dt><dd>${CM.n(c.credits, CM.W.credit)}</dd></div>` : ""}<div><dt>أعمال فصلية</dt><dd>${c.cw_max ?? "—"}</dd></div><div><dt>الامتحان</dt><dd>${c.exam_max || "—"}</dd></div><div><dt>المجموع</dt><dd>${(c.cw_max || 0) + (c.exam_max || 0)}</dd></div></dl></details>`;
@@ -2987,7 +2999,7 @@
     const editable = run && ts.length > 0;
     const modeSeg = ts.length ? `<div class="seg gb-mode" role="group" aria-label="طريقة العرض"><button type="button" data-gbmode="one" aria-pressed="${!!one}">رصد تكليف واحد</button><button type="button" data-gbmode="all" aria-pressed="${!one}">كل التكليفات</button></div>` : "";
     const oneList = one ? (() => { const P = partsOf(one); return `<div class="gb1">
-      <label class="f gb1-pick"><span>التكليف</span><select id="gb1T">${ts.map(t => `<option value="${t.id}" ${t.id === one.id ? "selected" : ""}>${esc(t.title)} · من ${gN(t.max_grade)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</option>`).join("")}</select></label>
+      <label class="f gb1-pick"><span>التكليف</span><select id="gb1T">${ts.map(t => `<option value="${t.id}" ${t.id === one.id ? "selected" : ""}>${esc(t.title)}${isMid(t) ? " · ميدترم" : ""} · من ${gN(t.max_grade)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</option>`).join("")}</select></label>
       ${P ? `<div class="msg info small gb1-ro">هذا التكليف مقسّم إلى ${P.length} مشاريع فرعية: اضغط على درجة الطالب لترصد أجزاءها.</div>` : ""}
       <div class="gb1-list">${rows.map((e, i) => { const sb = subOf(one, e.student_code), na = !inTaskGrp(one, e) && !hasWork(one, e.student_code), k = one.id + "|" + e.student_code, pend = gbPend[one.id] && e.student_code in gbPend[one.id];
         return `<div class="gb1-r${na ? " na" : ""}" data-gbr="${esc(e.student_code)}"><span class="gb1-i mono">${i + 1}</span><span class="gb1-n"><b>${esc(e.name)}</b><small><bdi class="mono">${esc(e.student_code)}</bdi>${e.grp ? " · مجموعة " + esc(e.grp) : ""}${na ? " · من مجموعة أخرى" : ""}${refusedFor(one, e) ? `<br><span class="chip bad small">مرفوض · غائب ${DL(one)}</span> <button type="button" class="btn xs" data-gbexc="${one.id}|${esc(e.student_code)}">قبول بعذر</button>` : ""}</small></span>
@@ -3221,18 +3233,18 @@
     if (tkStu) return renderStu(el, c);
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
     el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>التكليفات والدرجات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + " · مجموع الدرجات " + gN(totalMax) : esc(c.name)}</small></div>
-      <div class="rg-ha no-print">${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span>تكليف<span class="hide-ph"> جديد</span></span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel" data-keep><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel" data-keep><span>يُحسب المتوسط على أعلى كم تكليف؟</span><input id="tkBest" type="number" inputmode="numeric" min="1" max="${tkMaxN() - 1}" step="1" placeholder="فارغة = كل التكليفات" value="${tkBestN() || ""}" aria-label="عدد التكليفات التي يُحسب عليها المتوسط"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل الكنترول + المراجعة (إكسل)</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل الكنترول + المراجعة (PDF)</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات">استيراد تكليفات ودرجاتها من إكسل</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
+      <div class="rg-ha no-print">${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span>تكليف<span class="hide-ph"> جديد</span></span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel" data-keep><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel" data-keep><span>يُحسب المتوسط على أعلى كم تكليف؟${D.tasks.some(isMid) ? " (غير الميدترم)" : ""}</span><input id="tkBest" type="number" inputmode="numeric" min="1" max="${tkMaxN() - 1}" step="1" placeholder="فارغة = كل التكليفات" value="${tkBestN() || ""}" aria-label="عدد التكليفات التي يُحسب عليها المتوسط"></label>` : ""}${D.tasks.some(isMid) && isOwner(c) ? `<label class="dd-sel" data-keep><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="tkMtPct" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}" aria-label="نسبة الميدترم من الأعمال الفصلية"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل الكنترول + المراجعة (إكسل)</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل الكنترول + المراجعة (PDF)</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات">استيراد تكليفات ودرجاتها من إكسل</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true, cls: "tk-tools", title: D.tasks.length ? "الكشوف والأدوات" : "استيراد" })}</div></div>
       ${msgHtml("tasks")}
       ${tkQSeg()}
       ${D.tasks.length ? tkToolbar() : ""}
       ${tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
       ${tkForm === "new" ? taskFormHtml(null) : ""}
-      ${bylawLine(c)}
+      ${bylawLine(c)}${midLine(c)}
       ${D.tasks.length ? (tkLay === "sheet" ? gbHtml() : tkSections().map(([lab, list]) => `${lab ? `<h3 class="sec-t tk-sec">${lab} <span class="muted small">${list.length}</span></h3>` : ""}<div class="tkg">${list.map(x => { const st = taskStats(x), past = new Date(x.due_at) < new Date(), man = isManual(x), g = tkStage(x, st, man, canEditTask(c, x)), chip = { empty: ["", "لا يوجد طلبة"], wait: ["", "في انتظار التسليم"], grade: ["warn", (man ? "للرصد: " : "للتصحيح: ") + g.left], rel: ["info", "جاهزة للإعلان"], done: ["ok", "الدرجات معلنة"] }[g.k], ic = { grade: "a", rel: "b", done: "l" }[g.k] || "";
         const pc = (a, n) => n ? Math.round(a / n * 100) : 0;
         return `<button type="button" class="card tk tkc" data-tk="${x.id}">
-          <span class="tk-h"><span class="ico ${ic}">${H.I(man ? "edit" : "task")}</span><span class="tk-t"><b>${esc(x.title)}</b><small>${man ? "رصد يدوي · " + (hasDueDay(x) ? "الاستلام " + esc(dayStr(cmpDate(x))) + " · " : "") : (x.present_day ? "الطرح " + esc(dayStr(cmpDate(x))) + " · " : "") + (past ? "انتهى الرفع " : "الرفع حتى ") + esc(dueStr(x.due_at)) + " · "}من ${gN(x.max_grade)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!man && x.late === "close" ? " · يُغلق بعد الموعد" : ""}</small></span></span>
+          <span class="tk-h"><span class="ico ${ic}">${H.I(man ? "edit" : "task")}</span><span class="tk-t"><b>${esc(x.title)}${midChip(x)}</b><small>${man ? "رصد يدوي · " + (hasDueDay(x) ? "الاستلام " + esc(dayStr(cmpDate(x))) + " · " : "") : (x.present_day ? "الطرح " + esc(dayStr(cmpDate(x))) + " · " : "") + (past ? "انتهى الرفع " : "الرفع حتى ") + esc(dueStr(x.due_at)) + " · "}من ${gN(x.max_grade)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!man && x.late === "close" ? " · يُغلق بعد الموعد" : ""}</small></span></span>
           ${man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(st.sub, st.n)}%"></i></span><small class="num">سلّم ${st.sub} من ${st.n}${st.late ? ` · متأخر ${st.late}` : ""}</small></span>`}
           <span class="tk-p"><span class="bar"><i class="b" style="width:${pc(st.graded, st.n)}%"></i></span><small class="num">رُصدت ${st.graded} من ${st.n}</small></span>
           <span class="tk-f"><span class="chip ${chip[0]}">${chip[1]}</span><small>${st.avg != null ? "المتوسط " + gN(Math.round(st.avg * 10) / 10) + " من " + gN(x.max_grade) : ""}${st.issues ? ` · <b class="bad-t">${st.issues} ملف تغيّر</b>` : ""}</small>${H.I("chev", "chev")}</span>
@@ -3246,6 +3258,7 @@
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     if (vwKeep) setTimeout(() => { const d = el.querySelector("details.tk-vw"); if (d) { d.classList.add("still"); d.open = true; d.addEventListener("toggle", () => { if (!d.open) d.classList.remove("still"); }); } }, 0);
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
+    const xmp = $("#tkMtPct"); if (xmp) xmp.onchange = () => setMidPct(xmp.value);
     const xbn = $("#tkBest"); if (xbn) xbn.oninput = () => { const n = parseInt(xbn.value, 10); store.set("cm_tkbest_" + course().id, n > 0 ? String(n) : "0"); };
     el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
     wireGb(el);
@@ -3334,7 +3347,8 @@
     const extraOut = run && t.grp ? D.enroll.filter(e => !rows.includes(e)).slice().sort(byGroupName) : [];
     const DOTS = ICO('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'), MIC = ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
     const more = CM.dd(DOTS + `<span class="sr">خيارات التكليف</span>`, [
-      ...(edit ? [`<div class="dd-h">التكليف</div>`, `<button class="dd-i" id="tkEdit"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>`] : []),
+      ...(edit ? [`<div class="dd-h">التكليف</div>`, `<button class="dd-i" id="tkEdit"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>`,
+        isOwner(c) ? `<button class="dd-i" id="tkMid" title="${isMid(t) ? "يعود تكليفًا عاديًّا يدخل في حساب أعلى التكليفات" : "درجته تُحسب " + gN(mtPct(c)) + "% ثابتة من الأعمال الفصلية في كشف الكنترول، ولا تُستبعد أبدًا"}"><i class="dd-ic">${ICO(MIDI)}</i>${isMid(t) ? "إلغاء تعيينه ميدترم" : "اجعله الميدترم (" + gN(mtPct(c)) + "%)"}</button>` : ""] : []),
       ...(run && topItems.length ? [`<hr><div class="dd-h">التصحيح والإعلان</div>`, ...topItems] : []),
       ...(run ? [`<hr><div class="dd-h">كشف الرصد</div>`,
         `<button class="dd-i" id="tkSheet" title="كشف بأسماء الطلبة وخانات الدرجة، يُملأ على الكمبيوتر أو يُطبع ويُكتب باليد"><i class="dd-ic">${H.I("download")}</i>كشف رصد للطباعة (إكسل)</button>`,
@@ -3362,7 +3376,7 @@
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
-        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
+        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}${midChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
         <div class="tk-acts no-print"><span class="tk-max" title="الدرجة العظمى لهذا التكليف">الدرجة من <b>${gN(t.max_grade)}</b></span>${acts}${more}</div></div>
       ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
       ${run ? appealWinForm(t) : ""}
@@ -3452,6 +3466,7 @@
       act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { boardAt = 0; say("tasks", t.released ? "أُخفيت الدرجات عن الطلبة." : "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته."); await loadCourse(); });
     };
     const ed = $("#tkEdit"); if (ed) ed.onclick = () => { tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
+    const mdb = $("#tkMid"); if (mdb) mdb.onclick = () => setMid(t, !isMid(t));
     wireTaskForm(el, t);
     const dl = $("#tkDel"); if (dl) dl.onclick = () => { confirmKey = "deltask"; renderTasks(); const i = $("#tdName"); if (i) i.focus(); };
     const dc = $("#tdCancel"); if (dc) dc.onclick = () => { confirmKey = null; renderTasks(); };
@@ -4877,10 +4892,25 @@
     btn.disabled = false; btn.textContent = old;
   }
   // «أعلى N تكليف»: لكل طالب بتتشال أقل درجاته (بالنسبة المئوية لكل تكليف) وبيتحسب المتوسط على الباقي
-  const tkMaxN = () => D.enroll.reduce((m, e) => Math.max(m, D.tasks.filter(t => inTaskGrp(t, e)).length), 0) || D.tasks.length;
+  const tkMaxN = () => D.enroll.reduce((m, e) => Math.max(m, D.tasks.filter(t => !isMid(t) && inTaskGrp(t, e)).length), 0) || D.tasks.filter(t => !isMid(t)).length;
   const bestTxt = n => n === 1 ? "أعلى تكليف واحد" : n === 2 ? "أعلى تكليفين" : "أعلى " + n + (n <= 10 ? " تكليفات" : " تكليف");
   const tkBestN = () => { const n = parseInt(store.get("cm_tkbest_" + (course() || {}).id) || "0", 10); return n > 0 && n < tkMaxN() ? n : 0; };
   // تقدير اللائحة (ساعات معتمدة · كلية الفنون الجميلة): 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب
+  const midErr = e => /set_task_midterm|set_course_midterm_pct|PGRST202|schema cache/i.test(String((e && (e.message || e.code)) || ""));
+  async function setMid(t, on) {
+    const old = on && D.tasks.find(x => x.id !== t.id && isMid(x) && (!t.grp || !x.grp || x.grp === t.grp));
+    try { await rpc("set_task_midterm", { tid: t.id, p_on: on }); }
+    catch (e) { return midErr(e) ? toast("ميزة الميدترم تحتاج تحديث قاعدة البيانات أولًا.") : showErr(e); }
+    say("tasks", on ? "أصبح «" + t.title + "» الميدترم: " + gN(mtPct()) + "% ثابتة من الأعمال الفصلية، لا تُستبعد عند حساب أعلى التكليفات." + (old ? " وأُلغي تعيين «" + old.title + "»." : "") : "أُلغي تعيين «" + t.title + "» ميدترم، فيُحسب كأي تكليف.");
+    await loadCourse().catch(showErr);
+  }
+  async function setMidPct(v) {
+    const c = course(), n = Math.round(Number(v) * 100) / 100;
+    if (!(n > 0 && n < 100)) return toast("اكتب نسبة بين 1 و99.");
+    if (n === mtPct(c)) return;
+    try { await rpc("set_course_midterm_pct", { cid: c.id, p_pct: n }); c.midterm_pct = n; toast("نسبة الميدترم الآن " + gN(n) + "% من الأعمال الفصلية."); renderTasks(); }
+    catch (e) { midErr(e) ? toast("ميزة الميدترم تحتاج تحديث قاعدة البيانات أولًا.") : showErr(e); }
+  }
   const GRADES = [[89, "امتياز", "FF1E7A4F", "FFFFFFFF"], [76, "جيد جدا", "FF8CCB9E", "FF0E3B24"], [70, "جيد", "FFCFE8F7", "FF0D3D5C"], [60, "مقبول", "FFFCE3A6", "FF6B4A00"], [0, "راسب", "FFF4C2C2", "FF8F1D1D"]];
   const gradeOf = pct => pct == null ? null : GRADES.find(g => pct >= g[0]);
   async function exportGrades(pdf) {
@@ -4901,18 +4931,26 @@
       const BN = tkBestN();
       // التكليفات اللي بتتحسب للطالب: كلها، أو أعلى BN منها بنسبة درجته في كل تكليف (اللي مالوش درجة = صفر)
       const keptOf = e => {
-        const mine = D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, e.student_code)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
-        if (!BN || mine.length <= BN) return mine;
-        return mine.slice().sort((a, b) => b.p - a.p || Number(b.t.max_grade) - Number(a.t.max_grade)).slice(0, BN);
+        const all = D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, e.student_code)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
+        // الميدترم ثابت دائمًا، و«أعلى N» يُطبَّق على باقي التكليفات فقط
+        const mid = all.filter(x => isMid(x.t)).slice(0, 1), mine = all.filter(x => !isMid(x.t));
+        if (!BN || mine.length <= BN) return mid.concat(mine);
+        return mid.concat(mine.slice().sort((a, b) => b.p - a.p || Number(b.t.max_grade) - Number(a.t.max_grade)).slice(0, BN));
       };
+      const MP = mtPct(c0), MT = ts.filter(isMid), midSh = tgt * MP / 100, restSh = tgt - midSh;
       const avgOf = e => {
         const k = keptOf(e); if (!k.length) return null;   // متوسط الطالب من تكليفاته، فيتطابق في كل الكشوف
+        const m = k.find(x => isMid(x.t)), rest = m ? k.filter(x => x !== m) : k;
         let got = 0, den = 0, any = false;
-        k.forEach(x => { den += Number(x.t.max_grade); if (x.g != null) { any = true; got += x.g; } });
-        return any && den ? Math.min(tgt, Math.round(got / den * tgt)) : null;
+        rest.forEach(x => { den += Number(x.t.max_grade); if (x.g != null) { any = true; got += x.g; } });
+        if (!m) return any && den ? Math.min(tgt, Math.round(got / den * tgt)) : null;
+        // الميدترم: درجته ÷ عظماه × نصيبه الثابت (20% من tgt)، والباقي على باقي التكليفات
+        if (m.g != null) any = true; if (!any) return null;
+        return Math.min(tgt, Math.round((m.g || 0) / (Number(m.t.max_grade) || 1) * midSh + (den ? got / den * restSh : 0)));
       };
       const pctOf = e => { const v = avgOf(e); return v == null ? null : v / tgt * 100; };
       const BNt = BN ? bestTxt(BN) : "";
+      const MTt = MT.length ? "الميدترم «" + [...new Set(MT.map(t => t.title))].join("» و«") + "» له " + gN(MP) + "% ثابتة من " + (hasCw ? "الأعمال الفصلية" : "المتوسط") + " (" + gN(Math.round(midSh * 100) / 100) + " من " + tgt + ")" : "";
       const signs = [["أستاذ المادة/ ……………………", profOf(c0).name || ""], ["رئيس القسم/ ……………………", ""]];
       const pageDeco = (w, rev) => {
         const U = String((window.CLASSMATE || {}).UNIVERSITY_NAME || "كلية الفنون الجميلة").replace(/\s*·\s*/g, " ");
@@ -4923,7 +4961,7 @@
       const wk = wb.addWorksheet("كشف الكنترول", { views: [{ rightToLeft: true, state: "frozen", ySplit: 6 }] });
       sheetTitle(wk, 4, "كشف درجات الأعمال الفصلية · " + c.name, courseSub(c));
       wk.mergeCells(3, 1, 3, 4);
-      wk.getCell(3, 1).value = c.bylaw_code ? "كود المقرر " + c.bylaw_code : " ";
+      wk.getCell(3, 1).value = [c.bylaw_code ? "كود المقرر " + c.bylaw_code : "", MTt].filter(Boolean).join(" · ") || " ";
       wk.getCell(3, 1).font = { name: "Arial", size: 10.5, bold: true, color: { argb: XC.title } }; wk.getCell(3, 1).alignment = { horizontal: "right", readingOrder: "rtl" };
       headRow(wk, 6, ["مسلسل", "كود الطالب", "اسم الطالب", "متوسط الدرجات\n(من " + tgt + ")"], true);
       rows.forEach((e, i) => {
@@ -4940,25 +4978,27 @@
       const blocks = []; let cc = 5;
       ts.forEach(t => { const P = partsOf(t); blocks.push({ t, P, c0: cc, tot: cc + (P ? P.length : 0) }); cc += P ? P.length + 1 : 1; });
       const sumC = cc, totCols = blocks.map(b => b.tot);
-      const tail = [BN ? "مجموع " + BNt + "\n(لكل طالب)" : "مجموع التكليفات\n(من " + gN(S) + ")"];
+      const tail = [BN ? "مجموع " + BNt + (MT.length ? " والميدترم" : "") + "\n(لكل طالب)" : "مجموع التكليفات\n(من " + gN(S) + ")"];
       if (hasCw) tail.push("الأعمال الفصلية\n(من " + cw + ")");
       if (hasCw && ex) tail.push("الامتحان\n(من " + ex + ")", "المجموع\n(من " + (cw + ex) + ")");
       tail.push("متوسط الدرجات\n(كشف الكنترول · من " + tgt + ")", "التقدير", "الغياب", "حالة الغياب");
       const N = sumC - 1 + tail.length;
       sheetTitle(ws, N, "كشف المراجعة النهائية · درجات كل التكليفات · " + c.name, courseSub(c));
       ws.mergeCells(3, 1, 3, N);
-      ws.getCell(3, 1).value = [c.bylaw_code ? "كود المقرر " + c.bylaw_code : "", c.credits ? CM.n(c.credits, CM.W.credit) + "" : "", hasCw ? "النهاية العظمى: أعمال فصلية " + cw + (ex ? "، امتحان " + ex + "، المجموع " + (cw + ex) : "") : "المادة غير مربوطة بمقرر في اللائحة", BN ? "الحساب على " + BNt + " لكل طالب" : ""].filter(Boolean).join(" · ");
+      ws.getCell(3, 1).value = [c.bylaw_code ? "كود المقرر " + c.bylaw_code : "", c.credits ? CM.n(c.credits, CM.W.credit) + "" : "", hasCw ? "النهاية العظمى: أعمال فصلية " + cw + (ex ? "، امتحان " + ex + "، المجموع " + (cw + ex) : "") : "المادة غير مربوطة بمقرر في اللائحة", MTt, BN ? "الحساب على " + BNt + " لكل طالب" + (MT.length ? " غير الميدترم" : "") : ""].filter(Boolean).join(" · ");
       ws.getCell(3, 1).font = { name: "Arial", size: 10, bold: true, color: { argb: XC.title } }; ws.getCell(3, 1).alignment = { horizontal: "right", readingOrder: "rtl" };
       ws.mergeCells(4, 1, 4, N);
-      ws.getCell(4, 1).value = (BN ? "يُحسب لكل طالب " + BNt + " من تكليفاته (بنسبة درجته في كل تكليف)، والتكليف المستبعد درجته رمادي ومشطوبة. " + (hasCw ? "الأعمال الفصلية = مجموع درجاته في التكليفات المحسوبة ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح. " : "")
+      ws.getCell(4, 1).value = (MT.length ? "الميدترم ثابت لا يُستبعد أبدًا، ونصيبه " + gN(MP) + "%: درجة الطالب فيه ÷ درجته العظمى × " + gN(Math.round(midSh * 100) / 100) + ". وباقي التكليفات" + (BN ? " (يُحسب لكل طالب " + BNt + " منها بنسبة درجته، والمستبعد رمادي ومشطوب)" : "") + " لها " + gN(100 - MP) + "%: مجموع درجاته فيها ÷ مجموع درجاتها العظمى × " + gN(Math.round(restSh * 100) / 100) + ". " + (hasCw ? "الأعمال الفصلية" : "المتوسط") + " = مجموع الاثنين مقرّبًا إلى أقرب عدد صحيح. "
+        : BN ? "يُحسب لكل طالب " + BNt + " من تكليفاته (بنسبة درجته في كل تكليف)، والتكليف المستبعد درجته رمادي ومشطوبة. " + (hasCw ? "الأعمال الفصلية = مجموع درجاته في التكليفات المحسوبة ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح. " : "")
         : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف تشمل البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم.";
-      ws.getCell(4, 1).font = { name: "Arial", size: 9, color: { argb: XC.muted } }; ws.getCell(4, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(4).height = 28;
+      ws.getCell(4, 1).font = { name: "Arial", size: 9, color: { argb: XC.muted } }; ws.getCell(4, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(4).height = MT.length ? 44 : 28;
       const hc = (r, c2, v, sub) => { const cl = ws.getCell(r, c2); cl.value = v; cl.fill = fill(sub ? "FF2C5A4E" : XC.head); cl.font = { name: "Arial", bold: true, size: sub ? 9 : 10, color: { argb: XC.headInk } }; cl.alignment = { horizontal: "center", vertical: "middle", wrapText: true, readingOrder: "rtl" }; cl.border = box; };
       const both = (c2, v) => { hc(6, c2, v); hc(7, c2, ""); ws.mergeCells(6, c2, 7, c2); };
       ["م", "الكود", "الاسم", "المجموعة"].forEach((v, k) => both(k + 1, v));
       blocks.forEach(b => {
-        if (!b.P) return both(b.c0, b.t.title + "\n(من " + gN(b.t.max_grade) + ")");
-        hc(6, b.c0, b.t.title + " (من " + gN(b.t.max_grade) + ")"); for (let k = b.c0 + 1; k <= b.tot; k++) hc(6, k, ""); ws.mergeCells(6, b.c0, 6, b.tot);
+        const mt = isMid(b.t) ? " · ميدترم " + gN(MP) + "%" : "";
+        if (!b.P) return both(b.c0, b.t.title + mt + "\n(من " + gN(b.t.max_grade) + ")");
+        hc(6, b.c0, b.t.title + mt + " (من " + gN(b.t.max_grade) + ")"); for (let k = b.c0 + 1; k <= b.tot; k++) hc(6, k, ""); ws.mergeCells(6, b.c0, 6, b.tot);
         b.P.forEach((p, k) => hc(7, b.c0 + k, (k + 1) + ". " + p.name + "\n(من " + gN(p.max) + ")", true));
         hc(7, b.tot, "المجموع", true);
       });
@@ -4980,7 +5020,7 @@
         const kept = BN ? keptOf(e) : null, keptSum = kept && kept.some(x => x.g != null) ? Math.round(kept.reduce((a, x) => a + (x.g || 0), 0) * 100) / 100 : "";
         row.getCell(sumC).value = BN ? keptSum : ts.length ? { formula: `IF(COUNT(${sumF(r)})=0,"",SUM(${sumF(r)}))`, result: sumV } : null;
         let k = sumC + 1;
-        if (hasCw) { row.getCell(k).value = BN ? avgOf(e) : { formula: `IF(${col(sumC)}${r}="","",MIN(${cw},ROUND(${col(sumC)}${r}/${S}*${cw},0)))`, result: sumV === "" ? "" : Math.min(cw, Math.round(sumV / S * cw)) }; k++; }
+        if (hasCw) { row.getCell(k).value = BN || MT.length ? avgOf(e) : { formula: `IF(${col(sumC)}${r}="","",MIN(${cw},ROUND(${col(sumC)}${r}/${S}*${cw},0)))`, result: sumV === "" ? "" : Math.min(cw, Math.round(sumV / S * cw)) }; k++; }
         if (hasCw && ex) { row.getCell(k).value = null; row.getCell(k + 1).value = { formula: `IF(OR(${col(k - 1)}${r}="",${col(k)}${r}=""),"",${col(k - 1)}${r}+${col(k)}${r})`, result: "" }; k += 2; }
         row.getCell(k).value = avgOf(e); k++;
         const gr = gradeOf(pctOf(e)), grC = k; row.getCell(k).value = gr ? gr[1] : ""; k++;

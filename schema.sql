@@ -8153,3 +8153,46 @@ begin
 end $$;
 revoke all on function public.staff_task_board() from public, anon;
 grant execute on function public.staff_task_board() to authenticated;
+
+-- ===================== update-83: الميدترم =====================
+-- تكليف واحد في المادة (أو واحد لكل مجموعة) يُعلَّم «الميدترم»: لا يُستبعد أبدًا عند حساب «أعلى N تكليف»،
+-- ويُحسب في كشف الكنترول بنسبة ثابتة من الأعمال الفصلية (20% افتراضيًّا، يغيّرها صاحب المادة).
+-- إضافة فقط: عمودان بقيم افتراضية ودالتان جديدتان، ولا يتغير شيء في البيانات الحالية.
+alter table public.tasks add column if not exists is_midterm boolean not null default false;
+alter table public.courses add column if not exists midterm_pct numeric(5,2) not null default 20
+  check (midterm_pct > 0 and midterm_pct < 100);
+create unique index if not exists tasks_one_midterm on public.tasks (course_id, coalesce(grp, '')) where is_midterm;
+
+create or replace function public.set_task_midterm(tid uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare t tasks; v boolean := coalesce(p_on, false);
+begin
+  select * into t from tasks where id = tid;
+  if t.id is null then raise exception 'not_found'; end if;
+  if not course_owner(t.course_id) then raise exception 'not_allowed'; end if;
+  if t.is_midterm = v then return; end if;
+  if v then
+    -- ميدترم واحد لكل طالب: تكليف عام يلغي أي ميدترم آخر في المادة، وتكليف مجموعة يلغي ميدترم مجموعته والعام
+    update tasks set is_midterm = false
+      where course_id = t.course_id and is_midterm and id <> tid
+        and (coalesce(t.grp, '') = '' or coalesce(grp, '') = '' or grp = t.grp);
+  end if;
+  update tasks set is_midterm = v where id = tid;
+  perform log_audit(t.course_id, case when v then 'جعل التكليف «' || t.title || '» الميدترم (نسبة ثابتة من الأعمال الفصلية لا تُستبعد)'
+    else 'ألغى تعيين التكليف «' || t.title || '» ميدترم' end);
+end $$;
+
+create or replace function public.set_course_midterm_pct(cid uuid, p_pct numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare c courses;
+begin
+  if not course_owner(cid) then raise exception 'not_allowed'; end if;
+  if p_pct is null or p_pct <= 0 or p_pct >= 100 then raise exception 'bad_grade'; end if;
+  select * into c from courses where id = cid;
+  if c.midterm_pct = p_pct then return; end if;
+  update courses set midterm_pct = p_pct where id = cid;
+  perform log_audit(cid, 'غيّر نسبة الميدترم من الأعمال الفصلية من ' || trim_scale(c.midterm_pct)::text || '% إلى ' || trim_scale(p_pct)::text || '%');
+end $$;
+
+revoke all on function public.set_task_midterm(uuid, boolean), public.set_course_midterm_pct(uuid, numeric) from public, anon;
+grant execute on function public.set_task_midterm(uuid, boolean), public.set_course_midterm_pct(uuid, numeric) to authenticated;
