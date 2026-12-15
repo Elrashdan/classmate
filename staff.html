@@ -3286,7 +3286,7 @@
     return `<ol class="bd-steps tk-steps no-print${man ? " two" : ""}">${S.map(([l, s], i) => { const n = i + 1; const dn = n < at || (n === S.length && t.released); return `<li class="${dn ? "done" : n === at ? "on" : ""}"${n === at ? ' aria-current="step"' : ""}><i>${dn ? "✓" : n}</i><span><b>${l}</b><small>${s}</small></span></li>`; }).join("")}</ol>`;
   }
   // سطر قصير تحت عنوان التكليف، والتفاصيل كلها في «تفاصيل التكليف وشروطه»
-  const tkSumLine = (t, man) => `الدرجة من ${gN(t.max_grade)}${man ? (hasDueDay(t) ? " · الاستلام " + esc(dayStr(cmpDate(t))) : "") : " · آخر موعد " + esc(dueStr(t.due_at))} · ${t.released ? "الدرجات معلنة للطلبة" : "الدرجات لم تُعلن بعد"}`;
+  const tkSumLine = (t, man, run) => `الدرجة من ${gN(t.max_grade)}${man ? (hasDueDay(t) ? " · الاستلام " + esc(dayStr(cmpDate(t))) : "") : " · آخر موعد " + esc(dueStr(t.due_at))}${run ? "" : " · " + (t.released ? "الدرجات معلنة للطلبة" : "الدرجات لم تُعلن بعد")}`;
   // b285: على الموبايل يصير الشريط العلوي هو رأس التكليف (رجوع للتكليفات + العنوان + المادة)، فلا تتكدّس ثلاثة رؤوس
   function tkTop(c, t) {
     const top = document.querySelector(".screen header.top"); if (!top) return;
@@ -3350,7 +3350,7 @@
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
-        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man)}</p></div>
+        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man, run)}</p></div>
         <div class="tk-acts no-print">${acts}${more}</div></div>
       ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
       ${run ? appealWinForm(t) : ""}
