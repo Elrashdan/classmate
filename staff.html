@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b281">
+<link rel="stylesheet" href="hd.css?v=b282">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -54,14 +54,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b281"></script>
+<script src="common.js?v=b282"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b231"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b281"></script>
+<script src="hd.js?v=b282"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -3321,9 +3321,10 @@
         extraOut.length ? `<button class="dd-i" id="tkAddOpen">إضافة طالب من مجموعة أخرى</button>` : ""] : []),
       ...(edit ? [`<hr>`, `<button class="dd-i danger" id="tkDel">حذف التكليف</button>`] : [])
     ], { end: true, ghost: true, cls: "tkh-more no-print", title: "خيارات التكليف" });
-    const chips = [run ? appealChip(c, t) : "",
-      nAbs ? `<button type="button" class="tk-chip warn" data-tkf="absdue" title="عرض الغائبين فقط في الكشف">${nAbs === 1 ? "طالب غائب" : CM.n(nAbs, CM.W.student) + " غائبين"} في محاضرة ${DL(t)}</button>` : "",
-      run && st.issues ? `<button type="button" class="tk-chip bad" data-tkf="issue" title="عرض الملفات التي تغيّرت فقط">${st.issues === 1 ? "ملف تغيّر بعد التسليم" : "ملفات تغيّرت بعد التسليم: " + st.issues}</button>` : ""].filter(Boolean);
+    const WICO = ICO('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>');
+    const acts = run ? appealChip(c, t) : "";
+    const chips = [nAbs ? `<button type="button" class="walert-c warn" data-tkf="absdue">${WICO}<span><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)}</b><small>اعرضهم وحدهم في الكشف لمراجعة تسليماتهم</small></span><em>عرضهم</em></button>` : "",
+      run && st.issues ? `<button type="button" class="walert-c bad" data-tkf="issue">${WICO}<span><b>${st.issues === 1 ? "ملف واحد تغيّر بعد التسليم" : CM.n(st.issues, ["ملف", "ملفين", "ملفات", "ملفًا"]) + " تغيّرت بعد التسليم"}</b><small>اعرض هذه الملفات وحدها في الكشف</small></span><em>عرضها</em></button>` : ""].filter(Boolean);
     const mainBtn = mainId === "tkGrader" ? `<button class="btn primary tk-main" id="tkGrader">${ICO('<rect x="3" y="4" width="13" height="16" rx="2"/><path d="M19 8v12M7 9h5M7 13h5"/>')} ابدأ التصحيح</button>`
       : mainId === "tkGoSheet" ? `<button class="btn primary tk-main" id="tkGoSheet">${ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>')} اكتب الدرجات</button>`
       : mainId === "tkRel" ? `<button class="btn primary tk-main" id="tkRel">إعلان الدرجات للطلبة</button>` : "";
@@ -3331,9 +3332,9 @@
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
-        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man)}</p></div>
-        ${more}</div>
-      ${chips.length ? `<div class="tk-chips no-print">${chips.join("")}</div>` : ""}
+        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}</h2><p class="small muted tk-sum">${tkSumLine(t, man)}</p></div></div>
+      <div class="tk-acts no-print">${acts}${more}</div>
+      ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
       ${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
       ${ufTaskHtml(t)}
@@ -4267,8 +4268,8 @@
     const by = {}; ((D && D.upfails) || []).filter(f => f.task_id === t.id).forEach(f => { (by[f.student_code] = by[f.student_code] || []).push(f); });
     const codes = Object.keys(by); if (!codes.length) return "";
     const nm = code => { const e = D.enroll.find(x => x.student_code === code); return e ? e.name : code; };
-    return `<details class="ap-box uf-box"><summary><b>محاولات رفع فشلت</b> <span class="chip warn">${CM.n(codes.length, CM.W.student)}</span> <span class="small muted">مفيدة عند مراجعة التماس أو شكوى «حاولت أرفع»</span></summary>
-      ${codes.sort((a, b) => by[b].length - by[a].length).map(code => `<div class="uf-row"><b>${esc(nm(code))}</b> <span class="mono small muted" dir="ltr">${esc(code)}</span>${(subOf(t, code) || {}).submitted_at ? ' <span class="chip ok">سلّم لاحقًا</span>' : ' <span class="chip bad">لم يسلّم</span>'}${ufHtml(code, t.id)}</div>`).join("")}</details>`;
+    return `<details class="uf-box"><summary><span class="uf-i" aria-hidden="true">${ICO('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M4 4l16 16"/>')}</span><span class="uf-t"><b>محاولات رفع فشلت <span class="uf-n">${CM.n(codes.length, CM.W.student)}</span></b><small>تفيدك عند مراجعة التماس أو شكوى «حاولت أرفع»</small></span><svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="uf-body">
+      ${codes.sort((a, b) => by[b].length - by[a].length).map(code => `<div class="uf-row"><b>${esc(nm(code))}</b> <span class="mono small muted" dir="ltr">${esc(code)}</span>${(subOf(t, code) || {}).submitted_at ? ' <span class="chip ok">سلّم لاحقًا</span>' : ' <span class="chip bad">لم يسلّم</span>'}${ufHtml(code, t.id)}</div>`).join("")}</div></details>`;
   }
   // b270: الالتماسات والتظلمات طابوران منفصلان، والتفاصيل في نافذة عائمة (ورقة من أسفل على الموبايل)
   let tkQ2 = "list", qSel = null, qShown = null;   // qSel = { k: "pt" | "ap", id }
