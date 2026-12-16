@@ -896,7 +896,7 @@
   const nameField = f => {
     if (f.type === "hidden" || f.getAttribute("aria-label") || f.getAttribute("aria-labelledby") || f.title || (f.labels && f.labels.length) || f.closest("label")) return;
     const td = f.closest("td"); let n = "";
-    if (td) { const col = thText(td), row = td.parentElement.querySelector("td.nm, td .nm-t, td b"); n = [col, row && row.textContent.replace(/\s+/g, " ").trim()].filter(Boolean).join(" — "); }
+    if (td) { const col = thText(td), row = td.parentElement.querySelector("td .nm-t") || td.parentElement.querySelector("td.nm, td b"); n = [col, row && row.textContent.replace(/\s+/g, " ").trim()].filter(Boolean).join(" — "); }
     if (!n && f.placeholder && f.placeholder.trim() !== "—") n = f.placeholder.replace(/[.…]+$/, "").trim();
     if (n) f.setAttribute("aria-label", n.slice(0, 120));
   };

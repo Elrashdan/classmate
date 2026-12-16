@@ -1358,6 +1358,7 @@ window.HADRO_EN = {
 "وصل بعد آخر تصحيح لك": "arrived after your last marking",
 "وصلت بعد آخر تصحيح لك": "arrived after your last marking",
 "لم يُصحَّح بعد": "not marked yet",
+"{0} لم يُصحَّح بعد": "{0} not marked yet",
 "لم تُصحَّح بعد": "not marked yet",
 "فاته التصحيح": "missed marking",
 "فاتها التصحيح": "missed marking",

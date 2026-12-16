@@ -2316,7 +2316,7 @@ html.dk :is(.hc-tabs,.hc-ask,.hc-new):not(.screen *){--ctl-bd:#7f8b91}
 .screen .rs-al .al-t b{font-size:calc(14px*var(--fs,1));font-weight:600;line-height:1.35;color:var(--ink)}
 .screen .rs-al .al-t small{font-size:calc(12.5px*var(--fs,1));color:var(--ink2);line-height:1.45}
 .screen .rs-al .linkish{border:0;background:none;padding:0;font:inherit;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.screen .rs-al .push-bar{display:block;width:100%;max-width:220px;height:6px;margin-top:5px;border-radius:999px;background:rgba(18,21,23,.1);overflow:hidden}
+.screen .rs-al .push-bar{display:block;flex:none;width:100%;max-width:220px;height:6px;margin-top:5px;border-radius:999px;background:rgba(18,21,23,.1);overflow:hidden}
 .screen.dark .rs-al .push-bar{background:rgba(255,255,255,.14)}
 .screen .rs-al .push-bar i{display:block;height:100%;border-radius:inherit;background:var(--limeink)}
 .screen.dark .rs-al .push-bar i{background:var(--lime)}
@@ -2343,6 +2343,13 @@ html.dk :is(.hc-tabs,.hc-ask,.hc-new):not(.screen *){--ctl-bd:#7f8b91}
   #bellPop .bl-h{padding-top:12px}
 }
 @keyframes blUp{from{transform:translateY(100%)}to{transform:none}}
+/* b323: التنبيهات على التابلت (600-999) نافذة عائمة مثل الكمبيوتر، لا لوح سفلي بعرض الشاشة. اللوح السفلي للموبايل فقط */
+@media (min-width:600px) and (max-width:999.98px){
+  #bellPop.bell-pop{inset:12px 12px 12px auto;inset-inline-end:12px;inset-inline-start:auto;width:min(440px,calc(100% - 24px));height:auto;max-height:none;padding-top:0;border-radius:24px;box-shadow:0 18px 60px rgba(0,0,0,.22);animation:blIn .22s cubic-bezier(.2,.8,.2,1)}
+  #bellPop.bell-pop::before{content:none}
+  #bellPop .bl-h{padding-top:0}
+}
+@keyframes blIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#bellPop.bell-pop{animation:none}}
 /* b321: الوضع الغامق، قاعدة واحدة: الخلفية شبه سوداء كما هي، والكروت درجة أفتح، وما داخل الكرت والأزرار درجة أفتح منها، بحافة أوضح. الفاتح كما هو */
 .screen.dark:where(.screen,.screen *){--bg:#08090a;--card:#1a1f22;--soft:#252b2f;--line:#333c41;--ring:rgba(255,255,255,.13)}
@@ -2351,8 +2358,8 @@ html.dk :is(.hc-tabs,.hc-ask,.hc-new):not(.screen *){--ctl-bd:#7f8b91}
 @container app (min-width:600px){.screen.dark .nav:where(.screen,.screen *){background:#1d2326}}
 html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41;--ctl-bg:#242b2f;--ctl-bd:#86939a}
 /* b321d: سجل المحاضرات في ملف الطالب بأعمدة ثابتة */
-.screen .rgm-tls{display:grid;grid-template-columns:34px minmax(0,1fr) max-content}
-.screen .rgm-tls.act{grid-template-columns:34px minmax(0,1fr) max-content max-content}
+.screen .rgm-tls{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
+.screen .rgm-tls.act{grid-template-columns:max-content minmax(0,1fr) max-content max-content}
 .screen .rgm-tls>.rgm-hh,.screen .rgm-tls>.rgm-none{grid-column:1/-1}
 .screen .rgm-tls>.rgm-tl{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;column-gap:12px;padding:12px 16px;min-height:60px}
 .screen .rgm-tl>.t{min-width:0}
@@ -2410,7 +2417,10 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
   .screen.screen #tkWrap .tk-tbl td.nm .nm-more .dd-m{min-width:220px}
   .screen.screen #tkWrap .tk-tbl td.tk-subc .st-no{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--soft);color:var(--ink2);font-weight:600;font-size:calc(12px*var(--fs,1));vertical-align:middle}
   /* بلا بونص: شبكة بعمود للقائمة بجانب الاسم */
-  .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr{grid-template-columns:24px auto auto minmax(0,1fr) auto 104px;grid-template-areas:"n nm nm nm mo g" ". cd mj sb sb g" "tg tg tg tg tg tg" "wk wk wk wk wk st" "fb fb fb fb fb fb"}
+  .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr{grid-template-columns:24px auto auto minmax(0,1fr) auto 104px;grid-template-areas:"n nm nm nm mo g" ". cd mj sb sb sb" "tg tg tg tg tg tg" "wk wk wk wk wk st" "fb fb fb fb fb fb"}
+  /* b323: خانة الدرجة بسطر الاسم فقط (بلا عنوان «الدرجة»، فـ«/10» تكفي)، فيأخذ سطر الكود والحالة عرض البطاقة كله ولا يُقصّ */
+  .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt){grid-template-areas:"i s";padding:4px 8px;align-self:center}
+  .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt)::before{content:none}
   .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr td.nm .nm-more{grid-area:mo}
   .screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{overflow:visible}
   /* مع بونص: ⋮ في آخر سطر الاسم، والكود والحالة في سطر واحد */
