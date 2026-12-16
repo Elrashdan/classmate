@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b328">
+<link rel="stylesheet" href="hd-2.css?v=b329">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -3022,6 +3022,7 @@
   }
   const readParts = el => [...el.querySelectorAll("#tfParts .tfp-row")].map(r => ({ name: r.querySelector(".tfpN").value.trim(), max: Number(toNum(r.querySelector(".tfpM").value)) }));
   function wireTaskForm(el, t) {
+    const sh = el.querySelector('[data-pop="tkform"]'); if (sh) { requestAnimationFrame(() => H.open("tkform")); sh.addEventListener("hd-close", () => { if (tkForm) { tkForm = null; tfMinus.for = null; renderTasks(); } }); }
     calYM = null; drawCal(el);
     const pon = el.querySelector("#tfPartsOn");
     if (pon) {
@@ -3398,7 +3399,7 @@
       ${msgHtml("tasks")}${D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
       ${tkQ2 === "list" && D.tasks.length ? tkToolbar() : ""}
       ${tkQ2 === "req" ? tkReqHtml(c) : tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
-      ${tkForm === "new" ? taskFormHtml(null) : ""}
+      ${tkForm === "new" ? H.sheet("tkform", taskFormHtml(null), { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
       ${D.tasks.length ? tkGqHtml(c)
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${tkSetCard(c)}`}
@@ -3541,7 +3542,7 @@
       ${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
       ${ufTaskHtml(t)}
-      ${tkForm === t.id ? taskFormHtml(t) : ""}
+      ${tkForm === t.id ? H.sheet("tkform", taskFormHtml(t), { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
       ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
         ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b>${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
         <div class="row"><button class="btn sm danger" id="tdGo">حذف</button><button class="btn sm ghost" id="tdCancel">إلغاء</button></div></div>` : ""}
