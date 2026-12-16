@@ -246,8 +246,9 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const noDrag = t => t.closest("input,textarea,select,[contenteditable],.no-drag,.gq-seg,.tabs,.seg,.days");
   function dStart(x, y, t) {
     const sh = t.closest(SHQ); if (!sh || !isBottom(sh) || noDrag(t)) return;
-    const r = sh.getBoundingClientRect(), head = y - r.top < 56 || !!t.closest(".grab");
-    let n = t; while (n && n !== sh.parentElement) { if (n.scrollTop > 0) return; n = n.parentElement; }
+    // b322: المقبض ثابت أعلى اللوح، فالسحب منه يُغلق اللوح حتى لو كان المحتوى ممرَّرًا
+    const r = sh.getBoundingClientRect(), grab = !!t.closest(".grab"), head = grab || (y - r.top < 56 && sh.scrollTop <= 0);
+    if (!grab) { let n = t; while (n && n !== sh.parentElement) { if (n.scrollTop > 0) return; n = n.parentElement; } }
     if (!head && sh.scrollTop > 0) return;
     dg = { sh, y0: y, y: y, t0: performance.now(), lt: performance.now(), v: 0, on: false, h: r.height };
   }
