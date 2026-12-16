@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b319">
-<link rel="stylesheet" href="hd-2.css?v=b319">
+<link rel="stylesheet" href="hd.css?v=b320">
+<link rel="stylesheet" href="hd-2.css?v=b320">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -55,14 +55,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b319"></script>
+<script src="common.js?v=b320"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b319"></script>
+<script src="timetable.js?v=b320"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b319"></script>
+<script src="hd.js?v=b320"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -443,7 +443,7 @@
   /* b303: المسؤول يرى أولًا المواد المسنَدة إليه في الجدول، و«كل المواد» اختيار منفصل */
   const mineC = c => !["admin", "viewer"].includes(role(c));
   const cScopeOn = () => isDept() && courses.some(mineC);
-  const cAllOn = () => store.get("cm_call") === "1";
+  let cAll = "0"; const cAllOn = () => cAll === "1";
   /* b316: الشريحة المختارة في صف التصفية القابل للتمرير تبقى ظاهرة بعد إعادة الرسم */
   const segShow = root => { const on = root && root.querySelector("[data-gseg].on"); if (!on) return; const p = on.parentElement, r = on.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.left < pr.left + 36 || r.right > pr.right - 4) on.scrollIntoView({ block: "nearest", inline: "nearest" }); };
   const scopedC = l => cScopeOn() && !cAllOn() ? l.filter(mineC) : l;
@@ -1118,7 +1118,7 @@
     const root = $("#hdMain"); if (!root) return;
     crsCounts();
     root.querySelectorAll("[data-carch]").forEach(b => b.onclick = () => { cArch = b.dataset.carch === "1"; render(); });
-    root.querySelectorAll("[data-cscope]").forEach(b => b.onclick = () => { store.set("cm_call", b.dataset.cscope); render(); });
+    root.querySelectorAll("[data-cscope]").forEach(b => b.onclick = () => { cAll = b.dataset.cscope; render(); });
     root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); });
     root.querySelectorAll("[data-pky]").forEach(b => b.onclick = () => { fYear = b.dataset.pky; store.set("cm_year", fYear); render(); });
     root.querySelectorAll("[data-pkt]").forEach(b => b.onclick = () => { fTerm = b.dataset.pkt; store.set("cm_term", fTerm); render(); });
@@ -1558,7 +1558,7 @@
     // b315: «تغيير المادة» يعرض موادي في الجدول افتراضيًّا، و«كل المواد» اختيار منفصل (نفس اختيار «موادي»)
     const cq = $("#cpQ"), cpApply = () => { const v = cq ? normAr(cq.value.trim()) : "", mo = cScopeOn() && !cAllOn(); let any = false, oth = false; document.querySelectorAll("#cpList [data-pkc]").forEach(b => { const h = (!!v && !b.dataset.nm.includes(v)) || (mo && b.dataset.mine !== "1"); b.hidden = h; if (!h) { any = true; const o = $("#cpOth"); if (o && (o.compareDocumentPosition(b) & 4)) oth = true; } }); const o = $("#cpOth"); if (o) o.hidden = !oth; const nn = $("#cpNone"); if (nn) nn.hidden = any; };
     if (cq) { cq.oninput = cpApply; cpApply(); }
-    document.querySelectorAll("[data-cpsc]").forEach(b => b.onclick = () => { store.set("cm_call", b.dataset.cpsc === "all" ? "1" : "0"); document.querySelectorAll("[data-cpsc]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); cpApply(); });
+    document.querySelectorAll("[data-cpsc]").forEach(b => b.onclick = () => { cAll = b.dataset.cpsc === "all" ? "1" : "0"; document.querySelectorAll("[data-cpsc]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); cpApply(); });
     document.querySelectorAll("#cpList [data-pkc]").forEach(b => b.addEventListener("click", () => H.close()));
     if (view === "timetable") TT.open({ el: $("#ttArea"), rpc: (f, a) => rpc(f, a), isAdmin: isDept(), me, staff, courses, loadExcelJS, saveWb }).catch(e => { $("#ttArea").innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; });
     wireClass("nc");
