@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b315">
-<link rel="stylesheet" href="hd-2.css?v=b315">
+<link rel="stylesheet" href="hd.css?v=b316">
+<link rel="stylesheet" href="hd-2.css?v=b316">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -55,14 +55,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b315"></script>
+<script src="common.js?v=b316"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b315"></script>
+<script src="timetable.js?v=b316"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b315"></script>
+<script src="hd.js?v=b316"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -444,6 +444,8 @@
   const mineC = c => !["admin", "viewer"].includes(role(c));
   const cScopeOn = () => isDept() && courses.some(mineC);
   const cAllOn = () => store.get("cm_call") === "1";
+  /* b316: الشريحة المختارة في صف التصفية القابل للتمرير تبقى ظاهرة بعد إعادة الرسم */
+  const segShow = root => { const on = root && root.querySelector("[data-gseg].on"); if (!on) return; const p = on.parentElement, r = on.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.left < pr.left) p.scrollLeft -= pr.left - r.left + 16; else if (r.right > pr.right) p.scrollLeft += r.right - pr.right + 16; };
   const scopedC = l => cScopeOn() && !cAllOn() ? l.filter(mineC) : l;
   const canManage = c => ["owner", "co", "admin"].includes(role(c)); // students, roster, ended lectures
   const isOwner = c => role(c) === "owner" || role(c) === "admin";
@@ -1065,6 +1067,7 @@
     root.querySelectorAll("[data-dhg]").forEach(b => b.onclick = () => { dhGrp = b.dataset.dhg; const el = $("#dhChart"); if (el) { el.outerHTML = dhChart(course()); wireDash(); wirePicker(); } });
     root.querySelectorAll("[data-dhgo]").forEach(b => b.onclick = () => { const [cid, kind, ref, code] = b.dataset.dhgo.split("|"); bellGo(cid, kind, ref, code); });
     root.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; render(); });
+    segShow(root);
     const gSet = id => { if (!id || String(id) === String(curId)) return; curId = id; store.set("cm_course", curId); flash = {}; ptAll = null; render(); H.scrollTop(); loadCourse().catch(() => {}); };
     root.querySelectorAll("[data-gcs]").forEach(b => b.onclick = () => gSet(b.dataset.gcs));
     const gp = root.querySelector("#gqPick"); if (gp) gp.onchange = () => gSet(gp.value);
@@ -3294,7 +3297,7 @@
     const avg = r => r.s.avg != null ? "المتوسط " + gN(Math.round(r.s.avg * 10) / 10) + " من " + gN(r.x.max_grade) : "";
     const qCard = (x, k) => `<div class="card tk"><div class="tk-h"><span class="ico ${k === "ap" ? "b" : "a"}">${H.I("inbox")}</span><div class="tk-t"><b>${esc(x.t ? x.t.title : x.name || "تكليف")}</b><small>${esc(c.name)}</small></div></div><div class="tk-f"><span class="cnt inf"><b class="num">${x.n}</b> ${k === "ap" ? "بانتظار الرد" : "بانتظار قرارك"}</span><small>${x.since ? "أقدمها " + esc(ago(x.since)) : ""}</small><button type="button" class="btn sm pri" data-tkq="${k}">راجع</button></div></div>`;
     let body;
-    if (gradeSeg === "sheet") body = `<div class="tk-bar no-print">${stuPickHtml()}</div>${gbHtml()}`;
+    if (gradeSeg === "sheet") body = gbHtml();
     else if (gradeSeg === "appeal") body = ap.length ? ap.map(x => qCard(x, "ap")).join("") : H.empty("لا توجد تظلمات بانتظار الرد", "peace", "حين يتظلم طالب من درجة تكليف في هذه المادة يظهر تظلمه هنا.");
     else if (gradeSeg === "pt") body = pt.length ? pt.map(x => qCard(x, "pt")).join("") : H.empty("لا التماسات بانتظار قرارك", "peace", "الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. حين يصل التماس في هذه المادة يظهر هنا.");
     else if (gradeSeg === "ready" || gradeSeg === "done") { const l = gradeSeg === "done" ? dn : rd;
@@ -3331,7 +3334,8 @@
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     el.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; renderTasks(); });
-    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); if (b.dataset.gr) openGrader(t); });
+    segShow(el);
+    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; if (b.dataset.gr) { openGrader(t); if (grader) grader.bk = true; return; } tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
     el.querySelectorAll("[data-mtset]").forEach(b => b.onclick = () => { const x = D.tasks.find(y => y.id === b.dataset.mtset); const d = b.closest("details"); if (d) d.open = false; if (x) setMid(x, true); });
     if (vwKeep) setTimeout(() => { const d = el.querySelector("details.tk-vw"); if (d) { d.classList.add("still"); d.open = true; d.addEventListener("toggle", () => { if (!d.open) d.classList.remove("still"); }); } }, 0);
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
@@ -3808,7 +3812,7 @@
     ov.classList.add("screen", "gxs"); ov.classList.toggle("dark", app.classList.contains("dark")); ov.dataset.pal = app.dataset.pal || "lime";
     const z = app.style.getPropertyValue("--fs"); if (z) ov.style.setProperty("--fs", z); else ov.style.removeProperty("--fs");
   }
-  function closeGrader() { if (!grader) return; const back = grader.ret && retV; gvStop(); grader = null; $("#grOv").hidden = true; $("#grOv").classList.remove("screen", "gxs", "dark"); document.body.classList.remove("noscroll"); if (back && goRet()) return; renderTasks(); }
+  function closeGrader() { if (!grader) return; const back = grader.ret && retV, bk = grader.bk; gvStop(); grader = null; $("#grOv").hidden = true; $("#grOv").classList.remove("screen", "gxs", "dark"); document.body.classList.remove("noscroll"); if (back && goRet()) return; renderTasks(); if (bk) tkListRestore(); }
   // الشاشة بتتقاس على الجزء الظاهر فوق الكيبورد، فاللوحة اللي تحت بتطلع فوقه بدل ما تستخبى وراه
   function gxFit() {
     const ov = $("#grOv"), vv = window.visualViewport; if (!ov) return;
