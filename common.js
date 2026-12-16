@@ -126,7 +126,7 @@
   /* b213: خانة تصفية واحدة في كل الصفحات: أيقونة بحث، ونطاق مكتوب في النص الإرشادي (تصفية «إيه» بالظبط)، وزرار مسح بنفس الشكل،
      وعدد النتائج بنفس الصياغة، وجملة واحدة لما مفيش نتيجة. البحث العام (اللي في الهيدر) بيفضل «ابحث…»؛ المحلي كله «تصفية…» */
   const FQ_I = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`;
-  CM.fq = o => `<div class="fq${o.cls ? " " + o.cls : ""}">${FQ_I}<input type="search" id="${o.id}" placeholder="${CM.esc(o.ph)}" aria-label="${CM.esc(o.ph)}" value="${CM.esc(o.value || "")}" autocomplete="off"><button type="button" class="fq-x" data-fqx aria-label="مسح البحث" title="مسح البحث"${o.value ? "" : " hidden"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
+  CM.fq = o => `<div class="fq${o.cls ? " " + o.cls : ""}">${FQ_I}<input type="search"${o.id ? ` id="${o.id}"` : ""}${o.attr ? " " + o.attr : ""} placeholder="${CM.esc(o.ph)}" aria-label="${CM.esc(o.ph)}" value="${CM.esc(o.value || "")}" autocomplete="off"><button type="button" class="fq-x" data-fqx aria-label="مسح البحث" title="مسح البحث"${o.value ? "" : " hidden"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
   CM.fqCount = (shown, total, w) => `<span class="fq-n" aria-live="polite">${shown === total ? CM.n(total, w || CM.W.student) : "عرض " + shown + " من " + total}</span>`;
   CM.fqEmpty = (t) => `<div class="fq-empty">${CM.esc(t || "لا يوجد طالب بهذا الاسم أو الكود.")}</div>`;
   document.addEventListener("click", e => {
@@ -465,6 +465,8 @@
     document.dispatchEvent(new Event("cm-look"));
   }
   CM.appearance = function () {
+    // b325: في التصميم الجديد تفتح نافذة «المظهر» الجديدة بدل النافذة القديمة
+    try { if (window.HDS && HDS.open && HDS.open("look", document.querySelector(".screen:not(.hd-layer) .app"))) return; } catch (e) {}
     let L = lookGet();
     const d = document.createElement("div"); d.className = "ap-dlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "المظهر");
     const prev = (c, nx) => `<span class="ap-prev" style="background:${nx ? c[0] : "#eef2f0"}">${nx ? `<i style="background:${c[2]}"></i><i style="background:${c[1]}"></i><i style="background:#fff"></i><i style="background:#fff"></i><i style="background:${c[2]}"></i>` : `<i style="background:#122320"></i><i style="background:#fff"></i><i style="background:#dcece6"></i><i style="background:#fff"></i><i style="background:#1d6b58"></i>`}</span>`;
@@ -776,59 +778,67 @@
   const HC_CATS = { question: "استفسار", problem: "مشكلة في الموقع", complaint: "شكوى", suggestion: "اقتراح" };
   const HC_ST = { open: ["بانتظار الرد", "warn"], answered: ["تم الرد", "ok"], closed: ["مغلقة", "none"] };
   CM.helpCenter = (o) => {
-    const esc = CM.esc;
+    const esc = CM.esc, H = window.HDS;
     const st = { tab: o.tab || "ask", q: "", items: null, open: null, busy: false, msg: "", form: { cat: "question", subject: "", body: "", course: "" } };
     let el = document.getElementById("hcBox"); if (el) el.remove();
-    el = document.createElement("div"); el.id = "hcBox"; el.className = "hc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "المساعدة");
+    // b325: النافذة بالتصميم الجديد: طبقة .screen فوق الصفحة؛ على الهاتف قائمة من تحت بارتفاع ثابت وسحب للإغلاق، وعلى التابلت والكمبيوتر نافذة في المنتصف
+    el = document.createElement("div"); el.id = "hcBox"; el.className = "hc screen hd-layer hcl";
+    el.innerHTML = `<div class="app ov"><div class="scrim"></div><div class="sht on tkx hcx" role="dialog" aria-modal="true" aria-labelledby="hcT"></div></div>`;
+    const box = el.querySelector(".hcx");
     document.body.appendChild(el); document.body.classList.add("hc-on");
-    const close = () => { if (st.tab === "ask") { clearTimeout(st.lt); logQ(false); } el.remove(); document.body.classList.remove("hc-on"); if (o.onClose) o.onClose(); };
+    if (H && H.look) H.look(); else { const a = document.querySelector(".screen:not(.hd-layer)"); if (a) el.classList.toggle("dark", a.classList.contains("dark")); }
+    const close = () => { if (st.tab === "ask") { clearTimeout(st.lt); logQ(false); } box.classList.add("out"); el.classList.add("out"); setTimeout(() => el.remove(), 180); document.body.classList.remove("hc-on"); if (o.onClose) o.onClose(); };
     const load = async () => { try { st.items = await o.api.list(); } catch (e) { st.items = st.items || []; st.msg = CM.errText(e); } draw(); if (o.onRead) o.onRead(); };
     const fmt = d => new Date(d).toLocaleString(CM.LOC, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const ic = (d, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const CHV = ic("M6 9l6 6 6-6", "hc-chv"), FWD = ic("M15 6l-6 6 6 6", "hc-fwd"), BACK = ic("M9 6l6 6-6 6", "hc-bk");
+    const rb = (pose, cls) => H && H.R ? H.R(pose, cls, 1) : "";
     function faqHtml() {
       const res = CM.faqSearch(st.q, o.who);
-      return `<div class="hc-ask"><div class="hc-bot"><span class="hc-av">${CM.ICONS ? "" : ""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 16h5"/></svg></span><p>أهلًا! أنا مساعد حاضرو. اكتب سؤالك بكلامك، وهطلعلك الإجابة.</p></div>
-        <input type="search" id="hcQ" value="${esc(st.q)}" placeholder="مثلًا: نسيت كلمة السر، كيف أسجّل حضوري…" autocomplete="off" aria-label="سؤالك">
-        <div class="hc-res">${res.length ? res.map((f, i) => `<details class="hc-faq" ${st.q && i === 0 ? "open" : ""}><summary>${esc(f.q)}</summary><div>${f.a}</div></details>`).join("") : `<p class="small muted">لم أجد إجابة جاهزة لسؤالك.</p>`}</div>
-        <div class="hc-more"><span class="small muted">لم تجد ما تبحث عنه؟</span>${o.api ? `<button class="btn sm primary" data-hct="new">راسل الإدارة</button>` : `<span class="small">${o.loginHint || "سجّل دخولك أولًا لتتمكن من مراسلة الإدارة."}</span>`}</div></div>`;
+      return `<div class="hc-ask"><div class="hc-hero">${rb(st.q && !res.length ? "think" : "wave", "hc-rb")}<div class="hc-bub"><b>أهلًا، أنا «حاضر»</b><p>اكتب سؤالك بكلماتك، وسأعرض لك الإجابة من دليل حاضرو.</p></div></div>
+        ${CM.fq({ id: "hcQ", ph: "مثلًا: نسيت كلمة السر، كيف أسجّل حضوري…", value: st.q, cls: "hc-q" })}
+        <div class="hc-res">${res.length ? `<small class="hc-rh">${st.q ? "أقرب الإجابات لسؤالك" : "أسئلة شائعة"}</small>` + res.map((f, i) => `<details class="hc-faq" ${st.q && i === 0 ? "open" : ""}><summary><span>${esc(f.q)}</span>${CHV}</summary><div class="hc-a">${f.a}</div></details>`).join("") : `<div class="hc-none">لم أجد إجابة جاهزة لسؤالك. جرّب كلمات أخرى، أو راسل الإدارة.</div>`}</div>
+        <div class="hc-more"><div class="hc-mt"><b>لم تجد ما تبحث عنه؟</b><small>${o.api ? "راسل الإدارة، وسيصلك الرد هنا وفي الإشعارات." : esc(o.loginHint || "سجّل دخولك أولًا لتتمكن من مراسلة الإدارة.")}</small></div>${o.api ? `<button class="btn sm primary" data-hct="new">راسل الإدارة</button>` : ""}</div></div>`;
     }
     function newHtml() {
       const f = st.form;
       return `<div class="hc-new">
-        <div class="hc-cats" role="radiogroup" aria-label="نوع الرسالة">${Object.entries(HC_CATS).map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-pressed="${f.cat === k}" data-hcc="${k}">${l}</button>`).join("")}</div>
+        <div class="hc-fs"><span class="hc-lb">نوع الرسالة</span><div class="cchips hc-cats" role="radiogroup" aria-label="نوع الرسالة">${Object.entries(HC_CATS).map(([k, l]) => `<button type="button" class="cchip" role="radio" aria-checked="${f.cat === k}" aria-pressed="${f.cat === k}" data-hcc="${k}">${l}</button>`).join("")}</div></div>
         ${(o.courses || []).length ? `<label class="f"><span>تخص مادة؟ (اختياري)</span><select id="hcCourse"><option value="">لا تخص مادة بعينها</option>${o.courses.map(c => `<option value="${c.id}" ${f.course === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
         <label class="f"><span>العنوان</span><input id="hcSubj" maxlength="120" value="${esc(f.subject)}" placeholder="جملة قصيرة توضح الموضوع"></label>
         <label class="f"><span>التفاصيل</span><textarea id="hcBody" rows="5" maxlength="3000" placeholder="اكتب المشكلة أو الاقتراح بالتفصيل: ماذا حدث، ومتى، وعلى أي جهاز…">${esc(f.body)}</textarea></label>
-        ${st.msg ? `<p class="small bad-t">${esc(st.msg)}</p>` : ""}
-        <div class="row"><button class="btn primary" id="hcSend" ${st.busy ? "disabled" : ""}>${st.busy ? "جارٍ الإرسال…" : "إرسال الرسالة"}</button></div>
-        <p class="small muted">سيصلك إشعار عندما يردّ المسؤول، وتجد الرد في «رسائلي».</p></div>`;
+        ${st.msg ? `<p class="hc-err">${esc(st.msg)}</p>` : ""}
+        <button class="btn primary block" id="hcSend" ${st.busy ? "disabled" : ""}>${ic("M4 12 20 4l-6 16-3-7z")}${st.busy ? "جارٍ الإرسال…" : "إرسال الرسالة"}</button>
+        <p class="hc-note">سيصلك إشعار عندما يردّ المسؤول، وتجد الرد في «رسائلي».</p></div>`;
     }
     function listHtml() {
-      if (!st.items) return `<p class="small muted">جارٍ التحميل…</p>`;
+      if (!st.items) return `<div class="hc-load"><span class="hc-spin"></span>جارٍ التحميل…</div>`;
       if (st.open) {
         const t = st.items.find(x => x.id === st.open); if (!t) { st.open = null; return listHtml(); }
-        return `<div class="hc-th"><button class="btn sm ghost" data-hcback>→ كل رسائلي</button>
+        return `<div class="hc-th"><button class="btn sm ghost hc-back" data-hcback>${BACK}كل رسائلي</button>
           <div class="hc-th-h"><b>${esc(t.subject)}</b><span class="chip ${HC_ST[t.status][1]}">${HC_ST[t.status][0]}</span></div>
-          <p class="small muted">${HC_CATS[t.category]}${t.course ? " · " + esc(t.course) : ""}</p>
+          <small class="hc-th-s">${HC_CATS[t.category]}${t.course ? " · " + esc(t.course) : ""}</small>
           <div class="hc-msgs">${t.msgs.map(m => `<div class="hc-m ${m.admin ? "adm" : "me"}"><small>${m.admin ? esc(m.author || "المسؤول") : "أنت"} · ${fmt(m.at)}</small><p>${esc(m.body).replace(/\n/g, "<br>")}</p></div>`).join("")}</div>
-          ${t.status === "closed" ? `<p class="small muted">أُغلقت هذه المحادثة. إن كان لديك موضوع جديد فأرسل رسالة جديدة.</p>` : `<label class="f"><span>ردّك</span><textarea id="hcRe" rows="3" maxlength="3000"></textarea></label>${st.msg ? `<p class="small bad-t">${esc(st.msg)}</p>` : ""}<div class="row"><button class="btn sm primary" id="hcReSend" ${st.busy ? "disabled" : ""}>إرسال</button></div>`}</div>`;
+          ${t.status === "closed" ? `<p class="hc-note">أُغلقت هذه المحادثة. إن كان لديك موضوع جديد فأرسل رسالة جديدة.</p>` : `<div class="hc-rep"><label class="f"><span>ردّك</span><textarea id="hcRe" rows="3" maxlength="3000" placeholder="اكتب ردّك…"></textarea></label>${st.msg ? `<p class="hc-err">${esc(st.msg)}</p>` : ""}<button class="btn primary" id="hcReSend" ${st.busy ? "disabled" : ""}>${ic("M4 12 20 4l-6 16-3-7z")}إرسال</button></div>`}</div>`;
       }
-      if (!st.items.length) return `<div class="empty small">لم ترسل رسائل بعد. <button class="linkish" data-hct="new">أرسل أول رسالة</button></div>`;
-      return `<div class="hc-list">${st.items.map(t => `<button class="hc-it ${t.unread ? "unread" : ""}" data-hco="${t.id}"><span><b>${esc(t.subject)}</b><small>${HC_CATS[t.category]} · ${fmt(t.updated_at)}</small></span><span class="chip ${HC_ST[t.status][1]}">${HC_ST[t.status][0]}</span></button>`).join("")}</div>`;
+      if (!st.items.length) return `<div class="hc-empty">${rb("peace", "hc-rb")}<b>لم ترسل رسائل بعد</b><small>إذا واجهت مشكلة أو لديك اقتراح فراسل الإدارة من هنا.</small><button class="btn sm primary" data-hct="new">أرسل أول رسالة</button></div>`;
+      return `<div class="hc-list">${st.items.map(t => `<button class="hc-it ${t.unread ? "unread" : ""}" data-hco="${t.id}"><span class="hc-it-t"><b>${t.unread ? '<i class="hc-ud" aria-label="رد جديد"></i>' : ""}${esc(t.subject)}</b><small>${HC_CATS[t.category]} · ${fmt(t.updated_at)}</small></span><span class="chip ${HC_ST[t.status][1]}">${HC_ST[t.status][0]}</span>${FWD}</button>`).join("")}</div>`;
     }
     function draw() {
       const unread = (st.items || []).filter(t => t.unread).length;
-      el.innerHTML = `<div class="hc-c">
-        <div class="hc-h"><b>المساعدة والتواصل</b><button class="btn sm ghost icon" id="hcX" aria-label="إغلاق">✕</button></div>
-        ${o.api ? `<div class="hc-tabs" role="tablist">${[["ask", "اسأل المساعد"], ["new", "راسل الإدارة"], ["list", "رسائلي" + (unread ? ` <i class="hc-dot">${unread}</i>` : "")]].map(([k, l]) => `<button role="tab" aria-selected="${st.tab === k}" data-hct="${k}">${l}</button>`).join("")}</div>` : ""}
-        <div class="hc-b">${st.tab === "ask" ? faqHtml() : st.tab === "new" ? newHtml() : listHtml()}</div></div>`;
+      const keep = box.querySelector(".hc-b"), top = keep ? keep.scrollTop : 0;
+      box.innerHTML = `<div class="grab"></div><div class="sh-h"><span class="hc-ht"><b id="hcT">المساعدة والتواصل</b><small>${o.api ? "اسأل «حاضر» أو راسل الإدارة" : "اسأل «حاضر»"}</small></span><button type="button" class="ib sh-x" id="hcX" aria-label="إغلاق">${ic("M6 6l12 12M18 6 6 18")}</button></div>
+        ${o.api ? `<div class="seg hc-tabs" role="tablist">${[["ask", "اسأل المساعد"], ["new", "راسل الإدارة"], ["list", "رسائلي"]].map(([k, l]) => `<button role="tab" class="${st.tab === k ? "on" : ""}" aria-selected="${st.tab === k}" data-hct="${k}">${l}${k === "list" && unread ? `<i class="hc-dot">${unread}</i>` : ""}</button>`).join("")}</div>` : ""}
+        <div class="hc-b" data-tab="${st.tab}">${st.tab === "ask" ? faqHtml() : st.tab === "new" ? newHtml() : listHtml()}</div>`;
+      if (keep && st.tab === keep.dataset.tab) { const b = box.querySelector(".hc-b"); if (b) b.scrollTop = top; }
       wire();
     }
     function wire() {
       $$("#hcX").forEach(b => b.onclick = close);
-      el.onclick = e => { if (e.target === el) close(); };
+      el.querySelector(".scrim").onclick = close;
       el.querySelectorAll("[data-hct]").forEach(b => b.onclick = () => { if (b.dataset.hct === "new" && st.tab === "ask") { clearTimeout(st.lt); logQ(true); } st.tab = b.dataset.hct; st.msg = ""; st.open = null; if (st.tab === "list" && !st.items) load(); draw(); if (st.tab === "new") { const s = document.getElementById("hcSubj"); if (s && st.q && !st.form.subject) { s.value = st.q; st.form.subject = st.q; } } });
       const q = document.getElementById("hcQ"); if (q) { q.oninput = () => { st.q = q.value; clearTimeout(st.lt); st.lt = setTimeout(() => logQ(false), 1800); const r = el.querySelector(".hc-res"); const tmp = document.createElement("div"); tmp.innerHTML = faqHtml(); r.replaceWith(tmp.querySelector(".hc-res")); }; if (st.tab === "ask" && matchMedia("(min-width:700px)").matches) q.focus(); }
-      el.querySelectorAll("[data-hcc]").forEach(b => b.onclick = () => { st.form.cat = b.dataset.hcc; el.querySelectorAll("[data-hcc]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+      el.querySelectorAll("[data-hcc]").forEach(b => b.onclick = () => { st.form.cat = b.dataset.hcc; el.querySelectorAll("[data-hcc]").forEach(x => { x.setAttribute("aria-pressed", x === b); x.setAttribute("aria-checked", x === b); }); });
       const sj = document.getElementById("hcSubj"); if (sj) sj.oninput = () => { st.form.subject = sj.value; };
       const bd = document.getElementById("hcBody"); if (bd) bd.oninput = () => { st.form.body = bd.value; };
       const cs = document.getElementById("hcCourse"); if (cs) cs.onchange = () => { st.form.course = cs.value; };
@@ -855,7 +865,7 @@
     }
     document.addEventListener("keydown", function k(e) { if (e.key === "Escape" && document.getElementById("hcBox")) { close(); document.removeEventListener("keydown", k); } });
     if (!o.api) st.tab = "ask";
-    draw(); if (!o.api) return { close }; if (st.tab === "list") load(); else o.api.list().then(r => { st.items = r; if (st.tab === "list") draw(); else { const t = el.querySelector('[data-hct="list"]'); const n = r.filter(x => x.unread).length; if (t && n) t.innerHTML = `رسائلي <i class="hc-dot">${n}</i>`; } }).catch(() => {});
+    draw(); if (!o.api) return { close }; if (st.tab === "list") load(); else o.api.list().then(r => { st.items = r; if (st.tab === "list") draw(); else { const t = el.querySelector('[data-hct="list"]'); const n = r.filter(x => x.unread).length; if (t && n) t.innerHTML = `رسائلي<i class="hc-dot">${n}</i>`; } }).catch(() => {});
     return { close };
   };
 

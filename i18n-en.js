@@ -3707,5 +3707,19 @@ window.HADRO_EN = {
   "إعدادات الدرجات": "Grade settings",
   "فتح {0}": "Open {0}",
   "إلغاء التسليم الاستثنائي": "Cancel the late-submission window",
-  "إلغاء رفض المشروع": "Undo project rejection"
+  "إلغاء رفض المشروع": "Undo project rejection",
+  "اسأل «حاضر» أو راسل الإدارة": "Ask Hadir or message the administration",
+  "اسأل «حاضر»": "Ask Hadir",
+  "أهلًا، أنا «حاضر»": "Hi, I'm Hadir",
+  "اكتب سؤالك بكلماتك، وسأعرض لك الإجابة من دليل حاضرو.": "Type your question in your own words, and I'll show you the answer from the Hadro guide.",
+  "أقرب الإجابات لسؤالك": "Closest answers to your question",
+  "أسئلة شائعة": "Common questions",
+  "لم أجد إجابة جاهزة لسؤالك. جرّب كلمات أخرى، أو راسل الإدارة.": "I couldn't find a ready answer. Try other words, or message the administration.",
+  "راسل الإدارة، وسيصلك الرد هنا وفي الإشعارات.": "Message the administration, and the reply will reach you here and in notifications.",
+  "كل رسائلي": "All my messages",
+  "لم ترسل رسائل بعد": "You haven't sent any messages yet",
+  "إذا واجهت مشكلة أو لديك اقتراح فراسل الإدارة من هنا.": "If you have a problem or a suggestion, message the administration from here.",
+  "اكتب ردّك…": "Write your reply…",
+  "رد جديد": "New reply",
+  "ابحث في القيم": "Search values"
 };

@@ -294,3 +294,164 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   });
   window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
+
+/* b325: قائمة الاختيار الجديدة: كل <select> داخل الواجهة الجديدة يصير زرًّا محددًا بنظام الأزرار ونافذة اختيار تفتح بحركة
+   (منبثقة تحت الزر على التابلت والكمبيوتر، ومن تحت لفوق على الموبايل). الـ select الأصلي يبقى مخفيًّا ويستقبل القيمة
+   ويُطلق change كما هو، فلا يتغير أي منطق. يُستثنى data-spick (له بحث) و multiple و data-native */
+(function () {
+  if (window.HDSEL) return;
+  const D = document, esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const CHEV = '<svg class="hsel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const TICK = '<svg class="hsel-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const T = s => (window.CM && CM.t) ? CM.t(s) : s;
+  const ok = s => s.tagName === "SELECT" && !s.multiple && !(s.size > 1) && !s.hasAttribute("data-spick") && !s.hasAttribute("data-native") && !s.__hsel && s.closest(".screen");
+  let n = 0, cur = null;
+  const txt = s => { const o = s.options[s.selectedIndex]; return o ? o.text : ""; };
+  function sync(s) {
+    const h = s.__hsel; if (!h) return;
+    const t = txt(s), l = h.querySelector(".hsel-v");
+    if (l.textContent !== t) l.textContent = t;
+    h.disabled = s.disabled; h.title = t;
+    const ph = s.selectedIndex < 0 || (s.value === "" && /^[—–\-\s]|اختر|…$/.test(t));
+    h.classList.toggle("ph", ph);
+  }
+  function enhance(s) {
+    if (!ok(s)) return;
+    const cs = getComputedStyle(s), vis = s.offsetHeight > 0;
+    const bare = vis && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none" && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
+    const inForm = !!s.closest("label.f,label.fld,.fld,.dd-sel,.rq-sel,.stf-sel,.gq-pick,.tk-fsel,.tk-sortrow,.tt-ed td,td");
+    const b = D.createElement("button");
+    b.type = "button"; b.id = "hsb" + (++n);
+    b.className = "hsel " + (bare ? "hsel-bare" : inForm ? "hsel-f" : "btn sm hsel-p") + (s.className ? " " + s.className.split(/\s+/).filter(c => c && !/^(f|fld)$/.test(c)).map(c => "x-" + c).join(" ") : "");
+    b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
+    const al = s.getAttribute("aria-label"); if (al) b.setAttribute("aria-label", al);
+    b.innerHTML = `<span class="hsel-v"></span>${CHEV}`;
+    if (vis && !bare) { const h = s.offsetHeight; if (h >= 30 && h <= 56) b.style.setProperty("--hsel-h", h + "px"); }
+    if (vis && s.style.width) b.style.width = s.style.width;
+    s.__hsel = b; s.classList.add("hsel-src"); s.tabIndex = -1; s.setAttribute("aria-hidden", "true");
+    s.parentNode.insertBefore(b, s);
+    b.__src = s; sync(s);
+  }
+  /* تزامن القيمة لو الكود غيّرها برمجيًّا */
+  for (const k of ["value", "selectedIndex"]) {
+    const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, k);
+    if (d && d.set) Object.defineProperty(HTMLSelectElement.prototype, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { d.set.call(this, v); if (this.__hsel) sync(this); } });
+  }
+  function close(back) {
+    if (!cur) return; const { b, m, bg } = cur; cur = null;
+    b.setAttribute("aria-expanded", "false"); b.classList.remove("on");
+    m.classList.add("out"); if (bg) bg.classList.add("out");
+    setTimeout(() => { m.remove(); if (bg) bg.remove(); }, 160);
+    if (back) b.focus({ preventScroll: true });
+  }
+  function open(b) {
+    const s = b.__src; if (!s || s.disabled) return;
+    if (cur) { const same = cur.b === b; close(); if (same) return; }
+    const host = b.closest(".screen") || D.body, ph = host.getBoundingClientRect().width < 600 || matchMedia("(max-width:599px)").matches && host === D.body;
+    const m = D.createElement("div"), id = b.id + "-l";
+    m.className = "hsel-m" + (ph ? " sheet" : ""); m.id = id; m.setAttribute("role", "listbox"); m.tabIndex = -1;
+    const lab = b.getAttribute("aria-label") || (s.closest("label") && (s.closest("label").querySelector("span:not(.sr)") || {}).textContent) || "";
+    if (lab) m.setAttribute("aria-label", lab.trim());
+    let i = 0, h = ph ? `<div class="hsel-g"></div>${lab.trim() ? `<div class="hsel-hd">${esc(lab.trim())}</div>` : ""}` : "";
+    const row = o => { const sel = o.index === s.selectedIndex; return `<button type="button" role="option" class="hsel-o${sel ? " on" : ""}" id="${id}-${o.index}" data-i="${o.index}" aria-selected="${sel}"${o.disabled ? " disabled" : ""}><span>${esc(o.text)}</span>${TICK}</button>`; };
+    for (const c of s.children) {
+      if (c.tagName === "OPTGROUP") { h += `<div class="hsel-og">${esc(c.label)}</div>`; for (const o of c.children) if (!o.hidden) h += row(o); }
+      else if (c.tagName === "OPTION" && !c.hidden) h += row(c);
+      i++;
+    }
+    m.innerHTML = h;
+    let bg = null;
+    if (ph) { bg = D.createElement("div"); bg.className = "hsel-bg"; host.appendChild(bg); bg.addEventListener("click", () => close(true)); }
+    host.appendChild(m);
+    if (!ph) {
+      const r = b.getBoundingClientRect(), hr = host === D.body ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : host.getBoundingClientRect();
+      const rtl = getComputedStyle(b).direction === "rtl", w = Math.min(Math.max(r.width, 220), 380, hr.width - 24);
+      m.style.width = w + "px";
+      let x = rtl ? r.right - hr.left - w : r.left - hr.left; x = Math.max(12, Math.min(x, hr.width - w - 12));
+      const below = hr.top + hr.height - r.bottom - 12, above = r.top - hr.top - 12, need = Math.min(m.scrollHeight, 360);
+      const up = below < need && above > below;
+      m.style.left = x + "px"; m.style.maxHeight = Math.max(160, Math.min(360, up ? above - 6 : below - 6)) + "px";
+      if (up) { m.style.bottom = (hr.top + hr.height - r.top + 6) + "px"; m.classList.add("up"); } else m.style.top = (r.bottom - hr.top + 6) + "px";
+    }
+    cur = { b, m, bg, s };
+    b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", id); b.classList.add("on");
+    const on = m.querySelector(".hsel-o.on") || m.querySelector(".hsel-o:not([disabled])");
+    if (on) { on.scrollIntoView({ block: "nearest" }); on.focus({ preventScroll: true }); } else m.focus();
+  }
+  function pick(i) {
+    if (!cur) return; const { s } = cur;
+    const changed = s.selectedIndex !== i; s.selectedIndex = i; close(true);
+    if (changed) { s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  D.addEventListener("click", e => {
+    const t = e.target; if (!t.closest) return;
+    const b = t.closest("button.hsel"); if (b) { e.preventDefault(); open(b); return; }
+    const o = t.closest(".hsel-m .hsel-o"); if (o) { if (!o.disabled) pick(+o.dataset.i); return; }
+    if (cur && !t.closest(".hsel-m")) close();
+  }, true);
+  D.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.classList && t.classList.contains("hsel") && (e.key === "ArrowDown" || e.key === "ArrowUp") && !cur) { e.preventDefault(); open(t); return; }
+    if (!cur) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (e.key === "Tab") { close(); return; }
+    const os = [...cur.m.querySelectorAll(".hsel-o:not([disabled])")]; if (!os.length) return;
+    let k = os.indexOf(D.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); k = k < 0 ? 0 : (k + (e.key === "ArrowDown" ? 1 : -1) + os.length) % os.length; os[k].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); os[e.key === "Home" ? 0 : os.length - 1].focus(); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { const q = e.key.toLowerCase(), f = os.slice(k + 1).concat(os.slice(0, k + 1)).find(o => o.textContent.trim().toLowerCase().startsWith(q)); if (f) f.focus(); }
+  }, true);
+  addEventListener("resize", () => close());
+  D.addEventListener("scroll", e => { if (cur && !(e.target.closest && e.target.closest(".hsel-m"))) close(); }, true);
+  /* القائمة من تحت على الموبايل: سحب لتحت للإغلاق */
+  let dy = null;
+  D.addEventListener("touchstart", e => { const m = e.target.closest && e.target.closest(".hsel-m.sheet"); dy = m && (m.scrollTop <= 0 || e.target.closest(".hsel-g,.hsel-hd")) ? { y: e.touches[0].clientY, m } : null; }, { passive: true });
+  D.addEventListener("touchmove", e => { if (!dy) return; const d = e.touches[0].clientY - dy.y; if (d > 0) { dy.m.style.transition = "none"; dy.m.style.transform = `translateY(${d}px)`; } }, { passive: true });
+  D.addEventListener("touchend", e => { if (!dy) return; const d = e.changedTouches[0].clientY - dy.y, m = dy.m; dy = null; m.style.transition = ""; if (d > 90) close(true); else m.style.transform = ""; });
+  const scan = r => { (r || D).querySelectorAll && (r || D).querySelectorAll("select:not(.hsel-src)").forEach(enhance); };
+  let q = false;
+  const mo = new MutationObserver(ms => {
+    for (const m of ms) {
+      if (m.type === "childList") { for (const x of m.addedNodes) if (x.nodeType === 1) { if (x.tagName === "SELECT") enhance(x); else if (x.querySelector) scan(x); } if (m.target.tagName === "SELECT" || m.target.tagName === "OPTGROUP") sync(m.target.closest("select")); }
+      else if (m.type === "attributes" && m.target.tagName === "SELECT") sync(m.target);
+    }
+    if (cur && !cur.s.isConnected) close();
+  });
+  const start = () => { mo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] }); scan(); };
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
+  window.HDSEL = { scan, sync, close };
+})();
+
+/* b325: النوافذ القديمة التي تُضاف مباشرة إلى الصفحة (تأكيد/تنبيه، سياسة الاستخدام والاستطلاع، رصد المشاريع الفرعية، تذكير الاستمارة)
+   كانت تظهر بالشكل القديم لأنها خارج .screen. ندخلها في طبقة .screen فتأخذ ألوان التصميم الجديد ووضعه الفاتح/الداكن،
+   وعلى الهاتف تصير قائمة من تحت تُغلق بالسحب لأسفل، وعلى التابلت والكمبيوتر نافذة في المنتصف. */
+(function () {
+  const D = document, SEL = ".ap-dlg,.cg-ov,.sheet-ov,.fd-dlg";
+  const wrap = n => {
+    if (!(n instanceof HTMLElement) || n.parentNode !== D.body || !n.matches(SEL) || !D.querySelector(".screen:not(.hd-layer)")) return;
+    const a = D.activeElement, w = D.createElement("div");
+    w.className = "screen hd-layer hd-lg"; if (n.style.zIndex) w.style.zIndex = n.style.zIndex;
+    D.body.insertBefore(w, n); w.appendChild(n);
+    if (window.HDS && HDS.look) HDS.look(w);
+    if (a && n.contains(a) && a !== D.activeElement) try { a.focus({ preventScroll: true }); } catch (e) {}
+    new MutationObserver((m, o) => { if (!w.contains(n)) { o.disconnect(); w.remove(); } }).observe(w, { childList: true });
+    swipe(n);
+  };
+  // السحب لأسفل يغلق (ما عدا السياسة والاستطلاع لأنهما إلزاميان، ونوافذ التأكيد لأنها في المنتصف)
+  function swipe(n) {
+    if (n.matches(".cg-ov,.cm-dlg,.fd-dlg")) return;
+    let y0 = null, box = null, dy = 0;
+    n.addEventListener("pointerdown", e => {
+      box = e.target.closest(".ap-box,.sheet"); if (!box || innerWidth >= 600) { box = null; return; }
+      if (box.scrollTop > 0 && !e.target.closest(".sh-hd,.ap-h")) { box = null; return; }
+      if (e.target.closest("input,textarea,select,button,label")) { box = null; return; }
+      y0 = e.clientY; dy = 0; box.style.transition = "none";
+    });
+    n.addEventListener("pointermove", e => { if (y0 == null || !box) return; dy = Math.max(0, e.clientY - y0); box.style.transform = dy ? `translateY(${dy}px)` : ""; });
+    const end = () => { if (y0 == null || !box) return; const b = box; y0 = null; box = null; b.style.transition = "transform .22s ease";
+      if (dy > 90) { b.style.transform = "translateY(110%)"; setTimeout(() => n.dispatchEvent(new MouseEvent("click", { bubbles: true })), 180); } else b.style.transform = ""; };
+    n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
+  }
+  const go = () => { [...D.body.children].forEach(wrap); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(wrap))).observe(D.body, { childList: true }); };
+  if (D.body) go(); else D.addEventListener("DOMContentLoaded", go);
+})();
