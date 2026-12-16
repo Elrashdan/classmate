@@ -3100,8 +3100,8 @@
     const gs = courseGroups(), showG = tkLay !== "sheet" && gs.length > 1 && D.tasks.some(t => t.grp), g = tkGrpNow();
     const n = (tkSort !== "az" ? 1 : 0) + (showG && g !== "all" ? 1 : 0);
     const ck = '<svg class="tk-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-    return CM.dd(`${H.I("filter")}<span class="hide-ph">العرض والترتيب</span>${n ? `<i class="tk-vwn">${n}</i>` : ""}`, [
-      `<div class="tk-vw-b"><div class="dd-h">طريقة العرض</div><div class="seg tk-lay" role="group" aria-label="طريقة العرض">${[["cards", "البطاقات", "grid"], ["sheet", "كشف الدرجات", "list"]].map(([k, l, i]) => `<button type="button" class="${tkLay === k ? "on" : ""}" data-tklay="${k}" aria-pressed="${tkLay === k}">${H.I(i)}${l}</button>`).join("")}</div>
+    return CM.dd(`${H.I("filter")}<span class="hide-ph">العرض والترتيب</span><span class="only-ph">تصفية</span>${n ? `<i class="tk-vwn">${n}</i>` : ""}`, [
+      `<div class="tk-vw-b"><div class="only-ph"><div class="dd-h">بحث عن طالب</div>${stuPickHtml("tkStuQ2")}</div><div class="dd-h">طريقة العرض</div><div class="seg tk-lay" role="group" aria-label="طريقة العرض">${[["cards", "البطاقات", "grid"], ["sheet", "كشف الدرجات", "list"]].map(([k, l, i]) => `<button type="button" class="${tkLay === k ? "on" : ""}" data-tklay="${k}" aria-pressed="${tkLay === k}">${H.I(i)}${l}</button>`).join("")}</div>
       <div class="dd-h">ترتيب التكليفات</div><div class="tk-opts" role="radiogroup" aria-label="ترتيب التكليفات">${TKSORT.map(([k, l]) => `<button type="button" class="dd-i tk-opt${tkSort === k ? " on" : ""}" role="radio" aria-checked="${tkSort === k}" data-tksort="${k}"><span>${l}</span>${ck}</button>`).join("")}</div>
       ${showG ? `<div class="dd-h">المجموعة</div><div class="seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "الكل"], ...gs.map(x => [x, "مجموعة " + x])].map(([k, l]) => `<button type="button" class="${g === k ? "on" : ""}" data-tkgrp="${esc(k)}" aria-pressed="${g === k}">${esc(l)}</button>`).join("")}</div>
       ${g === "all" ? `<label class="tk-sw"><span>تقسيم القائمة حسب المجموعة</span><input type="checkbox" class="tgl" role="switch" id="tkSplit" ${tkSplit ? "checked" : ""}></label>` : ""}` : ""}</div>`], { end: true, cls: "tk-vw", title: "العرض والترتيب" });
@@ -3247,14 +3247,15 @@
     const issue = tags.some(g => g[0] === "bad") || (s && s.check_state === "changed");
     return { st, lab, tags, issue };
   }
-  function stuPickHtml() {
+  function stuPickHtml(sid) { sid = sid || "tkStuQ";
     const q = normAr(tkStuQ), hits = q ? D.enroll.filter(e => normAr(e.name).includes(q) || e.student_code.includes(q)).slice(0, 8) : [];
-    return `<div class="stu-pick no-print">${CM.fq({ id: "tkStuQ", ph: "ابحث عن طالب بالاسم أو الكود", value: tkStuQ })}
+    return `<div class="stu-pick no-print">${CM.fq({ id: sid, ph: "ابحث عن طالب بالاسم أو الكود", value: tkStuQ })}
       ${hits.length ? `<div class="stu-hits" role="listbox">${hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("")}</div>` : q ? `<div class="stu-hits"><span class="muted small" style="padding:8px">لا يوجد طالب بهذا الاسم</span></div>` : ""}</div>`;
   }
   function wireStuPick(el) {
-    const q = $("#tkStuQ"); if (q) { q.oninput = () => { tkStuQ = q.value; renderTasks(); const r = $("#tkStuQ"); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } };
-      q.onkeydown = ev => { if (ev.key === "Enter") { const h = el.querySelector(".stu-hit"); if (h) h.click(); } if (ev.key === "Escape") { tkStuQ = ""; renderTasks(); } }; }
+    ["tkStuQ", "tkStuQ2"].forEach(sid => { const q = document.getElementById(sid); if (!q) return;
+      q.oninput = () => { tkStuQ = q.value; renderTasks(); const r = document.getElementById(sid); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } };
+      q.onkeydown = ev => { if (ev.key === "Enter") { const h = el.querySelector(".stu-hit"); if (h) h.click(); } if (ev.key === "Escape") { tkStuQ = ""; renderTasks(); } }; });
     el.querySelectorAll(".stu-hit").forEach(b => b.onclick = () => openStu(b.dataset.stu));
   }
   async function openStu(code) {
@@ -3356,7 +3357,7 @@
     const sb = (k, label, cnt) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}">${label}<i>${cnt}</i></button>`;
     const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "الكل", rows.length)}${sb("grade", "بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.g.left, 0))}${sb("ready", "جاهز للإعلان", rd.length)}${sb("done", "أُعلن", dn.length)}</div>`;
     const gs = courseGroups(), gNow = tkGrpNow();
-    const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
+    const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
     const pc = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
     const sub = r => r.man ? "رصد يدوي" + (hasDueDay(r.x) ? " · الاستلام " + esc(dayStr(cmpDate(r.x))) : "") : (new Date(r.x.due_at) < new Date() ? "انتهى الرفع " : "الرفع حتى ") + esc(dueStr(r.x.due_at));
     const head = (r, ic) => `<div class="tk-h"><span class="ico ${ic}">${H.I(r.man ? "edit" : "task")}</span><div class="tk-t"><b>${esc(r.x.title)}${midChip(r.x)}</b><small>${sub(r)} · من ${gN(r.x.max_grade)}${r.x.grp ? " · مجموعة " + esc(r.x.grp) : ""}</small></div></div>`;
@@ -3367,7 +3368,7 @@
       const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}"${r.man ? "" : " data-gr=\"1\""}>${r.man ? "ارصد" : "صحّح"}</button>`
         : r.g.k === "rel" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">راجع وأعلن</button>`
         : `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح</button>`;
-      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + r.g.left : ""}</span><small>${avg(r)}</small>${na ? `<button type="button" class="btn sm out" data-qgrp="ap|${esc(k)}">تظلمات <b class="num">${na}</b></button>` : ""}${np ? `<button type="button" class="btn sm out" data-qgrp="pt|${esc(k)}">التماسات <b class="num">${np}</b></button>` : ""}${act}</div></div>`; };
+      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + r.g.left : ""}</span><small>${avg(r)}</small>${na ? `<button type="button" class="btn sm out tk-rq" data-qgrp="ap|${esc(k)}">تظلمات <b class="num">${na}</b></button>` : ""}${np ? `<button type="button" class="btn sm out tk-rq" data-qgrp="pt|${esc(k)}">التماسات <b class="num">${np}</b></button>` : ""}${act}</div></div>`; };
     const q = normAr(tkFind);
     let list = gradeSeg === "grade" ? gl : gradeSeg === "ready" ? rd : gradeSeg === "done" ? dn : rows;
     list = tkOrdered(list.map(r => r.x)).map(x => rows.find(r => r.x === x))
