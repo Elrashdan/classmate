@@ -3399,14 +3399,14 @@
       ${msgHtml("tasks")}${D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
       ${tkQ2 === "list" && D.tasks.length ? tkToolbar() : ""}
       ${tkQ2 === "req" ? tkReqHtml(c) : tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
-      ${tkForm === "new" ? H.sheet("tkform", taskFormHtml(null), { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
+      ${tkForm === "new" ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(null)}</div>`, { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
       ${D.tasks.length ? tkGqHtml(c)
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${tkSetCard(c)}`}
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
     wireTaskForm(el, null);
     const cka = $("#tkCheckAll"); if (cka) cka.onclick = () => checkAllFiles();
-    const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); const i = $("#tfTitle"); if (i) i.focus(); };
+    const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; renderTasks(); const r2 = $("#tkFindQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
@@ -3542,7 +3542,7 @@
       ${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
       ${ufTaskHtml(t)}
-      ${tkForm === t.id ? H.sheet("tkform", taskFormHtml(t), { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
+      ${tkForm === t.id ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(t)}</div>`, { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
       ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
         ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b>${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
         <div class="row"><button class="btn sm danger" id="tdGo">حذف</button><button class="btn sm ghost" id="tdCancel">إلغاء</button></div></div>` : ""}
