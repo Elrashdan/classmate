@@ -1718,24 +1718,6 @@ h4.one:where(.screen,.screen *),
   .screen .tkh .tk-acts>.tk-ap>summary.btn{width:100%;min-height:40px;justify-content:flex-start}
   .screen .tkh .tk-acts>.tkh-more>summary.btn{width:40px;min-height:40px}
 }
-/* b303: صف الطالب الغائب على الموبايل — الاسم بعرض الصف، ثم الكود، ثم الحالة وخانة الدرجة، ثم الأزرار */
-@container app (max-width:599px){
-  .screen table.tk-tbl td.tk-work:not(:has(.tk-fl,.chip,.tk-note)){display:none}
-  .screen table.tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]){position:relative;padding-inline:40px 2px;min-height:0;align-items:center}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])>td.tk-n{position:absolute;inset-inline-start:2px;top:12px;width:30px}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) :is(td.nm,.nm-c,.nm-tags,td.tk-subc,.cell-s){display:contents}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .nm-t{order:1;flex:1 1 100%;min-width:0;text-align:start}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])>td.tk-cd{order:2;margin:0}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])>td.tk-mj{order:2}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .cell-s>span{order:3;color:var(--ink2);font-size:calc(12px*var(--fs,1))}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .cell-s>span.muted::before{content:"· "}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])::before{content:"";order:4;flex:1 1 100%;height:0}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .nm-tags>.chip{order:5;flex:none;margin:0}
-  .screen table.tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])>td.tk-g{order:6;position:static;transform:none;margin-inline-start:auto;display:flex;align-items:center;gap:4px}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext])::after{content:"";order:7;flex:1 1 100%;height:0}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .nm-tags>button,.screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .cell-s>div{order:8;margin:0!important}
-  .screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .cell-s>div>.btn,.screen table.tk-tbl tbody tr:has(td.nm .nm-tags>*,td.tk-subc [data-ext]) .nm-tags>button{min-height:36px}
-}
 /* b303: «ابدأ محاضرة» بلون الثيم في الفاتح والداكن */
 .nav a.ctr:where(.screen,.screen *),.nav a.ctr.on:where(.screen,.screen *){background:var(--lime);color:var(--onlime,#121517)}
 .nav a.ctr span:where(.screen,.screen *),.nav a.ctr svg.logo:where(.screen,.screen *){color:#121517}
@@ -2271,5 +2253,38 @@ html.dk :is(.hc-tabs,.hc-ask,.hc-new):not(.screen *){--ctl-bd:#7f8b91}
   .screen #tasksPanel .tkh>.tkh-t{flex:1 1 0;min-width:0}
   .screen #tasksPanel .tkh>.tk-acts{flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap}
 }
+/* b315: صف الطالب في كشف التكليف (هاتف وتابلت) شبكة واحدة لكل الصفوف:
+   الرقم والاسم، ثم سطر البيانات، وخانة الدرجة في المكان نفسه دائمًا، ثم سطر الحالة (شريحة صغيرة + زر ثانوي مدمج) تحت الخانة لا بجوارها */
+.screen .nm-tags>.ph-x{display:none}
+@container app (max-width:1023px){
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr{display:grid;grid-template-columns:24px auto auto minmax(0,1fr) 104px;grid-template-areas:"n nm nm nm g" ". cd mj sb g" "tg tg tg tg tg" "wk wk wk wk st" "fb fb fb fb fb";column-gap:8px;row-gap:4px;align-items:center;min-height:0;padding:12px 14px}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr::before,.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr::after{display:none}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-n{grid-area:n;align-self:center}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.nm,.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.nm>.nm-c{display:contents}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.nm .nm-t{grid-area:nm;min-width:0;align-self:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-cd{grid-area:cd;align-self:start}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-mj{grid-area:mj;align-self:start;white-space:nowrap}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{grid-area:sb;align-self:start;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc:not(:empty)::before{content:"· ";color:var(--mute)}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc .cell-s>div,.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc .cell-s .nm-tags{display:none}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt){grid-area:g;position:static;inset:auto;transform:none;align-self:start;width:auto;max-width:none;margin:0}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work{grid-area:wk;margin:0;flex:none;width:auto}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-st{grid-area:st;justify-self:end}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-fb{grid-area:fb;margin:0;flex:none;width:auto}
+  .screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-mj:empty{display:none}
+  /* سطر الحالة */
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags{grid-area:tg;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags:empty{display:none}
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags>.ph-x{display:contents}
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags .chip{order:1;flex:0 1 auto;max-width:100%;min-width:0;height:28px;min-height:0;display:inline-flex;align-items:center;margin:0;padding:0 10px;border-radius:999px;font-size:calc(12px*var(--fs,1));font-weight:600;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags .btn{order:2;flex:none;height:28px;min-height:0;margin:0;padding:0 12px;border-radius:999px;font-size:calc(12px*var(--fs,1));font-weight:600;line-height:1;box-shadow:inset 0 0 0 var(--ctl-w,1.5px) var(--ctl-bd,var(--bd));background:var(--card);color:var(--ink)}
+  .screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags>.btn:first-of-type,.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags:not(:has(>.btn))>.ph-x>.btn:first-of-type{margin-inline-start:auto}
+  /* خانة الدرجة المقفلة (مرفوض حتى قبول العذر): نفس المكان والحجم، بإطار متقطع */
+  .screen.screen #tkWrap .tk-tbl td.tk-g .gin:disabled{background:transparent;box-shadow:none;border:1.5px dashed var(--bd);color:var(--mute);opacity:1;cursor:not-allowed}
+}
+/* b315: «تغيير المادة»: اختيار «موادي في الجدول / كل المواد» فوق القائمة */
+.screen .sht .cp-sc{display:flex;width:100%;margin-top:10px}
+.screen .sht .cp-sc button{flex:1 1 0;justify-content:center;white-space:nowrap}
+.screen .tk-gq{display:grid;gap:12px;margin-top:4px}
 /* b309: علامة نهاية الجزء الثاني */
 :root{--hd-end-2:1}
