@@ -1966,6 +1966,7 @@ window.HADRO_EN = {
 "فتح تسليم استثنائي": "Open an exceptional submission",
 "يسمح لهذا الطالب وحده بالتسليم بعد انتهاء الموعد، بعذر ولمدة تحددها": "Allows this student alone to submit after the deadline, with an excuse and for a period you set",
 "إلغاء قبول العذر": "Cancel excuse acceptance",
+"إلغاء العذر": "Cancel excuse",
 "قبول بعذر": "Accept with excuse",
 "مرفوض · غائب {0}": "Rejected · absent {0}",
 "مرفوض · غائب": "Rejected · absent",
