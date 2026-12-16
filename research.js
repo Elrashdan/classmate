@@ -234,7 +234,7 @@
     if (X.val && X.val.length) sheet("عينة التحقق الورقية", ["المحاضرة", "التاريخ", "حاضر في الاثنين", "المنصة فقط", "الورقي فقط", "غائب في الاثنين", "كابا"], X.val.map((v, i) => [i + 1, dstr(v.at), v.a, v.b, v.c, v.d, v.k]));
     sheet("التوثيق", ["البند", "القيمة"], docMeta(d).map(x => [x[0], x[1]]));
     const ws = wb.addWorksheet("البيانات الخام (JSON)"); ws.addRow(["research_stats output"]); ws.addRow([JSON.stringify(d)]);
-    await ctx.saveWb(wb, "Hadro - بيانات البحث " + o.from + " - " + o.to + ".xlsx");
+    await ctx.saveWb(wb, "حاضرو - بيانات البحث " + o.from + " - " + o.to + ".xlsx");
     msg("نزل ملف البيانات.");
   }
   const r2 = v => v == null ? null : Math.round(v * 100) / 100;
@@ -315,13 +315,13 @@
       return [new Paragraph({ bidirectional: true, alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 200, after: 80 }, children: [run("جدول (" + tn + "): " + title, { b: true, size: 24 })] }),
         new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: bd, bottom: bd, left: bd, right: bd, insideHorizontal: bd, insideVertical: bd },
           rows: [new TableRow({ tableHeader: true, children: head.map((h, i) => cell(h, { head: true, b: true, c: i > 0 })) }), ...rows.map(r => new TableRow({ cantSplit: true, children: r.map((v, i) => cell(v, { c: i > 0 })) }))] }),
-        new Paragraph({ bidirectional: true, spacing: { before: 60, after: 200 }, children: [run("المصدر: سجلات منصة Hadro، الفترة " + dstr(d.meta.from) + " – " + dstr(d.meta.to) + "." + (note ? " " + note : ""), { size: 20, i: true, color: "56645F" })] })]; };
+        new Paragraph({ bidirectional: true, spacing: { before: 60, after: 200 }, children: [run("المصدر: سجلات منصة حاضرو، الفترة " + dstr(d.meta.from) + " – " + dstr(d.meta.to) + "." + (note ? " " + note : ""), { size: 20, i: true, color: "56645F" })] })]; };
     const A = d.attendance, S = d.submissions, G = d.grading, I = d.integrity, W = d.warnings, AP = d.appeals, L = d.workload, M = d.meta, SU = d.support;
     const roles = Object.entries(M.staff_roles || {}).map(([r, n]) => n + " " + (ROLE[r] || r)).join("، ");
     const body = [];
     // الغلاف
     body.push(P("تقرير إحصائي", { center: true, b: true, size: 40, after: 120 }),
-      P("مؤشرات استخدام منصة Hadro لإدارة الحضور والتكليفات والدرجات", { center: true, b: true, size: 34, after: 120 }),
+      P("مؤشرات استخدام منصة حاضرو لإدارة الحضور والتكليفات والدرجات", { center: true, b: true, size: 34, after: 120 }),
       P(CM.APP.org, { center: true, size: 26, after: 360 }),
       P("فترة البيانات: من " + dstr(M.from) + " إلى " + dstr(M.to), { center: true }),
       P("تاريخ الاستخراج: " + new Date(M.generated_at).toLocaleString("ar-EG-u-nu-latn"), { center: true }),
@@ -331,7 +331,7 @@
       new Paragraph({ children: [new PageBreak()] }));
     // ملخص
     body.push(H1("ملخص"),
-      P("يعرض هذا التقرير مؤشرات كمية وصفية مستخرجة من السجلات الآلية لمنصة Hadro خلال الفترة المذكورة، وتشمل " + M.courses + " مقررًا دراسيًا و" + num(M.students, 0) + " طالبًا (" + num(M.enrollments, 0) + " تسجيلًا في المقررات)، وفريق تدريس فعّال من " + (roles || "—") + ". وتتناول المؤشرات خمسة محاور: كفاءة تسجيل الحضور وموثوقيته، والتواصل مع الطلبة بشأن الغياب، وتسليم التكليفات وسلامة ملفاتها، والتصحيح والتظلمات، وتوزيع عبء العمل على الفريق.", { ind: true }),
+      P("يعرض هذا التقرير مؤشرات كمية وصفية مستخرجة من السجلات الآلية لمنصة حاضرو خلال الفترة المذكورة، وتشمل " + M.courses + " مقررًا دراسيًا و" + num(M.students, 0) + " طالبًا (" + num(M.enrollments, 0) + " تسجيلًا في المقررات)، وفريق تدريس فعّال من " + (roles || "—") + ". وتتناول المؤشرات خمسة محاور: كفاءة تسجيل الحضور وموثوقيته، والتواصل مع الطلبة بشأن الغياب، وتسليم التكليفات وسلامة ملفاتها، والتصحيح والتظلمات، وتوزيع عبء العمل على الفريق.", { ind: true }),
       BL("سُجّل الحضور في " + num(A.sessions_app, 0) + " محاضرة عبر المنصة بإجمالي " + num(A.checkins, 0) + " تسجيلًا، وبلغ الوسيط الزمني لتسجيل 90% من الحاضرين " + num(k.p90) + " دقيقة من بدء المحاضرة" + (k.manMin != null ? "، مقابل نحو " + num(k.manMin) + " دقيقة تقديرية للنداء اليدوي للعدد نفسه." : ".")),
       BL("مُنعت " + num(k.rej, 0) + " محاولة تسجيل غير صحيحة (" + num(k.rejPer100) + " محاولة لكل 100 تسجيل)، منها " + num((I.by_reason || {}).replayed_qr || 0, 0) + " محاولة باستخدام رمز QR قديم و" + num((I.by_reason || {}).out_of_range || 0, 0) + " محاولة من خارج النطاق الجغرافي للقاعة."),
       BL("بلغت نسبة التسليم " + (k.subRate != null ? num(k.subRate * 100) + "%" : "—") + " من التسليمات المتوقعة، ونسبة المتأخر منها " + (k.lateRate != null ? num(k.lateRate * 100) + "%" : "—") + "، وطابقت " + (k.okRate != null ? num(k.okRate * 100) + "%" : "—") + " من الملفات المفحوصة بصمتها الرقمية المسجّلة لحظة التسليم."),
@@ -339,7 +339,7 @@
       BL("وقع " + (k.afterShare != null ? num(k.afterShare * 100) + "%" : "—") + " من إجراءات الفريق المسجّلة خارج ساعات الدوام الرسمية."));
     // ١ مقدمة
     body.push(H1("1. مقدمة"),
-      P("تُعد منصة Hadro نظامًا رقميًا لإدارة حضور المحاضرات، وتسليم التكليفات وتصحيحها، ورصد الدرجات والتظلمات، طُوِّر واستُخدم في قسم الديكور بكلية الفنون الجميلة. وتسجّل المنصة كل عملية بتوقيت الخادم في سجلات لا يحررها المستخدم، وهو ما يتيح استخراج مؤشرات سلوكية موضوعية عن الاستخدام الفعلي، بخلاف الاستبانات التي تقيس انطباعات المستخدمين.", { ind: true }),
+      P("تُعد منصة حاضرو نظامًا رقميًا لإدارة حضور المحاضرات، وتسليم التكليفات وتصحيحها، ورصد الدرجات والتظلمات، طُوِّر واستُخدم في قسم الديكور بكلية الفنون الجميلة. وتسجّل المنصة كل عملية بتوقيت الخادم في سجلات لا يحررها المستخدم، وهو ما يتيح استخراج مؤشرات سلوكية موضوعية عن الاستخدام الفعلي، بخلاف الاستبانات التي تقيس انطباعات المستخدمين.", { ind: true }),
       P("ويهدف هذا التقرير إلى وصف هذه المؤشرات وصفًا كميًا، وتوثيق طريقة حسابها وحدودها، تمهيدًا لاستخدامها في البحث العلمي مصدرًا من مصادر البيانات إلى جانب أدوات أخرى (كالملاحظة الميدانية والاستبانات). ولا يدّعي التقرير بذاته علاقة سببية بين استخدام المنصة وأي نتيجة تعليمية؛ إذ إن ذلك يتطلب تصميمًا بحثيًا مقارنًا مستقلًا (انظر قسم حدود البيانات في آخر التقرير).", { ind: true }),
       P("وتتضمن المنصة وظائف قائمة على المعالجة الذكية للبيانات، منها: رصد الدرجات بالإملاء الصوتي (التعرف الآلي على الكلام ومطابقة الاسم المنطوق بكشف المادة)، والمطابقة التقريبية للأسماء العربية، والتحقق الآلي من سلامة الملفات ببصماتها الرقمية، والتنبيه الآلي للطلبة عند بلوغ حدود الغياب. ويمكن النظر إليها بوصفها بنية رقمية تمهيدية لإدماج أدوات الذكاء الاصطناعي في العملية التعليمية، مع مراعاة أن هذه الوظائف ليست تطبيقات للذكاء الاصطناعي التوليدي.", { ind: true }));
     // ٢ المنهجية
@@ -490,12 +490,12 @@
       H1("ملحق (ب): بيانات التوثيق"), ...TBL("بيانات التوثيق", ["البند", "القيمة"], docMeta(d)),
       P("صيغة مقترحة للإشارة إلى المنصة في المراجع:", { b: true, keep: true }),
       P("راشد، أحمد محمد. (" + new Date().getFullYear() + "). Hadro: " + CM.APP.title + " [منصة إلكترونية]. " + CM.APP.org + ". https://elrashdan.github.io/classmate/", { ind: false }));
-    const doc = new Document({ creator: "Hadro", title: "تقرير إحصائي لمنصة Hadro", description: "مؤشرات استخدام مجمّعة ومجهّلة", styles: { default: { document: { run: { font: FONT, size: 26, rightToLeft: true } } } },
+    const doc = new Document({ creator: "Hadro", title: "تقرير إحصائي لمنصة حاضرو", description: "مؤشرات استخدام مجمّعة ومجهّلة", styles: { default: { document: { run: { font: FONT, size: 26, rightToLeft: true } } } },
       sections: [{ properties: { page: { margin: { top: 1300, bottom: 1300, left: 1300, right: 1500 } } },
-        footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run("Hadro · تقرير إحصائي · صفحة ", { size: 18 }), new TextRun({ children: [PageNumber.CURRENT], size: 18 })] })] }) },
+        footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run("حاضرو · تقرير إحصائي · صفحة ", { size: 18 }), new TextRun({ children: [PageNumber.CURRENT], size: 18 })] })] }) },
         children: body }] });
     const blob = await Packer.toBlob(doc), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "Hadro - تقرير البحث " + o.from + " - " + o.to + ".docx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    a.href = URL.createObjectURL(blob); a.download = "حاضرو - تقرير البحث " + o.from + " - " + o.to + ".docx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     msg("نزل التقرير.");
   }
 })();

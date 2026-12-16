@@ -7,7 +7,7 @@
   const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];
   const PN = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
   const LV = n => ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"][n] || n;
-  const TERMS = { 1: "الفصل الدراسي الأول", 2: "الفصل الدراسي الثاني", 3: "الفصل الصيفي" };
+  const TERMS = { 1: "الفصل الدراسي الأول", 2: "الفصل الدراسي الثاني", 3: "الفصل الصيفي" }, TERM_S = { 1: "الفصل الأول", 2: "الفصل الثاني", 3: "الفصل الصيفي" };
   // b178: البرنامج كله بالأرقام الإنجليزية (0-9)؛ كانت هنا بتتحوّل لهندية فيبقى «مدرج ٢» جنب «9:00» في نفس السطر
   const ar = s => String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
   const t12 = hm => { if (!hm) return ""; let [h, m] = hm.split(":").map(Number); const pm = h >= 12; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")}`; };
@@ -31,8 +31,9 @@
   /* ---------------- الحالة ---------------- */
   let X = null; // { ctx, list, cur:{tt,cohorts,slots}, mode, day, who, edit, busy, msg }
   TT.open = async ctx => {
-    X = { ctx, list: [], cur: null, mode: matchMedia("(max-width:900px)").matches ? "day" : "week", day: null, who: "", edit: null, cohortEdit: null, setOpen: false, newOpen: false, msg: "" };
+    X = { ctx, cfOnly: false, list: [], cur: null, mode: matchMedia("(max-width:900px)").matches ? "day" : "week", day: null, who: "", edit: null, cohortEdit: null, setOpen: false, newOpen: false, msg: "" };
     await loadList(); if (X.list.length) await loadTT(X.list[0].id); draw();
+    if (!TT._rs) { TT._rs = 1; addEventListener("resize", () => { if (X && X.cur && X.ctx.el.isConnected && X.ph !== isPh()) draw(); }); }
   };
   const rpc = (f, a) => X.ctx.rpc(f, a);
   const esc = s => CM.esc(s);
@@ -60,16 +61,25 @@
   }
 
   /* ---------------- الرسم ---------------- */
+  const HI = n => (window.HDS ? HDS.I(n) : "⚠"), HE = (t, p, sub) => (window.HDS ? HDS.empty(t, p, sub) : `<div class="empty">${esc(t)}</div>`);
   function draw() {
     const el = X.ctx.el, C = X.cur, admin = X.ctx.isAdmin;
     const msg = X.msg ? `<div class="msg ${X.msg[0] === "!" ? "bad" : "ok"}">${esc(X.msg.replace(/^!/, ""))}</div>` : ""; X.msg = "";
     if (!C) {
       el.innerHTML = `<section class="panel"><div class="panel-h"><div><div class="eyebrow">الجدول الدراسي وتوزيع العمل</div><h2>لا يوجد جدول بعد</h2></div></div>${msg}
-        ${admin ? newFormHtml() : `<div class="empty">لم ينشر مسؤول القسم جدولًا بعد.</div>`}</section>`;
+        ${admin ? newFormHtml() : HE("لم ينشر مسؤول القسم جدولًا بعد", "think", "سيظهر الجدول هنا فور نشره.")}</section>`;
       return wire();
     }
     const tt = C.tt, cf = conflicts(), nCf = Object.keys(cf).length;
     const people = peopleList();
+    if (!nCf) X.cfOnly = false;
+    X.ph = isPh();
+    if (X.ph) {
+      el.innerHTML = phHtml(cf, nCf, people, msg); wire();
+      const b = el.querySelector(".tt-days .on"), w = b && b.parentElement;
+      if (b) w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - (w.clientWidth - b.offsetWidth) / 2;
+      return;
+    }
     el.innerHTML = `<section class="panel tt-wrap">
       <div class="panel-h"><div><div class="eyebrow">${esc(tt.academic_year)} · ${TERMS[tt.term]} · ${CM.n(C.slots.length, CM.W.course)} في الجدول${tt.published ? ` · <span class="chip ok">منشور للطلبة</span>` : ` · <span class="chip warn">مسودة (الطلبة لا يرونه)</span>`}</div><h2>الجدول الدراسي وتوزيع العمل</h2></div>
         <div class="row">
@@ -83,12 +93,12 @@
       ${X.setOpen ? settingsHtml() : ""}
       ${X.cohortEdit ? cohortFormHtml() : ""}
       <div class="tt-bar">
-        <div class="tkseg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
-        ${X.mode === "day" ? `<div class="tt-days">${tt.days.map(d => `<button class="cchip" aria-pressed="${X.day === d}" data-ttd="${d}">${DAY[d]}</button>`).join("")}</div>` : ""}
+        <div class="tkseg seg tt-seg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
+        ${X.mode === "day" ? `<div class="tt-days days">${tt.days.map(d => `<button class="${X.day === d ? "on" : ""}" aria-pressed="${X.day === d}" data-ttd="${d}"><b>${DAY[d]}</b></button>`).join("")}</div>` : ""}
         ${X.mode !== "load" ? `<label class="tt-who"><span class="small muted">إبراز:</span><select id="ttWho"><option value="">كل الفريق</option>${people.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>` : ""}
       </div>
-      ${nCf ? `<div class="msg warn small">⚠ في ${CM.n(nCf, CM.W.course)} فيها تعارض (الشخص نفسه أو المكان نفسه في الوقت نفسه). المواد المتعارضة عليها إطار أحمر، واضغطها لعرض التفاصيل.</div>` : ""}
-      ${!C.cohorts.length ? `<div class="empty">ابدأ بإضافة الفرق والشعب. ${admin ? `<button class="btn sm primary" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
+      ${nCf ? `<div class="tt-cf"><span class="ico r">${HI("warn")}</span><div><b>في ${CM.n(nCf, CM.W.course)} تعارض</b><small>الشخص نفسه أو المكان نفسه في الوقت نفسه. المواد المتعارضة عليها إطار أحمر، اضغطها لعرض التفاصيل.</small></div></div>` : ""}
+      ${!C.cohorts.length ? `<div class="tt-empty">${HE("ابدأ بإضافة الفرق والشعب", "wave")}${admin ? `<button class="btn sm primary pri" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
         : X.mode === "day" ? dayGrid(cf) : X.mode === "week" ? weekGrid(cf) : loadHtml(people)}
       <p class="small muted tt-legend">${tt.periods.map((p, i) => `الفترة ${PN[i]}: ${rng(p.from, p.to)}`).join(" · ")}</p>
     </section>
@@ -137,8 +147,97 @@
     if (!people.length) return `<div class="empty">لم يُوزَّع فريق على المواد بعد.</div>`;
     const tt = X.cur.tt;
     return `<div class="tbl-wrap"><table class="tt-load"><thead><tr><th>الاسم</th><th class="c">فترات في الأسبوع</th>${tt.days.map(d => `<th>${DAY[d]}</th>`).join("")}</tr></thead><tbody>
-      ${people.map(p => `<tr><td><b>${esc(p.n)}</b>${p.e ? "" : ` <span class="chip none small" title="غير مرتبط بحساب في Hadro">خارجي</span>`}</td><td class="c"><b>${ar(p.periods)}</b></td>${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return `<td class="small">${ss.map(s => `<div>${esc(s.title)} <span class="muted">(${pTime(tt, s.p_from, s.p_to)})</span></div>`).join("") || `<span class="muted">—</span>`}</td>`; }).join("")}</tr>`).join("")}
+      ${people.map(p => `<tr><td><b>${esc(p.n)}</b>${p.e ? "" : ` <span class="chip none small" title="غير مرتبط بحساب في حاضرو">خارجي</span>`}</td><td class="c"><b>${ar(p.periods)}</b></td>${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return `<td class="small">${ss.map(s => `<div>${esc(s.title)} <span class="muted">(${pTime(tt, s.p_from, s.p_to)})</span></div>`).join("") || `<span class="muted">—</span>`}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div>`;
+  }
+
+  /* ---------------- الموبايل (b296): قائمة فترات بدل الجدول المقصوص ---------------- */
+  const isPh = () => Math.min(X.ctx.el.clientWidth || 9999, innerWidth) < 600;
+  const cohortOf = s => X.cur.cohorts.find(x => x.id === s.cohort_id) || { groups: [], level: 0 };
+  function phCard(s, cf, ss) {
+    const tt = X.cur.tt, c = cohortOf(s), gs = slotGroups(s, c);
+    const same = s.team.length <= 1 && (!s.team[0] || !s.team[0].g);
+    const hit = whoHas(s), rooms = [...new Set([s.room, ...s.team.map(t => t.room)].filter(Boolean))];
+    const team = same ? (s.team[0] && s.team[0].staff.length ? [esc(s.team[0].staff.map(p => p.n).join(CM.sep))] : [])
+      : s.team.filter(t => t.staff.length).map(t => `<b>${esc(gName(t.g))}</b>${esc(t.staff.map(p => p.n).join(CM.sep))}`);
+    const span = s.p_to - s.p_from + 1;
+    const rest = X.ctx.isAdmin && s.groups && s.groups.length && c.groups.some(g => !s.groups.includes(g))
+      ? c.groups.filter(g => !s.groups.includes(g) && !ss.some(o => o !== s && o.cohort_id === s.cohort_id && o.p_from <= s.p_to && o.p_to >= s.p_from && o.groups.includes(g))) : [];
+    return `<button class="tt-pc ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}">
+      <span class="tt-pc-h"><span class="tt-pc-lv">${esc(cohortName(c))}</span><span class="tt-pc-e">${rooms.length ? `<span class="tt-room">${esc(rooms.join(" / "))}</span>` : ""}${cf[s.id] ? `<span class="tt-pc-w">${HI("warn")}تعارض</span>` : ""}</span></span>
+      <b class="tt-pc-t">${esc(s.title)}</b>
+      <span class="tt-pc-m"><span>${pTime(tt, s.p_from, s.p_to)}${span > 1 ? ` · ${CM.n(span, CM.W.period)}` : ""}</span><span>${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).join("، ")}` : `كل المجموعات (${ar(gs.length)})`}</span></span>
+      ${team.length ? `<span class="tt-pc-tm">${team.map(l => `<span>${l}</span>`).join("")}</span>` : `<span class="tt-pc-tm muted">بدون فريق بعد</span>`}
+    </button>${rest.length ? `<button class="tt-add3" data-tta="${c.id}|${s.day}|${s.p_from}|${s.p_to}|${rest.join(",")}">${HI("plus")}مادة لباقي المجموعات في نفس الوقت</button>` : ""}`;
+  }
+  function offBox(off) {
+    if (!off.length) return "";
+    const lv = [];
+    off.forEach(c => { let g = lv.find(x => x.l === c.level); if (!g) lv.push(g = { l: c.level, t: [] }); g.t.push(c.track || ""); });
+    lv.sort((a, b) => a.l - b.l);
+    return `<section class="tt-offb" aria-label="إجازة اليوم"><header><span class="tt-offi" aria-hidden="true">${HI("absent")}</span><b>إجازة اليوم</b><span class="tt-offn">${ar(off.length)}</span></header><ul>${lv.map(g => `<li><b>المستوى ${LV(g.l)}</b><span>${g.t.map(t => `<i>${t ? esc(t) : "الفرقة كاملة"}</i>`).join("")}</span></li>`).join("")}</ul></section>`;
+  }
+  function phDay(d, cf) {
+    const tt = X.cur.tt, C = X.cur, admin = X.ctx.isAdmin;
+    const off = C.cohorts.filter(c => (c.off_days || []).includes(d)), ord = id => C.cohorts.findIndex(c => c.id === id);
+    let ss = C.slots.filter(s => s.day === d && !off.some(c => c.id === s.cohort_id));
+    if (X.cfOnly) ss = ss.filter(s => cf[s.id]);
+    const addC = admin ? C.cohorts.filter(c => !(c.off_days || []).includes(d)) : [];
+    const body = tt.periods.map((p, i) => {
+      const n = i + 1, here = ss.filter(s => s.p_from === n).sort((a, b) => ord(a.cohort_id) - ord(b.cohort_id)), cont = ss.some(s => s.p_from < n && s.p_to >= n);
+      if (X.cfOnly && !here.length) return "";
+      const add = !addC.length ? "" : addC.length === 1
+        ? `<button class="tt-pa btn sm" data-tta="${addC[0].id}|${d}|${n}" title="إضافة مادة في الفترة ${PN[i]}" aria-label="إضافة مادة في الفترة ${PN[i]}">${HI("plus")}</button>`
+        : CM.dd(HI("plus"), [`<div class="dd-h">إضافة مادة في الفترة ${PN[i]} لـ</div>`, ...addC.map(c => `<button class="dd-i" data-tta="${c.id}|${d}|${n}">${esc(cohortName(c))}</button>`)], { end: true, cls: "tt-pa", title: `إضافة مادة في الفترة ${PN[i]}` });
+      return `<section class="tt-pp"><header class="tt-pph"><span class="tt-ppn">${ar(n)}</span><span class="tt-ppt"><b>الفترة ${PN[i]}</b><small>${rng(p.from, p.to)}</small></span>${add}</header>
+        ${here.length ? `<div class="tt-pcs">${here.map(s => phCard(s, cf, ss)).join("")}</div>` : `<p class="tt-pe">${cont ? "مستمرة من الفترة السابقة" : "لا مواد في هذه الفترة"}</p>`}</section>`;
+    }).join("");
+    return `<div class="tt-pl">${offBox(off)}${body || `<p class="tt-pe">لا مواد متعارضة في هذا اليوم.</p>`}</div>`;
+  }
+  function phWeek(cf) {
+    const C = X.cur, chev = `<svg class="tt-wdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+    return `<div class="tt-wk">${C.tt.days.map(d => { const n = C.slots.filter(s => s.day === d && (!X.cfOnly || cf[s.id])).length;
+      return `<details class="tt-wd" ${d === X.day ? "open" : ""}><summary><b>${DAY[d]}</b><span>${n ? CM.n(n, CM.W.course) : "لا مواد"}</span>${chev}</summary>${phDay(d, cf)}</details>`; }).join("")}</div>`;
+  }
+  function phLoad(people) {
+    if (!people.length) return `<div class="empty">لم يُوزَّع فريق على المواد بعد.</div>`;
+    const tt = X.cur.tt;
+    return `<div class="tt-lcs">${people.map(p => `<div class="tt-lc"><div class="tt-lch"><b>${esc(p.n)}</b>${p.e ? "" : `<span class="chip none small" title="غير مرتبط بحساب في حاضرو">خارجي</span>`}<span class="tt-lcn">${CM.n(p.periods, CM.W.period)}</span></div>
+      ${tt.days.map(d => { const ss = p.slots.filter(s => s.day === d).sort((a, b) => a.p_from - b.p_from); return ss.length ? `<div class="tt-lcd"><span>${DAY[d]}</span><div>${ss.map(s => `<span>${esc(s.title)} <i>${pTime(tt, s.p_from, s.p_to)}</i></span>`).join("")}</div></div>` : ""; }).join("")}</div>`).join("")}</div>`;
+  }
+  const MIC = n => `<span class="dd-ic">${HI(n)}</span>`;
+  const MROW = (at, n, t, sub, x) => `<button class="dd-i tt-mi${x || ""}" ${at}>${MIC(n)}<span class="tt-mt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+  function phHtml(cf, nCf, people, msg) {
+    const C = X.cur, tt = C.tt, admin = X.ctx.isAdmin;
+    const pick = X.list.length > 1
+      ? `<label class="tt-term"><select id="ttPick" aria-label="الفصل الدراسي">${X.list.map(x => `<option value="${x.id}" ${x.id === tt.id ? "selected" : ""}>${esc(x.academic_year)} · ${TERM_S[x.term]}</option>`).join("")}</select></label>`
+      : `<span class="tt-term"><span>${esc(tt.academic_year)} · ${TERM_S[tt.term]}</span></span>`;
+    const people2 = X.mode !== "load" ? people : [];
+    const flt = X.mode !== "load" && people2.length ? CM.dd(`${HI("filter")}${X.who ? `<i class="tk-vwn">1</i>` : ""}`, [`<div class="dd-h">إبراز مواد عضو هيئة تدريس</div>`,
+      `<label class="dd-sel"><span>تظهر مواده واضحة وتخفت باقي المواد.</span><select id="ttWho"><option value="">كل الفريق</option>${people2.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>`],
+      { end: true, cls: "tt-flt", title: "إبراز عضو هيئة تدريس" }) : "";
+    // b303: قائمة «المزيد» بتصميم حاضرو: مجموعات في بطاقات، أيقونة لكل صف، مفتاح للنشر، تصدير في زرّين، والفرق في قائمة فرعية واحدة
+    const more = CM.dd(HI("more"), [
+      admin ? `<div class="dd-grp"><button class="dd-i tt-mi tt-pubr${tt.published ? " on" : ""}" id="ttPub" role="switch" aria-checked="${!!tt.published}">${MIC("eye")}<span class="tt-mt"><b>ظاهر للطلبة</b><small>${tt.published ? "منشور: يراه الطلبة الآن" : "مسودة: لا يراه الطلبة بعد"}</small></span><i class="tt-sw" aria-hidden="true"></i></button></div>` : "",
+      `<div class="dd-grp"><div class="dd-h">تصدير</div><div class="tt-exp"><button class="dd-i" id="ttXls">${HI("download")}<span><b>إكسل</b><small>بشكل الجدول الرسمي</small></span></button><button class="dd-i" id="ttPdf">${HI("file")}<span><b>PDF</b><small>للطباعة</small></span></button></div>${X.who ? MROW('id="ttXlsWho"', "download", `جدول ${esc(X.who.split("|")[1])} فقط`, "إكسل") : ""}</div>`,
+      admin ? `<div class="dd-grp"><div class="dd-h">إعداد الجدول</div>${MROW('id="ttSet"', "gear", "الفترات والأيام والأماكن", "وعنوان الجدول")}${MROW('id="ttAddC"', "plus", "إضافة فرقة أو شعبة")}${C.cohorts.length ? `<details class="tt-msub"><summary class="dd-i tt-mi">${MIC("users")}<span class="tt-mt"><b>تعديل الفرق والشعب</b><small>اختر الفرقة لتعديلها</small></span><i class="tt-cn">${C.cohorts.length}</i>${HI("chevd")}</summary><div class="tt-cl">${C.cohorts.map(c => `<button class="dd-i" data-ttc="${c.id}">${esc(cohortName(c))}</button>`).join("")}</div></details>` : ""}</div>
+      <div class="dd-grp">${MROW('id="ttNew"', "cal", "جدول لفصل دراسي جديد")}${MROW('id="ttDel"', "trash", "حذف هذا الجدول", "", " danger")}</div>` : ""
+    ], { end: true, cls: "tt-more", title: "خيارات الجدول" });
+    const today = new Date().getDay();
+    return `<section class="panel tt-wrap tt-mob">
+      <div class="tt-tb">${pick}${flt}${more}</div>
+      <div class="tt-st">${tt.published ? `<span class="chip ok">منشور للطلبة</span>` : `<span class="chip warn">مسودة: الطلبة لا يرونه</span>`}<span>${CM.n(C.slots.length, CM.W.course)} في الجدول</span></div>
+      ${msg}
+      ${X.newOpen ? newFormHtml() : ""}
+      ${X.setOpen ? settingsHtml() : ""}
+      ${X.cohortEdit ? cohortFormHtml() : ""}
+      <div class="tkseg seg tt-seg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
+      ${X.mode === "day" ? `<div class="tt-days days" role="tablist">${tt.days.map(d => `<button class="${X.day === d ? "on" : ""}" aria-pressed="${X.day === d}" data-ttd="${d}">${DAY[d]}${d === today ? `<i title="اليوم"></i>` : ""}</button>`).join("")}</div>` : ""}
+      ${nCf && X.mode !== "load" ? `<button class="tt-cfr ${X.cfOnly ? "on" : ""}" id="ttCf" aria-pressed="${!!X.cfOnly}"><span class="ico r">${HI("warn")}</span><span class="tt-cft"><b>${CM.n(nCf, CM.W.course)} فيها تعارض</b><small>${X.cfOnly ? "تظهر المتعارضة فقط. اضغط لعرض الكل." : "اضغط لعرض المواد المتعارضة فقط."}</small></span></button>` : ""}
+      ${!C.cohorts.length ? `<div class="tt-empty">${HE("ابدأ بإضافة الفرق والشعب", "wave")}${admin ? `<button class="btn sm primary pri" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
+        : X.mode === "day" ? phDay(X.day, cf) : X.mode === "week" ? phWeek(cf) : phLoad(people)}
+    </section>
+    ${X.edit ? slotSheetHtml(cf) : ""}`;
   }
 
   /* ---------------- النماذج ---------------- */
@@ -151,7 +250,7 @@
         <label class="f"><span>الفصل</span><select id="tnT"><option value="1">الأول</option><option value="2" ${m >= 2 && m < 7 ? "selected" : ""}>الثاني</option><option value="3">الصيفي</option></select></label>
         ${X.list.length ? `<label class="f"><span>ابدأ من</span><select id="tnC"><option value="">الفرق من مواد الفصل (فارغ)</option>${X.list.map(x => `<option value="${x.id}">نسخة من ${esc(x.academic_year)} · ${TERMS[x.term]}</option>`).join("")}</select></label>` : ""}
       </div>
-      <p class="small muted">تُنشأ الفرق والشعب وعدد الطلبة ومجموعاتهم تلقائيًّا من مواد الفصل المسجّلة في Hadro، ويمكنك تعديلها.</p>
+      <p class="small muted">تُنشأ الفرق والشعب وعدد الطلبة ومجموعاتهم تلقائيًّا من مواد الفصل المسجّلة في حاضرو، ويمكنك تعديلها.</p>
       <div class="row"><button class="btn primary" id="tnGo">إنشاء الجدول</button>${X.cur ? `<button class="btn ghost" id="tnX">إلغاء</button>` : ""}</div></div>`;
   }
   function settingsHtml() {
@@ -191,8 +290,8 @@
       <div class="hc-h"><b>${e.id ? "تعديل مادة" : "مادة جديدة"} · ${esc(cohortName(c))}</b><button class="btn sm ghost icon" id="tseX" aria-label="إغلاق">✕</button></div>
       <div class="hc-b tt-ed">
         ${issues.length ? `<div class="msg warn small">⚠ تعارض: ${issues.map(esc).join(" · ")}</div>` : ""}
-        <label class="f"><span>المادة</span><select id="tseC"><option value="">— مادة غير مسجلة في Hadro (اكتب اسمها) —</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-        ${!e.course_id ? `<label class="f"><span>اسم المادة</span><input id="tseT" value="${esc(e.title)}" placeholder="مثلًا: تصميم 3"></label>` : `<p class="small muted">المادة مرتبطة بـ Hadro، لذلك تظهر في جدول كل طالب مسجّل فيها مع فريق مجموعته ومكانها.</p>`}
+        <label class="f"><span>المادة</span><select id="tseC"><option value="">— مادة غير مسجلة في حاضرو (اكتب اسمها) —</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+        ${!e.course_id ? `<label class="f"><span>اسم المادة</span><input id="tseT" value="${esc(e.title)}" placeholder="مثلًا: تصميم 3"></label>` : `<p class="small muted">المادة مرتبطة بـ حاضرو، لذلك تظهر في جدول كل طالب مسجّل فيها مع فريق مجموعته ومكانها.</p>`}
         <div class="f"><span>اليوم</span><div class="cchips">${tt.days.map(d => `<button type="button" class="cchip" aria-pressed="${e.day === d}" data-sed="${d}" ${(c.off_days || []).includes(d) ? "disabled title='إجازة الفرقة'" : ""}>${DAY[d]}</button>`).join("")}</div></div>
         <div class="split-f">
           <label class="f"><span>من الفترة</span><select id="tseA">${tt.periods.map((p, i) => `<option value="${i + 1}" ${e.p_from === i + 1 ? "selected" : ""}>${PN[i]} (${t12(p.from)})</option>`).join("")}</select></label>
@@ -227,6 +326,7 @@
     on("#ttDel", async () => { if (!(await CM.confirm("حذف هذا الجدول نهائيًّا بكل مواده؟", { ok: "حذف الجدول", danger: true }))) return; act(() => rpc("tt_delete", { tid: X.cur.tt.id }), "حُذف الجدول.", true); });
     const addC = () => { X.cohortEdit = { level: 1, track: "", students: null, groups: ["1", "2", "3", "4"], off_days: [] }; X.setOpen = false; draw(); };
     on("#ttAddC", addC); on("#ttAddC2", addC);
+    on("#ttCf", () => { X.cfOnly = !X.cfOnly; draw(); });
     on("#ttXls", () => exportTT(false)); on("#ttPdf", () => exportTT(true)); on("#ttXlsWho", () => exportWho());
     // جدول جديد
     on("#tnX", () => { X.newOpen = false; draw(); });

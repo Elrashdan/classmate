@@ -2102,8 +2102,12 @@ begin
   nxt := greatest(last_at + interval '3 days',
     case when n30 >= 4 then (select min(at) + interval '30 days' from (select at from device_moves where student_code = code order by at desc limit 4) x) end);
   if nxt <= now() then nxt := null; end if;
+  -- حساب التجربة (الكود 1) مستثنى من مهلة النقل بطلب أحمد، 15 ديسمبر 2026
+  if code = '1' then nxt := null; end if;
   if not coalesce(p_confirm, false) then
-    return json_build_object('info', true, 'label', st.device_label, 'bound_at', st.device_bound_at, 'next_at', nxt);
+    -- b233: pk = عدد البصمات، عشان شاشة النقل ما تعرضش «انقل ببصمتي» لطالب ما سجّلش بصمة
+    return json_build_object('info', true, 'label', st.device_label, 'bound_at', st.device_bound_at, 'next_at', nxt,
+      'pk', (select count(*) from student_passkeys where student_code = code));
   end if;
   if nxt is not null then raise exception 'move_too_soon'; end if;
   if exists (select 1 from students where device_id = p_device and student_code <> code) then raise exception 'device_taken'; end if;
@@ -8124,3 +8128,71 @@ $a$, '');
   if f = o then raise exception 'b221 student_tasks pattern'; end if;
   execute f;
 end $do$;
+
+-- ===================== update-82: لوحة «التصحيح» لهيئة التدريس: «جاهز للإعلان» و«أُعلن» =====================
+-- قراءة فقط: التكليفات اللي اترصد فيها درجات في مواد العضو (صاحب المادة أو معيد فيها)، مع عدد الطلبة والتسليمات والمرصود.
+create or replace function public.staff_task_board() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare me text := my_email(); out json;
+begin
+  if staff_role() is null then raise exception 'not_allowed'; end if;
+  select coalesce(json_agg(x order by x.released, x.last desc nulls last), '[]') into out from (
+    select t.id, t.course_id, c.name course, t.title, t.max_grade, t.due_at, t.mode, t.grp, t.released,
+           (select count(*) from enrollments e where e.course_id = t.course_id and (coalesce(t.grp, '') = '' or e.grp = t.grp)) n,
+           count(s.submitted_at) sub,
+           count(s.grade) graded,
+           round(avg(s.grade), 2) avg,
+           max(s.graded_at) last
+      from courses c join tasks t on t.course_id = c.id
+      left join submissions s on s.task_id = t.id
+      where not c.archived and (c.owner_email = me or exists (select 1 from course_tas a where a.course_id = c.id and a.email = me))
+      group by t.id, c.name
+      having count(s.grade) > 0
+  ) x;
+  return out;
+end $$;
+revoke all on function public.staff_task_board() from public, anon;
+grant execute on function public.staff_task_board() to authenticated;
+
+-- ===================== update-83: الميدترم =====================
+-- تكليف واحد في المادة (أو واحد لكل مجموعة) يُعلَّم «الميدترم»: لا يُستبعد أبدًا عند حساب «أعلى N تكليف»،
+-- ويُحسب في كشف الكنترول بنسبة ثابتة من الأعمال الفصلية (20% افتراضيًّا، يغيّرها صاحب المادة).
+-- إضافة فقط: عمودان بقيم افتراضية ودالتان جديدتان، ولا يتغير شيء في البيانات الحالية.
+alter table public.tasks add column if not exists is_midterm boolean not null default false;
+alter table public.courses add column if not exists midterm_pct numeric(5,2) not null default 20
+  check (midterm_pct > 0 and midterm_pct < 100);
+create unique index if not exists tasks_one_midterm on public.tasks (course_id, coalesce(grp, '')) where is_midterm;
+
+create or replace function public.set_task_midterm(tid uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare t tasks; v boolean := coalesce(p_on, false);
+begin
+  select * into t from tasks where id = tid;
+  if t.id is null then raise exception 'not_found'; end if;
+  if not course_owner(t.course_id) then raise exception 'not_allowed'; end if;
+  if t.is_midterm = v then return; end if;
+  if v then
+    -- ميدترم واحد لكل طالب: تكليف عام يلغي أي ميدترم آخر في المادة، وتكليف مجموعة يلغي ميدترم مجموعته والعام
+    update tasks set is_midterm = false
+      where course_id = t.course_id and is_midterm and id <> tid
+        and (coalesce(t.grp, '') = '' or coalesce(grp, '') = '' or grp = t.grp);
+  end if;
+  update tasks set is_midterm = v where id = tid;
+  perform log_audit(t.course_id, case when v then 'جعل التكليف «' || t.title || '» الميدترم (نسبة ثابتة من الأعمال الفصلية لا تُستبعد)'
+    else 'ألغى تعيين التكليف «' || t.title || '» ميدترم' end);
+end $$;
+
+create or replace function public.set_course_midterm_pct(cid uuid, p_pct numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare c courses;
+begin
+  if not course_owner(cid) then raise exception 'not_allowed'; end if;
+  if p_pct is null or p_pct <= 0 or p_pct >= 100 then raise exception 'bad_grade'; end if;
+  select * into c from courses where id = cid;
+  if c.midterm_pct = p_pct then return; end if;
+  update courses set midterm_pct = p_pct where id = cid;
+  perform log_audit(cid, 'غيّر نسبة الميدترم من الأعمال الفصلية من ' || trim_scale(c.midterm_pct)::text || '% إلى ' || trim_scale(p_pct)::text || '%');
+end $$;
+
+revoke all on function public.set_task_midterm(uuid, boolean), public.set_course_midterm_pct(uuid, numeric) from public, anon;
+grant execute on function public.set_task_midterm(uuid, boolean), public.set_course_midterm_pct(uuid, numeric) to authenticated;
