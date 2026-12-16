@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b329">
+<link rel="stylesheet" href="hd-2.css?v=b331">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1497,7 +1497,7 @@
   const CCOL = ["l", "a", "b", "r"];
   function cHead(c) {
     const gs = D && D.cid === c.id ? groupsOf().length : 0, n = D && D.cid === c.id ? D.enroll.length : null;
-    const meta = [cCode(c) ? `<bdi dir="ltr">${esc(cCode(c))}</bdi>` : "", n == null ? "" : CM.n(n, CM.W.student), gs > 1 ? CM.n(gs, ["مجموعة", "مجموعتان", "مجموعات", "مجموعة"]) : "", esc(TERMS[c.term] ? TERMS[c.term].replace("الفصل الدراسي ", "الفصل ") : ""), c.archived ? "مؤرشفة" : ""].filter(Boolean).join(" · ");
+    const meta = [cCode(c) ? `<bdi dir="ltr">${esc(cCode(c))}</bdi>` : "", n == null ? "" : CM.n(n, CM.W.student), gs > 1 ? CM.n(gs, ["مجموعة", "مجموعتان", "مجموعات", "مجموعة"]) : "", esc(TERMS[c.term] ? TERMS[c.term].replace("الفصل الدراسي ", "الفصل ") : ""), c.archived ? "مؤرشفة" : ""].filter(Boolean).map(x=>`<span class="chd-mc">${x}</span>`).join("");
     const ci = Math.max(0, courses.findIndex(x => x.id === c.id));
     const lv = liveMode();
     return `<div class="chd${lv ? " lv" : ""}"><div class="chd-t"><span class="ico ${CCOL[ci % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0">${lv ? `<small class="chd-k">المادة</small>` : ""}${courses.length > 1 && !lv ? `<button type="button" class="chd-name" data-open="cpick" aria-haspopup="dialog"><b>${esc(c.name)}</b>${H.I("chevd")}</button>` : `<b>${esc(c.name)}</b>`}<small class="chd-meta">${meta}</small></div>${courses.length > 1 ? `<button type="button" class="btn sm out dd" data-open="cpick" aria-haspopup="dialog"><span${lv ? "" : ' class="hide-ph"'}>${lv ? "تغيير" : "تغيير المادة"}</span>${H.I("chevd")}</button>` : ""}</div>
@@ -2926,17 +2926,17 @@
       ${t ? "" : `<div class="modepick" role="radiogroup">
         <button type="button" role="radio" data-mode="submit" aria-checked="${!man}"><b>تسليم من الطلبة</b><small>يرفع الطالب عمله من صفحته، وتصحّحه وأنت تراه</small></button>
         <button type="button" role="radio" data-mode="manual" aria-checked="${man}"><b>رصد يدوي</b><small>بلا تسليم إلكتروني: عمل في المرسم أو لوحات ورقية، وترصد الدرجات في الكشف</small></button></div>`}
-      <div class="settings">
+      <div class="tf-sec">الأساسيات</div><div class="settings">
         <label class="f" style="grid-column:1/-1"><span>${man ? "اسم الرصد" : "العنوان"}</span><input type="text" id="tfTitle" maxlength="200" value="${esc(t ? t.title : "")}" placeholder="${man ? "مثلًا: اسكتشات المرسم · الأسبوع الثالث" : "مثلًا: المشروع الأول · تصميم فراغ داخلي"}"></label>
-        ${man ? "" : `<label class="f" style="grid-column:1/-1"><span>المطلوب (يظهر للطالب)</span><textarea id="tfDet" maxlength="4000" placeholder="المقاس، والخامة، وعدد اللوحات، وطريقة الإخراج…">${esc(t ? t.details : "")}</textarea></label>`}
-        <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : 10}" ${partsOf(t) ? "disabled" : ""}></label>
+        ${man ? "" : `<details class="tf-det" style="grid-column:1/-1" ${t && t.details ? "open" : ""}><summary><b>إضافة المطلوب</b><small>اختياري · يظهر للطالب</small></summary><label class="f"><span>المطلوب (يظهر للطالب)</span><textarea id="tfDet" maxlength="4000" placeholder="المقاس، والخامة، وعدد اللوحات، وطريقة الإخراج…">${esc(t ? t.details : "")}</textarea></label></details>`}
         ${gs.length ? `<label class="f"><span>لمن</span><select id="tfGrp"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${t && t.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}
-        ${man ? "" : `<label class="f"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" id="tfDue" value="${due}"></label>`}
-        <fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
+        <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : 10}" ${partsOf(t) ? "disabled" : ""}></label>
+        ${man ? "" : `<label class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" id="tfDue" value="${due}"></label>`}
+        <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div><fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
           <label><input type="radio" name="tfPlace" value="college" ${!t || !t.at_home ? "checked" : ""}> <b>في الكلية</b> · يُشترط حضور الطالب محاضرة ${man ? "يوم الاستلام" : "يوم الطرح"}</label>
           <label><input type="radio" name="tfPlace" value="home" ${t && t.at_home ? "checked" : ""}> <b>في البيت</b> · لا يُشترط الحضور</label></fieldset>
         <div class="tf-col" id="tfCol" style="grid-column:1/-1" ${t && t.at_home ? "hidden" : ""}>
-          <div class="tf-dayrow">
+          <button type="button" class="tf-pick" id="tfDayBtn"><span><b>${man ? "يوم الاستلام" : "يوم طرح المشروع"}</b><small id="tfDaySum">اختر اليوم من التقويم</small></span><span class="tf-badge">يوم محاضرة</span><span>‹</span></button><div class="tf-dayrow" hidden>
             ${man ? `<label class="f"><span>يوم الاستلام</span><input type="date" id="tfDay" value="${t && hasDueDay(t) ? localDT(t.due_at).slice(0, 10) : ""}"></label>`
               : `<label class="f"><span>يوم طرح المشروع (في المحاضرة)</span><input type="date" id="tfPres" value="${t && t.present_day ? esc(pdStr(t)) : ""}"></label>`}
             <div class="tf-cal" id="tfCal"></div>
@@ -3022,6 +3022,7 @@
   }
   const readParts = el => [...el.querySelectorAll("#tfParts .tfp-row")].map(r => ({ name: r.querySelector(".tfpN").value.trim(), max: Number(toNum(r.querySelector(".tfpM").value)) }));
   function wireTaskForm(el, t) {
+    const db = el.querySelector("#tfDayBtn"); if (db) { const inp = el.querySelector("#tfPres") || el.querySelector("#tfDay"), sum = el.querySelector("#tfDaySum"), upd = () => { if (inp && inp.value) sum.textContent = new Date(inp.value + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" }); }; upd(); if (inp) inp.addEventListener("change", upd); db.onclick = () => { const r = el.querySelector(".tf-dayrow"); r.hidden = !r.hidden; if (!r.hidden) drawCal(el); }; const cal = el.querySelector("#tfCal"); if (cal) cal.addEventListener("click", () => setTimeout(upd, 0)); }
     const sh = el.querySelector('[data-pop="tkform"]'); if (sh) { requestAnimationFrame(() => H.open("tkform")); sh.addEventListener("hd-close", () => { if (tkForm) { tkForm = null; tfMinus.for = null; renderTasks(); } }); }
     calYM = null; drawCal(el);
     const pon = el.querySelector("#tfPartsOn");
@@ -3399,14 +3400,14 @@
       ${msgHtml("tasks")}${D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
       ${tkQ2 === "list" && D.tasks.length ? tkToolbar() : ""}
       ${tkQ2 === "req" ? tkReqHtml(c) : tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
-      ${tkForm === "new" ? H.sheet("tkform", taskFormHtml(null), { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
+      ${tkForm === "new" ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(null)}</div>`, { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
       ${D.tasks.length ? tkGqHtml(c)
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${tkSetCard(c)}`}
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
     wireTaskForm(el, null);
     const cka = $("#tkCheckAll"); if (cka) cka.onclick = () => checkAllFiles();
-    const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); const i = $("#tfTitle"); if (i) i.focus(); };
+    const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; renderTasks(); const r2 = $("#tkFindQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
@@ -3542,7 +3543,7 @@
       ${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
       ${ufTaskHtml(t)}
-      ${tkForm === t.id ? H.sheet("tkform", taskFormHtml(t), { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
+      ${tkForm === t.id ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(t)}</div>`, { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
       ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
         ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b>${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
         <div class="row"><button class="btn sm danger" id="tdGo">حذف</button><button class="btn sm ghost" id="tdCancel">إلغاء</button></div></div>` : ""}
