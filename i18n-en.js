@@ -1917,6 +1917,7 @@ window.HADRO_EN = {
 "اختر المحاضرة": "Choose the lecture",
 "لم يطّلع": "Not seen",
 "{0} من {1}": "{0} of {1}",
+"{0} من {1} سلّموا": "{0} of {1} submitted",
 "على إشعار إنذاره الحالي بعد. يظهر الإشعار للطالب عند فتح البرنامج.": "haven't seen their current warning notice yet. The notice appears to the student when they open the app.",
 "وقد اطّلع الجميع على إشعارات إنذاراتهم.": "and everyone has seen their warning notices.",
 "حدود الإنذارات: غيابان إنذار أول، و3 إنذار ثانٍ، و4 إنذار ثالث ونهائي، و5 انسحاب إجباري.{0}": "Warning thresholds: two absences is a first warning, 3 a second warning, 4 a third and final warning, and 5 compulsory withdrawal.{0}",
