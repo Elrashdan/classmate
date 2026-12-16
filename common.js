@@ -68,9 +68,10 @@
       let r = EN[s];
       // أول نمط كل أجزائه العربي اتترجمت يكسب؛ لو مفيش، أول نمط اتطابق والعربي فيه يفضل زي ما هو (اسم مادة أو طالب)
       if (r == null) { let fb = null; for (const P of pats) {
-        const m = match(s, P.lits); if (!m) continue; let ok = true;
-        const out = norm(P.en.replace(/\{(\d+)\}/g, (x, d) => { const j = P.idx.indexOf(+d); const v = j < 0 ? "" : norm(m[j] || ""); if (!AR.test(v)) return v; const t = depth < 2 ? tr(v, depth + 1) : null; if (t == null) ok = false; return t != null ? t : ISO(v); }));
-        if (ok) { r = out; break; } if (fb == null) fb = out;
+        const m = match(s, P.lits); if (!m) continue; let ok = true, hit = 0;
+        const out = norm(P.en.replace(/\{(\d+)\}/g, (x, d) => { const j = P.idx.indexOf(+d); const v = j < 0 ? "" : norm(m[j] || ""); if (!AR.test(v)) { if (v) hit++; return v; } const t = depth < 2 ? tr(v, depth + 1) : null; if (t == null) ok = false; else hit++; return t != null ? t : ISO(v); }));
+        // b314: نمط قصير زي «{0} في {1}» مايتطبّقش على اسم عربي كامل (اسم مادة فيه «في») لو ولا جزء منه اتترجم
+        if (ok) { r = out; break; } if (fb == null && (hit || P.w > 3)) fb = out;
       } if (r == null && fb != null) r = segs(s, depth) || fb; }
       // جملة مركّبة بـ « · »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
       if (r == null) r = segs(s, depth);

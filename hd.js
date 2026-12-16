@@ -265,7 +265,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const tidy = () => { sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("dragging"); };
     if (dy > g.h * .3 || (g.v > .5 && dy > 20)) {
       sh.style.transition = red ? "none" : "transform .2s cubic-bezier(.2,.7,.3,1)"; sh.style.transform = "translateY(110%)";
-      setTimeout(() => { shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
+      setTimeout(() => { dgEnd = 0; shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
     } else { sh.style.transition = red ? "none" : "transform .22s cubic-bezier(.2,.8,.3,1.1)"; sh.style.transform = "translateY(0)"; setTimeout(tidy, 240); }
   }
   D.addEventListener("touchstart", e => { if (e.touches.length === 1) dStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
