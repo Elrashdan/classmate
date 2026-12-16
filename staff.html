@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b338">
+<link rel="stylesheet" href="hd-2.css?v=b339">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -2926,13 +2926,13 @@
       ${t ? "" : `<div class="modepick" role="radiogroup">
         <button type="button" role="radio" data-mode="submit" aria-checked="${!man}"><b>تسليم من الطلبة</b><small>يرفع الطالب عمله من صفحته، وتصحّحه وأنت تراه</small></button>
         <button type="button" role="radio" data-mode="manual" aria-checked="${man}"><b>رصد يدوي</b><small>بلا تسليم إلكتروني: عمل في المرسم أو لوحات ورقية، وترصد الدرجات في الكشف</small></button></div>`}
-      <div class="tf-sec">الأساسيات</div><div class="settings">
+      <div class="settings"><div class="tf-sec" style="grid-column:1/-1">الأساسيات</div>
         <label class="f" style="grid-column:1/-1"><span>${man ? "اسم الرصد" : "العنوان"}</span><input type="text" id="tfTitle" maxlength="200" value="${esc(t ? t.title : "")}" placeholder="${man ? "مثلًا: اسكتشات المرسم · الأسبوع الثالث" : "مثلًا: المشروع الأول · تصميم فراغ داخلي"}"></label>
         ${man ? "" : `<details class="tf-det" style="grid-column:1/-1" ${t && t.details ? "open" : ""}><summary><b>إضافة المطلوب</b><small>اختياري · يظهر للطالب</small></summary><label class="f"><span>المطلوب (يظهر للطالب)</span><textarea id="tfDet" maxlength="4000" placeholder="المقاس، والخامة، وعدد اللوحات، وطريقة الإخراج…">${esc(t ? t.details : "")}</textarea></label></details>`}
         ${gs.length ? `<label class="f"><span>لمن</span><select id="tfGrp"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${t && t.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}
         <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : 10}" ${partsOf(t) ? "disabled" : ""}></label>
-        ${man ? "" : `<label class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" id="tfDue" value="${due}"></label>`}
-        <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div><fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
+                <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div>
+          ${man ? "" : `<label class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" id="tfDue" value="${due}"></label>`}<fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
           <label><input type="radio" name="tfPlace" value="college" ${!t || !t.at_home ? "checked" : ""}> <b>في الكلية</b></label>
           <label><input type="radio" name="tfPlace" value="home" ${t && t.at_home ? "checked" : ""}> <b>في البيت</b></label></fieldset>
         <div class="tf-col" id="tfCol" style="grid-column:1/-1" ${t && t.at_home ? "hidden" : ""}>
@@ -2941,7 +2941,7 @@
               : `<label class="f"><span>يوم طرح المشروع (في المحاضرة)</span><input type="date" id="tfPres" value="${t && t.present_day ? esc(pdStr(t)) : ""}"></label>`}
             <div class="tf-cal" id="tfCal"></div>
           </div>
-          <p class="small muted" style="margin:8px 0 0;text-align:center">النقطة الخضراء: يوم محاضرة · الدائرة: اليوم</p>
+          <p class="small muted" style="margin:8px 0 0;text-align:center">المربع الأسود: محاضرة اتاخدت · الحلقة الخضراء: محاضرة جاية · الدائرة: اليوم</p>
         </div>
         <details class="ss-adv tf-adv" style="grid-column:1/-1" ${advOpen ? "open" : ""}><summary><span><b>إعدادات إضافية</b><small class="muted">${man ? "" : "التسليم المتأخر، و"}تقسيم الدرجة، والخصم، والطالب الغائب. اتركها كما هي إن لم تحتجها.</small></span><span class="ss-adv-l">تغيير</span></summary>
           <div class="settings">
