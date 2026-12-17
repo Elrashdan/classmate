@@ -924,12 +924,16 @@
     if (!n && f.placeholder && f.placeholder.trim() !== "—") n = f.placeholder.replace(/[.…]+$/, "").trim();
     if (n) f.setAttribute("aria-label", n.slice(0, 120));
   };
-  let a11yQ = 0;
+  let a11yQ = 0, a11yRoots = null;
   const a11yPass = () => {
     a11yQ = 0; if (!srLive.isConnected && document.body) document.body.appendChild(srLive);
-    document.querySelectorAll("input,select,textarea").forEach(nameField);
+    // سرعة: بعد أول مرة نفحص ما أُضيف فقط، لا كل خانات الصفحة عند كل تغيير
+    const roots = a11yRoots; a11yRoots = null;
+    const scan = (sel, f) => { if (!roots) return document.querySelectorAll(sel).forEach(f);
+      roots.forEach(r => { if (!r.isConnected) return; if (r.matches(sel)) f(r); r.querySelectorAll(sel).forEach(f); }); };
+    scan("input,select,textarea", nameField);
     // الرسايل الجديدة (msg/toast) تتقري
-    document.querySelectorAll(".hd-flt:not([data-said]), .msg[role=status]:not([data-said]), .msg[role=alert]:not([data-said])").forEach(m => { m.dataset.said = "1"; CM.announce(m.textContent); });
+    scan(".hd-flt:not([data-said]), .msg[role=status]:not([data-said]), .msg[role=alert]:not([data-said])", m => { m.dataset.said = "1"; CM.announce(m.textContent); });
     const app = document.getElementById("app");
     if (app && !app.hasAttribute("role")) { app.setAttribute("role", "main"); app.id = "app"; }
     // b189: الشريط العلوي مرسوم جوه #app (المحتوى الرئيسي)، وقارئ الشاشة كان بيشوفه «رأس صفحة» متداخل جوه المحتوى (axe: landmark-banner-is-top-level).
@@ -941,7 +945,8 @@
       document.body.insertBefore(a, document.body.firstChild);
     }
   };
-  new MutationObserver(ms => { if (!a11yQ && ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches("input,select,textarea,.msg,.hd-flt") || n.querySelector("input,select,textarea,.msg,.hd-flt"))))) a11yQ = setTimeout(a11yPass, 60); }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(a11yPass, 0);
+  new MutationObserver(ms => { const add = []; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.matches("input,select,textarea,.msg,.hd-flt") || n.querySelector("input,select,textarea,.msg,.hd-flt"))) add.push(n); }));
+    if (add.length) { a11yRoots = (a11yRoots || []).concat(add); if (!a11yQ) a11yQ = setTimeout(a11yPass, 60); } }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(a11yPass, 0);
   /* b189: النوافذ (WCAG 2.4.3 / 2.1.2): Tab يدور داخل النافذة المفتوحة ولا يهرب للصفحة خلفها،
      وعند إغلاقها يرجع التركيز إلى الزر الذي فتحها بدل أن يضيع في أول الصفحة. يعمل على كل [aria-modal=true] تلقائيًّا. */
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),summary';

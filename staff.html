@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b378">
+<link rel="stylesheet" href="hd-2.css?v=b379">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -55,7 +55,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b380"></script>
+<script src="common.js?v=b381"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -1454,7 +1454,7 @@
     };
   }
   /* حاضرو (التصميم الجديد): الإطار المشترك لصفحة المحاضر: القائمة الجانبية + الشريط العلوي + قائمة الحساب */
-  let sview = "home", shellCid = null, pgCache = {}, pgCacheD = null, navOnly = false, pgRestored = false;   // القسم المفتوح في القائمة الجانبية + المادة التي بُني الهيكل الحالي عليها
+  let sview = "home", shellCid = null, pgCache = {}, pgKept = {}, pgCacheD = null, navOnly = false, pgRestored = false;   // القسم المفتوح في القائمة الجانبية + المادة التي بُني الهيكل الحالي عليها
   const VTT = { home: "", courses: "موادي", course: "موادي", grade: "التصحيح", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   function sNavOn() { return view === "course" ? (ctab === "live" && sview === "live" ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
   const RETT = { home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
@@ -1630,22 +1630,59 @@
   // سرعة: تجهيز شاشة التكليفات كاملة في وقت الخمول وإبقاؤها جاهزة للتبديل الفوري عند ضغطة «التصحيح»،
   // بدل بنائها لحظة الضغطة. تُبنى مخفية بنفس حالة الضغطة (بحاجة إلى تصحيح/قائمة)، وتُلغى عند تغيّر البيانات.
   function tkCacheKey() { return "course:tasks:" + (curId || "") + ":" + gradeSeg + ":" + tkQ2; }
-  function tkCacheDrop() { Object.keys(pgCache).forEach(k => { if (k.startsWith("course:tasks:")) delete pgCache[k]; }); }
+  // سرعة: الرئيسية وشاشة التكليفات تبقيان مرسومتين فعليًا في الصفحة مخفيتين (شفافية صفر، بلا لمس ولا تركيز)،
+  // فالضغطة تبدّل الظهور فقط بدل إعادة إدخال مئات العناصر وحساب أنماطها وتخطيطها ورسمها لحظتها.
+  // تُبطَلان عند تغيّر البيانات (pgCacheD) أو الدرجات (tkCacheDrop) أو المادة، فلا تظهر بيانات قديمة كمؤكدة.
+  const pgKeepable = k => !!k && (k.startsWith("home::") || k.startsWith("course:tasks:"));
+  // الشاشتان المحفوظتان بهندسة مطلقة ثابتة نفسها ظاهرةً ومخفية، وعنصر حجز في منطقة التمرير
+  // يحمل ارتفاع الظاهرة، فالتبديل شفافية فقط بلا إعادة تخطيط للصفحة كلها.
+  function pgSpacer(main) {
+    let sp = main.querySelector(":scope > .pg-spacer");
+    if (!sp) { sp = document.createElement("div"); sp.className = "pg-spacer"; sp.setAttribute("aria-hidden", "true"); sp.style.cssText = "height:0;pointer-events:none"; main.prepend(sp); }
+    return sp;
+  }
+  const pgRO = window.ResizeObserver ? new ResizeObserver(es => { es.forEach(e => { e.target.dataset.h = e.target.offsetHeight; if (!e.target.dataset.kept && e.target.isConnected) { const m = e.target.closest(".main"); if (m) pgSpacer(m).style.height = e.target.dataset.h + "px"; } }); }) : null;
+  function pgGeom(el, ref) { el.style.cssText = `position:absolute;top:${ref.offsetTop}px;left:0;right:0;width:100%;will-change:transform;z-index:0`; }
+  function pgHide(el) {
+    el.dataset.h = el.offsetHeight;
+    if (el.style.position !== "absolute") pgGeom(el, el);
+    el.dataset.kept = "1"; el.setAttribute("aria-hidden", "true"); try { el.inert = true; } catch (e) {}
+    el.style.opacity = "0"; el.style.pointerEvents = "none";
+    if (pgRO) pgRO.observe(el);
+  }
+  function pgShow(el, h) {
+    delete el.dataset.kept; el.removeAttribute("aria-hidden"); try { el.inert = false; } catch (e) {}
+    el.style.opacity = "1"; el.style.pointerEvents = "";
+    const m = el.closest(".main"); if (m && (h || el.dataset.h)) pgSpacer(m).style.height = (h || el.dataset.h) + "px";
+    if (pgRO) pgRO.observe(el);
+  }
+  function pgDropKept() { Object.keys(pgKept).forEach(k => { pgKept[k].remove(); delete pgKept[k]; }); }
+  // عند إخفاء شاشة نحذف المحفوظة القديمة من عائلتها فقط (رئيسية/تكليفات)، ونبقي العائلة الأخرى جاهزة
+  function pgDropFamily(key) { const fam = key.startsWith("home::") ? "home::" : "course:tasks:"; Object.keys(pgKept).forEach(k => { if (k !== key && k.startsWith(fam)) { pgKept[k].remove(); delete pgKept[k]; } }); }
+  function tkCacheDrop() {
+    Object.keys(pgCache).forEach(k => { if (k.startsWith("course:tasks:")) delete pgCache[k]; });
+    Object.keys(pgKept).forEach(k => { if (k.startsWith("course:tasks:")) { pgKept[k].remove(); delete pgKept[k]; } });
+  }
   function prewarmTasks(c) {
-    if (!D || D.cid !== c.id || view === "course" || $("#tasksPanel") || tkSel || tkStu || tkForm) return;
-    if (pgCacheD !== D) { pgCache = {}; pgCacheD = D; }
+    if (!D || D.cid !== c.id || view === "course" || tkSel || tkStu || tkForm) return;
+    if (pgCacheD !== D) { pgCache = {}; pgDropKept(); pgCacheD = D; }
     const key = "course:tasks:" + c.id + ":grade:list";
-    if (pgCache[key]) return;
-    const keep = { gradeSeg, tkQ2, tkLay };
-    gradeSeg = "grade"; tkQ2 = "list";
+    if (pgKept[key] || pgCache[key]) return;
+    const main = app.querySelector(".app .main"), cur = app.querySelector(".app .pg:not([data-kept])");
+    if (!main || !cur) return;
+    const keep = { gradeSeg, tkQ2, tkLay, ctab };
+    gradeSeg = "grade"; tkQ2 = "list"; ctab = "tasks";
     const host = document.createElement("div");
-    host.className = "pg sv-course ct-tasks"; host.hidden = true; host.setAttribute("aria-hidden", "true");
+    host.className = "pg sv-course ct-tasks"; host.dataset.key = key;
     host.innerHTML = courseBody(c);
-    app.appendChild(host);
-    try { renderTasks(); } catch (e) { host.remove(); gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; return; }
-    pgCache[key] = [...host.childNodes];
-    host.remove();
-    gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2;
+    main.appendChild(host);
+    pgGeom(host, cur);
+    host.dataset.kept = "1"; host.setAttribute("aria-hidden", "true"); try { host.inert = true; } catch (e) {}
+    host.style.opacity = "0"; host.style.pointerEvents = "none";
+    try { renderTasks(); host.dataset.h = host.offsetHeight; } catch (e) { host.remove(); gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab; return; }
+    pgKept[key] = host;
+    if (pgRO) pgRO.observe(host);
+    gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab;
   }
   function render() {
     unlockScroll();
@@ -1653,24 +1690,53 @@
     if (!feed && !loadFeed.tried && ["home", "grade", "courses"].includes(view)) loadFeed();
     // سرعة: الهيكل (تنقّل وشريط علوي ونوافذ) يبقى حيًّا بين الشاشات، ويتبدّل جسم الشاشة فقط.
     // جسم الشاشة لا يُبنى إلا عند الحاجة: عند استعادة شاشة محفوظة أو مجهّزة مسبقًا لا نبنيه ثم نرميه.
-    const pg = app.querySelector(".app .pg");
+    let pg = app.querySelector(".app .pg:not([data-kept])");
     const fast = pg && shellCid === String(curId || "") && ["home", "courses", "course", "profile"].includes(view) && !app.querySelector(".sht.on,.pop.on");
     const nav = navOnly; navOnly = false; pgRestored = false;
     let body = null;
     const makeBody = () => body ??= view === "home" ? homeHtml(c) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
     if (fast) {
-      if (pgCacheD !== D) { pgCache = {}; pgCacheD = D; }
+      if (pgCacheD !== D) { pgCache = {}; pgDropKept(); pgCacheD = D; }
       const pgKey = view === "course" && ctab === "tasks" ? tkCacheKey() : view + ":" + (view === "course" ? ctab : "") + ":" + (curId || "");
       const vals = {}; pg.querySelectorAll("input[id],textarea[id]").forEach(i => { if (i.type !== "file" && i.type !== "checkbox" && i.type !== "radio" && !i.hasAttribute("data-nokeep") && i.value) vals[i.id] = i.value; });
       const foc = document.activeElement && pg.contains(document.activeElement) && document.activeElement.id;
-      if (pg.dataset.key && pg.dataset.key !== pgKey && pg.childNodes.length) pgCache[pg.dataset.key] = [...pg.childNodes];
-      pg.className = `pg sv-${view}${view === "course" ? " ct-" + ctab : ""}`;
-      pg.dataset.key = pgKey;
-      const cachedPg = nav && pgCache[pgKey];
-      if (cachedPg && cachedPg.length) { pg.replaceChildren(...cachedPg); delete pgCache[pgKey]; pgRestored = true; }
-      else CM.html(pg, makeBody());
+      const keptPg = nav && pgKey !== pg.dataset.key && pgKept[pgKey];
+      if (keptPg) {
+        const keptH = keptPg.offsetHeight;
+        // الشاشة المطلوبة مرسومة أصلًا: نخفي الحالية (أو نحفظها) ونُظهر المطلوبة فقط
+        if (pgKeepable(pg.dataset.key) && pg.childNodes.length) { pgDropFamily(pg.dataset.key); pgHide(pg); pgKept[pg.dataset.key] = pg; }
+        else { if (pg.dataset.key && pg.childNodes.length) pgCache[pg.dataset.key] = [...pg.childNodes]; pg.remove(); }
+        delete pgKept[pgKey]; pg = keptPg;
+        if (view === "course") pg.querySelectorAll(".tabpane").forEach(pn => pn.hidden = pn.id !== "pane-" + ctab);
+        pgShow(pg, keptH); pgRestored = true;
+      } else if (nav && pgKey !== pg.dataset.key && pgKeepable(pg.dataset.key) && pg.childNodes.length) {
+        // نبقي الحالية مرسومة مخفية لعودة فورية، ونبني المطلوبة في عنصر جديد
+        const old = pg; pgDropFamily(old.dataset.key); pgHide(old); pgKept[old.dataset.key] = old;
+        pg = document.createElement("div");
+        pg.className = `pg sv-${view}${view === "course" ? " ct-" + ctab : ""}`; pg.dataset.key = pgKey;
+        old.after(pg);
+        const mn = pg.closest(".main"); if (mn) pgSpacer(mn).style.height = "0";
+        const cachedPg = pgCache[pgKey];
+        if (cachedPg && cachedPg.length) { pg.replaceChildren(...cachedPg); delete pgCache[pgKey]; pgRestored = true; }
+        else CM.html(pg, makeBody());
+      } else {
+        if (pg.style.position !== "absolute") { const mn = pg.closest(".main"); if (mn) pgSpacer(mn).style.height = "0"; }
+        if (pg.dataset.key && pg.dataset.key !== pgKey && pg.childNodes.length) pgCache[pg.dataset.key] = [...pg.childNodes];
+        pg.className = `pg sv-${view}${view === "course" ? " ct-" + ctab : ""}`;
+        pg.dataset.key = pgKey;
+        const cachedPg = nav && pgCache[pgKey];
+        if (cachedPg && cachedPg.length) { pg.replaceChildren(...cachedPg); delete pgCache[pgKey]; pgRestored = true; }
+        else CM.html(pg, makeBody());
+      }
       const hd = app.querySelector("header.top"), topKey = view + ":" + ctab + ":" + (curId || "") + ":" + bellCount() + ":" + !!(D && running());
-      if (hd && hd.dataset.topkey !== topKey) { hd.outerHTML = H.topbar(sTop(c)); const nh = app.querySelector("header.top"); if (nh) nh.dataset.topkey = topKey; }
+      if (hd && hd.dataset.topkey !== topKey) {
+        // سرعة: غالبًا يتغيّر العنوان فقط؛ نحدّثه نصيًا بدل إعادة بناء الشريط كله (بحث وجرس وحساب)
+        const tp = sTop(c), ttl = hd.querySelector(".ttl"), backBtn = hd.querySelector("[data-sret],[data-sgo=\"courses\"].ib");
+        const wantBack = !!tp.back, hasAct = !!hd.querySelector("[data-sgo=\"newc\"]"), wantAct = tp.actions.includes("newc");
+        if (ttl && wantBack === !!backBtn && wantAct === hasAct) ttl.innerHTML = `<b>${tp.title}</b>${tp.sub ? `<small>${tp.sub}</small>` : ""}`;
+        else hd.outerHTML = H.topbar(tp);
+        const nh = app.querySelector("header.top"); if (nh) nh.dataset.topkey = topKey;
+      }
       const on = sNavOn(), ug = sUngraded(), live = !!(D && running());
       app.querySelectorAll(".nav [data-sgo]").forEach(a => {
         const k = a.dataset.sgo, sel = k === on;
@@ -1684,25 +1750,39 @@
       Object.keys(vals).forEach(id => { const i = document.getElementById(id); if (i && !i.value && pg.contains(i)) i.value = vals[id]; });
       if (foc) { const f = document.getElementById(foc); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
     } else {
-      pgCache = {}; pgCacheD = D;
+      pgCache = {}; pgKept = {}; pgCacheD = D;
       H.render(app, sShell(makeBody()), { top: lastRise !== view + (view === "course" ? ":" + (c && c.id) : "") });
       shellCid = String(curId || "");
       const npg = app.querySelector(".app .pg"); if (npg) npg.dataset.key = view === "course" && ctab === "tasks" ? tkCacheKey() : view + ":" + (view === "course" ? ctab : "") + ":" + (curId || "");
     }
     if (lastRise !== view + (view === "course" ? ":" + (c && c.id) : "")) { lastRise = view + (view === "course" ? ":" + (c && c.id) : ""); H.scrollTop(); }
-    wireHome(c); navMark(); bellBadge();
-    // سرعة: ربط النوافذ والبحث والجرس لا يحجب أول رسم؛ يتم في الإطار التالي، والأحدث فقط.
+    // سرعة: عند استعادة شاشة مرسومة بالتنقل، كل الربط (العناصر مربوطة أصلًا) وسجل التنقل يتأجلان
+    // لما بعد أول رسم فعلًا (إطاران)، لا للإطار التالي الذي يسبق الرسم ويحبسه.
+    const deferWire = nav && pgRestored;
+    if (!deferWire) navMark();
+    const wireAll = () => {
+      wireHome(c); bellBadge();
+      if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
+      if (view === "courses") wireCourses();
+      if (view === "grade") wireDash();
+      document.querySelectorAll("[data-ct]").forEach(b => b.onclick = e => { e.preventDefault(); showTab(b.dataset.ct); });
+      renderTail(c);
+      // إن بقيت كروت لم تُضف لأن قائمة أخرى أخذت مكانها، تُستكمل بعد أول رسم لا قبله
+      if (view === "course" && ctab === "tasks" && document.querySelector("#tasksPanel [data-tkmore]") && !tkPendingCards.length && !tkSel && !tkStu) renderTasks();
+    };
     const rseq = ++renderSeq;
-    requestAnimationFrame(() => { if (rseq !== renderSeq) return; wirePicker(); wireBell(); wireSearch(); tabBadges(); wireLate(); });
-    if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
-    if (view === "courses") wireCourses();
-    if (view === "grade") wireDash();
-    document.querySelectorAll("[data-ct]").forEach(b => b.onclick = e => { e.preventDefault(); showTab(b.dataset.ct); });
-    requestAnimationFrame(ctbShow);
-    renderTail(c);
+    const afterPaint = f => requestAnimationFrame(() => requestAnimationFrame(() => { const idle = window.requestIdleCallback || (g => setTimeout(g, 50)); idle(f, { timeout: 250 }); }));
+    if (deferWire) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(navMark, 0)));
+    afterPaint(() => { if (rseq !== renderSeq) return; if (deferWire) wireAll(); wirePicker(); wireBell(); wireSearch(); tabBadges(); wireLate(); ctbShow(); });
+    if (!deferWire) wireAll();
   }
   let renderSeq = 0;
+  let wireLateShell = null;
   function wireLate() {
+    // سرعة: النوافذ تبقى حية بين الشاشات؛ إعادة ربطها وبناء قائمة مقررات «مادة جديدة» كل تنقل عمل مهدور
+    const shellEl = app.querySelector(".app");
+    if (shellEl && shellEl === wireLateShell && view !== "timetable") return;
+    wireLateShell = shellEl;
     const c = course();
     const out = $("#out"); if (out) out.onclick = () => signOut();
     ["#goHelp", "#goHelp2"].forEach(s => { const gh = $(s); if (gh) gh.onclick = () => openStaffHelp(); });
