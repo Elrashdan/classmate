@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b371">
+<link rel="stylesheet" href="hd-2.css?v=b375">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -312,7 +312,11 @@
       await loadBase();
       try { store.del(SREQ); } catch (e) {}
       staffPushSync();
-      await loadCourse();
+      // سرعة: نرسم الصفحة فورًا بعد loadBase (الرئيسية فيها هيكل تحميل جاهز عند غياب D:
+      // dhKpis/dhChart/dhTodo)، وبيانات المادة تتحمّل في الخلفية؛ عند وصولها loadCourse0 يعيد الرسم.
+      // لا يُعرض أي كشف أو درجة قبل وصول البيانات: renderPane يعرض «جارٍ التحميل» ما دام D غير جاهز.
+      render();
+      loadCourse().catch(showErr);
       CM.gate({ who: "staff", err: errText, get: () => rpc("staff_gate"), accept: v => rpc("staff_policy_accept", { v }),
         submit: (sid, a, dec, con, sec) => rpc("staff_survey_submit", { sid, p_answers: a, p_declined: dec, p_consent: con, p_seconds: sec }) });
     } catch (e) { app.innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; }
@@ -475,7 +479,17 @@
   let ldN = 0;
   const ldOn = () => { ldN++; document.documentElement.classList.add("cm-ld"); };
   const ldOff = () => { ldN = Math.max(0, ldN - 1); if (!ldN) document.documentElement.classList.remove("cm-ld"); };
-  async function loadCourse() { ldOn(); try { return await loadCourse0(); } finally { ldOff(); } }
+  let lcP = null, lcId = null;
+  function loadCourse() {
+    const id = curId;
+    // منع تكرار التحميل الثقيل نفسه لو ضغط المستخدم «التصحيح» أثناء تحميل المادة في الخلفية.
+    // الدمج فقط ما دامت بيانات هذه المادة غير معروضة بعد (D فارغ أو لمادة أخرى)،
+    // فلا يمكن أن يكون المستخدم كتب درجة عليها أثناء التحميل؛ بعد العرض كل loadCourse تحميل جديد كالمعتاد.
+    if (lcP && String(lcId) === String(id) && (!D || String(D.cid) !== String(id))) return lcP;
+    ldOn(); lcId = id;
+    lcP = (async () => { try { return await loadCourse0(); } finally { ldOff(); if (String(lcId) === String(id)) { lcP = null; lcId = null; } } })();
+    return lcP;
+  }
   async function loadCourse0() {
     stopLoops();
     const c = course();
@@ -714,7 +728,7 @@
   let tabIntroOn = false;
   function tabIntro(k) { /* b188: الشرح بملء الشاشة يظهر مرة واحدة بس (أول قسم تفتحه)، مش في كل قسم */ if (tabIntroOn || !TAB_INTRO[k] || CM.seen("st_" + k) || Object.keys(TAB_INTRO).some(x => CM.seen("st_" + x))) return; tabIntroOn = true; CM.intro("st_" + k, TAB_INTRO[k], { doneText: "فهمت" }).then(() => { tabIntroOn = false; }); }
   function renderPane(k) {
-    if (!D) return;
+    if (!D || String(D.cid) !== String(curId)) { const el = $("#pane-" + k); if (el) el.innerHTML = H.loading("جارٍ تحميل بيانات المادة…"); return; }
     try { ({ live: () => { renderSession(); renderLive(); }, students: renderRoster, reg: renderRegister, report: renderReport, tasks: renderTasks, team: renderTeam, log: renderAudit }[k] || (() => {}))(); } catch (e) { console.error(e); }
   }
   function showTab(k) {
@@ -1422,7 +1436,7 @@
     if (view === "home") return dhHiHtml(c);
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: "موادي", sub: "", back: 1 };
-    if (view === "grade") { const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
+    if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
     if (view === "courses") { const cur = scopedC(courses).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة" : CM.n(cur, CM.W.course)) : "" }; }
     if (view === "admin") return { title: me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
     if (view === "timetable") return { title: "الجدول الدراسي", sub: isDept() ? "الأيام والفترات والأماكن" : "كما نشره المسؤول" };
