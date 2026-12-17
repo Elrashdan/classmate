@@ -169,11 +169,34 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     app.classList.remove("ov"); openK.clear();
   }
   function toggle(k, btn) { const app = appOf(btn), p = app && app.querySelector(`[data-pop="${k}"]`); if (p && p.classList.contains("on")) { close(app); return false; } return open(k, btn); }
+  /* b392: نظام رسائل سريعة عام — كل رسالة إعلامية/نجاح/معلومة تظهر popup
+     سفليًا فوق شريط التنقل 5 ثوانٍ بشريط عدّ تنازلي، وتختفي وحدها أو
+     بـ× أو بالسحب لتحت/يمين/شمال، بلا إزاحة أي محتوى في الصفحة. */
   function toast(t, o) {
-    o = o || {}; const app = D.querySelector(".screen .app"); if (!app) return;
-    app.querySelectorAll(".toast").forEach(x => x.remove());
-    const el = D.createElement("div"); el.className = "toast" + (o.bad ? " bad" : ""); el.setAttribute("role", "status"); el.textContent = t; app.appendChild(el);
-    setTimeout(() => el.remove(), o.ms || 2800);
+    o = o || {}; const ms = o.ms || 5000;
+    D.querySelectorAll(".hd-toastpop").forEach(x => x.remove());
+    const el = D.createElement("div");
+    el.className = "hd-toastpop" + (o.bad ? " bad" : o.info ? " info" : " ok");
+    el.setAttribute("role", o.bad ? "alert" : "status");
+    el.style.setProperty("--ms", ms + "ms");
+    const tx = D.createElement("span"); tx.className = "hd-toastpop-t"; tx.textContent = t;
+    const x = D.createElement("button"); x.type = "button"; x.className = "hd-toastpop-x";
+    x.setAttribute("aria-label", D.documentElement.lang === "en" ? "Dismiss" : "تجاهل"); x.textContent = "×";
+    const bar = D.createElement("i"); bar.className = "hd-toastpop-bar";
+    el.append(tx, x, bar); D.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("on"));
+    let gone = false;
+    const kill = () => { if (gone) return; gone = true; el.classList.remove("on"); setTimeout(() => el.remove(), 220); };
+    const timer = setTimeout(kill, ms);
+    x.onclick = () => { clearTimeout(timer); kill(); };
+    let sx = null, sy = null;
+    el.addEventListener("pointerdown", e => { if (e.target === x) return; sx = e.clientX; sy = e.clientY; el.setPointerCapture(e.pointerId); el.classList.add("drag"); });
+    el.addEventListener("pointermove", e => { if (sx == null) return; const dx = e.clientX - sx, dy = Math.max(0, e.clientY - sy);
+      el.style.transform = `translate(${dx}px,${dy}px)`; el.style.opacity = String(Math.max(.25, 1 - Math.max(Math.abs(dx), dy) / 220)); });
+    const up = e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = sy = null; el.classList.remove("drag");
+      if (dy > 56 || Math.abs(dx) > 72) { clearTimeout(timer); kill(); } else { el.style.transform = ""; el.style.opacity = ""; } };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    return el;
   }
   // يرسم الشاشة ويحافظ على مكان التمرير والقوائم المفتوحة
   function render(el, html, o) {

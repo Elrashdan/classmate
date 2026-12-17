@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b391">
+<link rel="stylesheet" href="hd-2.css?v=b392">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -62,7 +62,7 @@
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b325"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b326"></script>
+<script src="hd.js?v=b327"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -471,8 +471,10 @@
     const own = D.sessions.filter(s => !s.cancelled && isOwn(s, e)).length, att = D.sessions.filter(s => !s.cancelled && counted((D.att[s.id] || {})[e.student_code])).length;
     return { own, att, pct: own ? Math.min(100, Math.round(att / own * 100)) : 0 };
   }
-  const say = (k, text) => { flash[k] = text; };
-  const msgHtml = k => flash[k] ? `<div class="msg ${flash[k].startsWith("!") ? "bad" : "ok"}">${esc(flash[k].replace(/^!/, ""))}</div>` : "";
+  /* b392: رسائل النجاح/القرار/المعلومة لا تُرسم داخل الصفحة ولا تزيحها؛
+     تظهر toast سريعًا قابلًا للتجاهل/السحب ثم تختفي (H.toast). */
+  const say = (k, text) => { const bad = String(text).startsWith("!"); H.toast(String(text).replace(/^!/, ""), { bad }); };
+  const msgHtml = k => "";
 
   /* ======================= data ======================= */
   // شريط تحميل رفيع فوق الصفحة: عشان الضغطة يبان إنها اشتغلت ومتحسّش إن الموقع علّق
@@ -1691,8 +1693,9 @@
       : r === "admin" ? `هذه مادة ${esc(staffName(c.owner_email))} ولك فيها صلاحيات صاحب المادة`
       : r === "viewer" ? `هذه مادة ${esc(staffName(c.owner_email))}، للقراءة والتصدير فقط` : "";
     const noteHtml = !note ? "" : c.no_owner && isOwner(c)
-      ? `<div class="msg warn c-role" role="note">${note}</div>`
-      : `<details class="msg info c-role"><summary>${short}<span class="c-role-more">التفاصيل ${H.I("chevd")}</span></summary><p>${note}</p></details>`;
+      ? `<div class="msg warn c-role" role="note">${note}</div>` : "";
+    if (note && !(c.no_owner && isOwner(c))) { const key = "cm_role_toast_" + c.id + "_" + r;
+      try { if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); setTimeout(() => H.toast(short, { info: true }), 350); } } catch (e) {} }
     return `${cHead(c)}${noteHtml}<div id="rsReqs" hidden></div>${panes}`;
   }
   function ttBody() { return `<div id="ttArea">${H.loading("جارٍ تحميل الجدول…")}</div>`; }
@@ -1992,7 +1995,7 @@
     if (scan) scan.busy = false;
   }
 
-  const toast = text => { const m = document.createElement("div"); m.className = "msg ok hd-flt"; m.setAttribute("role", "status"); m.textContent = text; document.body.appendChild(m); setTimeout(() => m.remove(), 5000); };
+  const toast = text => H.toast(text);
   // b175: إجراء قابل للتراجع — يُنفَّذ بعد 4 ثوانٍ، و«تراجع» يلغيه قبل أن يصل إلى الخادم
   const undoQ = new Map();
   function undoToast(key, text, run, onUndo) {
@@ -2008,7 +2011,7 @@
   function flushUndo() { [...undoQ.values()].forEach(u => { clearTimeout(u.t); u.done(); u.run(); }); }
   addEventListener("pagehide", flushUndo);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushUndo(); });
-  const showErr = e => { skHide(true); const m = document.createElement("div"); m.className = "msg bad hd-flt"; m.setAttribute("role", "alert"); m.textContent = errText(e); document.body.appendChild(m); setTimeout(() => m.remove(), 6000); };
+  const showErr = e => { skHide(true); H.toast(errText(e), { bad: true, ms: 6000 }); };
   async function act(fn, after) { try { await fn(); } catch (e) { showErr(e); } if (after) await after().catch(showErr); }
 
   /* ---------- lecture panel ---------- */
@@ -4908,12 +4911,12 @@
     const grp = l => { const m = {}; l.forEach(a => { const k = String(a.task_id || a.task || ""); (m[k] = m[k] || { id: k, t: D.tasks.find(y => String(y.id) === String(a.task_id)), name: a.task || "", n: 0, since: a.created_at }); m[k].n++; if (a.created_at < m[k].since) m[k].since = a.created_at; }); return Object.values(m).sort((a, b) => String(a.since).localeCompare(String(b.since))); };
     const ap = grp(apOpenL()), pt = grp(ptOpenL());
     const qCard = (x, k) => `<div class="card tk tk-link"><div class="tk-h"><span class="ico ${k === "ap" ? "b" : "a"}">${H.I("inbox")}</span><div class="tk-t"><b>${esc(x.t ? x.t.title : x.name || "تكليف")}</b><small>${esc(c.name)}${x.t && x.t.grp ? " · مجموعة " + esc(x.t.grp) : ""}</small></div></div><div class="tk-f"><span class="cnt inf"><b class="num">${x.n}</b> ${k === "ap" ? "تظلم بانتظار الرد" : "التماس بانتظار قرارك"}</span><small>${x.since ? "أقدمها " + esc(ago(x.since)) : ""}</small><button type="button" class="btn sm pri" data-qgrp="${k}|${esc(x.id)}">راجع</button></div></div>`;
-    const sec = (title, l, k, emptyT, emptyB) => `<div class="stack"><h4>${title}</h4>${l.length ? l.map(x => qCard(x, k)).join("") : H.empty(emptyT, "peace", emptyB)}</div>`;
+    const sec = (title, l, k, emptyT, emptyB) => `<div class="stack tk-req-sec"><h4 class="tk-req-h">${title}<span class="tk-req-n num">${l.reduce((a, x) => a + x.n, 0)}</span></h4>${l.length ? l.map(x => qCard(x, k)).join("") : H.empty(emptyT, "peace", emptyB)}</div>`;
     return `<div class="gq tk-req">${sec("التظلمات", ap, "ap", "لا توجد تظلمات بانتظار الرد", "حين يتظلم طالب من درجة تكليف في هذه المادة يظهر تظلمه هنا، متجمعًا تحت تكليفه.")}
       ${sec("الالتماسات", pt, "pt", "لا التماسات بانتظار قرارك", "الالتماس طلب من طالب فاته موعد التسليم أن يُفتح له التسليم. حين يصل التماس في هذه المادة يظهر هنا، متجمعًا تحت تكليفه.")}</div>`;
   }
   const qTaskName = () => { if (!qTask) return ""; const t = D.tasks.find(y => String(y.id) === qTask.id); return t ? t.title : qTask.id; };
-  const qBackHtml = () => qTask ? `<div class="row" style="margin:0 0 10px"><button type="button" class="btn sm out" data-qback>${ICO('<path d="M9 5l7 7-7 7"/>')} كل الطلبات</button><b>${esc(qTaskName())}</b></div>` : "";
+  const qBackHtml = () => qTask ? `<div class="row q-back" style="margin:0 0 10px"><button type="button" class="btn sm out" data-qback>${ICO('<path d="M9 5l7 7-7 7"/>')} كل الطلبات</button><b>${esc(qTaskName())}</b></div>` : "";
   function petitionsHtml(c) {
     // b200: التماس اتقبل والمهلة خلصت والطالب ماسلّمش: بيطلع مع المنتظرة، ومعاه «مدّ المهلة»
     const all = D.petitions || [], open = ptOpenL().filter(p => !qTask || String(p.task_id || p.task || "") === qTask.id), old = all.filter(p => p.status !== "pending" && !ptLapsed(p) && (!qTask || String(p.task_id || p.task || "") === qTask.id));
