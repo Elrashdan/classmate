@@ -236,7 +236,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const scr = t.closest(".screen"); if (!scr) return;
     if (t.closest('a[href="#"]')) e.preventDefault();
     const app = t.closest(".app") || scr;
-    const mn = t.closest("[data-mini]"); if (mn) { app.classList.add("tg"); clearTimeout(app._tg); app._tg = setTimeout(() => app.classList.remove("tg"), 450); app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); miniLab(app); return; }
+    const mn = t.closest("[data-mini]"); if (mn) { app.classList.add("navtg"); clearTimeout(app._tg); app._tg = setTimeout(() => app.classList.remove("navtg"), 450); app.classList.toggle("mini"); st.set("cm_hd_mini", app.classList.contains("mini") ? "1" : ""); miniLab(app); return; }
     const op = t.closest("[data-open]"); if (op) { e.preventDefault(); toggle(op.dataset.open, op); return; }
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
