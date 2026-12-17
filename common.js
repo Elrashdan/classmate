@@ -161,7 +161,7 @@
     let t = 0; const all = () => { clearTimeout(t); t = setTimeout(() => document.querySelectorAll(".tbl-wrap").forEach(mark), 180); };
     document.addEventListener("scroll", e => { const w = e.target; if (w && w.classList && w.classList.contains("tbl-wrap")) mark(w); }, true);
     addEventListener("resize", all);
-    document.addEventListener("DOMContentLoaded", () => { try { new MutationObserver(all).observe(document.body, { childList: true, subtree: true }); } catch (e) {} all(); });
+    document.addEventListener("DOMContentLoaded", () => { try { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains("tbl-wrap") || n.querySelector(".tbl-wrap"))))) all(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} all(); });
   })();
   CM.store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -624,7 +624,7 @@
     addEventListener("scroll", () => { if (!dkRaf) dkRaf = requestAnimationFrame(() => { dkRaf = 0; dock(); }); if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
     addEventListener("resize", () => requestAnimationFrame(frame));
     let mt = null; const sched = () => { clearTimeout(mt); mt = setTimeout(() => { mark(); CM.dockSync(); }, 40); };
-    const start = () => { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true }); sched(); };
+    const start = () => { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(".ctabs,.nx-dock,.nav") || n.querySelector(".ctabs,.nx-dock"))))) sched(); }).observe(document.body, { childList: true, subtree: true }); sched(); };
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
     document.addEventListener("cm-look", () => { document.querySelectorAll("[data-nxr]").forEach(e => delete e.dataset.nxr); sched(); });
     // ميل خفيف للكروت مع حركة الماوس
@@ -941,7 +941,7 @@
       document.body.insertBefore(a, document.body.firstChild);
     }
   };
-  new MutationObserver(() => { if (!a11yQ) a11yQ = setTimeout(a11yPass, 60); }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(a11yPass, 0);
+  new MutationObserver(ms => { if (!a11yQ && ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches("input,select,textarea,.msg,.hd-flt") || n.querySelector("input,select,textarea,.msg,.hd-flt"))))) a11yQ = setTimeout(a11yPass, 60); }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(a11yPass, 0);
   /* b189: النوافذ (WCAG 2.4.3 / 2.1.2): Tab يدور داخل النافذة المفتوحة ولا يهرب للصفحة خلفها،
      وعند إغلاقها يرجع التركيز إلى الزر الذي فتحها بدل أن يضيع في أول الصفحة. يعمل على كل [aria-modal=true] تلقائيًّا. */
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),summary';
@@ -1162,17 +1162,19 @@
     q = 0;
     if (!matchMedia("(max-width: 700px)").matches) return;
     document.querySelectorAll("#app div.row > .btn, #app .acts > .btn").forEach(b => {
+      if (b.dataset.fitDone) return;   // قِيس من قبل بنفس النص والعرض، فلا إعادة قياس تجبر تخطيطًا جديدًا عند كل رسم
       if (getComputedStyle(b.parentElement).display !== "grid") { b.classList.remove("fit-wide"); return; }
       if (!b.classList.contains("fit-wide") && b.scrollWidth > b.clientWidth + 1) b.classList.add("fit-wide");
+      b.dataset.fitDone = "1";
     });
   };
   const start = () => {
     const a = document.getElementById("app"); if (!a) return;
-    new MutationObserver(() => { if (!q) q = setTimeout(() => requestAnimationFrame(fit), 60); }).observe(a, { childList: true, subtree: true });
+    new MutationObserver(ms => { if (!q && ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains("btn") || n.querySelector(".btn"))))) q = setTimeout(() => requestAnimationFrame(fit), 60); }).observe(a, { childList: true, subtree: true });
     fit();
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
-  addEventListener("resize", () => { document.querySelectorAll(".fit-wide").forEach(b => b.classList.remove("fit-wide")); fit(); });
+  addEventListener("resize", () => { document.querySelectorAll(".fit-wide").forEach(b => b.classList.remove("fit-wide")); document.querySelectorAll("[data-fit-done]").forEach(b => delete b.dataset.fitDone); fit(); });
 })();
 
 // b147: أي قايمة مفتوحة (أدوات، حسابي…) بتتقفل لما تدوس برّاها
@@ -1191,7 +1193,7 @@ document.addEventListener("click", ev => {
     b.onclick = e => { e.preventDefault(); const show = i.type === "password"; i.type = show ? "text" : "password"; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute("aria-label", show ? "إخفاء كلمة السر" : "إظهار كلمة السر"); b.title = b.getAttribute("aria-label"); i.focus(); };
     w.appendChild(b);
   });
-  const start = () => { add(); new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); };
+  const start = () => { add(); new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches("input[type=password]") || n.querySelector("input[type=password]"))))) add(); }).observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
 
@@ -1235,7 +1237,7 @@ document.addEventListener("click", ev => {
     if (changed) requestAnimationFrame(() => dispatchEvent(new Event("resize")));   // الخلفية الملونة تتحرك للزرار المختار في مكانه الجديد
   };
   const kick = () => { if (!q) q = requestAnimationFrame(run); };
-  const start = () => { run(); new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-pressed", "class"] }); };
+  const start = () => { run(); new MutationObserver(ms => { if (ms.some(m => (m.target.closest && m.target.closest(".ctabs,.nx-dock")) || [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(".ctabs,.nx-dock") || n.querySelector(".ctabs,.nx-dock"))))) kick(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-pressed", "class"] }); };
   addEventListener("resize", kick);
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
@@ -1278,7 +1280,7 @@ document.addEventListener("click", ev => {
     if (!v.dataset.watch) { v.dataset.watch = "1"; v.addEventListener("error", () => fallback(v), true); setTimeout(() => { if (v.isConnected && v.paused && !document.hidden) fallback(v); }, 2500); }
   });
   CM.playArt = kick;
-  const start = () => new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) kick(); }).observe(document.body, { childList: true, subtree: true });
+  const start = () => new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches("video.hd-m,.hd-i") || n.querySelector("video.hd-m,.hd-i video"))))) kick(); }).observe(document.body, { childList: true, subtree: true });
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
   // إعادة رسم الصفحة من غير ما الرسمة تبدأ من الأول: نرجّع نفس العنصر لو اتكرر
   CM.html = (el, html) => {
@@ -1354,7 +1356,7 @@ document.addEventListener("click", ev => {
   let q = 0;
   const run = () => { q = 0; if (!mq.matches) return; document.querySelectorAll(".tabpane table:not(.regt):not(.staff-tbl):not(.gb):not(.lvt):not(.tk-tbl), #adminArea table:not(.staff-tbl), #courseWrap table:not(.regt):not(.staff-tbl):not(.gb):not(.lvt):not(.tk-tbl)").forEach(lab); };
   const kick = () => { if (!q) q = requestAnimationFrame(run); };
-  const start = () => { run(); new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); };
+  const start = () => { run(); new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.tagName === "TABLE" || n.querySelector("table"))))) kick(); }).observe(document.body, { childList: true, subtree: true }); };
   mq.addEventListener ? mq.addEventListener("change", kick) : mq.addListener(kick);
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
@@ -1382,11 +1384,11 @@ document.addEventListener("click", ev => {
     const left = Math.abs(el.scrollLeft), atEnd = left >= max - 2, atStart = left <= 2;
     el.setAttribute("data-ovf", atEnd ? "start" : atStart ? "end" : "both");
   };
-  const scan = () => document.querySelectorAll(SEL).forEach(upd);
-  let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(); }); };
+  const scan = root => (root && root.querySelectorAll ? root : document).querySelectorAll(SEL).forEach(upd);
+  let q = 0; const later = ms => { if (!q) q = requestAnimationFrame(() => { q = 0; if (ms && ms.length) ms.forEach(m => [...m.addedNodes].forEach(n => { if (n.nodeType === 1) { if (n.matches(SEL)) upd(n); scan(n); } })); else scan(); }); };
   document.addEventListener("scroll", e => { const t = e.target; if (t && t.matches && t.matches(SEL)) upd(t); }, true);
   addEventListener("resize", later);
-  const start = () => { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); scan(); };
+  const start = () => { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))))) later(ms); }).observe(document.body, { childList: true, subtree: true }); scan(); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
 
@@ -1429,7 +1431,7 @@ document.addEventListener("click", ev => {
     inp.addEventListener("blur", () => setTimeout(close, 120));
   }
   const scan = () => document.querySelectorAll("select[data-spick]:not([data-spick-on])").forEach(enhance);
-  const start = () => { new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); scan(); };
+  const start = () => { new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches("select[data-spick]") || n.querySelector("select[data-spick]"))))) scan(); }).observe(document.body, { childList: true, subtree: true }); scan(); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 })();
 
