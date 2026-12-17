@@ -909,7 +909,7 @@
     if (document.dispatchEvent(e)) location.href = "./";
   });
   document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches("header.top .brand")) { ev.preventDefault(); ev.target.click(); } });
-  new MutationObserver(() => document.querySelectorAll("header.top .brand:not([tabindex])").forEach(b => { b.tabIndex = 0; b.setAttribute("role", "link"); b.title = "الرئيسية"; b.setAttribute("aria-label", "حاضرو · الرئيسية"); })).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(ms => { for (const m of ms) for (const x of m.addedNodes) { if (x.nodeType !== 1) continue; const bs = x.matches && x.matches("header.top .brand:not([tabindex])") ? [x] : x.querySelectorAll ? x.querySelectorAll("header.top .brand:not([tabindex])") : []; bs.forEach(b => { b.tabIndex = 0; b.setAttribute("role", "link"); b.title = "الرئيسية"; b.setAttribute("aria-label", "حاضرو · الرئيسية"); }); } }).observe(document.documentElement, { childList: true, subtree: true });
   /* b188: سهولة الوصول (WCAG 2.1 AA) لكل الصفحات:
      1) منطقة إعلان ثابتة: أي رسالة تظهر (نجاح/خطأ/تنبيه) يقرأها قارئ الشاشة. الرسائل اللي بتتضاف للصفحة فجأة كانت ساكتة.
      2) كل خانة لازم يكون ليها اسم: لو مفيش label، ناخد اسمها من عنوان العمود + اسم الصف (خانات الدرجات)، أو من الـplaceholder (البحث) — الـplaceholder بيختفي أول ما تكتب.
@@ -945,7 +945,9 @@
   /* b189: النوافذ (WCAG 2.4.3 / 2.1.2): Tab يدور داخل النافذة المفتوحة ولا يهرب للصفحة خلفها،
      وعند إغلاقها يرجع التركيز إلى الزر الذي فتحها بدل أن يضيع في أول الصفحة. يعمل على كل [aria-modal=true] تلقائيًّا. */
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),summary';
-  const topModal = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(m => !m.hidden && m.isConnected && m.getClientRects().length && !m.closest("[hidden]")).pop();
+  // سرعة: النوافذ المنزلقة (.sht/.pop) موجودة في الصفحة وهي مقفولة، وقياسها بـ getClientRects عند كل تغيير
+  // كان يجبر المتصفح على إعادة حساب تخطيط الصفحة كلها مرات في الضغطة الواحدة. المفتوحة منها تحمل .on.
+  const topModal = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(m => !m.hidden && m.isConnected && !m.closest("[hidden]") && !m.classList.contains("out") && (m.classList.contains("on") || (!m.classList.contains("sht") && !m.classList.contains("pop")))).pop();
   const openers = new WeakMap(); let lastModal = null, lastFocus = null;
   document.addEventListener("focusin", e => { if (!e.target.closest || !e.target.closest('[aria-modal="true"]')) lastFocus = e.target; }, true);
   document.addEventListener("keydown", e => {
@@ -956,11 +958,12 @@
     else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
   });
-  new MutationObserver(() => {
+  let modalQ = 0;
+  new MutationObserver(() => { if (modalQ) return; modalQ = requestAnimationFrame(() => { modalQ = 0;
     const m = topModal();
     if (m && m !== lastModal) { if (!openers.has(m)) openers.set(m, lastFocus); lastModal = m; }
     else if (!m && lastModal) { const o = openers.get(lastModal); lastModal = null; if (o && o.isConnected && (!document.activeElement || document.activeElement === document.body)) o.focus(); }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-modal"] });
+  }); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-modal"] });
   CM.copyright = () => `© ${CM.APP.year} ${CM.APP.author}. جميع الحقوق محفوظة.`;
   function legal() {
     if (document.querySelector("footer.legal")) return;
@@ -1165,7 +1168,7 @@
   };
   const start = () => {
     const a = document.getElementById("app"); if (!a) return;
-    new MutationObserver(() => { if (!q) q = requestAnimationFrame(fit); }).observe(a, { childList: true, subtree: true });
+    new MutationObserver(() => { if (!q) q = setTimeout(() => requestAnimationFrame(fit), 60); }).observe(a, { childList: true, subtree: true });
     fit();
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();

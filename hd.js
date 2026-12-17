@@ -206,7 +206,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; el.style.removeProperty("--fs"); delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
   // زرار تصغير القائمة: النص والوصف حسب الحالة
   function miniLab(app) { const m = app.classList.contains("mini"), t = m ? "توسيع القائمة" : "تصغير القائمة"; app.querySelectorAll(".clp[data-mini]").forEach(b => { b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!m)); }); }
-  const scrollTop = () => { const m = D.querySelector(".screen .main"); if (m) m.scrollTop = 0; };
+  const scrollTop = () => requestAnimationFrame(() => { const m = D.querySelector(".screen .main"); if (m && m.scrollTop) m.scrollTop = 0; });
 
   D.addEventListener("click", e => {
     const t = e.target; if (!t || !t.closest) return;
@@ -317,8 +317,9 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   }
   function enhance(s) {
     if (!ok(s)) return;
-    const cs = getComputedStyle(s), vis = s.offsetHeight > 0;
-    const bare = vis && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none" && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
+    // سرعة: لا قياس تخطيط لكل قائمة (getComputedStyle/offsetHeight كانا يجبران المتصفح على إعادة حساب التخطيط
+    // لكل قائمة مخفية في النوافذ عند كل تنقّل). الشكل يُعرف من سياق القائمة، والارتفاع من قواعد CSS الثابتة.
+    const bare = !!s.closest(".rgm-sel,.tt-who,.tt-term");
     const inForm = !!s.closest("label.f,label.fld,.fld,.dd-sel,.rq-sel,.stf-sel,.gq-pick,.tk-fsel,.tk-sortrow,.tt-ed td,td");
     const b = D.createElement("button");
     b.type = "button"; b.id = "hsb" + (++n);
@@ -326,8 +327,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
     const al = s.getAttribute("aria-label"); if (al) b.setAttribute("aria-label", al);
     b.innerHTML = `<span class="hsel-v"></span>${CHEV}`;
-    if (vis && !bare) { const h = s.offsetHeight; if (h >= 30 && h <= 56) b.style.setProperty("--hsel-h", h + "px"); }
-    if (vis && s.style.width) b.style.width = s.style.width;
+    if (s.style.width) b.style.width = s.style.width;
     s.__hsel = b; s.classList.add("hsel-src"); s.tabIndex = -1; s.setAttribute("aria-hidden", "true");
     s.parentNode.insertBefore(b, s);
     b.__src = s; sync(s);
