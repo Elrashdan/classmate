@@ -3293,55 +3293,198 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
   .screen #tasksPanel:not(:has(>.tk-seg))>.tk-bar>.fq input::placeholder{font-size:12.5px}
 }
 
-/* b382: كشف طلبة التكليف على الموبايل مرتب كقائمة درجات واضحة:
-   الرقم والاسم الكامل أولًا ويلف عند الحاجة، ثم الكود والحالة، ثم الدرجة و«إجراءات»
-   في صف سفلي واحد. لا اسم مقصوص، ولا خانة درجة تلتهم الكارت، ولا زر وحده في فراغ. */
+/* b384: كشف طلبة التكليف على الموبايل بشبكة ثابتة واحدة لكل الكروت:
+   مساحة اسم ثابتة لسطرين، وصف كود/مجموعة/حالة ثابت، وصف ملف محجوز حتى عند غيابه،
+   وصف درجة/إجراءات ثابت العرض حتى عند غياب «إجراءات». لا اسم أو ملف أو عنوان مقصوص،
+   والدرجة كبسولة واحدة لا كبسولة داخل كبسولة. */
 @container app (max-width:599px){
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr{
-    grid-template-columns:28px 72px minmax(0,1fr) 104px;
-    grid-template-areas:"n nm nm nm" ". cd mj sb" "tg tg tg tg" "wk wk wk st" "g g g mo" "fb fb fb fb";
-    column-gap:8px;row-gap:0;align-items:center;padding:14px;
+  /* عنوان التكليف أعلى الشاشة يلف كاملًا ولا يُقص بنقاط */
+  .screen.screen .top.tk-on .tk-tt b{
+    display:block;white-space:normal;overflow:visible;text-overflow:clip;
+    -webkit-line-clamp:unset;overflow-wrap:anywhere;line-height:1.4;
   }
+  .screen.screen .top.tk-on .tk-tt small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr,
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr:has(.nm-more),
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr:not(:has(.nm-more)){
-    grid-template-areas:"n nm nm nm" ". cd mj sb" "tg tg tg tg" "wk wk wk st" "g g g g" "fb fb fb fb";
+    display:grid;
+    grid-template-columns:28px 68px 54px minmax(0,1fr) 96px;
+    grid-template-rows:44px 22px 0 minmax(44px,auto) 44px auto;
+    grid-template-areas:"n nm nm nm nm" ". cd mj sb sb" "tg tg tg tg tg" "wk wk wk wk wk" "g g g g mo" "fb fb fb fb fb";
+    column-gap:6px;row-gap:6px;align-items:stretch;padding:12px 14px;
   }
-  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-n{align-self:start;margin-top:1px}
+  /* الرصد اليدوي بلا صف ملف أصلًا، فلا نحجز له فراغًا */
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)):not(:has(td.tk-work)) tbody tr{
+    grid-template-rows:44px 22px 0 0 44px auto;
+  }
+  /* إن وُجدت علامات في أي كارت، يُحجز صفها في كل الكروت حتى لا تقفز العناصر */
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)):has(.nm-tags .chip) tbody tr{
+    grid-template-rows:44px 22px 26px minmax(44px,auto) 44px auto;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-n{
+    grid-area:n;align-self:start;margin-top:1px;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.nm,
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.nm>.nm-c{display:contents}
   .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.nm .nm-t{
-    display:block;width:100%;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;
-    overflow-wrap:anywhere;line-height:1.5;align-self:center;
+    grid-area:nm;display:flex;align-items:flex-start;width:100%;min-width:0;min-height:44px;
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+    font-size:calc(15px*var(--fs,1));line-height:1.45;text-align:start;
   }
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-cd,
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-mj,
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{margin-top:5px;align-self:center}
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{justify-self:end;text-align:end}
-  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags{margin-top:8px}
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work{margin-top:8px}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{
+    display:flex;align-items:center;min-height:22px;margin:0;white-space:nowrap;overflow:visible;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-cd{grid-area:cd;justify-content:flex-start}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-mj{grid-area:mj;justify-content:flex-start}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc{
+    grid-area:sb;justify-content:flex-end;text-align:end;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-subc::before{content:none}
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags{
+    grid-area:tg;display:flex;flex-wrap:wrap;align-items:center;gap:4px;
+    min-height:0;margin:0;padding:0;border:0;overflow:visible;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.nm-tags .chip) tbody tr td.nm .nm-tags{min-height:26px}
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags:empty{display:flex}
+
+  /* صف الملف ثابت في كل كارت؛ الغائب له بديل واضح بنفس الارتفاع والعرض */
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work{
+    grid-area:wk;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;
+    min-height:44px;margin:0;width:auto;max-width:none;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work:has(>.muted:only-child){
+    align-items:center;padding:0 14px;border-radius:999px;background:var(--soft);
+    box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);
+    font-size:calc(13px*var(--fs,1));font-weight:600;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work:has(>.muted:only-child)>.muted{display:none}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-work:has(>.muted:only-child)::before{content:"لا يوجد ملف بعد"}
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-fl{
+    flex:1 1 auto;min-width:0;max-width:none;min-height:44px;align-items:stretch;gap:6px;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-fc{
+    min-height:44px;height:auto;padding:5px 14px;border-radius:999px;
+    box-shadow:inset 0 0 0 1.5px var(--bd);
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-fn{
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-a{
+    width:44px;min-height:44px;height:auto;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--bd);
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-note{flex:1 1 100%;margin:0}
+
+  /* الدرجة عنصر واحد: الكبسولة الخارجية هي الحقل نفسه، والإدخال شفاف بلا حدود داخلية */
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt){
-    grid-area:g;align-self:stretch;justify-self:start;width:100%;max-width:212px;min-height:48px;margin-top:10px;padding:5px 10px;
-    grid-template-columns:auto minmax(56px,1fr) auto;grid-template-areas:"l i s";gap:8px;
-    border-radius:999px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);
+    grid-area:g;align-self:stretch;justify-self:stretch;width:auto;max-width:none;min-height:44px;margin:0;
+    padding:0 14px;display:grid;grid-template-columns:auto minmax(44px,1fr) auto;
+    grid-template-areas:"l i s";align-items:center;gap:8px;border-radius:999px;
+    background:var(--card);box-shadow:inset 0 0 0 1.5px var(--bd);
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt):focus-within{
+    box-shadow:inset 0 0 0 2px var(--ink);
   }
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt)::before{
     content:attr(data-th);grid-area:l;color:var(--ink2);font-size:13px;font-weight:600;white-space:nowrap;
   }
   .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt) .gin{
-    height:36px;min-width:56px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--ctl-bd);
+    grid-area:i;width:100%;height:42px;min-width:44px;padding:0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;color:var(--ink);text-align:center;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt) .gin:focus{
+    outline:none;box-shadow:none;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-g:not(.tk-tt) .gin:disabled{
+    background:transparent;box-shadow:none;border:0;color:var(--mute);
   }
   .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-more{
-    grid-area:mo;justify-self:stretch;align-self:stretch;margin-top:10px;
+    grid-area:mo;justify-self:stretch;align-self:stretch;margin:0;
   }
   .screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-more>summary.btn{
-    width:100%;height:100%;min-height:48px;justify-content:center;
+    width:100%;height:100%;min-height:44px;justify-content:center;border-radius:999px;
   }
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-fb{margin-top:8px}
-  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr:has(.nm-more){
-    grid-template-columns:28px 72px minmax(0,1fr) 104px;
-    grid-template-areas:"n nm nm nm" ". cd mj sb" "tg tg tg tg" "wk wk wk st" "g g g mo" "fb fb fb fb";
+  .screen.screen.screen.screen #tkWrap .tk-tbl:not(:has(.tk-bn,.tk-p)) tbody tr>td.tk-fb{
+    grid-area:fb;margin:0;
   }
-  /* مع بونص أو مشاريع فرعية: الاسم كامل أيضًا، وخانات الدرجة و«إجراءات» على شبكة واحدة */
-  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr{row-gap:6px;padding:14px}
-  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g{flex:1 1 76px;max-width:none;margin-top:4px}
+
+  /* مع بونص أو مشاريع فرعية: نفس مساحة الاسم وصف الملف وكبسولة الدرجة الواحدة،
+     والدرجة والبونص و«إجراءات» في صف ثابت، ثم المجموع والختم، ثم الملاحظة */
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr{
+    display:flex;flex-wrap:wrap;column-gap:6px;row-gap:6px;padding:12px 14px;align-items:stretch;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-n{order:0;flex:0 0 28px;align-self:start}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>*{box-sizing:border-box}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.nm,
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.nm>.nm-c{display:contents}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.nm .nm-t{
+    order:1;flex:0 0 calc(100% - 40px);width:auto;min-width:0;min-height:44px;box-sizing:border-box;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-cd{
+    order:2;flex:0 0 68px;margin-inline-start:34px;display:flex;align-items:center;min-height:22px;white-space:nowrap;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-mj{
+    order:3;flex:0 0 54px;display:flex;align-items:center;min-height:22px;white-space:nowrap;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-subc{
+    order:4;flex:0 0 120px;width:120px;min-width:0;display:flex;align-items:center;justify-content:flex-end;min-height:22px;
+    margin:0;white-space:nowrap;overflow:visible;text-align:end;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-subc::before{content:none}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-subc .cell-s{display:flex;align-items:center;justify-content:flex-end;min-width:0;overflow:hidden}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-subc .cell-s>div{display:none}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr td.nm .nm-tags{order:5;flex:1 1 100%}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-work{
+    order:6;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;min-height:44px;margin:0;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-work:has(>.muted:only-child){
+    align-items:center;padding:0 14px;border-radius:999px;background:var(--soft);
+    box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font-size:calc(13px*var(--fs,1));font-weight:600;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-work:has(>.muted:only-child)>.muted{display:none}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-work:has(>.muted:only-child)::before{content:"لا يوجد ملف بعد"}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g:not(.tk-tt){
+    order:7;flex:1 1 0;width:auto;min-width:0;max-width:none;min-height:44px;margin:0;padding:0 10px;box-sizing:border-box;
+    display:grid;grid-template-columns:auto minmax(32px,1fr) auto;grid-template-areas:"l i s";
+    align-items:center;gap:6px;border-radius:999px;background:var(--card);
+    box-shadow:inset 0 0 0 1.5px var(--bd);
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g:not(.tk-tt)::before{
+    content:attr(data-th);grid-area:l;color:var(--ink2);font-size:12px;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g:not(.tk-tt) .gin{
+    grid-area:i;width:100%;height:42px;min-width:32px;padding:0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;color:var(--ink);text-align:center;
+  }
   .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr td.nm .nm-more{
-    order:8;flex:0 1 104px;align-self:stretch;margin:4px 0 0;
+    order:8;flex:0 0 96px;width:96px;min-width:0;align-self:stretch;margin:0;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g:not(.tk-tt){flex:0 0 calc((100% - 6px)/2)}
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g.tk-tt{
+    order:9;flex:0 0 calc(100% - 108px);width:auto;min-width:0;min-height:44px;margin:0;padding:0 14px;
+    display:grid;grid-template-columns:auto minmax(32px,1fr);grid-template-areas:"l i";
+    align-items:center;gap:8px;border-radius:999px;background:var(--soft);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g.tk-tt::before{
+    content:attr(data-th);grid-area:l;color:var(--ink2);font-size:12px;font-weight:600;white-space:nowrap;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-g.tk-tt b{
+    grid-area:i;height:auto;line-height:1.2;text-align:center;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-st{
+    order:10;flex:0 0 96px;display:flex;align-items:stretch;margin:0;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-st .btn{
+    width:100%;min-height:44px;justify-content:center;border-radius:999px;padding:0 6px;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-fb{
+    order:11;flex:0 0 calc(100% - 102px);width:auto;min-width:0;margin:0;
+  }
+  .screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn,.tk-p) tbody tr>td.tk-fb .fin{
+    width:100%;height:44px;border-radius:999px;
   }
 }
