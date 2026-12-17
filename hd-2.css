@@ -3272,6 +3272,132 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
 @media (prefers-reduced-motion:reduce){.screen .skb{animation:none;opacity:.8}}
 @media print{.screen .sknav{display:none!important}}
 
+/* قائمتا «تصفية» وخيارات كارت التكليف على الموبايل: ورقة فوق شريط التنقل السفلي
+   مثل قائمة الثلاث نقاط، لا ملتصقة بقاع الشاشة تحته، وآخر عنصر يُوصَل بالتمرير الداخلي. */
+@container app (max-width:599px){
+  .screen details.dd.tk-vw[open]>.dd-m,
+  .screen details.dd.tk-cardmenu[open]>.dd-m{position:fixed;inset-inline:8px;bottom:calc(92px + env(safe-area-inset-bottom));top:auto;min-width:0;max-width:none;max-height:calc(100dvh - 190px);border-radius:24px;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:60;padding:12px}
+  .screen details.dd.tk-cardmenu .dd-i{padding:12px 14px;font-size:15px;border-radius:12px}
+}
+/* زر ⋯ صغير متناسب في رأس كل كارت تكليف، لا يزحم العنوان ولا زر الإجراء الأساسي */
+.screen .card.tk .tk-h .tk-t{flex:1;min-width:0}
+.screen details.dd.tk-cardmenu{flex:none}
+.screen details.dd.tk-cardmenu>summary.btn{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:1.5px solid var(--bd);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.screen details.dd.tk-cardmenu>summary .dd-chev{display:none}
+.screen details.dd.tk-cardmenu>.dd-m{min-width:220px}
+@container app (max-width:599px){
+  .screen .tkx-acts>.tk-main,.screen .tkx-acts>.tkx-voice{flex:1 1 0;min-width:0;font-size:14px;padding:0 8px;white-space:nowrap;justify-content:center}
+}
+/* جرس طلبات التكليف في رأس الكارت بجانب ⋯: شارة بعدد التظلمات+الالتماسات،
+   ولا يظهر عند صفر طلبات. الفقاعة ورقة فوق التنقل على الموبايل كقائمة الكارت. */
+.screen details.dd.tk-bell{flex:none}
+.screen details.dd.tk-bell>summary.btn{position:relative;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:1.5px solid var(--bd);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.screen details.dd.tk-bell>summary .dd-chev{display:none}
+.screen details.dd.tk-bell .tk-bell-n{position:absolute;top:-6px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d33;color:#fff;font-size:11px;font-weight:800;font-style:normal;display:grid;place-items:center;border:2px solid var(--card);box-sizing:border-box}
+.screen details.dd.tk-bell>.dd-m{min-width:240px}
+.screen details.dd.tk-bell .dd-i{display:flex;align-items:center;gap:8px}
+.screen details.dd.tk-bell .dd-i .num{margin-inline-start:auto}
+.screen details.dd.tk-bell .tk-bell-zero{color:var(--mute)}
+@container app (max-width:599px){
+  .screen details.dd.tk-bell[open]>.dd-m{position:fixed;inset-inline:8px;bottom:calc(92px + env(safe-area-inset-bottom));top:auto;min-width:0;max-width:none;max-height:calc(100dvh - 190px);border-radius:24px;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:60;padding:12px}
+  .screen details.dd.tk-bell .dd-i{padding:12px 14px;font-size:15px;border-radius:12px}
+}
+.screen details.dd.tk-cardmenu>.dd-m,.screen details.dd.tk-bell>.dd-m{align-content:start;grid-auto-rows:min-content}
+
+/* فقاعة جرس طلبات التكليف: مدمجة على قد صفّيها ومربوطة بجرس بطاقتها بسهم،
+   لا ورقة سفلية ضخمة. تنقلب لأعلى (.up) عند بطاقة سفلية حتى لا تدخل على
+   شريط التنقل أو زر «تكليف جديد». */
+.screen details.dd.tk-bell{position:relative}
+.screen .card.tk:has(details.dd.tk-bell[open]){position:relative;z-index:35;content-visibility:visible}
+.screen details.dd.tk-bell>.dd-m{position:absolute;top:calc(100% + 10px);bottom:auto;inset-inline-start:auto;inset-inline-end:0;width:min(248px,calc(100vw - 24px));min-width:0;max-width:calc(100vw - 24px);height:auto;max-height:none;overflow:visible;padding:8px;display:grid;gap:6px;align-content:start;grid-auto-rows:min-content;background:var(--card);border:1.5px solid var(--bd);border-radius:20px;box-shadow:0 18px 44px rgb(0 0 0/.24);z-index:70}
+.screen details.dd.tk-bell>.dd-m::before{content:"";position:absolute;top:-7px;inset-inline-end:14px;width:12px;height:12px;background:var(--card);border-top:1.5px solid var(--bd);border-inline-start:1.5px solid var(--bd);transform:rotate(45deg);border-start-start-radius:3px}
+.screen details.dd.tk-bell.up>.dd-m{top:auto;bottom:calc(100% + 10px)}
+.screen details.dd.tk-bell.up>.dd-m::before{top:auto;bottom:-7px;transform:rotate(225deg)}
+.screen details.dd.tk-bell .dd-h{padding:4px 10px 2px;font-size:13px;font-weight:700;color:var(--ink2);white-space:normal;line-height:1.45}
+.screen details.dd.tk-bell .dd-i{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);font-size:15px;font-weight:700;text-align:start;width:100%;box-sizing:border-box}
+.screen details.dd.tk-bell .dd-i .dd-ic{width:30px;height:30px;border-radius:50%;background:var(--card)}
+.screen details.dd.tk-bell .dd-i .num{margin-inline-start:auto;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--amberbg);color:var(--amber);display:grid;place-items:center;font-size:13px}
+.screen details.dd.tk-bell .tk-bell-zero{color:var(--mute);font-weight:600}
+.screen details.dd.tk-bell .tk-bell-zero .num{background:var(--card);color:var(--mute)}
+@container app (max-width:599px){
+  .screen details.dd.tk-bell[open]>.dd-m{position:absolute;inset-inline-start:auto;inset-inline-end:0;top:calc(100% + 10px);bottom:auto;width:min(248px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:none;border-radius:20px;padding:8px;overflow:visible}
+  .screen details.dd.tk-bell.up[open]>.dd-m{top:auto;bottom:calc(100% + 10px)}
+  .screen details.dd.tk-bell .dd-i{padding:6px 12px}
+}
+/* تبويبات أقسام المادة وشرائح الحالة: تلفّ على سطرين بدل القص من الطرفين */
+@container app (max-width:599px){
+  .screen.screen .tabs.ctb,.screen.screen .tk-gq>.gq-seg{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;padding-inline:2px;margin-inline:0;scroll-snap-type:none}
+  .screen.screen .tabs.ctb>a,.screen.screen .tk-gq>.gq-seg>button{flex:0 1 auto}
+}
+/* تاريخ الكارت ومتوسطه يلفّان كاملين بدل القص بنقاط */
+@container app (max-width:599px){
+  .screen .card.tk .tk-t small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55}
+  .screen .card.tk .tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .screen .card.tk .tk-f small{flex:1 1 110px;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+  .screen .card.tk .tk-f .chip{flex:none}
+  .screen .card.tk .tk-f .btn{flex:none}
+  /* زر «تكليف جديد» العائم بعيد عن زر «افتح الكشف» أسفل الكارت، ومساحة سفلية تكفي لمرور آخر كارت من فوقه */
+  .screen #tkNew{inset-inline-end:auto;inset-inline-start:14px;height:48px;padding:0 18px;bottom:calc(96px + env(safe-area-inset-bottom))}
+  .screen #tasksPanel{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+  .screen .card.tk{scroll-margin-bottom:190px}
+  /* صفحة التكليف: مدخلا عرض الأعمال ورصد الصوت معًا في أول الشاشة، نصّهما يلفّ ولا يُقص */
+  .screen .msg.c-role{padding:10px 12px;font-size:13px;line-height:1.55}
+  .screen .tkx-card{padding:12px}
+  .screen ol.tk-steps:not(.two){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .screen ol.tk-steps:not(.two) li{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:4px;padding:8px 4px;border-radius:16px;background:var(--soft)}
+  .screen ol.tk-steps:not(.two) li::after{display:none}
+  .screen ol.tk-steps:not(.two) li>i{width:28px;height:28px}
+  .screen ol.tk-steps:not(.two) li>span{padding-top:0;justify-items:center}
+  .screen ol.tk-steps:not(.two) li b{font-size:13px;line-height:1.35}
+  .screen ol.tk-steps:not(.two) li small{font-size:11.5px;line-height:1.4}
+  .screen .tkx-card .tkx-now{margin-top:10px;padding:9px 12px;font-size:13.5px;line-height:1.55}
+  .screen .tkx-card .tkx-dock{margin-top:10px}
+  .screen .tkx-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .screen .tkx-acts>.tk-main,.screen .tkx-acts>.tkx-voice,.screen .tkx-acts>.tkx-rel{flex:none;width:100%;min-width:0;min-height:50px;padding:6px 8px;font-size:14px;line-height:1.35;white-space:normal;text-align:center;justify-content:center}
+  .screen .tkx-acts>.tkx-rel{grid-column:1/-1}
+}
+@container app (max-width:1023px){
+  .screen.screen .tabs.ctb{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;padding-inline:2px;margin-inline:0}
+}
+
+/* جولة أحمد 15:06: فقاعة لا تحجب البطاقة، تبويبات صف واحد يتمرر،
+   رسالة دور مختصرة، وزر عائم لا يغطي العنوان. */
+/* الفقاعة تحجز مكانها: محتوى البطاقة ينزاح أسفلها بدل أن تطفو فوقه،
+   وعند الانقلاب لأعلى تحجز البطاقة نفسها مسافة فوقها. */
+.screen .card.tk{transition:margin-top .18s ease}
+.screen .card.tk>.tk-p:first-of-type{transition:margin-top .18s ease}
+.screen .card.tk:has(details.dd.tk-bell[open]:not(.up))>.tk-p:first-of-type{margin-top:var(--bell-h,132px)}
+/* سهم أوضح وأكبر، مركزه على مركز الجرس تمامًا (20px من حافة الفقاعة) */
+.screen details.dd.tk-bell>.dd-m{border:2px solid var(--bd)}
+.screen details.dd.tk-bell>.dd-m::before{top:-9px;inset-inline-end:12px;width:16px;height:16px;border-top:2px solid var(--bd);border-inline-start:2px solid var(--bd)}
+.screen details.dd.tk-bell.up>.dd-m::before{top:auto;bottom:-9px}
+/* رسالة الدور: سطر مختصر قابل للطي */
+.screen details.msg.c-role{padding:0}
+.screen details.msg.c-role>summary{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:600}
+.screen details.msg.c-role>summary::-webkit-details-marker{display:none}
+.screen details.msg.c-role .c-role-more{margin-inline-start:auto;display:inline-flex;align-items:center;gap:2px;flex:none;font-size:12.5px;font-weight:700;opacity:.85}
+.screen details.msg.c-role .c-role-more svg{width:16px;height:16px;transition:transform .18s ease}
+.screen details.msg.c-role[open] .c-role-more svg{transform:rotate(180deg)}
+.screen details.msg.c-role>p{margin:0;padding:0 14px 12px;line-height:1.65}
+@container app (max-width:1023px){
+  /* تبويبات أقسام المادة وشرائح الحالة: صف واحد يتمرر أفقيًا بتلاشي يدل
+     على التمرير، لا التفاف على سطور يطيل الهيدر؛ المختار يُمرَّر للظهور. */
+  .screen.screen .tabs.ctb,.screen.screen .tk-gq>.gq-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px 2px 6px;padding-inline-end:36px;margin-inline:-2px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 36px);mask-image:linear-gradient(to right,transparent 0,#000 36px)}
+  .screen.screen:dir(ltr) .tabs.ctb,.screen.screen:dir(ltr) .tk-gq>.gq-seg{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 36px);mask-image:linear-gradient(to left,transparent 0,#000 36px)}
+  .screen.screen .tabs.ctb::-webkit-scrollbar,.screen.screen .tk-gq>.gq-seg::-webkit-scrollbar{display:none}
+  .screen.screen .tabs.ctb>a,.screen.screen .tk-gq>.gq-seg>button{flex:0 0 auto;scroll-snap-align:start;scroll-margin-inline:6px 40px}
+}
+@container app (max-width:599px){
+  /* زر «تكليف جديد» في الجهة المقابلة لعنوان البطاقة (العنوان يبدأ من
+     اليمين في العربية) فلا يغطيه، ومساحة سفلية تمرّر آخر بطاقة كاملة فوقه */
+  .screen #tkNew{inset-inline-start:auto;inset-inline-end:14px;bottom:calc(96px + env(safe-area-inset-bottom))}
+  .screen #tasksPanel{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+  .screen .card.tk{scroll-margin-bottom:210px}
+}
+
+.screen .card.tk details.dd.tk-bell:not(.up)>.dd-m{top:var(--bell-top,calc(100% + 10px))}
+.screen details.dd.tk-bell:not(.up)>.dd-m::after{content:"";position:absolute;top:calc(-1*var(--bell-gap,0px) - 8px);inset-inline-end:19px;width:2px;height:calc(var(--bell-gap,0px) + 2px);background:var(--bd);border-radius:2px}
+
 /* زر الثلاث نقاط في التكليفات متموضع مطلقًا بجانب أول صف تحكم على الموبايل.
    شريط «التكليفات/الطلبات» كان يحجز مكانه بهامش، لكن عند غيابه (لا طلبات)
    كان الزر يقع فوق كبسولة «تصفية» ويغطي نصها، خصوصًا مع رسالة الدور أعلى
