@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b379">
+<link rel="stylesheet" href="hd-2.css?v=b380">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1512,6 +1512,64 @@
         <label class="fld" id="ncNameBox" style="grid-column:1/-1" hidden><span>اسم المادة</span><input type="text" id="ncName" placeholder="اكتب اسم المادة كما في اللائحة"></label></div>
       <div class="acts"><button type="button" class="btn pri" id="ncSave">${H.I("plus")} أضف المادة</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { title: "مادة جديدة", label: "مادة جديدة", cls: "wide" });
   }
+
+  /* استجابة لحظية: عند لمس تنقّل ثقيل غير جاهز يظهر هيكل تحميل خفيف فورًا بنفس أبعاد الشاشة،
+     ثم يُبنى المحتوى الحقيقي بعد رسم الهيكل ويحل محله. الشاشة الجاهزة المرسومة لا يسبقها هيكل أبدًا. */
+  let skEl = null, skKind = null, skAt = 0, skSeq = 0, skTimer = 0;
+  function skHtml(kind) {
+    const bar = (w, h, r) => `<i class="skb" style="width:${w};height:${h}px;border-radius:${r || 999}px"></i>`;
+    const card = `<div class="skc"><div class="skr">${bar("42%", 22)}${bar("46px", 46, 16)}</div>${bar("68%", 16)}<div class="skr">${bar("55%", 10)}${bar("30%", 16)}</div><div class="skr">${bar("40%", 10)}${bar("30%", 16)}</div><div class="skr">${bar("38%", 40)}${bar("26%", 40)}</div></div>`;
+    const head = kind === "grade" || kind === "live"
+      ? `<div class="skcap">${bar("46%", 24)}${bar("28px", 28)}</div><div class="skr skmeta">${bar("26%", 34)}${bar("22%", 34)}${bar("30%", 34)}</div><div class="skr">${bar("30%", 48)}${bar("30%", 48)}${bar("30%", 48)}</div>`
+      : `<div class="skcap">${bar("40%", 24)}${bar("28px", 28)}</div>`;
+    const tools = kind === "grade" ? `<div class="skcap">${bar("58%", 20)}${bar("44px", 44)}</div><div class="skr">${bar("34%", 48)}${bar("42%", 48)}${bar("20%", 48)}</div>` : "";
+    return `<div class="skin" role="status" aria-label="جارٍ التحميل">${head}${tools}${card}${card}</div>`;
+  }
+  function skShow(kind) {
+    const main = app.querySelector(".app .main"), pg = app.querySelector(".app .pg:not([data-kept])");
+    if (!main || !pg) return false;
+    if (!skEl) { skEl = document.createElement("div"); skEl.className = "sknav"; skEl.setAttribute("aria-hidden", "false"); }
+    if (skEl.parentNode !== main) main.appendChild(skEl);
+    skEl.innerHTML = skHtml(kind);
+    skEl.style.top = pg.offsetTop + "px"; skEl.style.left = pg.offsetLeft + "px"; skEl.style.right = "auto"; skEl.style.width = pg.offsetWidth + "px";
+    try { skEl.style.padding = getComputedStyle(pg).padding; } catch (e) {}
+    skEl.hidden = false; skKind = kind; skAt = performance.now();
+    clearTimeout(skTimer); skTimer = setTimeout(() => skHide(true), 10000); // حد أقصى: لا يعلّق الهيكل أبدًا
+    return true;
+  }
+  function skHide(force) {
+    if (!skEl || skEl.hidden) { skKind = null; return; }
+    const wait = force ? 0 : 140 - (performance.now() - skAt); // حد أدنى قصير حتى لا يومض
+    if (wait > 0) { clearTimeout(skTimer); skTimer = setTimeout(() => skHide(true), wait); return; }
+    skEl.hidden = true; skKind = null; clearTimeout(skTimer);
+  }
+  function skMaybeHide() {
+    if (!skKind) return;
+    const dataReady = D && String(D.cid) === String(curId);
+    const ready = skKind === "grade" ? (view === "course" && ctab === "tasks" && dataReady)
+      : skKind === "live" ? (view === "course" && ctab === "live" && dataReady)
+      : skKind === "home" ? view === "home" : view === "courses";
+    const goneElsewhere = (skKind === "grade" || skKind === "live") ? view !== "course"
+      : skKind === "home" ? view !== "home" : view !== "courses";
+    if (ready || goneElsewhere) skHide();
+  }
+  function skReady(g) {
+    const id = curId || (recentCourses()[0] || courses[0] || {}).id;
+    if (g === "grade") return (view === "course" && ctab === "tasks" && sview === "grade" && D && String(D.cid) === String(id)) || !!pgKept["course:tasks:" + id + ":grade:list"];
+    if (g === "live") return liveMode() && D && String(D.cid) === String(id);
+    if (g === "home") return view === "home" || !!pgKept["home::" + (curId || "")];
+    if (g === "courses") return view === "courses";
+    return true;
+  }
+  function sGoSkel(g) {
+    if (!["grade", "live", "home", "courses"].includes(g) || skReady(g)) { skSeq++; skHide(true); return sGo(g); }
+    const seq = ++skSeq;
+    if (!skShow(g)) return sGo(g);
+    // إحساس فوري: زر التنقل يتلوّن مختارًا لحظة اللمس، قبل بناء الشاشة
+    app.querySelectorAll(".nav [data-sgo]").forEach(a => a.classList.toggle("on", a.dataset.sgo === g));
+    // نبني الشاشة الحقيقية بعد أن يُرسم الهيكل فعلًا (إطاران)، لا قبله فيحجب ظهوره
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (seq === skSeq) sGo(g); }));
+  }
   // أزرار القائمة الجانبية والرجوع
   function sGo(g) {
     closeFpop(); retV = null; navOnly = true;
@@ -1538,8 +1596,8 @@
     H.scrollTop();
   }
   let sgoPre = 0;
-  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest('[data-sgo="grade"],[data-sgo="live"]'); if (!b || !me || e.button > 0) return; sgoPre = Date.now(); sGo(b.dataset.sgo); }, { passive: true });
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sgo]"); if (!b || !me) return; e.preventDefault(); if (Date.now() - sgoPre < 700 && ["grade", "live"].includes(b.dataset.sgo)) return; sGo(b.dataset.sgo); });
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest('[data-sgo="grade"],[data-sgo="live"],[data-sgo="home"],[data-sgo="courses"]'); if (!b || !me || e.button > 0) return; if (["home", "courses"].includes(b.dataset.sgo) && !b.closest(".nav")) return; sgoPre = Date.now(); sGoSkel(b.dataset.sgo); }, { passive: true });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sgo]"); if (!b || !me) return; e.preventDefault(); if (Date.now() - sgoPre < 700 && ["grade", "live", "home", "courses"].includes(b.dataset.sgo)) return; sGoSkel(b.dataset.sgo); });
   /* رأس المادة: الاسم وبياناتها + «تغيير المادة» + أقسام المادة */
   const CT2 = [["live", "المحاضرة", "live"], ["reg", "الكشف", "grid"], ["students", "الطلبة", "users"], ["report", "التقرير", "chart"], ["tasks", "التكليفات", "task"], ["team", "الفريق", "gear"], ["log", "السجل", "log"]];
   const CCOL = ["l", "a", "b", "r"];
@@ -1775,6 +1833,7 @@
     if (deferWire) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(navMark, 0)));
     afterPaint(() => { if (rseq !== renderSeq) return; if (deferWire) wireAll(); wirePicker(); wireBell(); wireSearch(); tabBadges(); wireLate(); ctbShow(); });
     if (!deferWire) wireAll();
+    skMaybeHide();
   }
   let renderSeq = 0;
   let wireLateShell = null;
@@ -1935,7 +1994,7 @@
   function flushUndo() { [...undoQ.values()].forEach(u => { clearTimeout(u.t); u.done(); u.run(); }); }
   addEventListener("pagehide", flushUndo);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushUndo(); });
-  const showErr = e => { const m = document.createElement("div"); m.className = "msg bad hd-flt"; m.setAttribute("role", "alert"); m.textContent = errText(e); document.body.appendChild(m); setTimeout(() => m.remove(), 6000); };
+  const showErr = e => { skHide(true); const m = document.createElement("div"); m.className = "msg bad hd-flt"; m.setAttribute("role", "alert"); m.textContent = errText(e); document.body.appendChild(m); setTimeout(() => m.remove(), 6000); };
   async function act(fn, after) { try { await fn(); } catch (e) { showErr(e); } if (after) await after().catch(showErr); }
 
   /* ---------- lecture panel ---------- */
