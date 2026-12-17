@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b376">
+<link rel="stylesheet" href="hd-2.css?v=b378">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -55,14 +55,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b377"></script>
+<script src="common.js?v=b378"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
 <script src="timetable.js?v=b325"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b325"></script>
+<script src="hd.js?v=b326"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -449,7 +449,7 @@
   const cScopeOn = () => isDept() && courses.some(mineC);
   let cAll = "0"; const cAllOn = () => cAll === "1";
   /* b316: الشريحة المختارة في صف التصفية القابل للتمرير تبقى ظاهرة بعد إعادة الرسم */
-  const segShow = root => { const on = root && root.querySelector("[data-gseg].on"); if (!on) return; const p = on.parentElement, r = on.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.left < pr.left + 36 || r.right > pr.right - 4) on.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+  const segShow = root => { const on = root && root.querySelector("[data-gseg].on"); if (!on) return; requestAnimationFrame(() => { if (!on.isConnected) return; const p = on.parentElement, r = on.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.left < pr.left + 36 || r.right > pr.right - 4) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }); };
   const scopedC = l => cScopeOn() && !cAllOn() ? l.filter(mineC) : l;
   const canManage = c => ["owner", "co", "admin"].includes(role(c)); // students, roster, ended lectures
   const isOwner = c => role(c) === "owner" || role(c) === "admin";
@@ -1514,7 +1514,7 @@
       const id = curId || (recentCourses()[0] || courses[0] || {}).id;
       if (!id) { view = "courses"; render(); return; }
       sview = "live"; ctab = "live"; store.set("cm_tab", ctab);
-      if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; loadCourse().catch(showErr); }
+      if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; render(); loadCourse().catch(showErr); }
       else { view = "course"; render(); }
     }
     else if (g === "grade") {
@@ -1522,7 +1522,7 @@
       if (!id) { view = "courses"; render(); return; }
       sview = "grade"; ctab = "tasks"; store.set("cm_tab", ctab);
       gradeSeg = "grade"; tkQ2 = "list"; qTask = null; tkSel = null; tkStu = null;
-      if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; loadCourse().catch(showErr); }
+      if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; render(); loadCourse().catch(showErr); }
       else { view = "course"; render(); }
     }
     else if (g === "tt") { view = "timetable"; sview = "tt"; stopLoops(); render(); }
@@ -2373,7 +2373,12 @@
   /* ---------- Excel: professional export, template for past lectures, import of ح / غ ---------- */
   const loadExcelJS = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"; sc.onload = ok; sc.onerror = () => bad({ message: "تعذّر تحميل أداة إكسل. تأكّد من الاتصال بالإنترنت وأعد المحاولة." }); document.head.appendChild(sc); });
   const GORD = g => { const i = ["أ", "ب", "ج", "د"].indexOf(g); return g ? (i < 0 ? 10 : i) : 99; };
-  const byGroupName = (a, b) => GORD(a.grp) - GORD(b.grp) || String(a.grp || "").localeCompare(String(b.grp || ""), "ar") || a.name.localeCompare(b.name, "ar", { sensitivity: "base" }) || a.student_code.localeCompare(b.student_code, "en", { numeric: true });
+  // سرعة: مقارنات عربية جاهزة مرة واحدة، وقائمة طلبة مرتبة مرة واحدة لكل تحميل مادة.
+  // قبل ذلك كان كل تكليف يرتب 286 طالبًا من جديد بمقارنات localeCompare، فتتأخر ضغطة «التصحيح» ثواني على الهاتف.
+  const collAr = new Intl.Collator("ar", { sensitivity: "base" }), collGrp = new Intl.Collator("ar"), collCode = new Intl.Collator("en", { numeric: true });
+  const byGroupName = (a, b) => GORD(a.grp) - GORD(b.grp) || collGrp.compare(String(a.grp || ""), String(b.grp || "")) || collAr.compare(a.name, b.name) || collCode.compare(a.student_code, b.student_code);
+  let sortedEnrollFor = null, sortedEnrollCache = [];
+  const sortedEnroll = () => { if (sortedEnrollFor !== D) { sortedEnrollFor = D; sortedEnrollCache = D.enroll.slice().sort(byGroupName); } return sortedEnrollCache; };
   const cairoDay = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
   const XC = { head: "FF16382F", headInk: "FFFFFFFF", line: "FFD5DDDA", band: "FFF6F8F7", title: "FF16382F", muted: "FF5A6A66",
     p: ["FFDFF0E3", "FF1F6B3A"], m: ["FFDCEEF0", "FF155E6B"], t: ["FFE3E9F7", "FF2B4C8C"], w: ["FFF6EAD3", "FF8A5800"], a: ["FFF7E0DD", "FFB0281F"], x: [null, "FF9AA7A3"] };
@@ -2861,8 +2866,10 @@
   const MIDI = '<path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>';
   const midChip = t => isMid(t) ? `<span class="chip ok mt-chip" title="الميدترم: ${mtPct()}% ثابتة من الأعمال الفصلية، لا تُستبعد">ميدترم</span>` : "";
   const isExtra = (t, e) => !inTaskGrp(t, e);
-  const taskRows = t => D.enroll.filter(e => inTaskGrp(t, e) || hasWork(t, e.student_code) || (tkExtra[t.id] && tkExtra[t.id].has(e.student_code)))
-    .slice().sort((a, b) => (isExtra(t, a) - isExtra(t, b)) || byGroupName(a, b));
+  // من القائمة المرتبة جاهزًا: الأساسيون أولًا ثم الاستثناءات، وكل فئة بترتيب الكشف نفسه من غير إعادة ترتيب
+  const taskRows = t => { const own = [], extra = [];
+    for (const e of sortedEnroll()) { if (inTaskGrp(t, e)) own.push(e); else if (hasWork(t, e.student_code) || (tkExtra[t.id] && tkExtra[t.id].has(e.student_code))) extra.push(e); }
+    return own.concat(extra); };
   // يوم الاستلام: لو للطالب محاضرة (لمجموعته) في يوم تسليم التكليف وكان غائبًا فيها ولم يحضر تعويضيًّا في اليوم نفسه، فغالبًا سلّم متأخرًا
   const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(); };
   // اليوم الذي يُقارن به الحضور: «يوم طرح المشروع» (present_day) إن حُدّد، وإلا يوم موعد التسليم
@@ -2872,9 +2879,12 @@
   const cmpKey = t => dayKey(cmpDate(t));
   // الرصد اليدوي القديم مخزَّن بتاريخ إنشائه؛ يوم الاستلام المختار من التقويم يُحفظ الساعة 23:59 تمامًا
   const hasDueDay = t => { if (t.at_home) return false; if (t.present_day) return true; if (!t.due_at) return false; if (!isManual(t)) return true; const x = new Date(t.due_at); return x.getHours() === 23 && x.getMinutes() === 59 && x.getSeconds() === 0; };
+  const dueDayCache = new WeakMap();
   const absentOnDue = (t, e) => {
     if (!hasDueDay(t)) return false;
-    const k = cmpKey(t), day = D.sessions.filter(s => dayKey(s.started_at) === k);
+    let day = dueDayCache.get(t);
+    if (!day || day.for !== D) { const k = cmpKey(t); day = { for: D, list: D.sessions.filter(s => dayKey(s.started_at) === k) }; dueDayCache.set(t, day); }
+    day = day.list;
     const own = day.filter(s => isOwn(s, e) && regDone(s));
     if (!own.length) return false;
     return !day.some(s => counted((D.att[s.id] || {})[e.student_code]));
@@ -2924,9 +2934,9 @@
   const toNum = v => { if (v == null) return ""; if (typeof v === "object") v = v.result ?? (v.richText ? v.richText.map(x => x.text).join("") : v.text ?? ""); return String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g, ".").trim(); };
   const lateOf = (t, e, s) => !!(s && s.submitted_at && (s.late || (t.absent_rule !== "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code))));
   function taskStats(t) {
-    const rows = taskRows(t); let sub = 0, late = 0, graded = 0, sum = 0, issues = 0;
-    rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; } if (s.grade != null) { graded++; sum += totalOf(s); } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
-    return { n: rows.length, sub, late, graded, issues, avg: graded ? sum / graded : null };
+    const rows = taskRows(t); let sub = 0, late = 0, graded = 0, sum = 0, issues = 0, need = 0;
+    rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; if (s.grade == null && !s.rejected_at) need++; } if (s.grade != null) { graded++; sum += totalOf(s); } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
+    return { n: rows.length, sub, late, graded, issues, need, avg: graded ? sum / graded : null };
   }
   const CHECK = { ok: ["ok", "لم يتغيّر"], changed: ["bad", "عُدِّل بعد التسليم"], missing: ["bad", "محذوف أو غير متاح"] };
   // شريحة ملف التسليم في كشف الطلبة: اسم مختصر + نوع الملف، تفتح شاشة المعاينة، وزر صغير يفتحه في تبويب جديد
@@ -3168,7 +3178,7 @@
     const gs = courseGroups(); if (gbG !== "all" && !gs.includes(gbG)) gbG = "all";
     const ts = tkOrdered(D.tasks.filter(t => gbG === "all" || !t.grp || t.grp === gbG));
     const q = normAr(gbQ), run = canRun(course());
-    const rows = D.enroll.filter(e => (gbG === "all" || e.grp === gbG || ts.some(t => t.grp === gbG && hasWork(t, e.student_code))) && (!q || normAr(e.name).includes(q) || e.student_code.includes(q))).slice().sort(byGroupName);
+    const rows = sortedEnroll().filter(e => (gbG === "all" || e.grp === gbG || ts.some(t => t.grp === gbG && hasWork(t, e.student_code))) && (!q || normAr(e.name).includes(q) || e.student_code.includes(q)));
     const showG = gs.length > 1 && gbG === "all";
     if (gbOneT && !ts.some(t => t.id === gbOneT)) gbOneT = null;
     const one = gbMode === "one" && ts.length ? ts.find(t => t.id === gbOneT) || ts[0] : null;
@@ -3240,7 +3250,7 @@
     const fb = $("#gbFull"); if (fb) fb.onclick = () => { gbFull = !gbFull; document.documentElement.classList.toggle("gb-lock", gbFull); renderTasks(); };
     if (!wireGb.esc) { wireGb.esc = true; document.addEventListener("keydown", e => { if (e.key === "Escape" && gbFull) { gbFull = false; document.documentElement.classList.remove("gb-lock"); renderTasks(); } }); }
     document.documentElement.classList.toggle("gb-lock", gbFull && !!$("#gbBox"));
-    const q = $("#gbQ"); if (q) q.oninput = () => { gbQ = q.value; gbFlush(); renderTasks(); const r2 = $("#gbQ"); r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); };
+    const q = $("#gbQ"); if (q) q.oninput = () => { gbQ = q.value; gbFlush(); clearTimeout(q._t); q._t = setTimeout(() => { renderTasks(); const r2 = $("#gbQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } }, 180); };
     el.querySelectorAll("[data-gbp]").forEach(b => b.onclick = () => { gbFlush(); const [tid, code] = b.dataset.gbp.split("|"); gbPartsSheet(tid, code); });
     el.querySelectorAll("[data-gbexc]").forEach(b => b.onclick = () => { const [tid, code] = b.dataset.gbexc.split("|"), t = D.tasks.find(x => x.id === tid); if (t) excuseToggle(t, code, true, () => renderTasks()); });
     const ins = [...el.querySelectorAll(".gb-in")];
@@ -3308,7 +3318,7 @@
   }
   function wireStuPick(el) {
     ["tkStuQ", "tkStuQ2"].forEach(sid => { const q = document.getElementById(sid); if (!q) return;
-      q.oninput = () => { tkStuQ = q.value; renderTasks(); const r = document.getElementById(sid); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } };
+      q.oninput = () => { tkStuQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderTasks(); const r = document.getElementById(sid); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 180); };
       q.onkeydown = ev => { if (ev.key === "Enter") { const h = el.querySelector(".stu-hit"); if (h) h.click(); } if (ev.key === "Escape") { tkStuQ = ""; renderTasks(); } }; });
     el.querySelectorAll(".stu-hit").forEach(b => b.onclick = () => openStu(b.dataset.stu));
   }
@@ -3527,7 +3537,7 @@
   let tkFull = store.get("cm_tkfull") === "1", tkAddOpen = null;
   const tkAcc = n => n === 1 ? "تسليمًا واحدًا" : n === 2 ? "تسليمين" : n + (n <= 10 ? " تسليمات" : " تسليمًا");
   function tkStage(t, st, man, edit) {
-    const left = man ? st.n - st.graded : taskRows(t).filter(e => needsGrade(subOf(t, e.student_code))).length;
+    const left = man ? st.n - st.graded : (st.need != null ? st.need : taskRows(t).filter(e => needsGrade(subOf(t, e.student_code))).length);
     const missing = st.n - st.sub, open = !man && t.due_at && new Date(t.due_at) > new Date(), g = (k, txt) => ({ k, txt, left });
     if (!st.n) return g("empty", "لا يوجد طلبة في كشف هذا التكليف بعد.");
     if (!man && !st.sub) return g("wait", "لم يسلّم أحد بعد. تظهر التسليمات هنا أولًا بأول، ولا شيء مطلوب منك الآن.");
@@ -3683,7 +3693,7 @@
     el.querySelectorAll("[data-extoff]").forEach(b => b.onclick = () => setExt(t, b.dataset.extoff, null, ""));
     wireExt(t);
     const ax = $("#tkAddX"); if (ax) ax.onchange = () => { if (!ax.value) return; (tkExtra[t.id] = tkExtra[t.id] || new Set()).add(ax.value); tkQ = ""; toast("أُضيف " + nameOf(ax.value) + " إلى كشف هذا التكليف استثناءً. اكتب درجته واحفظ."); renderTasks(); };
-    const qi = $("#tkQ"); if (qi) qi.oninput = () => { tkQ = qi.value; renderTasks(); const r2 = $("#tkQ"); r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); };
+    const qi = $("#tkQ"); if (qi) qi.oninput = () => { tkQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderTasks(); const r2 = $("#tkQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } }, 180); };
     const onIn = (i, code, k) => { setEdit(t, code, k, i.value.trim()); if (k !== "feedback") i.classList.toggle("bad", badVal(i.value, +t.max_grade));
       const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
     const gins = [...el.querySelectorAll("[data-g]")];
