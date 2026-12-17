@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b361">
+<link rel="stylesheet" href="hd-2.css?v=b362">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -5172,7 +5172,7 @@
       ws.mergeCells(4, 1, 4, N);
       ws.getCell(4, 1).value = (MT.length ? "الميدترم ثابت لا يُستبعد أبدًا، ونصيبه " + gN(MP) + "%: درجة الطالب فيه ÷ درجته العظمى × " + gN(Math.round(midSh * 100) / 100) + ". وباقي التكليفات" + (BN ? " (يُحسب لكل طالب " + BNt + " منها بنسبة درجته، والمستبعد رمادي ومشطوب)" : "") + " لها " + gN(100 - MP) + "%: مجموع درجاته فيها ÷ مجموع درجاتها العظمى × " + gN(Math.round(restSh * 100) / 100) + ". " + (hasCw ? "الأعمال الفصلية" : "المتوسط") + " = مجموع الاثنين مقرّبًا إلى أقرب عدد صحيح. "
         : BN ? "يُحسب لكل طالب " + BNt + " من تكليفاته (بنسبة درجته في كل تكليف)، والتكليف المستبعد درجته رمادي ومشطوبة. " + (hasCw ? "الأعمال الفصلية = مجموع درجاته في التكليفات المحسوبة ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح. " : "")
-        : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف تشمل البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم.";
+        : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف تشمل البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم. الخلية الرمادية المشطوبة: درجة محذوفة من المتوسط.";
       ws.getCell(4, 1).font = { name: "Arial", size: 9, color: { argb: XC.muted } }; ws.getCell(4, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(4).height = MT.length ? 44 : 28;
       const hc = (r, c2, v, sub) => { const cl = ws.getCell(r, c2); cl.value = v; cl.fill = fill(sub ? "FF2C5A4E" : XC.head); cl.font = { name: "Arial", bold: true, size: sub ? 9 : 10, color: { argb: XC.headInk } }; cl.alignment = { horizontal: "center", vertical: "middle", wrapText: true, readingOrder: "rtl" }; cl.border = box; };
       const both = (c2, v) => { hc(6, c2, v); hc(7, c2, ""); ws.mergeCells(6, c2, 7, c2); };
@@ -5208,8 +5208,10 @@
         const gr = gradeOf(pctOf(e)), grC = k; row.getCell(k).value = gr ? gr[1] : ""; k++;
         row.getCell(k).value = ab; row.getCell(k + 1).value = CM.warnOf(ab).t;
         row.eachCell({ includeEmpty: true }, (cl, j) => { if (j > N) return; cl.border = box; cl.font = { name: "Arial", size: 10.5 }; cl.alignment = { horizontal: j === 3 ? "right" : "center", vertical: "middle", readingOrder: "rtl" }; if (i % 2) cl.fill = fill(XC.band); });
+        const droppedIds = BN ? new Set(D.tasks.filter(x => !isMid(x) && (inTaskGrp(x, e) || hasWork(x, e.student_code))).map(x => x.id).filter(id => !keptOf(e).some(x => x.t.id === id))) : new Set();
         blocks.forEach(b => { const t = b.t, s2 = subOf(t, e.student_code);
-          if ((inTaskGrp(t, e) || hasWork(t, e.student_code)) && !(s2 && s2.submitted_at) && !(s2 && s2.grade != null)) for (let x = b.c0; x <= b.tot; x++) row.getCell(x).fill = fill("FFF7E0DD");
+          if (droppedIds.has(t.id)) for (let x = b.c0; x <= b.tot; x++) { const dc = row.getCell(x); dc.fill = fill("FFD9D9D9"); dc.font = { name: "Arial", size: 10.5, strike: true, color: { argb: "FF666666" } }; }
+          else if ((inTaskGrp(t, e) || hasWork(t, e.student_code)) && !(s2 && s2.submitted_at) && !(s2 && s2.grade != null)) for (let x = b.c0; x <= b.tot; x++) row.getCell(x).fill = fill("FFF7E0DD");
           if (b.P) row.getCell(b.tot).font = { name: "Arial", size: 10.5, bold: true }; });
         [sumC, ...(hasCw ? [sumC + 1] : []), grC - 1].forEach(j => { row.getCell(j).font = { name: "Arial", size: 10.5, bold: true }; });
         if (gr) { const gc = row.getCell(grC); gc.fill = fill(gr[2]); gc.font = { name: "Arial", size: 10.5, bold: true, color: { argb: gr[3] } }; }
