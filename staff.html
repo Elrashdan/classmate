@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b387">
+<link rel="stylesheet" href="hd-2.css?v=b388">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -494,7 +494,7 @@
   // تفاصيل الملف (الرابط والاسم والحجم والبصمة وملاحظة الطالب وسجل الإصلاح)
   // تنزل عند فتح التكليف أو الطالب أو التصدير أو الفحص، وتندمج في D.subs.
   // feedback تبقى في الخفيفة عمدًا: حفظ أي درجة يرسلها كما هي، فحذفها كان سيمسحها.
-  const SUB_LIGHT = "task_id,student_code,kind,file_id,submitted_at,late,version,grade,bonus,parts,feedback,check_state,rejected_at,fix_at,fix_done_at,fix_match";
+  const SUB_LIGHT = "task_id,student_code,kind,file_id,submitted_at,late,late_by,version,grade,bonus,parts,feedback,check_state,rejected_at,fix_at,fix_done_at,fix_match";
   const SUB_DETAIL = "url,file_name,mime,size,md5,file_modified,note,graded_by,graded_at,checked_at,rejected_by,fix_reason,fix_by,fix_prev,late_by,late_at,late_note";
   const ATT_LIGHT = "session_id,student_code,status,makeup,reason,dist,via,at";
   // يجلب تفاصيل تسليمات تكليفات بعينها مرة واحدة لكل تكليف، ويدمجها في D.subs
@@ -3122,12 +3122,17 @@
   const excusedOf = (t, code) => !!((D.excuses || {})[t.id] || {})[code];
   // تسليم استثنائي بعد الموعد (بعذر): ext = { until, reason, by_email }
   const extnOf = (t, code) => ((D.exts || {})[t.id] || {})[code] || null;
+  // «متأخر» مشتقة عند العرض من وقت التسليم الفعلي والموعد الحالي للتكليف،
+  // فتعديل الموعد يعيد حساب كل التسليمات فورًا من دون تغيير وقت التسليم أو الدرجات.
+  // التعديل اليدوي الموثق (late_by) والاستثناء الفردي يبقيان كما هما.
+  const effLate = (t, s) => !!(s && s.submitted_at && (s.late_by ? s.late
+    : t && t.due_at && new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !extnOf(t, s.student_code)));
   const extLive = (t, code) => { const x = extnOf(t, code); return x && new Date(x.until).getTime() > Date.now() ? x : null; };
   const extTxt = x => CM.fmtD(x.until) + " " + CM.fmtT(x.until);
   const extCell = (t, e, s, run) => {
     const code = e.student_code, x = extnOf(t, code), live = extLive(t, code), past = new Date(t.due_at).getTime() < Date.now();
     const tip = x ? esc((x.reason ? "العذر: " + x.reason + " · " : "") + "فتحه " + staffName(x.by_email)) : "";
-    if (s && s.submitted_at) return x && new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !s.late ? ` <span class="chip ok" title="${tip}">تسليم استثنائي</span>` : "";
+    if (s && s.submitted_at) return x && new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !effLate(t, s) ? ` <span class="chip ok" title="${tip}">تسليم استثنائي</span>` : "";
     if (live) return `<div style="margin-top:4px"><span class="chip warn" title="${tip}">تسليم استثنائي حتى ${esc(extTxt(live))}</span>${run ? ` <button class="btn xs ghost" data-extoff="${esc(code)}">إلغاء</button>` : ""}</div>`;
     return run && past ? `<div style="margin-top:4px"><button class="btn xs" data-ext="${esc(code)}" title="يسمح لهذا الطالب وحده بالتسليم بعد انتهاء الموعد، بعذر ولمدة تحددها">فتح تسليم استثنائي</button></div>` : "";
   };
@@ -3159,7 +3164,7 @@
   const localDT = d => { const x = new Date(d), p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
   // أرقام عربية/فارسية إلى إنجليزية، والفاصلة العربية إلى نقطة
   const toNum = v => { if (v == null) return ""; if (typeof v === "object") v = v.result ?? (v.richText ? v.richText.map(x => x.text).join("") : v.text ?? ""); return String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g, ".").trim(); };
-  const lateOf = (t, e, s) => !!(s && s.submitted_at && (s.late || (t.absent_rule !== "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code))));
+  const lateOf = (t, e, s) => !!(s && s.submitted_at && (effLate(t, s) || (t.absent_rule !== "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code))));
   function taskStats(t) {
     // سرعة: إحصائيات الكارت تُخزَّن لكل تحميل مادة، وتُعاد فقط إذا تبدّلت تسليمات التكليف أو الحضور أو الأعذار أو الخصومات
     const subsRef = D.subs[t.id], excRef = (D.excuses || {})[t.id];
@@ -3388,11 +3393,11 @@
     const gs = courseGroups(), showG = tkLay !== "sheet" && gs.length > 1 && D.tasks.some(t => t.grp), g = tkGrpNow();
     const n = (tkSort !== "az" ? 1 : 0) + (showG && g !== "all" ? 1 : 0);
     const ck = '<svg class="tk-ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-    return CM.dd(`${H.I("filter")}<span class="hide-ph">العرض والترتيب</span><span class="only-ph">تصفية</span>${n ? `<i class="tk-vwn">${n}</i>` : ""}`, [
+    return CM.dd(`${H.I("filter")}<span class="hide-ph">العرض والترتيب</span><span class="only-ph">تصفية</span>${n ? `<i class="tk-vwn" title="${n} من اختيارات العرض مفعّلة">مفعّل ${n}</i>` : ""}`, [
       `<div class="tk-vw-b"><div class="only-ph"><div class="dd-h">بحث عن طالب</div>${stuPickHtml("tkStuQ2")}</div><div class="dd-h">طريقة العرض</div><div class="seg tk-lay" role="group" aria-label="طريقة العرض">${[["cards", "البطاقات", "grid"], ["sheet", "كشف الدرجات", "list"]].map(([k, l, i]) => `<button type="button" class="${tkLay === k ? "on" : ""}" data-tklay="${k}" aria-pressed="${tkLay === k}">${H.I(i)}${l}</button>`).join("")}</div>
       <div class="dd-h">ترتيب التكليفات</div><div class="tk-opts" role="radiogroup" aria-label="ترتيب التكليفات">${TKSORT.map(([k, l]) => `<button type="button" class="dd-i tk-opt${tkSort === k ? " on" : ""}" role="radio" aria-checked="${tkSort === k}" data-tksort="${k}"><span>${l}</span>${ck}</button>`).join("")}</div>
       ${showG ? `<div class="dd-h">المجموعة</div><div class="seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "الكل"], ...gs.map(x => [x, "مجموعة " + x])].map(([k, l]) => `<button type="button" class="${g === k ? "on" : ""}" data-tkgrp="${esc(k)}" aria-pressed="${g === k}">${esc(l)}</button>`).join("")}</div>
-      ${g === "all" ? `<label class="tk-sw"><span>تقسيم القائمة حسب المجموعة</span><input type="checkbox" class="tgl" role="switch" id="tkSplit" ${tkSplit ? "checked" : ""}></label>` : ""}` : ""}</div>`], { end: true, cls: "tk-vw", title: "العرض والترتيب" });
+      ${g === "all" ? `<label class="tk-sw"><span>تقسيم القائمة حسب المجموعة</span><input type="checkbox" class="tgl" role="switch" id="tkSplit" ${tkSplit ? "checked" : ""}></label>` : ""}` : ""}</div>`], { end: true, cls: "tk-vw", title: n ? `العرض والترتيب — ${n} من الاختيارات مفعّلة (ترتيب أو مجموعة غير الافتراضي)` : "العرض والترتيب" });
   };
   let tkFind = "";
   const tkToolbar = () => `<div class="tk-bar no-print">${CM.fq({ id: "tkFindQ", ph: "ابحث باسم التكليف", value: tkFind })}${stuPickHtml()}${tkQ2 === "list" ? tkViewDd() : ""}</div>`;
@@ -3528,7 +3533,7 @@
       const x = extLive(t, code);
       st = "none"; lab = x ? "مفتوح له تسليم استثنائي" : Date.now() < due ? "لم يسلّم بعد (الموعد لم ينتهِ)" : "لم يسلّم";
       if (Date.now() < due || x) st = "wait";
-    } else if (lateOf(t, e, s)) { st = "late"; lab = s.late ? "متأخر" : "متأخر (غاب " + DL(t) + ")"; }
+    } else if (lateOf(t, e, s)) { st = "late"; lab = effLate(t, s) ? "متأخر" : "متأخر (غاب " + DL(t) + ")"; }
     if (s && s.submitted_at && !man) {
       if (fixOpen(s)) tags.push(["bad", "طلبت منه يعيد رفع الملف · " + fixTxt(s.fix_reason)]);
       else if (s.fix_done_at) tags.push([s.fix_match ? "ok" : s.fix_match === false ? "bad" : "none", s.fix_match ? "أصلح ملفه · الملف نفسه الذي سلّمه في الموعد" : s.fix_match === false ? "صلّح ملفه · رفع ملف مختلف عن الأصلي" : "صلّح ملفه"]);
@@ -3536,14 +3541,14 @@
       if (s.kind === "drive" && s.check_state === "missing" && !fixOpen(s)) tags.push(["bad", "الملف محذوف أو غير متاح"]);
       if (s.kind === "drive" && s.check_state === "ok") tags.push(["ok", "فُحص · الملف كما هو"]);
       if (s.rejected_at) tags.push(["bad", "مرفوض"]);
-      if (s.file_modified && new Date(s.file_modified).getTime() > due && !s.late) tags.push(["warn", "عُدِّل الملف نفسه بعد الموعد (" + CM.fmtD(s.file_modified) + ")"]);
+      if (s.file_modified && new Date(s.file_modified).getTime() > due && !effLate(t, s)) tags.push(["warn", "عُدِّل الملف نفسه بعد الموعد (" + CM.fmtD(s.file_modified) + ")"]);
       if (s.late_by) tags.push(["none", "الحالة متعدّلة يدويًا · " + staffName(s.late_by)]);
       if (s.version > 1) tags.push(["none", "رفع " + s.version + " مرات"]);
     }
     if (refusedFor(t, e)) tags.push(["bad", "مرفوض · غاب " + DL(t)]);
     else if (excusedOf(t, code)) tags.push(["ok", "غاب " + DL(t) + " · مقبول بعذر"]);
     const x = extnOf(t, code); if (x) tags.push(["warn", "تسليم استثنائي حتى " + extTxt(x) + (x.reason ? " · " + x.reason : "")]);
-    if (excusedOf(t, code) && st === "late" && !s.late) { st = "ok"; lab = "في الموعد (بعذر)"; }
+    if (excusedOf(t, code) && st === "late" && !effLate(t, s)) { st = "ok"; lab = "في الموعد (بعذر)"; }
     const issue = tags.some(g => g[0] === "bad") || (s && s.check_state === "changed");
     return { st, lab, tags, issue };
   }
@@ -3647,7 +3652,7 @@
     const auto = new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !extnOf(t, s.student_code);
     return `<div class="note-box se-box" id="stuLateBox"><b>حالة تسليم «${esc(t.title)}»</b>
       <span class="small muted">سلّم ${esc(dueStr(s.submitted_at))}، والموعد ${esc(dueStr(t.due_at))}. وفق الحساب التلقائي: <b>${auto ? "متأخر" : "في الموعد"}</b>. يظهر التعديل للطالب وفي الكشف والتقارير، ويُسجَّل باسمك.</span>
-      <div class="se-r"><label><input type="radio" name="slM" value="ontime" ${!s.late ? "checked" : ""}> في الموعد</label><label><input type="radio" name="slM" value="late" ${s.late ? "checked" : ""}> متأخر</label>${s.late_by ? `<label><input type="radio" name="slM" value="auto"> رجّعها للحساب التلقائي</label>` : ""}</div>
+      <div class="se-r"><label><input type="radio" name="slM" value="ontime" ${!effLate(t, s) ? "checked" : ""}> في الموعد</label><label><input type="radio" name="slM" value="late" ${effLate(t, s) ? "checked" : ""}> متأخر</label>${s.late_by ? `<label><input type="radio" name="slM" value="auto"> رجّعها للحساب التلقائي</label>` : ""}</div>
       <label class="f" style="margin:0"><span>السبب (اختياري)</span><input type="text" id="slN" maxlength="300" placeholder="مثلًا: انقطع الإنترنت في الكلية، أو أرسل الملف في الموعد بالبريد الإلكتروني" value="${esc(s.late_note || "")}"></label>
       <span class="small muted">إذا رفع الطالب ملفًا جديدًا بعد ذلك، تُحسب الحالة تلقائيًّا من جديد للرفعة الجديدة.</span>
       <div class="row"><button class="btn sm primary" id="slGo">حفظ</button><button class="btn sm ghost" id="slNo">إلغاء</button></div></div>`;
@@ -3677,31 +3682,38 @@
   }
   function wireTkGo(el) {
     // فقاعة جرس الطلبات مربوطة بجرس بطاقتها: تنقلب لأعلى إذا لم تكفِ المساحة أسفلها فوق شريط التنقل
-    el.querySelectorAll("details.dd.tk-bell").forEach(d => { if (d.dataset.bellW) return; d.dataset.bellW = "1";
-      d.addEventListener("toggle", () => { const card = d.closest(".card.tk");
-        if (!d.open) { d.classList.remove("up"); if (card) ["--bell-h","--bell-top","--bell-gap"].forEach(v=>card.style.removeProperty(v)); return; }
-        const m = d.querySelector(".dd-m");
-        let r = d.querySelector("summary").getBoundingClientRect();
-        // مساحة أسفل الجرس حتى فوق زر «تكليف جديد» وشريط التنقل على الموبايل
-        const clear = innerWidth < 600 ? 150 : 24;
-        // رأس البطاقة أطول من الجرس (التاريخ سطران): الفقاعة تبدأ أسفل الرأس
-        // كله حتى لا تحجب السطر الثاني، ووصلة تربط سهمها بالجرس.
-        const head = d.closest(".tk-h");
-        const gap = head ? Math.max(0, head.getBoundingClientRect().bottom - r.bottom) : 0;
-        if (card) { card.style.setProperty("--bell-top", "calc(100% + " + Math.round(Math.max(10, gap + 8)) + "px)");
-          card.style.setProperty("--bell-gap", Math.round(Math.max(0, gap - 2)) + "px"); }
-        const need = (m ? m.offsetHeight : 150) + gap + 18;
-        let room = innerHeight - clear - r.bottom;
-        // إن لم تكفِ المساحة نمرّر الصفحة قليلًا لتظهر الفقاعة أسفل جرسها
-        // من دون حجب الزر العائم، والانقلاب لأعلى حل أخير عند تعذر التمرير.
-        const main = d.closest(".main");
-        if (room < need && main) { main.scrollTop += (need - room) + 8;
-          r = d.querySelector("summary").getBoundingClientRect();
-          room = innerHeight - clear - r.bottom; }
-        d.classList.toggle("up", room < need && r.top > need);
-        // الفقاعة تحجز مكانها داخل البطاقة (أو فوقها عند الانقلاب) فلا تحجب
-        // العنوان والتاريخ وصفوف التقدم؛ الارتفاع المقاس يمرَّر للتنسيق.
-        if (card && m) card.style.setProperty("--bell-h", (m.offsetHeight + 14) + "px"); }); });
+    // قائمتا جرس الطلبات و⋯ التعديل: قائمة عائمة مدمجة مربوطة بزرها كطبقة
+    // فوق المحتوى (نمط Mobbin: dropdown/popover مؤقت أعلى الشاشة ومربوط
+    // بالزر)، لا داخل البطاقة ولا تحجز مكانًا يزحزح المحتوى ولا سهم/خط.
+    // تُنقل القائمة مؤقتًا إلى طبقة عائمة فوق الصفحة كلها حتى لا تحبسها
+    // البطاقة أو التمرير، وتُعاد لمكانها عند الإغلاق.
+    el.querySelectorAll("details.dd.tk-bell, details.dd.tk-cardmenu").forEach(d => { if (d.dataset.popW) return; d.dataset.popW = "1";
+      const m = d.querySelector(".dd-m"), sum = d.querySelector("summary"); if (!m || !sum) return;
+      if (!m.querySelector(".tk-pop-x")) { const x = document.createElement("button"); x.type = "button"; x.className = "tk-pop-x";
+        x.setAttribute("aria-label", "إغلاق القائمة"); x.innerHTML = H.I("x");
+        x.onclick = e => { e.preventDefault(); e.stopPropagation(); d.open = false; sum.focus(); }; m.prepend(x); }
+      m.querySelectorAll("[data-qgrp]").forEach(b => { if (!b.onclick) b.onclick = () => { const [k, id] = b.dataset.qgrp.split("|");
+        tkQ2 = k; qTask = { k, id }; qSel = null; ptDec = null; renderTasks(); el.scrollIntoView({ block: "start" }); }; });
+      let wrap = null, ph = null;
+      const place = () => { if (!wrap || !d.open) return; const r = sum.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) { d.open = false; return; }
+        const w = m.offsetWidth, h = m.offsetHeight, clear = innerWidth < 600 ? 150 : 20;
+        const x = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+        let y = r.bottom + 8; if (y + h > innerHeight - clear) y = r.top - h - 8;
+        y = Math.max(8, Math.min(y, innerHeight - clear - h));
+        m.style.left = Math.round(x) + "px"; m.style.top = Math.round(y) + "px"; };
+      d.addEventListener("toggle", () => {
+        if (d.open) { document.querySelectorAll("details.dd.tk-bell[open], details.dd.tk-cardmenu[open]").forEach(o => { if (o !== d) o.open = false; });
+          ph = document.createComment("tk-pop"); m.before(ph);
+          wrap = document.createElement("div"); wrap.className = "screen tk-popwrap" + (d.closest(".screen.dark") ? " dark" : "");
+          wrap.dir = document.dir || "rtl";
+          const back = document.createElement("div"); back.className = "tk-pop-back"; back.onclick = () => { d.open = false; };
+          wrap.append(back, m); document.body.append(wrap);
+          sum.setAttribute("aria-expanded", "true"); place(); requestAnimationFrame(place);
+          addEventListener("scroll", place, true); addEventListener("resize", place);
+        } else { sum.setAttribute("aria-expanded", "false");
+          removeEventListener("scroll", place, true); removeEventListener("resize", place);
+          if (wrap) { if (ph && ph.parentNode) ph.replaceWith(m); else m.remove(); wrap.remove(); wrap = ph = null; } } }); });
     el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
     el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
@@ -3967,7 +3979,7 @@
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
           return `<tr class="${tkEdits[e.student_code] ? "dirty" : ""}"><td class="c muted mono tk-n">${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
-            ${man ? "" : `<td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${s.late || s.version > 1 ? `<span class="nm-tags">${s.late ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
+            ${man ? "" : `<td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
             <td class="small tk-work">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             ${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
             : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : gN(s && s.grade)}</td>`}
@@ -4350,7 +4362,7 @@
     const on = $("#grOpenNew"); if (on) { on.hidden = !(s && s.url); if (s && s.url) on.href = s.url; }
     $("#grPrevB").disabled = grader.i <= 0; $("#grNext").disabled = grader.i >= grader.order.length - 1;
     const v = k => s ? origOf(s, k) : "";
-    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && s.late ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}`;
+    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}`;
     const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
     $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
@@ -4922,11 +4934,12 @@
       : dec ? `<div class="qd-dec"><label class="f"><span>سبب الرفض (يصل إلى الطالب)</span><input type="text" id="ptWhy" maxlength="300" placeholder="مثلًا: الشهادة غير واضحة أو ليست في يوم التسليم"></label><div class="qd-a"><button type="button" class="btn dng" id="ptNo">رفض الالتماس</button><button type="button" class="btn out" id="ptX">رجوع</button></div></div>`
       : `${lp ? `<div class="qd-st bad">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div>` : ""}<div class="qd-a"><button type="button" class="btn pri" data-pta="${p.id}">${lp ? "مدّ المهلة" : "قبول وفتح التسليم"}</button>${lp ? "" : `<button type="button" class="btn out" data-ptr="${p.id}">رفض</button>`}</div>`;
     return H.sheet("qd", `<div class="qd">${qHead(p, esc(ago(p.created_at)))}
+      <div class="qd-main">
       ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], ["الشهادة", p.file_url ? "مرفقة" : p.kind === "sick" ? "غير مرفقة" : "لا تلزم"]])}
       ${p.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(p.note)}»</div>` : ""}
       ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} عرض الشهادة الطبية</a>` : ""}
       ${p.task_id ? ufHtml(p.student_code, p.task_id, false) : ""}
-      ${act}</div>`, { cls: "stf q-sh", label: "تفاصيل الالتماس" });
+      ${act}</div></div>`, { cls: "stf q-sh", label: "تفاصيل الالتماس" });
   }
   function wirePetitions(el) {
     const o = el.querySelector("#ptOld"); if (o) o.onclick = () => { ptShowOld = !ptShowOld; renderTasks(); };
@@ -4950,19 +4963,38 @@
       ${open.map(row).join("")}${apShowOld ? old.map(row).join("") : ""}${!open.length && !apShowOld ? `<div class="q-none mut">${H.I("check")} لا يوجد ما ينتظر قرارك. ${old.length ? "اضغط «عرض القرارات السابقة» لترى ما قررته من قبل." : ""}</div>` : ""}</section>
       <p class="mut ap-tip">${H.I("help")} اضغط على أي تظلم لترى كلام الطالب وصورة مشروعه وتراجع الدرجة.</p>`;
   }
+  // درجات الطالب السابقة من البيانات المحملة أصلًا (D.tasks/D.subs) بلا أي طلب جديد،
+  // والمتوسط بنفس حساب كشف الدرجات على الشاشة (gbAvg) من دون تغيير.
+  function qPrevHtml(a) {
+    const e = D.enroll.find(x => x.student_code === a.student_code) || { student_code: a.student_code, grp: a.grp || null };
+    const rows = tkOrdered(D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, a.student_code))).map(t => {
+      const sb = subOf(t, a.student_code), g = sb && sb.grade != null ? totalOf(sb) : null;
+      const st = g != null ? ["ok", "مرصودة"] : sb && sb.submitted_at ? ["warn", "سلّم ولم تُرصد"] : t.mode === "submit" ? ["", "لم يسلّم"] : ["warn", "لم تُرصد"];
+      const pct = g != null && Number(t.max_grade) ? Math.max(0, Math.min(100, Math.round(g / Number(t.max_grade) * 100))) : 0;
+      const cur = String(t.id) === String(a.task_id);
+      return `<div class="qd-pr${cur ? " cur" : ""}"><span class="qd-pr-t"><b>${esc(t.title)}</b>${cur ? `<i class="qd-pr-cur">المشروع الحالي</i>` : ""}<small>${st[1]}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</small><span class="qd-pr-bar"><i style="width:${pct}%"></i></span></span><span class="qd-pr-g"><b class="num" dir="ltr">${g != null ? gN(g) : "—"}</b><small>من ${gN(t.max_grade)}</small></span></div>`; });
+    const avg = gbAvgT(e), graded = D.tasks.filter(t => { const sb = subOf(t, a.student_code); return sb && sb.grade != null; }).length;
+    return `<details class="qd-prev"${innerWidth >= 760 ? " open" : ""}><summary><span>درجاته السابقة</span><i class="qd-prev-avg">المتوسط ${avg}</i><small>${rows.length ? CM.n(rows.length, ["مشروع", "مشروعان", "مشاريع", "مشروعًا"]) + " · مرصود " + graded : "لا مشاريع"}</small></summary>
+      <div class="qd-prev-l">${rows.length ? rows.join("") : `<p class="mut small">لا مشاريع سابقة لهذا الطالب في هذه المادة.</p>`}</div></details>`;
+  }
   function apSheet(c, a) {
     const can = canRun(c), pend = a.status === "pending";
-    const imgOf = a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w600` : "";
+    const imgOf = a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w1400` : "";
     const act = !pend ? `<div class="qd-st ${a.status === "accepted" ? "ok" : "bad"}">${a.status === "accepted" ? "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade) : "رُفض · " + esc(a.reply || "")}${a.decided_by ? " · " + esc(a.decided_by) : ""}</div>`
       : !can ? `<p class="mut small">القرار لصاحب المادة أو المعيد.</p>`
       : `<div class="qd-dec"><div class="qd-g"><label class="f"><span>الدرجة بعد المراجعة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button></div>
           <div class="qd-g"><label class="f"><span>أو سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">رفض التظلم</button></div></div>`;
-    return H.sheet("qd", `<div class="qd">${qHead(a, esc(ago(a.created_at || a.at)))}
-      ${qKpi([["التكليف", esc(a.task || "")], ["الدرجة الحالية", `<span class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</span>`], ["السبب", esc(AP_R[a.reason] || "سبب آخر")]])}
-      <div class="ap-fp small" data-apfp="${a.id}"></div>
-      ${a.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(a.note)}»</div>` : ""}
-      ${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener">${imgOf ? `<img src="${esc(imgOf)}" alt="صورة المشروع" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} افتح صورة المشروع</span></a>` : ""}
-      ${act}</div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
+    return H.sheet("qd", `<div class="qd qd-ap">${qHead(a, esc(ago(a.created_at || a.at)))}
+      <div class="qd-split">
+        <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
+        <div class="qd-main">
+          ${qKpi([["التكليف", esc(a.task || "")], ["الدرجة الحالية", `<span class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</span>`], ["السبب", esc(AP_R[a.reason] || "سبب آخر")]])}
+          <div class="ap-fp small" data-apfp="${a.id}"></div>
+          ${a.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(a.note)}»</div>` : ""}
+          ${qPrevHtml(a)}
+          ${act}
+        </div>
+      </div></div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
   }
   function tkQSheet(c) {
     if (!qSel) return "";
@@ -5628,7 +5660,7 @@
       let rr = 5;
       ts.forEach(t => taskRows(t).forEach(e => { const s = subOf(t, e.student_code) || {};
         const row = wd.getRow(rr);
-        [t.title, isNaN(+e.student_code) ? e.student_code : +e.student_code, e.name, e.grp || "—", s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "لم يسلّم", s.submitted_at ? (s.late ? "نعم" : "لا") : "", s.kind === "drive" ? "ملف على Drive" : s.kind === "link" ? "رابط" : t.mode === "manual" ? "رصد يدوي" : "",
+        [t.title, isNaN(+e.student_code) ? e.student_code : +e.student_code, e.name, e.grp || "—", s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "لم يسلّم", s.submitted_at ? (effLate(t, s) ? "نعم" : "لا") : "", s.kind === "drive" ? "ملف على Drive" : s.kind === "link" ? "رابط" : t.mode === "manual" ? "رصد يدوي" : "",
           s.url ? { text: s.kind === "drive" ? (s.file_name || "فتح الملف") : s.url, hyperlink: s.url } : "", s.kind === "drive" ? (CHECK[s.check_state] || [0, "لم يُفحص"])[1] : "", s.grade != null ? Number(s.grade) : null, Number(s.bonus) || null, s.feedback || ""].forEach((v, j) => { const cl = row.getCell(j + 1); cl.value = v; cl.border = box; cl.font = { name: "Arial", size: 10, ...(j === 7 && s.url ? { color: { argb: "FF1D6B58" }, underline: true } : {}) }; cl.alignment = { horizontal: [0, 2, 7, 11].includes(j) ? "right" : "center", vertical: "middle", readingOrder: "rtl", wrapText: j === 11 }; });
         if (s.check_state === "changed" || s.check_state === "missing") row.getCell(9).fill = fill("FFF7E0DD");
         rr++; }));

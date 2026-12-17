@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b387">
+<link rel="stylesheet" href="hd-2.css?v=b388">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1628,7 +1628,7 @@
     if (m.graded) return ["ok", "صُحِّح، والدرجة لم تُعلن بعد"];
     if (t.refused) return ["bad", "مرفوض: غبت " + sDL(t)];
     if (m.submitted_at && t.absent_due && !t.excused) return ["warn", "سُلِّم · متأخر (غبت " + sDL(t) + ")"];
-    if (m.submitted_at) return [m.late ? "warn" : "ok", m.late ? "سُلِّم متأخرًا" : "سُلِّم"];
+    if (m.submitted_at) { const el = m.late && !t.ext_until && t.due_at && new Date(m.submitted_at).getTime() > new Date(t.due_at).getTime(); return [el ? "warn" : "ok", el ? "سُلِّم متأخرًا" : "سُلِّم"]; }
     if (!past) return [new Date(t.due_at).getTime() - nowS() < 864e5 ? "warn" : "none", relDue(t)];
     if (t.ext_until) return ["warn", "مفتوح لك استثنائيًا حتى " + extTxt(t)];
     return t.late === "accept" ? ["bad", "تأخرت · التسليم ما زال مفتوحًا"] : ["bad", "انتهى موعد التسليم"];
@@ -1730,7 +1730,7 @@
       ${m.fix ? `<div class="msg bad fix-msg"><b>في مشكلة في ملفك:</b> ${esc(m.fix_reason || "الملف لم يُرفع بشكل صحيح")}.<br>يُرجى إعادة رفع صورة المشروع من «استبدال التسليم» بالأسفل. التسليم مفتوح لك حتى لو انتهى الموعد، ويبقى تسليمك محسوبًا في موعده.</div>` : ""}
       ${sub ? `<div class="tk-sub"><div class="eyebrow">تسليمك</div><div id="mineChk"></div>
         <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${CM.fmtD(m.submitted_at)} ${CM.fmtT(m.submitted_at)}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
-        ${m.late ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.</span>` : ""}
+        ${m.late && !t.ext_until && t.due_at && m.submitted_at && new Date(m.submitted_at).getTime() > new Date(t.due_at).getTime() ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.</span>` : ""}
         ${m.kind === "drive" ? `<p class="small muted">لا تحذف هذا الملف من Drive ولا تعدّله؛ فالتطبيق يحفظ بصمته، وأي تعديل بعد التسليم يظهر للمحاضر.</p>` : ""}</div>` : ""}
       ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
       ${up ? `<div class="tk-up"><div class="row between small"><span>${esc(up.phase)}</span><span class="mono" id="upPct">${up.pct != null ? Math.round(up.pct * 100) + "%" : ""}</span></div><div class="qbar"><i id="upBar" style="width:${Math.round((up.pct || 0) * 100)}%"></i></div><p class="small muted">لا تغلق الصفحة حتى يكتمل التسليم.</p></div>`
