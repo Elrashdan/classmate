@@ -3372,3 +3372,41 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
 @container app (max-width:1023px){
   .screen.screen .tabs.ctb{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;padding-inline:2px;margin-inline:0}
 }
+
+/* جولة أحمد 15:06: فقاعة لا تحجب البطاقة، تبويبات صف واحد يتمرر،
+   رسالة دور مختصرة، وزر عائم لا يغطي العنوان. */
+/* الفقاعة تحجز مكانها: محتوى البطاقة ينزاح أسفلها بدل أن تطفو فوقه،
+   وعند الانقلاب لأعلى تحجز البطاقة نفسها مسافة فوقها. */
+.screen .card.tk{transition:margin-top .18s ease}
+.screen .card.tk>.tk-p:first-of-type{transition:margin-top .18s ease}
+.screen .card.tk:has(details.dd.tk-bell[open]:not(.up))>.tk-p:first-of-type{margin-top:var(--bell-h,132px)}
+/* سهم أوضح وأكبر، مركزه على مركز الجرس تمامًا (20px من حافة الفقاعة) */
+.screen details.dd.tk-bell>.dd-m{border:2px solid var(--bd)}
+.screen details.dd.tk-bell>.dd-m::before{top:-9px;inset-inline-end:12px;width:16px;height:16px;border-top:2px solid var(--bd);border-inline-start:2px solid var(--bd)}
+.screen details.dd.tk-bell.up>.dd-m::before{top:auto;bottom:-9px}
+/* رسالة الدور: سطر مختصر قابل للطي */
+.screen details.msg.c-role{padding:0}
+.screen details.msg.c-role>summary{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:600}
+.screen details.msg.c-role>summary::-webkit-details-marker{display:none}
+.screen details.msg.c-role .c-role-more{margin-inline-start:auto;display:inline-flex;align-items:center;gap:2px;flex:none;font-size:12.5px;font-weight:700;opacity:.85}
+.screen details.msg.c-role .c-role-more svg{width:16px;height:16px;transition:transform .18s ease}
+.screen details.msg.c-role[open] .c-role-more svg{transform:rotate(180deg)}
+.screen details.msg.c-role>p{margin:0;padding:0 14px 12px;line-height:1.65}
+@container app (max-width:1023px){
+  /* تبويبات أقسام المادة وشرائح الحالة: صف واحد يتمرر أفقيًا بتلاشي يدل
+     على التمرير، لا التفاف على سطور يطيل الهيدر؛ المختار يُمرَّر للظهور. */
+  .screen.screen .tabs.ctb,.screen.screen .tk-gq>.gq-seg{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px 2px 6px;padding-inline-end:36px;margin-inline:-2px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 36px);mask-image:linear-gradient(to right,transparent 0,#000 36px)}
+  .screen.screen:dir(ltr) .tabs.ctb,.screen.screen:dir(ltr) .tk-gq>.gq-seg{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 36px);mask-image:linear-gradient(to left,transparent 0,#000 36px)}
+  .screen.screen .tabs.ctb::-webkit-scrollbar,.screen.screen .tk-gq>.gq-seg::-webkit-scrollbar{display:none}
+  .screen.screen .tabs.ctb>a,.screen.screen .tk-gq>.gq-seg>button{flex:0 0 auto;scroll-snap-align:start;scroll-margin-inline:6px 40px}
+}
+@container app (max-width:599px){
+  /* زر «تكليف جديد» في الجهة المقابلة لعنوان البطاقة (العنوان يبدأ من
+     اليمين في العربية) فلا يغطيه، ومساحة سفلية تمرّر آخر بطاقة كاملة فوقه */
+  .screen #tkNew{inset-inline-start:auto;inset-inline-end:14px;bottom:calc(96px + env(safe-area-inset-bottom))}
+  .screen #tasksPanel{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+  .screen .card.tk{scroll-margin-bottom:210px}
+}
+
+.screen .card.tk details.dd.tk-bell:not(.up)>.dd-m{top:var(--bell-top,calc(100% + 10px))}
+.screen details.dd.tk-bell:not(.up)>.dd-m::after{content:"";position:absolute;top:calc(-1*var(--bell-gap,0px) - 8px);inset-inline-end:19px;width:2px;height:calc(var(--bell-gap,0px) + 2px);background:var(--bd);border-radius:2px}

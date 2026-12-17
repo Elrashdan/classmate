@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b385">
+<link rel="stylesheet" href="hd-2.css?v=b386">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1684,7 +1684,16 @@
       : r === "admin" ? `هذه مادة ${esc(staffName(c.owner_email))}. لك فيها صلاحيات صاحب المادة كاملة بصفتك ${me.role === "head" ? "رئيس القسم" : "مسؤولًا"}، وكل ما تفعله يُكتب في سجل المادة باسمك.`
       : r === "viewer" ? `هذه مادة ${esc(staffName(c.owner_email))}. تطّلع عليها بصفتك مسؤولًا، للقراءة والتصدير فقط.` : "";
     const panes = ["live", "students", "reg", "report", "tasks", "team", "log"].map(k => `<div class="tabpane" id="pane-${k}" role="tabpanel" ${ctab === k ? "" : "hidden"}>${k === "live" ? `<div class="cols r lv-cols" id="lvCols"><div id="sessionArea" class="stack"></div><section id="livePanel" class="stack"></section></div>` : `<section id="${{ students: "rosterPanel", reg: "regPanel", report: "reportPanel", tasks: "tasksPanel", team: "teamPanel", log: "auditPanel" }[k]}"></section>`}</div>`).join("");
-    return `${cHead(c)}${note ? `<div class="msg ${c.no_owner && isOwner(c) ? "warn" : "info"} c-role" role="note">${note}</div>` : ""}<div id="rsReqs" hidden></div>${panes}`;
+    // رسالة الدور سطر مختصر قابل للطي حتى لا تلتهم الشاشة، والمعنى الكامل بضغطة؛
+    // تنبيه «لا محاضر للمادة» وحده يبقى مفتوحًا لأنه يحتاج إجراءً.
+    const short = r === "co" ? "أنت محاضر مشارك في هذه المادة"
+      : r === "ta" ? "أنت معيد في هذه المادة"
+      : r === "admin" ? `هذه مادة ${esc(staffName(c.owner_email))} ولك فيها صلاحيات صاحب المادة`
+      : r === "viewer" ? `هذه مادة ${esc(staffName(c.owner_email))}، للقراءة والتصدير فقط` : "";
+    const noteHtml = !note ? "" : c.no_owner && isOwner(c)
+      ? `<div class="msg warn c-role" role="note">${note}</div>`
+      : `<details class="msg info c-role"><summary>${short}<span class="c-role-more">التفاصيل ${H.I("chevd")}</span></summary><p>${note}</p></details>`;
+    return `${cHead(c)}${noteHtml}<div id="rsReqs" hidden></div>${panes}`;
   }
   function ttBody() { return `<div id="ttArea">${H.loading("جارٍ تحميل الجدول…")}</div>`; }
   // سرعة: تجهيز شاشة التكليفات كاملة في وقت الخمول وإبقاؤها جاهزة للتبديل الفوري عند ضغطة «التصحيح»،
@@ -3666,10 +3675,30 @@
   function wireTkGo(el) {
     // فقاعة جرس الطلبات مربوطة بجرس بطاقتها: تنقلب لأعلى إذا لم تكفِ المساحة أسفلها فوق شريط التنقل
     el.querySelectorAll("details.dd.tk-bell").forEach(d => { if (d.dataset.bellW) return; d.dataset.bellW = "1";
-      d.addEventListener("toggle", () => { if (!d.open) { d.classList.remove("up"); return; }
-        const m = d.querySelector(".dd-m"), r = d.querySelector("summary").getBoundingClientRect();
-        const need = (m ? m.offsetHeight : 150) + 16, room = innerHeight - 92 - r.bottom;
-        d.classList.toggle("up", room < need && r.top > need); }); });
+      d.addEventListener("toggle", () => { const card = d.closest(".card.tk");
+        if (!d.open) { d.classList.remove("up"); if (card) ["--bell-h","--bell-top","--bell-gap"].forEach(v=>card.style.removeProperty(v)); return; }
+        const m = d.querySelector(".dd-m");
+        let r = d.querySelector("summary").getBoundingClientRect();
+        // مساحة أسفل الجرس حتى فوق زر «تكليف جديد» وشريط التنقل على الموبايل
+        const clear = innerWidth < 600 ? 150 : 24;
+        // رأس البطاقة أطول من الجرس (التاريخ سطران): الفقاعة تبدأ أسفل الرأس
+        // كله حتى لا تحجب السطر الثاني، ووصلة تربط سهمها بالجرس.
+        const head = d.closest(".tk-h");
+        const gap = head ? Math.max(0, head.getBoundingClientRect().bottom - r.bottom) : 0;
+        if (card) { card.style.setProperty("--bell-top", "calc(100% + " + Math.round(Math.max(10, gap + 8)) + "px)");
+          card.style.setProperty("--bell-gap", Math.round(Math.max(0, gap - 2)) + "px"); }
+        const need = (m ? m.offsetHeight : 150) + gap + 18;
+        let room = innerHeight - clear - r.bottom;
+        // إن لم تكفِ المساحة نمرّر الصفحة قليلًا لتظهر الفقاعة أسفل جرسها
+        // من دون حجب الزر العائم، والانقلاب لأعلى حل أخير عند تعذر التمرير.
+        const main = d.closest(".main");
+        if (room < need && main) { main.scrollTop += (need - room) + 8;
+          r = d.querySelector("summary").getBoundingClientRect();
+          room = innerHeight - clear - r.bottom; }
+        d.classList.toggle("up", room < need && r.top > need);
+        // الفقاعة تحجز مكانها داخل البطاقة (أو فوقها عند الانقلاب) فلا تحجب
+        // العنوان والتاريخ وصفوف التقدم؛ الارتفاع المقاس يمرَّر للتنسيق.
+        if (card && m) card.style.setProperty("--bell-h", (m.offsetHeight + 14) + "px"); }); });
     el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
     el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
