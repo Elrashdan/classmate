@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b381">
+<link rel="stylesheet" href="hd-2.css?v=b384">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1702,7 +1702,10 @@
     return sp;
   }
   const pgRO = window.ResizeObserver ? new ResizeObserver(es => { es.forEach(e => { e.target.dataset.h = e.target.offsetHeight; if (!e.target.dataset.kept && e.target.isConnected) { const m = e.target.closest(".main"); if (m) pgSpacer(m).style.height = e.target.dataset.h + "px"; } }); }) : null;
-  function pgGeom(el, ref) { el.style.cssText = `position:absolute;top:${ref.offsetTop}px;left:0;right:0;width:100%;will-change:transform;z-index:0`; }
+  // تنبيه: لا will-change:transform ولا z-index هنا؛ الأول كان يجعل الشاشة المحفوظة حاويةً
+  // للقوائم الثابتة (position:fixed) داخلها فتفتح «تصفية» والثلاث نقاط عند قاع الصفحة الطويلة
+  // خارج الشاشة، والثاني يحبس ورقة نموذج التعديل تحت طبقة التعتيم فلا تُنقر أزرارها.
+  function pgGeom(el, ref) { el.style.cssText = `position:absolute;top:${ref.offsetTop}px;left:0;right:0;width:100%`; }
   function pgHide(el) {
     el.dataset.h = el.offsetHeight;
     if (el.style.position !== "absolute") pgGeom(el, el);
@@ -3309,7 +3312,7 @@
     el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const keep = { title: $("#tfTitle").value, max: $("#tfMax").value }; tkMode = b.dataset.mode; renderTasks(); $("#tfTitle").value = keep.title; $("#tfMax").value = keep.max; $("#tfTitle").focus(); });
     const sv = $("#tfSave"); if (!sv) return;
     const mOn = $("#tfMinusOn"); if (mOn) { drawMinus(el); mOn.onchange = () => { $("#tfMinusBox").hidden = !mOn.checked; if (mOn.checked) drawMinus(el); }; const gsel = $("#tfGrp"); if (gsel) gsel.addEventListener("change", () => drawMinus(el)); }
-    $("#tfCancel").onclick = () => { tkForm = null; tfMinus.for = null; renderTasks(); };
+    $("#tfCancel").onclick = () => { tkForm = null; tfMinus.for = null; H.close(); renderTasks(); };
     sv.onclick = async () => {
       const man = t ? isManual(t) : tkMode === "manual";
       const title = $("#tfTitle").value.trim(), max = +$("#tfMax").value, dueV = man ? "" : $("#tfDue").value, dayV = man && $("#tfDay") ? $("#tfDay").value : "";
@@ -3335,7 +3338,7 @@
         const partsArg = partsOn ? parts : null, partsChanged = JSON.stringify(partsArg && partsArg.map(p => [p.name, +p.max])) !== JSON.stringify(partsOf(t) && partsOf(t).map(p => [p.name, +p.max]));
         if (t) { await rpc("update_task", { tid: t.id, ...args }); if (partsChanged) await rpc("set_task_parts", { tid: t.id, p_parts: partsArg }); if (!!t.at_home !== atHome) await rpc("set_task_place", { tid: t.id, p_home: atHome }); if (absV !== (t.absent_rule || "flag")) await rpc("set_task_absent_rule", { tid: t.id, p_rule: absV }); if (presChanged) await rpc("set_task_present_day", { tid: t.id, p_day: presV || null }); if (minusChanged) await rpc("set_task_minus", { tid: t.id, p_minus: minusArg, p_note: minusNote }); say("tasks", "حُفظ التعديل."); }
         else { tkSel = await rpc("create_task", { cid: D.cid, ...args, p_mode: man ? "manual" : "submit" }); if (partsArg) await rpc("set_task_parts", { tid: tkSel, p_parts: partsArg }); if (atHome) await rpc("set_task_place", { tid: tkSel, p_home: true }); if (absV === "refuse") await rpc("set_task_absent_rule", { tid: tkSel, p_rule: "refuse" }); if (presChanged && presV) await rpc("set_task_present_day", { tid: tkSel, p_day: presV }); if (Object.keys(minusArg).length) await rpc("set_task_minus", { tid: tkSel, p_minus: minusArg, p_note: minusNote }); say("tasks", man ? "أُنشئ الكشف. اكتب الدرجات أمام كل طالب، أو نزّل كشف الإكسل للطباعة." : "أُضيف التكليف، وظهر للطلبة في صفحتهم."); }
-        tkForm = null; tkMode = "submit"; tfMinus.for = null; await loadCourse();
+        tkForm = null; tkMode = "submit"; tfMinus.for = null; H.close(); await loadCourse();
       } catch (e) { sv.disabled = false; showErr(e); }
     };
   }
@@ -3661,7 +3664,8 @@
     idle(() => { const step = () => { if (!host.isConnected) return; tkAppendCards(el); if (tkPendingCards.length) idle(step); }; step(); }, { timeout: 1200 });
   }
   function wireTkGo(el) {
-    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; if (b.dataset.gr) { openGrader(t).then(() => { if (grader) grader.bk = true; }); return; } tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
+    el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
+    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
   function tkGqHtml(c) {
     const rows = tkGqRows(c);
@@ -3676,15 +3680,24 @@
     const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
     const pc = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
     const sub = r => r.man ? "رصد يدوي" + (hasDueDay(r.x) ? " · الاستلام " + esc(dayStr(cmpDate(r.x))) : "") : (new Date(r.x.due_at) < new Date() ? "انتهى الرفع " : "الرفع حتى ") + esc(dueStr(r.x.due_at));
-    const head = (r, ic) => `<div class="tk-h"><span class="ico ${ic}">${H.I(r.man ? "edit" : "task")}</span><div class="tk-t"><b>${esc(r.x.title)}${midChip(r.x)}</b><small>${sub(r)} · من ${gN(r.x.max_grade)}${r.x.grp ? " · مجموعة " + esc(r.x.grp) : ""}</small></div></div>`;
+    const bell = r => { const k = String(r.x.id), na = apN[k] || 0, np = ptN[k] || 0, tot = na + np; if (!tot) return "";
+      return CM.dd(`${H.I("bell")}<i class="tk-bell-n">${tot > 99 ? "99+" : tot}</i><span class="sr">طلبات هذا التكليف: ${na} تظلم و${np} التماس</span>`, [
+        `<div class="dd-h">طلبات «${esc(r.x.title)}»</div>`,
+        na ? `<button type="button" class="dd-i" data-qgrp="ap|${esc(k)}"><i class="dd-ic">${H.I("inbox")}</i>تظلمات <b class="num">${na}</b></button>` : `<div class="dd-i tk-bell-zero">تظلمات <b class="num">0</b></div>`,
+        np ? `<button type="button" class="dd-i" data-qgrp="pt|${esc(k)}"><i class="dd-ic">${H.I("inbox")}</i>التماسات <b class="num">${np}</b></button>` : `<div class="dd-i tk-bell-zero">التماسات <b class="num">0</b></div>`
+      ], { end: true, ghost: true, cls: "tk-bell no-print", title: "طلبات هذا التكليف" }); };
+    const head = (r, ic) => `<div class="tk-h"><span class="ico ${ic}">${H.I(r.man ? "edit" : "task")}</span><div class="tk-t"><b>${esc(r.x.title)}${midChip(r.x)}</b><small>${sub(r)} · من ${gN(r.x.max_grade)}${r.x.grp ? " · مجموعة " + esc(r.x.grp) : ""}</small></div>${bell(r)}${CM.dd(`${H.I("more")}<span class="sr">خيارات التكليف</span>`, [
+      canEditTask(c, r.x) ? `<button type="button" class="dd-i" data-tkedit="${esc(r.x.id)}"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>` : "",
+      `<button type="button" class="dd-i" data-tkgo="${esc(r.x.id)}"><i class="dd-ic">${H.I("task")}</i>فتح التكليف</button>`
+    ], { end: true, ghost: true, cls: "tk-cardmenu no-print", title: "خيارات التكليف" })}</div>`;
     const bars = r => `${r.man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(r.s.sub, r.s.n)}%"></i></span><small class="num">سلّم ${r.s.sub} من ${r.s.n}</small></span>`}<span class="tk-p"><span class="bar"><i class="b" style="width:${pc(r.s.graded, r.s.n)}%"></i></span><small class="num">رُصدت ${r.s.graded} من ${r.s.n}</small></span>`;
     const avg = r => r.s.avg != null ? "المتوسط " + gN(Math.round(r.s.avg * 10) / 10) + " من " + gN(r.x.max_grade) : "";
     const STC = { grade: ["warn", "بحاجة إلى تصحيح"], rel: ["inf", "جاهز للإعلان"], done: ["ok", "أُعلن"], wait: ["", "بانتظار التسليم"], empty: ["", "لا طلبة بعد"] };
     const card = (r, i) => { const k = String(r.x.id), na = apN[k] || 0, np = ptN[k] || 0, st = STC[r.g.k] || STC.wait;
-      const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}"${r.man ? "" : " data-gr=\"1\""}>${r.man ? "ارصد" : "صحّح"}</button>`
+      const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح الكشف</button>`
         : r.g.k === "rel" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">راجع وأعلن</button>`
         : `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح</button>`;
-      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + r.g.left : ""}</span><small>${avg(r)}</small>${na ? `<button type="button" class="btn sm out tk-rq" data-qgrp="ap|${esc(k)}">تظلمات <b class="num">${na}</b></button>` : ""}${np ? `<button type="button" class="btn sm out tk-rq" data-qgrp="pt|${esc(k)}">التماسات <b class="num">${np}</b></button>` : ""}${act}</div></div>`; };
+      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + r.g.left : ""}</span><small>${avg(r)}</small>${act}</div></div>`; };
     const q = normAr(tkFind);
     let list = gradeSeg === "grade" ? gl : gradeSeg === "ready" ? rd : gradeSeg === "done" ? dn : rows;
     list = tkOrdered(list.map(r => r.x)).map(x => rows.find(r => r.x === x))
@@ -3795,7 +3808,7 @@
     if (!st.n) return g("empty", "لا يوجد طلبة في كشف هذا التكليف بعد.");
     if (!man && !st.sub) return g("wait", "لم يسلّم أحد بعد. تظهر التسليمات هنا أولًا بأول، ولا شيء مطلوب منك الآن.");
     const relNow = edit && !t.released && st.graded ? " ويمكنك إعلان ما رُصد حتى الآن من «إعلان الدرجات» دون انتظار الباقين." : "";
-    if (left) return g("grade", (man ? `اكتب درجة كل طالب في الكشف، ثم اضغط «حفظ الدرجات». بقي ${CM.n(left, CM.W.student)} بلا درجة.` : `صحّح ${tkAcc(left)}: اضغط «ابدأ التصحيح» لترى كل عمل وتكتب درجته تحته.`) + relNow);
+    if (left) return g("grade", (man ? `اكتب درجة كل طالب في الكشف، ثم اضغط «حفظ الدرجات». بقي ${CM.n(left, CM.W.student)} بلا درجة.` : `صحّح ${tkAcc(left)}: اضغط «عرض الأعمال والتصحيح» لترى كل عمل وتكتب درجته تحته.`) + relNow);
     if (t.released) return g("done", "الدرجات معلنة للطلبة. لا شيء مطلوب منك الآن.");
     if (open && missing) return g("wait", `صحّحت كل ما سُلِّم حتى الآن. لم يسلّم ${CM.n(missing, CM.W.student)} بعد، والتسليم مفتوح حتى ${esc(dueStr(t.due_at))}.`);
     return g("rel", edit ? "رُصدت كل الدرجات. اضغط «إعلان الدرجات للطلبة» ليراها الطلبة." : "رُصدت كل الدرجات. إعلانها للطلبة من صلاحية أستاذ المادة.");
@@ -3833,7 +3846,7 @@
     const hasExtra = rows.some(e => { const s = subOf(t, e.student_code); return s && (Number(s.bonus) || String(s.feedback || "").trim()); }) || Object.values(tkEdits).some(x => (x.bonus && String(x.bonus).trim()) || (x.feedback && String(x.feedback).trim()));
     const full = tkFull || hasExtra || !run, P = partsOf(t), stampCol = !man && HD.canCheck && full;
     // b226: الخطوة الحالية وزرارها الرئيسي الوحيد، والباقي في «أدوات أخرى»
-    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "rel" && edit ? "tkRel" : "", voiceSide = man && g.k === "grade" && !P;
+    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "rel" && edit ? "tkRel" : "", voiceSide = g.k === "grade" && !P;
     // إعلان المرصود دون انتظار درجة كل طالب: الزرار ظاهر بمجرد رصد درجة واحدة
     const relSide = edit && !t.released && g.k === "grade" && st.graded > 0;
     const topItems = [
@@ -3866,11 +3879,11 @@
     const acts = run ? appealChip(c, t) : "";
     const chips = [nAbs ? `<button type="button" class="walert-c warn" data-tkf="absdue">${WICO}<span><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)}</b><small>اعرضهم وحدهم في الكشف لمراجعة تسليماتهم</small></span><em>عرضهم</em></button>` : "",
       run && st.issues ? `<button type="button" class="walert-c bad" data-tkf="issue">${WICO}<span><b>${st.issues === 1 ? "ملف واحد تغيّر بعد التسليم" : CM.n(st.issues, ["ملف", "ملفين", "ملفات", "ملفًا"]) + " تغيّرت بعد التسليم"}</b><small>اعرض هذه الملفات وحدها في الكشف</small></span><em>عرضها</em></button>` : ""].filter(Boolean);
-    const mainBtn = mainId === "tkGrader" ? `<button class="btn primary tk-main" id="tkGrader">${ICO('<rect x="3" y="4" width="13" height="16" rx="2"/><path d="M19 8v12M7 9h5M7 13h5"/>')} ابدأ التصحيح</button>`
+    const mainBtn = mainId === "tkGrader" ? `<button class="btn primary tk-main" id="tkGrader">${ICO('<rect x="3" y="4" width="13" height="16" rx="2"/><path d="M19 8v12M7 9h5M7 13h5"/>')} عرض الأعمال والتصحيح</button>`
       : mainId === "tkGoSheet" ? `<button class="btn primary tk-main" id="tkGoSheet">${ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>')} اكتب الدرجات</button>`
       : mainId === "tkRel" ? `<button class="btn primary tk-main" id="tkRel">إعلان الدرجات للطلبة</button>` : "";
     const relBtn = relSide ? `<button class="btn tkx-rel" id="tkRel">إعلان الدرجات</button>` : "";
-    const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد بالصوت</span></button>` : "";
+    const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد الدرجات بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد الدرجات بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
         <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}${midChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
