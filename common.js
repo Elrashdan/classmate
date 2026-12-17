@@ -357,13 +357,27 @@
   };
 
   // fetch every row of a query (PostgREST returns at most 1000 per call)
-  // b167: لما نعرف أقصى عدد ممكن للصفوف، نطلب كل الصفحات مرة واحدة بالتوازي بدل واحدة ورا التانية
+  // أول صفحة تحمل العدد الدقيق إن طلبته select(..., { count: "exact" })، فتُطلب
+  // الصفحات الباقية بالتوازي بعددها الحقيقي فقط: لا صفحات فارغة معلومة سلفًا.
+  // من غير عدد دقيق نعتمد على أول صفحة: إن لم تمتلئ انتهينا بطلب واحد.
   CM.fetchPages = async (build, maxRows) => {
-    const step = 1000, n = Math.max(1, Math.ceil((maxRows || 0) / step));
-    if (n > 20) return CM.fetchAll(build);
-    const res = await Promise.all(Array.from({ length: n }, (_, i) => build().range(i * step, i * step + step - 1)));
-    const out = []; for (const r of res) { if (r.error) throw r.error; out.push(...r.data); }
-    if (res[n - 1].data.length === step) { const more = await CM.fetchAll(() => build().range(n * step, 1e9)); out.push(...more); }
+    const step = 1000;
+    const first = await build().range(0, step - 1);
+    if (first.error) throw first.error;
+    const out = [...first.data];
+    if (first.data.length < step) return out;
+    const total = first.count != null ? first.count : (maxRows || 0);
+    const n = Math.ceil(total / step);
+    if (n > 21) { const more = await CM.fetchAll(() => build().range(step, 1e9)); out.push(...more); return out; }
+    if (n > 1) {
+      const res = await Promise.all(Array.from({ length: n - 1 }, (_, i) => build().range((i + 1) * step, (i + 2) * step - 1)));
+      for (const r of res) { if (r.error) throw r.error; out.push(...r.data); }
+      if (first.count == null && res[res.length - 1].data.length === step) {
+        const more = await CM.fetchAll(() => build().range(n * step, 1e9)); out.push(...more);
+      }
+    } else if (first.count == null) {
+      const more = await CM.fetchAll(() => build().range(step, 1e9)); out.push(...more);
+    }
     return out;
   };
   CM.fetchAll = async build => {
