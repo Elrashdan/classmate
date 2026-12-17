@@ -55,7 +55,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b325"></script>
+<script src="common.js?v=b377"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -490,6 +490,31 @@
     lcP = (async () => { try { return await loadCourse0(); } finally { ldOff(); if (String(lcId) === String(id)) { lcP = null; lcId = null; } } })();
     return lcP;
   }
+  // أعمدة خفيفة عند فتح المادة: ما تحتاجه القوائم وكشف الدرجات والعدّادات فقط.
+  // تفاصيل الملف (الرابط والاسم والحجم والبصمة وملاحظة الطالب وسجل الإصلاح)
+  // تنزل عند فتح التكليف أو الطالب أو التصدير أو الفحص، وتندمج في D.subs.
+  // feedback تبقى في الخفيفة عمدًا: حفظ أي درجة يرسلها كما هي، فحذفها كان سيمسحها.
+  const SUB_LIGHT = "task_id,student_code,kind,file_id,submitted_at,late,version,grade,bonus,parts,feedback,check_state,rejected_at,fix_at,fix_done_at,fix_match";
+  const SUB_DETAIL = "url,file_name,mime,size,md5,file_modified,note,graded_by,graded_at,checked_at,rejected_by,fix_reason,fix_by,fix_prev,late_by,late_at,late_note";
+  const ATT_LIGHT = "session_id,student_code,status,makeup,reason,dist,via,at";
+  // يجلب تفاصيل تسليمات تكليفات بعينها مرة واحدة لكل تكليف، ويدمجها في D.subs
+  async function ensureSubDetails(tids) {
+    if (!D) return;
+    D.subDet = D.subDet || new Set(); D.subDetP = D.subDetP || {};
+    const want = [...new Set((tids || []).filter(id => id && !D.subDet.has(id)))];
+    if (!want.length) return;
+    const key = want.slice().sort().join(",");
+    if (!D.subDetP[key]) D.subDetP[key] = (async () => {
+      const cid = D.cid;
+      const rows = await CM.fetchPages(() => sb.from("submissions")
+        .select("task_id,student_code," + SUB_DETAIL, { count: "exact" })
+        .in("task_id", want).order("task_id").order("student_code"), want.length * (D.enroll.length || 0));
+      if (!D || D.cid !== cid) return;
+      rows.forEach(r => { const m = (D.subs[r.task_id] = D.subs[r.task_id] || {}); m[r.student_code] = { ...(m[r.student_code] || {}), ...r }; });
+      want.forEach(id => D.subDet.add(id));
+    })().finally(() => { if (D && D.subDetP) delete D.subDetP[key]; });
+    return D.subDetP[key];
+  }
   async function loadCourse0() {
     stopLoops();
     const c = course();
@@ -509,7 +534,7 @@
     const focus = sessions.find(s => !s.ended) || sessions[sessions.length - 1];
     const tasks = tk.error ? [] : tk.data, subs = {}, excuses = {}, exts = {}, tids = tasks.map(t => t.id);
     const [rows, atq, bnd, nr, rsq, apq, anq, psq, ptq, lkq, sr, xr, er, ufq] = await Promise.all([
-      ids.length ? CM.fetchPages(() => sb.from("attendance").select("*").in("session_id", ids).order("at"), ids.length * en.length) : [],
+      ids.length ? CM.fetchPages(() => sb.from("attendance").select(ATT_LIGHT, { count: "exact" }).in("session_id", ids).order("session_id").order("student_code"), ids.length * en.length) : [],
       focus ? sb.from("attempts").select("*").eq("session_id", focus.id).order("at", { ascending: false }).limit(300) : null,
       safe(rpc("course_bindings2", { cid: c.id }).catch(() => rpc("course_bindings", { cid: c.id }))),
       safe(sb.from("warning_notices").select("student_code,level,seen_at").eq("course_id", c.id)),
@@ -519,7 +544,7 @@
       safe(rpc("course_push_status", { cid: c.id })),
       safe(rpc("course_petitions", { cid: c.id })),
       canRun(c) ? safe(rpc("course_locked_students", { cid: c.id })) : null,
-      tids.length ? CM.fetchPages(() => sb.from("submissions").select("*").in("task_id", tids).order("task_id"), tids.length * en.length) : [],
+      tids.length ? CM.fetchPages(() => sb.from("submissions").select(SUB_LIGHT, { count: "exact" }).in("task_id", tids).order("task_id").order("student_code"), tids.length * en.length) : [],
       tids.length ? safe(sb.from("task_excuses").select("*").in("task_id", tids)) : null,
       tids.length ? safe(sb.from("task_extensions").select("*").in("task_id", tids)) : null,
       tids.length ? safe(rpc("course_upload_failures", { cid: c.id })) : null
@@ -1132,7 +1157,7 @@
       if (se.error) throw se.error;
       const done = (se.data || []).filter(regDone), ids = done.map(x => x.id);
       if (crsN[id] == null) { crsN[id] = en.length; const n = document.querySelector(`[data-crsn="${id}"]`); if (n) n.textContent = en.length; }
-      const at = ids.length && en.length ? await CM.fetchPages(() => sb.from("attendance").select("session_id,student_code,status").in("session_id", ids).order("at"), ids.length * en.length) : [];
+      const at = ids.length && en.length ? await CM.fetchPages(() => sb.from("attendance").select("session_id,student_code,status", { count: "exact" }).in("session_id", ids).order("session_id").order("student_code"), ids.length * en.length) : [];
       const rec = {}; at.forEach(r => { (rec[r.session_id] = rec[r.session_id] || {})[r.student_code] = r; });
       const pcts = done.map(x => { const own = en.filter(e => isOwn(x, e)), m = rec[x.id] || {}; return own.length ? Math.round(own.filter(e => counted(m[e.student_code])).length / own.length * 100) : 0; });
       crsA[id] = pcts.length ? Math.round(pcts.reduce((a, v) => a + v, 0) / pcts.length) : null;
@@ -1297,7 +1322,7 @@
     fYear = "all"; fTerm = "all";
     loadCourse().then(() => {
       // تسليم اتعدّل أو مستني تصحيح: نفتح «عرض الأعمال» على الطالب نفسه على طول
-      if (kind === "grade" && ref) { const t = D.tasks.find(x => x.id === ref); if (t) { openGrader(t, code || undefined); if (grader && retV) grader.ret = true; return; } }
+      if (kind === "grade" && ref) { const t = D.tasks.find(x => x.id === ref); if (t) { openGrader(t, code || undefined).then(() => { if (grader && retV) grader.ret = true; }); return; } }
       // تظلم: ننزل لكارت تظلم الطالب نفسه ونعلّمه
       if (kind === "appeal" && code) { const a = (D.appeals || []).find(x => x.student_code === code && (!ref || x.task_id === ref) && x.status === "pending");
         if (a) { qSel = { k: "ap", id: a.id }; renderTasks(); return; } }
@@ -2408,6 +2433,7 @@
   async function exportXlsx(pdf) {
     const btn = $(pdf ? "#expPdf" : "#exp"), lbl = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "جارٍ تجهيز الملف…"; }
     try {
+      await ensureSubDetails(D.tasks.map(x => x.id));
       await loadExcelJS();
       const c = course(), gs = groupsOf(), wb = new ExcelJS.Workbook(); wb.created = new Date();
       const all = D.enroll.slice().sort(byGroupName);
@@ -3289,7 +3315,14 @@
   async function openStu(code) {
     tkStu = code; tkSel = null; tkForm = null; tkStuQ = ""; tkStuF = "all"; stuLate = null; stuHist = {}; stuLog = null; renderTasks();
     const el = $("#tasksPanel"); if (el) el.scrollIntoView({ block: "start" });
-    const r = await sb.from("submission_log").select("*").eq("student_code", code).in("task_id", D.tasks.map(t => t.id)).order("at");
+    const [r] = await Promise.all([
+      sb.from("submission_log").select("*").eq("student_code", code).in("task_id", D.tasks.map(t => t.id)).order("at"),
+      (async () => {
+        const d = await sb.from("submissions").select("task_id,student_code," + SUB_DETAIL)
+          .eq("student_code", code).in("task_id", D.tasks.map(t => t.id));
+        if (!d.error && D) d.data.forEach(x => { const m = (D.subs[x.task_id] = D.subs[x.task_id] || {}); m[x.student_code] = { ...(m[x.student_code] || {}), ...x }; });
+      })().catch(() => {})
+    ]);
     if (tkStu !== code) return;
     stuLog = r.error ? [] : r.data; renderTasks();
   }
@@ -3415,6 +3448,12 @@
     const vwKeep = !!el.querySelector("details.tk-vw[open]");
     const c = course(), t = tkSel && D.tasks.find(x => x.id === tkSel);
     tkTop(c, t);
+    if (t && !(D.subDet && D.subDet.has(t.id))) {
+      el.innerHTML = `<div class="msg" role="status"><span class="spinner"></span> جارٍ تحميل تفاصيل «${esc(t.title)}»…</div>`;
+      ensureSubDetails([t.id]).then(() => { if (tkSel === t.id) renderTasks(); },
+        e => { if (tkSel === t.id) { el.innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; } });
+      return;
+    }
     if (t) return renderTask(el, c, t);
     if (tkStu && !D.enroll.some(e => e.student_code === tkStu)) tkStu = null;
     if (tkStu) return renderStu(el, c);
@@ -3441,7 +3480,7 @@
     const rqb = $("#tkReqs"); if (rqb) rqb.onclick = () => { tkQ2 = tkQ2 === "list" ? "req" : "list"; qTask = null; qSel = null; ptDec = null; renderTasks(); };
     el.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; renderTasks(); });
     segShow(el);
-    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; if (b.dataset.gr) { openGrader(t); if (grader) grader.bk = true; return; } tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
+    el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; if (b.dataset.gr) { openGrader(t).then(() => { if (grader) grader.bk = true; }); return; } tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
     el.querySelectorAll("[data-mtset]").forEach(b => b.onclick = () => { const x = D.tasks.find(y => y.id === b.dataset.mtset); const d = b.closest("details"); if (d) d.open = false; if (x) setMid(x, true); });
     if (vwKeep) setTimeout(() => { const d = el.querySelector("details.tk-vw"); if (d) { d.classList.add("still"); d.open = true; d.addEventListener("toggle", () => { if (!d.open) d.classList.remove("still"); }); } }, 0);
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
@@ -3665,7 +3704,7 @@
       if (!t.released && Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم أعلنها.");
       const noG = st.n - st.graded;
       if (!t.released && noG > 0 && !(await CM.confirm(`${CM.n(noG, CM.W.student)} بلا درجة حتى الآن، وسيظهر لكل منهم «لم تُرصد لك درجة». أي درجة ترصدها بعد الإعلان تظهر لصاحبها مباشرة.`, { ok: "إعلان الدرجات", cancel: "رجوع", title: "إعلان الدرجات المرصودة؟" }))) return;
-      act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { boardAt = 0; say("tasks", t.released ? "أُخفيت الدرجات عن الطلبة." : "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته."); await loadCourse(); });
+      act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { t.released = !t.released; boardAt = 0; say("tasks", t.released ? "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته." : "أُخفيت الدرجات عن الطلبة."); renderTasks(); });
     };
     const ed = $("#tkEdit"); if (ed) ed.onclick = () => { tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
     const mdb = $("#tkMid"); if (mdb) mdb.onclick = () => setMid(t, !isMid(t));
@@ -3853,12 +3892,15 @@
     let rows; try { rows = editRows(t); } catch (e) { return toast(e.message); }
     if (!rows.length) return;
     const b = $("#tkSaveBtn"); if (b) { b.disabled = true; b.textContent = "جارٍ الحفظ…"; }
-    try { const n = await rpc("grade_many", { tid: t.id, rows, p_source: source || null }); tkEdits = {}; say("tasks", "حُفظت " + n + " درجة." + (t.released ? " الدرجات معلنة، فيراها الطلبة الآن." : " لم تُعلن للطلبة بعد.")); await loadCourse(); return true; }
+    try { const n = await rpc("grade_many", { tid: t.id, rows, p_source: source || null }); tkEdits = {}; boardAt = 0; say("tasks", "حُفظت " + n + " درجة." + (t.released ? " الدرجات معلنة، فيراها الطلبة الآن." : " لم تُعلن للطلبة بعد.")); await refreshSubs(t); renderTasks(); return true; }
     catch (e) { if (b) { b.disabled = false; b.textContent = "حفظ الدرجات"; } showErr(e); }
   }
   async function refreshSubs(t) {
-    const r = await sb.from("submissions").select("*").eq("task_id", t.id);
-    if (!r.error) { D.subs[t.id] = {}; r.data.forEach(x => D.subs[t.id][x.student_code] = x); }
+    const r = await CM.fetchPages(() => sb.from("submissions").select(SUB_LIGHT + "," + SUB_DETAIL, { count: "exact" })
+      .eq("task_id", t.id).order("task_id").order("student_code"), D.enroll.length)
+      .then(data => ({ data }), error => ({ error }));
+    if (!r.error) { D.subs[t.id] = {}; r.data.forEach(x => D.subs[t.id][x.student_code] = x);
+      D.subDet = D.subDet || new Set(); D.subDet.add(t.id); }
   }
 
   /* ---------- نافذة العرض والتصحيح ---------- */
@@ -3910,11 +3952,14 @@
   const needsGrade = s => !!(s && s.submitted_at && s.grade == null && !s.rejected_at);
   // الترتيب: اللي سلّم ولسه بلا درجة الأول، وبعدهم الباقي بترتيب الكشف
   function graderOrder(t, f) {
-    const l = taskRows(t).filter(e => { const s = subOf(t, e.student_code) || {}; return f === "all" || (f === "sub" && s.url) || (f === "ungraded" && s.url && s.grade == null); });
-    const pr = e => { const s = subOf(t, e.student_code); return s && s.url && s.grade == null && !s.rejected_at ? 0 : 1; };
+    const l = taskRows(t).filter(e => { const s = subOf(t, e.student_code) || {}; return f === "all" || (f === "sub" && (s.submitted_at || s.url)) || (f === "ungraded" && (s.submitted_at || s.url) && s.grade == null); });
+    const pr = e => { const s = subOf(t, e.student_code); return s && (s.submitted_at || s.url) && s.grade == null && !s.rejected_at ? 0 : 1; };
     return l.map((e, i) => [e, i]).sort((a, b) => pr(a[0]) - pr(b[0]) || a[1] - b[1]).map(x => x[0].student_code);
   }
-  function openGrader(t, code) {
+  async function openGrader(t, code) {
+    if (!t) return;
+    try { await ensureSubDetails([t.id]); } catch (e) { return showErr(e); }
+    if (!D || !D.tasks.some(x => x.id === t.id)) return;
     let f = "sub", order = graderOrder(t, f);
     if (code && !order.includes(code)) { f = "all"; order = graderOrder(t, f); }
     grader = { tid: t.id, f, order, i: Math.max(0, code ? order.indexOf(code) : 0), msg: "", det: false };
@@ -4158,6 +4203,7 @@
   };
   async function downloadAll(t) {
     if (tkBusy) return;
+    try { await ensureSubDetails([t.id]); } catch (e) { return showErr(e); }
     const o = packOf(t);
     if (!o.rows.some(x => x.s && x.s.kind === "drive" && x.s.file_id)) return toast("لا توجد ملفات مرفوعة على Drive في هذا التكليف.");
     tkBusy = "dl"; renderTasks();
@@ -4210,6 +4256,7 @@
   async function exportEntrySheet(t, pdf) {
     const btn = $(pdf ? "#tkSheetPdf" : "#tkSheet"), lbl = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "جارٍ التجهيز…"; }
     try {
+      await ensureSubDetails([t.id]);
       await loadExcelJS();
       const c = course(), wb = new ExcelJS.Workbook(), o = packOf(t);
       await HP.entrySheet(wb, { ...o, withWork: !isManual(t) });
@@ -4711,7 +4758,7 @@
     const x = $("#impX"); if (x) x.onclick = () => { gimp = null; renderTasks(); };
     const go = $("#impGo"); if (go) go.onclick = async () => {
       go.disabled = true; go.textContent = "جارٍ الرصد…";
-      try { const n = await rpc("grade_many", { tid: t.id, rows: gimp.rows.map(({ old, ...r }) => r), p_source: "من ملف إكسل «" + gimp.file + "»" }); say("tasks", "رُصدت " + n + " درجة من الملف." + (t.released ? "" : " لم تُعلن للطلبة بعد.")); gimp = null; await loadCourse(); }
+      try { const n = await rpc("grade_many", { tid: t.id, rows: gimp.rows.map(({ old, ...r }) => r), p_source: "من ملف إكسل «" + gimp.file + "»" }); say("tasks", "رُصدت " + n + " درجة من الملف." + (t.released ? "" : " لم تُعلن للطلبة بعد.")); gimp = null; boardAt = 0; await refreshSubs(t); renderTasks(); }
       catch (e) { go.disabled = false; go.textContent = "اعتماد"; showErr(e); }
     };
   }
@@ -4978,7 +5025,7 @@
       sv.disabled = true; sv.textContent = "جارٍ الاعتماد…";
       try { const k = rows.length ? await rpc("grade_many", { tid: t.id, rows, p_source: "بالإملاء الصوتي" }) : 0, kr = rej.length ? await rpc("task_reject", { tid: t.id, codes: rej, p_on: true, p_source: "بالإملاء الصوتي" }) : 0;
         voice.entries = voice.entries.filter(e => !vcValid(t, e)); say("tasks", [k ? "رُصدت " + k + " درجة بالإملاء الصوتي." + (t.released ? "" : " لم تُعلن للطلبة بعد.") : "", kr ? "رُفض مشروع " + kr + " طالب، وظهر لهم «مرفوض، توجّه لأستاذ المادة»." : ""].filter(Boolean).join(" ") || "لا يوجد تغيير.");
-        if (!voice.entries.length) { closeVoice(true); await loadCourse(); } else { await refreshSubs(t); voice.msg = "اعتُمد " + (k + kr) + ". بقيت سطور تحتاج إلى مراجعة."; drawVoice(); } }
+        if (!voice.entries.length) { closeVoice(true); boardAt = 0; await refreshSubs(t); renderTasks(); } else { await refreshSubs(t); voice.msg = "اعتُمد " + (k + kr) + ". بقيت سطور تحتاج إلى مراجعة."; drawVoice(); } }
       catch (err) { sv.disabled = false; sv.textContent = "اعتماد"; showErr(err); }
     };
   }
@@ -5026,6 +5073,8 @@
   // فحص ملفات كل التكليفات مرة واحدة (نفس فحص التكليف الواحد، تكليف ورا التاني)
   async function checkAllFiles() {
     if (tkBusy) return; tkBusy = "check";
+    try { await ensureSubDetails(D.tasks.filter(x => x.mode === "submit").map(x => x.id)); }
+    catch (e) { tkBusy = null; return showErr(e); }
     const tasks = D.tasks.filter(x => x.mode === "submit").map(x => [x, Object.values(D.subs[x.id] || {}).filter(s => s.kind === "drive" && s.file_id)]).filter(x => x[1].length);
     const total = tasks.reduce((a, x) => a + x[1].length, 0); let done = 0, ok = 0, bad = 0, gone = 0, fail = 0; const badT = [];
     const upd = () => { const b = $("#tkCheckAll"); if (b) { b.disabled = true; b.textContent = "جارٍ الفحص " + done + " من " + total; ddBusy(b, b.textContent); } };
@@ -5046,6 +5095,7 @@
   }
   async function checkFiles(t) {
     if (tkBusy) return; tkBusy = "check";
+    try { await ensureSubDetails([t.id]); } catch (e) { tkBusy = null; return showErr(e); }
     const list = Object.values(D.subs[t.id] || {}).filter(s => s.kind === "drive" && s.file_id);
     let done = 0; const out = [];
     const upd = () => { const b = $("#tkCheck"); if (b) { b.disabled = true; b.textContent = "جارٍ الفحص " + done + " من " + list.length; ddBusy(b, b.textContent); } };
@@ -5060,7 +5110,7 @@
       say("tasks", (bad ? "!" : "") + "فُحص " + out.length + " ملف" + (bad ? "، منها " + bad + " عُدِّل أو حُذف بعد التسليم. اعرضها من «ملفات تغيّرت»." + (gone ? " وأُرسل تلقائيًّا إلى " + CM.n(gone, CM.W.student) + " حُذف ملفه لإعادة الرفع." : "") : "، ولم يتغيّر أي منها بعد التسليم.") + (out.length < list.length ? " تعذّر فحص " + (list.length - out.length) + " بسبب الاتصال." : ""));
       if (bad) tkFilter = "issue";
     } catch (e) { showErr(e); }
-    tkBusy = null; const keep = tkEdits; await loadCourse(); tkEdits = keep; renderTasks();
+    tkBusy = null; await refreshSubs(t); renderTasks();
   }
   const stampInfo = (t, code, s, c) => { const b = Number(s.bonus || 0);
     return { grade: totalOf(s), max: t.max_grade, task: t.title, course: c.name + (c.bylaw_code ? " · " + c.bylaw_code : ""), student: code + " · " + nameOf(code),
@@ -5070,6 +5120,7 @@
   // كل الأعمال المرصودة مختومة بالدرجة واسم أستاذ المادة، في ملف مضغوط (يتقسّم لو كبير)
   async function downloadStamped(t) {
     if (tkBusy) return;
+    try { await ensureSubDetails([t.id]); } catch (e) { return showErr(e); }
     const c = course(), rows = taskRows(t).map((e, i) => ({ e, n: i + 1, s: subOf(t, e.student_code) })).filter(x => x.s && x.s.kind === "drive" && x.s.file_id && x.s.grade != null && HD.stampable(x.s.mime));
     if (!rows.length) return toast("لا توجد أعمال مرصودة يمكن ختمها (PDF أو صورة JPG/PNG) في هذا التكليف.");
     tkBusy = "dl"; renderTasks();
@@ -5091,6 +5142,7 @@
     tkBusy = null; renderTasks();
   }
   async function stampCopy(t, code, btn) {
+    try { await ensureSubDetails([t.id]); } catch (e) { return showErr(e); }
     const s = subOf(t, code), c = course(); if (!s) return;
     btn.disabled = true; const old = btn.textContent; btn.textContent = "جارٍ التجهيز…";
     try {
