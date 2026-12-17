@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b388">
+<link rel="stylesheet" href="hd-2.css?v=b389">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -4967,33 +4967,29 @@
   // والمتوسط بنفس حساب كشف الدرجات على الشاشة (gbAvg) من دون تغيير.
   function qPrevHtml(a) {
     const e = D.enroll.find(x => x.student_code === a.student_code) || { student_code: a.student_code, grp: a.grp || null };
-    const rows = tkOrdered(D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, a.student_code))).map(t => {
+    const list = tkOrdered(D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, a.student_code)));
+    const rows = list.map((t, i) => {
       const sb = subOf(t, a.student_code), g = sb && sb.grade != null ? totalOf(sb) : null;
-      const st = g != null ? ["ok", "مرصودة"] : sb && sb.submitted_at ? ["warn", "سلّم ولم تُرصد"] : t.mode === "submit" ? ["", "لم يسلّم"] : ["warn", "لم تُرصد"];
-      const pct = g != null && Number(t.max_grade) ? Math.max(0, Math.min(100, Math.round(g / Number(t.max_grade) * 100))) : 0;
+      const st = g != null ? "مرصودة" : sb && sb.submitted_at ? "سلّم ولم تُرصد" : t.mode === "submit" ? "لم يسلّم" : "لم تُرصد";
       const cur = String(t.id) === String(a.task_id);
-      return `<div class="qd-pr${cur ? " cur" : ""}"><span class="qd-pr-t"><b>${esc(t.title)}</b>${cur ? `<i class="qd-pr-cur">المشروع الحالي</i>` : ""}<small>${st[1]}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</small><span class="qd-pr-bar"><i style="width:${pct}%"></i></span></span><span class="qd-pr-g"><b class="num" dir="ltr">${g != null ? gN(g) : "—"}</b><small>من ${gN(t.max_grade)}</small></span></div>`; });
+      return `<button type="button" class="qd-bub${cur ? " cur" : ""}${g == null ? " none" : ""}" data-qbub aria-pressed="${cur}" data-t="${esc(t.title)}" data-g="${g != null ? gN(g) : "—"}" data-m="${gN(t.max_grade)}" data-s="${st}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${cur ? " · المشروع الحالي" : ""}"><b class="num" dir="ltr">${g != null ? gN(g) : "—"}</b><small>مشروع ${i + 1}</small>${cur ? `<i>الحالي</i>` : ""}</button>`; });
     const avg = gbAvgT(e), graded = D.tasks.filter(t => { const sb = subOf(t, a.student_code); return sb && sb.grade != null; }).length;
-    return `<details class="qd-prev"${innerWidth >= 760 ? " open" : ""}><summary><span>درجاته السابقة</span><i class="qd-prev-avg">المتوسط ${avg}</i><small>${rows.length ? CM.n(rows.length, ["مشروع", "مشروعان", "مشاريع", "مشروعًا"]) + " · مرصود " + graded : "لا مشاريع"}</small></summary>
-      <div class="qd-prev-l">${rows.length ? rows.join("") : `<p class="mut small">لا مشاريع سابقة لهذا الطالب في هذه المادة.</p>`}</div></details>`;
+    const curT = list.find(t => String(t.id) === String(a.task_id)), curSb = curT && subOf(curT, a.student_code), curG = curSb && curSb.grade != null ? totalOf(curSb) : null;
+    return `<details class="qd-prevf"><summary class="btn out qd-prevb">درجاته السابقة <i class="qd-prev-avg">المتوسط ${avg}</i></summary><div class="qd-prevpop" role="dialog" aria-label="درجات الطالب السابقة"><div class="qd-prevh"><b>درجاته السابقة</b><i class="qd-prev-avg">المتوسط ${avg}</i><small>${rows.length ? CM.n(rows.length, ["مشروع", "مشروعان", "مشاريع", "مشروعًا"]) + " · مرصود " + graded : "لا مشاريع"}</small><button type="button" class="ib" aria-label="إغلاق الدرجات السابقة" data-qprevx>${H.I("x")}</button></div>
+      ${rows.length ? `<div class="qd-bubs">${rows.join("")}</div><div class="qd-bub-d" data-qbubd>${curT ? `<b>${esc(curT.title)}</b><span>الدرجة <b class="num" dir="ltr">${curG != null ? gN(curG) : "—"}</b> من ${gN(curT.max_grade)} · المشروع الحالي</span>` : "اضغط أي فقاعة لعرض تفاصيل مشروعها."}</div>` : `<p class="mut small">لا مشاريع سابقة لهذا الطالب في هذه المادة.</p>`}</div></details>`;
   }
   function apSheet(c, a) {
     const can = canRun(c), pend = a.status === "pending";
     const imgOf = a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w1400` : "";
     const act = !pend ? `<div class="qd-st ${a.status === "accepted" ? "ok" : "bad"}">${a.status === "accepted" ? "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade) : "رُفض · " + esc(a.reply || "")}${a.decided_by ? " · " + esc(a.decided_by) : ""}</div>`
       : !can ? `<p class="mut small">القرار لصاحب المادة أو المعيد.</p>`
-      : `<div class="qd-dec"><div class="qd-g"><label class="f"><span>الدرجة بعد المراجعة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button></div>
-          <div class="qd-g"><label class="f"><span>أو سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">رفض التظلم</button></div></div>`;
-    return H.sheet("qd", `<div class="qd qd-ap">${qHead(a, esc(ago(a.created_at || a.at)))}
-      <div class="qd-split">
-        <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
-        <div class="qd-main">
-          ${qKpi([["التكليف", esc(a.task || "")], ["الدرجة الحالية", `<span class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</span>`], ["السبب", esc(AP_R[a.reason] || "سبب آخر")]])}
-          <div class="ap-fp small" data-apfp="${a.id}"></div>
-          ${a.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(a.note)}»</div>` : ""}
-          ${qPrevHtml(a)}
-          ${act}
-        </div>
+      : `<div class="qd-dec"><label class="f qd-gf"><span>الدرجة بعد المراجعة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button>
+          <details class="qd-rej"><summary class="btn dng">رفض التظلم</summary><div class="qd-rejpop"><label class="f"><span>سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">تأكيد الرفض</button></div></details></div>`;
+    return H.sheet("qd", `<div class="qd qd-ap qd-judge">${qHead(a, esc(ago(a.created_at || a.at)))}
+      <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
+      <div class="qd-bar">
+        <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</b> · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
+        <div class="qd-tools">${qPrevHtml(a)}${act}</div>
       </div></div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
   }
   function tkQSheet(c) {
@@ -5007,6 +5003,8 @@
     el.querySelectorAll("[data-qgrp]").forEach(b => b.onclick = () => { const [k, id] = b.dataset.qgrp.split("|"); tkQ2 = k; qTask = { k, id }; qSel = null; ptDec = null; renderTasks(); el.scrollIntoView({ block: "start" }); });
     el.querySelectorAll("[data-qback]").forEach(b => b.onclick = () => { tkQ2 = "req"; qTask = null; qSel = null; ptDec = null; renderTasks(); });
     el.querySelectorAll("[data-qopen]").forEach(b => b.onclick = () => { const [k, id] = b.dataset.qopen.split("|"); qSel = { k, id }; ptDec = null; renderTasks(); });
+    el.querySelectorAll("[data-qbub]").forEach(b => b.onclick = () => { el.querySelectorAll("[data-qbub]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); const d = b.closest('.qd-prevpop')?.querySelector('[data-qbubd]'); if (d) d.innerHTML = `<b>${esc(b.dataset.t)}</b><span>الدرجة <b class="num" dir="ltr">${esc(b.dataset.g)}</b> من ${esc(b.dataset.m)} · ${esc(b.dataset.s)}</span>`; });
+    el.querySelectorAll("[data-qprevx]").forEach(b => b.onclick = () => b.closest("details")?.removeAttribute("open"));
     const app = el.closest(".app"), p = el.querySelector('[data-pop="qd"]');
     if (!qSel || !p) { if (qShown) { qShown = null; if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); } return; }
     p.addEventListener("hd-close", () => { if (!qShown) return; qShown = null; qSel = null; ptDec = null; setTimeout(renderTasks, 260); });
