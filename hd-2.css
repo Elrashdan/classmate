@@ -4227,3 +4227,599 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
 @media(max-width:759px){
   .screen .sht.q-sh .qd-dec [data-apok]{white-space:normal;line-height:1.3;font-size:14.5px;padding:4px 8px}
 }
+
+/* b392: صفحة التكليف — رأس كشف الطلبة والبحث والجدول ثابتة أثناء التمرير
+   مثل الكارت الجانبي، خطوات حسب عرض الكارت نفسه (ضيق=رأسية مرتبة،
+   واسع=أفقية) والأعداد كبسولات، أزرار بعرض موحّد، وصفوف جدول متناسقة
+   بلا زر منفرد في سطر. */
+.screen .tkx-card{container-type:inline-size;container-name:tkcard}
+.screen .tk-steps li>span{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px}
+.screen .tk-steps li small{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink2);font-weight:600;white-space:nowrap}
+.screen .tk-steps li.done small{background:var(--limebg);color:var(--limeink)}
+.screen .tkx-now{border:1px solid var(--line);border-inline-start:4px solid var(--limeink)}
+@container tkcard (max-width:560px){
+  .screen ol.tk-steps,.screen ol.tk-steps.two{grid-template-columns:minmax(0,1fr);gap:0}
+  .screen .tk-steps li{padding:0 0 14px;align-items:start}
+  .screen .tk-steps li:last-child{padding-bottom:0}
+  .screen .tk-steps li:not(:last-child)::after{inset-inline-start:15px;inset-inline-end:auto;top:36px;bottom:4px;width:2px;height:auto;transform:none}
+  .screen .tk-steps li>span{padding-top:4px;padding-inline-end:0;background:none}
+}
+@container tkcard (min-width:561px){
+  .screen ol.tk-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+  .screen ol.tk-steps.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .screen .tk-steps li{padding:0 18px 0 0;align-items:center}
+  .screen .tk-steps li:not(:last-child)::after{inset-inline-start:40px;inset-inline-end:8px;top:50%;bottom:auto;width:auto;height:2px;transform:translateY(-50%)}
+  .screen .tk-steps li>span{padding-top:0;background:var(--card);position:relative;z-index:1;padding-inline-end:8px}
+}
+.screen .tkx-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:stretch}
+.screen .tkx-acts>.btn{width:100%;min-width:0;min-height:52px;height:52px;justify-content:center;text-align:center;white-space:normal;line-height:1.3;box-sizing:border-box}
+/* ثبات رأس الكشف والبحث والجدول */
+.screen .tkx-main{display:block;padding:0 16px 16px}
+.screen .tkx-lh{position:sticky;top:16px;z-index:9;margin:0 -16px;padding:14px 16px 6px;background:var(--card);border-radius:20px 20px 0 0}
+.screen .tk-fbar{position:sticky;top:67px;z-index:9;margin:0 -16px;padding:6px 16px 10px;background:var(--card)}
+.screen .tkx-main #tkWrap{position:sticky;top:136px;z-index:7;max-height:min(70vh,calc(100dvh - 226px));min-height:280px;background:var(--card)}
+.screen .tkx-main .tk-addx{margin-top:10px}
+.screen .tkx-main .savebar{margin-top:12px}
+.screen .tkx-main>p.small{margin-top:12px}
+@container app (max-width:599px){
+  .screen .tkx-main{padding:0 12px 12px}
+  .screen .tkx-lh{top:8px;margin-inline:-12px;padding:12px 12px 4px}
+  .screen .tk-fbar{top:55px;margin-inline:-12px;padding:6px 12px 10px;box-shadow:0 10px 18px -14px rgba(0,0,0,.35)}
+  .screen .tkx-main #tkWrap{position:static;max-height:none;min-height:0}
+}
+/* صفوف جدول الكمبيوتر: حالة وإجراء في صف واحد متناسق داخل عموديهما */
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl tbody td{vertical-align:middle}
+  .screen #tkWrap .tk-tbl td.tk-n{width:44px;text-align:center}
+  .screen #tkWrap .tk-tbl td.tk-cd{width:104px;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.tk-mj{width:44px;text-align:center}
+  .screen #tkWrap .tk-tbl td.nm{min-width:260px}
+  .screen #tkWrap .tk-tbl td.nm .nm-c{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:4px}
+  .screen #tkWrap .tk-tbl td.nm .nm-t{flex:1 1 170px;min-width:0;line-height:1.4}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;flex:none}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags:empty{display:none}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .chip{height:28px;display:inline-flex;align-items:center;padding:0 10px;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .btn{height:28px;min-height:28px;padding:0 12px;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.nm .nm-more{display:block;flex:none}
+  .screen #tkWrap .tk-tbl td.nm .nm-more>summary.btn{width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;justify-content:center}
+  .screen #tkWrap .tk-tbl td.nm .nm-more>summary .dd-chev{display:none}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:248px;white-space:normal}
+  .screen #tkWrap .tk-tbl td.tk-subc .cell-s{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+  .screen #tkWrap .tk-tbl td.tk-subc .cell-s>div{display:inline-flex;align-items:center;margin:0!important;flex:none}
+  .screen #tkWrap .tk-tbl td.tk-subc .st-no{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:var(--soft);color:var(--ink2);font-weight:600;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.tk-subc .btn{height:32px;min-height:32px;padding:0 12px;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.tk-subc .chip{height:26px;display:inline-flex;align-items:center;white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:210px}
+  .screen #tkWrap .tk-tbl td.tk-work>*{vertical-align:middle}
+  .screen #tkWrap .tk-tbl td.tk-work:has(.tk-note){white-space:nowrap}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-a{display:inline-flex;max-width:230px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-note{display:inline-block;max-width:190px;margin-inline-start:6px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen #tkWrap .tk-tbl td.tk-g{width:104px;text-align:center}
+  .screen #tkWrap .tk-tbl td.tk-tt{width:76px;text-align:center}
+  .screen #tkWrap .tk-tbl td.tk-g .gin:disabled{background:transparent;border:1.5px dashed var(--bd);box-shadow:none;color:var(--mute);opacity:1}
+}
+/* b392 تتمة: إحكام ثبات الكشف وصف واحد للاسم وحالته، وصفحة الطلبات
+   نصّان على الكمبيوتر والتابلت (تظلمات/التماسات) بخط فاصل، والموبايل كما هو */
+.screen .tk-fbar{padding-bottom:8px}
+.screen .tkx-main #tkWrap{top:124px;margin-top:4px;max-height:min(70vh,calc(100dvh - 214px))}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{min-width:400px}
+  .screen #tkWrap .tk-tbl td.nm .nm-c{flex-wrap:nowrap}
+  .screen #tkWrap .tk-tbl td.nm .nm-t{flex:0 1 auto;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags{gap:5px}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .chip{padding:0 8px;font-size:12px}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .btn{padding:0 10px;font-size:12.5px}
+  .screen #tkWrap .tk-tbl td.nm .nm-more>summary.btn{width:34px;height:34px;min-height:34px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:238px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:196px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-a{max-width:158px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-note{max-width:118px;font-size:12px}
+  .screen #tkWrap .tk-tbl tbody td{height:52px}
+}
+/* الطلبات: عنوان وعدد كل نص، كروت مدمجة، حالة فارغة مرتبة */
+.screen .tk-req-h{display:flex;align-items:center;gap:8px;margin:0}
+.screen .tk-req-n{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 9px;border:1.5px solid var(--bd);border-radius:999px;background:var(--card);font-size:13px;font-weight:700}
+.screen .tk-req-sec{min-width:0}
+.screen .tk-req-sec .card.tk{padding:14px 16px}
+.screen .tk-req-sec .tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.screen .tk-req-sec .tk-f .btn{margin-inline-start:auto;min-height:40px;padding:0 18px}
+.screen .tk-req-sec .empty,.screen .tk-req-sec .emptyx{padding:22px 16px;text-align:center}
+.screen .q-back{align-items:center;gap:10px;flex-wrap:wrap}
+.screen .q-back .btn{min-height:42px;padding:0 16px;border:1.5px solid var(--bd);font-weight:700}
+.screen .q-back>b{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--soft)}
+@container app (min-width:700px){
+  .screen .gq.tk-req{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:start}
+  .screen .tk-req-sec:first-child{padding-inline-end:22px}
+  .screen .tk-req-sec:last-child{padding-inline-start:22px;border-inline-start:1.5px dashed var(--bd)}
+}
+@container app (min-width:700px) and (max-width:899px){
+  .screen .tk-req-sec:first-child{padding-inline-end:14px}
+  .screen .tk-req-sec:last-child{padding-inline-start:14px}
+  .screen .tk-req-sec .card.tk{padding:12px}
+}
+/* b392 تتمة 2: توزيع أعمدة الجدول حتى تدخل ملاحظة الطالب في سطر العمل نفسه */
+.screen .tk-fbar{padding-bottom:4px}
+.screen .tkx-main #tkWrap{margin-top:12px}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.tk-cd{width:96px}
+  .screen #tkWrap .tk-tbl td.nm{min-width:368px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:222px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:272px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-note{max-width:104px}
+  .screen #tkWrap .tk-tbl td.tk-g{width:92px}
+  .screen #tkWrap .tk-tbl td.tk-tt{width:64px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.tk-work .tk-fc{max-width:152px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{min-width:348px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:296px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-fl{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-fc{max-width:134px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-note{max-width:96px}
+}
+.screen .tkx-main #tkWrap{margin-top:16px}
+/* b392 قاعدة عامة كمبيوتر/تابلت: عنوان كل صفحة رئيسية كبسولة/كارت بخلفية
+   مختلفة بوضوح عن خلفية الصفحة وحدود، العنوان ومعلوماته جهة والأزرار
+   المقابلة داخل نفس الكبسولة جهة الشمال. الموبايل كما هو. */
+@container app (min-width:600px){
+  .screen .rg-h,.screen .chd{
+    background:var(--card);border:1.5px solid var(--bd);border-radius:20px;
+    padding:14px 18px;margin-bottom:14px;box-shadow:var(--sh);box-sizing:border-box}
+  .screen .rg-h{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .screen .rg-h>.rg-ht{min-width:0}
+  .screen .rg-h>.rg-ha{margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .screen #tasksPanel>.rg-h{flex-wrap:wrap;align-items:center}
+  .screen .chd-t{display:flex;align-items:center;gap:12px;min-width:0}
+  .screen .chd-t>.btn{margin-inline-start:auto;flex:none}
+  .screen .tk-req-h{background:var(--card);border:1.5px solid var(--bd);border-radius:16px;padding:10px 14px;box-shadow:var(--sh)}
+}
+/* b392: الدرجة الجديدة كبسولة واحدة — العنوان سطر واحد جنب الحقل داخلها
+   بمحاذاة أزرار شريط التظلم، كل الأجهزة واللغات */
+.screen .sht.q-sh .qd-gf{display:flex;align-items:center;gap:8px;width:auto;flex:none;min-width:0;margin:0;
+  background:var(--card);border:1.5px solid var(--bd);border-radius:999px;padding:4px;padding-inline-start:14px;box-sizing:border-box}
+.screen .sht.q-sh .qd-gf>span{white-space:nowrap;font-size:13px;font-weight:600;line-height:1.3;margin:0}
+.screen .sht.q-sh .qd-gf input{width:64px;height:40px;flex:none;border:0;border-radius:999px;background:var(--soft);
+  color:var(--ink);text-align:center;font-weight:700;font-size:16px;padding:0 6px;box-sizing:border-box;box-shadow:none}
+.screen .sht.q-sh .qd-gf:focus-within{border-color:var(--limeink);box-shadow:0 0 0 3px var(--limebg)}
+@media(max-width:759px){
+  .screen .sht.q-sh .qd-tools{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .screen .sht.q-sh .qd-gf{padding-inline-start:10px;gap:6px;height:52px}
+  .screen .sht.q-sh .qd-gf>span{font-size:12px}
+  .screen .sht.q-sh .qd-gf input{width:50px;height:42px}
+  .screen .sht.q-sh .qd-dec [data-apok]{font-size:14px;padding:0 4px}
+}
+/* كروت الطلبات مدمجة بلا فراغ ضخم، و«أقدمها» لا تتقطع على التابلت */
+.screen .tk-req-sec .card.tk{min-height:0}
+.screen .tk-req-sec .tk-h{margin-bottom:8px}
+.screen .tk-req-sec .tk-f{padding-top:10px}
+.screen .tk-req-sec .tk-f small{white-space:normal;line-height:1.35;flex:0 1 auto;min-width:0}
+.screen .sht.q-sh .qd-gf{flex-direction:row}
+@media(max-width:759px){
+  .screen .sht.q-sh .qd-gf{gap:4px;padding-inline-start:8px;padding-inline-end:3px}
+  .screen .sht.q-sh .qd-gf>span{font-size:11.5px}
+  .screen .sht.q-sh .qd-gf input{width:44px}
+}
+@media(max-width:759px){
+  .screen .sht.q-sh .qd-tools{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .screen .sht.q-sh .qd-dec [data-apok]{font-size:13.5px;line-height:1.25}
+}
+@media(max-width:759px){
+  .screen .sht.q-sh .qd-gf>span{font-size:11px}
+  .screen .sht.q-sh .qd-gf input{width:40px}
+}
+@media(max-width:759px){.screen .sht.q-sh .qd-tools{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}}
+@media(max-width:759px){.screen .sht.q-sh .qd-gf input{width:38px}}
+/* b392: الكارت الضيق (ومنها الموبايل) خطوات رأسية مرتبة بلا تداخل وأزرار
+   بعرض موحّد كامل، تتغلب على قواعد الموبايل الأقدم */
+@container tkcard (max-width:560px){
+  .screen .tkx-card ol.tk-steps:not(.two),.screen .tkx-card ol.tk-steps.two{grid-template-columns:minmax(0,1fr);gap:0}
+  .screen .tkx-card ol.tk-steps li{grid-template-columns:32px minmax(0,1fr);justify-items:stretch;text-align:start;gap:12px;padding:0 0 14px;background:none;border-radius:0;align-items:start}
+  .screen .tkx-card ol.tk-steps li:last-child{padding-bottom:0}
+  .screen .tkx-card ol.tk-steps li:not(:last-child)::after{display:block;inset-inline-start:15px;inset-inline-end:auto;top:36px;bottom:4px;width:2px;height:auto}
+  .screen .tkx-card ol.tk-steps li>i{width:32px;height:32px}
+  .screen .tkx-card ol.tk-steps li>span{padding-top:4px;justify-items:start}
+  .screen .tkx-card ol.tk-steps li b{font-size:15px}
+}
+@container app (max-width:599px){
+  .screen .tkx-acts{grid-template-columns:minmax(0,1fr)}
+  .screen .tkx-acts>.tkx-rel{grid-column:auto}
+}
+@container app (max-width:599px){
+  .screen .tkx-main #tkWrap{position:static;max-height:none;min-height:0;overflow:visible}
+}
+/* b392: toast سفلي فوق النافبار بشريط عدّ تنازلي، بلا إزاحة محتوى */
+.hd-toastpop{position:fixed;z-index:400;inset-inline:16px;bottom:calc(94px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:10px;padding:13px 14px 16px;border-radius:18px;overflow:hidden;
+  background:var(--card,#fff);color:var(--ink,#14181a);border:1.5px solid var(--bd,#9aa39c);
+  border-inline-start:5px solid #4c9a2a;box-shadow:0 16px 40px rgba(0,0,0,.28);
+  font:600 14.5px/1.55 inherit;opacity:0;transform:translateY(16px);transition:opacity .22s,transform .22s;
+  touch-action:none;cursor:grab;box-sizing:border-box}
+.hd-toastpop.on{opacity:1;transform:none}
+.hd-toastpop.drag{transition:none;cursor:grabbing}
+.hd-toastpop.bad{border-inline-start-color:#c0392b}
+.hd-toastpop.info{border-inline-start-color:#2f6fd0}
+.hd-toastpop-t{flex:1;min-width:0}
+.hd-toastpop-x{flex:none;width:34px;height:34px;border-radius:999px;border:1.5px solid var(--bd,#9aa39c);
+  background:var(--soft,#eef1ea);color:inherit;font-size:19px;line-height:1;cursor:pointer}
+.hd-toastpop-bar{position:absolute;inset-inline-start:0;bottom:0;height:4px;width:100%;background:#4c9a2a;
+  transform-origin:inline-start;animation:hd-toastpop-count var(--ms,5000ms) linear forwards}
+.hd-toastpop.bad .hd-toastpop-bar{background:#c0392b}
+.hd-toastpop.info .hd-toastpop-bar{background:#2f6fd0}
+@keyframes hd-toastpop-count{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(min-width:760px){
+  .hd-toastpop{inset-inline:auto;inset-inline-end:24px;bottom:24px;width:min(430px,calc(100vw - 48px))}
+}
+/* b392: عنوان المشروع في الطلبات كبسولة واضحة وزر «كل الطلبات» محاذٍ له */
+.screen .q-back{background:var(--card);border:1.5px solid var(--bd);border-radius:20px;padding:8px;box-shadow:var(--sh)}
+.screen .q-back>b{flex:1;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:6px 14px;border:1.5px solid var(--bd);border-radius:999px;background:var(--soft);box-sizing:border-box}
+.screen .q-back .btn{min-height:42px;flex:none}
+.screen .tkx-main #tkWrap{margin-top:20px}
+
+/* b393: إصلاح أخطاء لقطات PR61 المؤكدة — بلا فراغات ضخمة ولا قصّ */
+@container app (min-width:600px){
+  /* رأس المادة: التبويبات تملأ عرض الكبسولة كلها بالتساوي */
+  .screen .chd .tabs.ctb{display:flex;flex-wrap:nowrap;overflow:visible;gap:8px;padding:0;margin:0;mask-image:none;-webkit-mask-image:none}
+  .screen .chd .tabs.ctb>a{flex:1 1 0;min-width:0;width:auto;justify-content:center;text-align:center;padding-inline:8px}
+  /* بيانات المادة كبسولات مرتبة تملأ سطر العنوان */
+  .screen .chd-t .chd-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .screen .chd-t .chd-mc{display:inline-flex;align-items:center;min-height:26px;padding:2px 11px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink2);font-size:12.5px;font-weight:600;white-space:nowrap}
+  .screen .chd-t>.btn{min-height:44px;padding-inline:18px}
+  /* عنوان التكليف كبسولة مجمّعة مثل باقي العناوين */
+  .screen #tasksPanel .tkh{background:var(--card);border:1.5px solid var(--bd);border-radius:20px;padding:14px 18px;margin-bottom:14px;box-shadow:var(--sh);box-sizing:border-box;align-items:center}
+  .screen #tasksPanel .tkh>.tk-acts{margin-inline-start:auto}
+}
+@container app (min-width:1150px){
+  /* الواسع: اسم المادة وتبويباتها في سطر واحد داخل الكبسولة */
+  .screen .chd:not(.lv){grid-template-columns:minmax(300px,auto) minmax(0,1fr);align-items:center;column-gap:18px}
+  .screen .chd:not(.lv) .chd-t{min-width:0}
+}
+/* جدول الكمبيوتر: كل الأعمدة داخل العرض، المجموع لا يُقصّ، والدرجة الفارغة موحّدة */
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl{table-layout:fixed;width:100%}
+  .screen #tkWrap .tk-tbl td,.screen #tkWrap .tk-tbl th{box-sizing:border-box;overflow:hidden}
+  .screen #tkWrap .tk-tbl td.nm{min-width:0}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:0}
+  .screen #tkWrap .tk-tbl td.tk-tt{width:72px;padding-inline:6px}
+  .screen #tkWrap .tk-tbl td.tk-g .gin{width:100%;max-width:76px}
+  .screen #tkWrap .tk-tbl td.tk-g .gin:disabled{background:var(--soft);border:1.5px solid var(--line);box-shadow:none;color:var(--mute)}
+}
+/* كروت الطلبات: المعلومة تملأ الكارت و«راجع» زر عريض واضح */
+.screen .tk-req-sec .tk-f{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(128px,auto);align-items:center;gap:10px}
+.screen .tk-req-sec .tk-f small{display:flex;align-items:center;justify-content:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink2);font-weight:600;text-align:center}
+.screen .tk-req-sec .tk-f small:empty{display:none}
+.screen .tk-req-sec .tk-f .btn{margin-inline-start:0;min-width:128px;min-height:44px;justify-content:center;font-weight:700}
+.screen .tk-req-sec .tk-h .tk-t{flex:1;min-width:0}
+/* كبسولتا التظلمات/الالتماسات: العنوان والعدد على الطرفين بلا فراغ ميت */
+.screen .tk-req-h{justify-content:space-between;gap:12px}
+.screen .tk-req-h .tk-req-n{margin-inline-start:auto;min-width:44px;height:32px;font-size:14px;background:var(--soft)}
+@container app (max-width:699px){
+  .screen .tk-req-sec .tk-f{grid-template-columns:minmax(0,1fr) minmax(112px,auto)}
+  .screen .tk-req-sec .tk-f small{grid-column:1/-1;order:3}
+}
+/* موبايل: الكبسولة العليا كاملة غير مقصوصة، وآخر زر بعيد عن النافبار */
+@container app (max-width:599px){
+  .screen #tasksPanel{padding-top:10px}
+  .screen #tasksPanel .tkh{margin-top:2px}
+  .screen .tkx-side{padding-bottom:104px}
+  .screen .tkx-acts>.btn{scroll-margin-bottom:120px}
+}
+/* شريط التظلم: معلومات واسعة مرتبة وأزرار قرار بعرض موحّد */
+.screen .sht.q-sh .qd-info{gap:6px;align-content:center}
+.screen .sht.q-sh .qd-info>b{font-size:17px}
+.screen .sht.q-sh .qd-info>span{display:block;padding:6px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink2)}
+@media(min-width:760px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(300px,1fr) auto}
+  .screen .sht.q-sh .qd-tools{flex-wrap:nowrap}
+  .screen .sht.q-sh .qd-tools .qd-dec{flex-wrap:nowrap;flex:none;min-width:0}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok]{width:168px;min-height:52px;justify-content:center;box-sizing:border-box;text-align:center}
+  .screen .sht.q-sh .qd-gf{height:52px;box-sizing:border-box}
+}
+@media(min-width:760px) and (max-width:1240px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(0,1fr)}
+  .screen .sht.q-sh .qd-tools{flex-wrap:wrap}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok]{width:158px}
+}
+/* b393 تصحيح ذاتي من اللقطة: رأس المادة سطران ممتلئان، والجدول بلا قصّ داخلي */
+@container app (min-width:1150px){.screen .chd:not(.lv){grid-template-columns:minmax(0,1fr)}}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl{table-layout:auto}
+  .screen #tkWrap .tk-tbl td,.screen #tkWrap .tk-tbl th{overflow:visible}
+  .screen #tkWrap .tk-tbl td.nm{min-width:308px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:238px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:216px}
+  .screen #tkWrap .tk-tbl td.tk-g{width:88px}
+  .screen #tkWrap .tk-tbl td.tk-g .gin{width:68px}
+  .screen .tkx-main #tkWrap{top:128px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{min-width:282px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:218px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:208px}
+  .screen .tkx-main #tkWrap{margin-top:28px}
+}
+/* b393 تصحيح تابلت/موبايل من اللقطات */
+@container app (min-width:600px){
+  .screen .chd{grid-template-columns:minmax(0,1fr);min-width:0;overflow:hidden}
+  .screen .chd>*{min-width:0}
+}
+@container app (min-width:600px) and (max-width:899px){
+  .screen .chd .tabs.ctb{gap:6px}
+  .screen .chd .tabs.ctb>a{font-size:12.5px;padding-inline:4px;gap:4px}
+  .screen .chd .tabs.ctb>a svg{display:none}
+  .screen .tk-req-sec .tk-f{grid-template-columns:minmax(0,1fr) minmax(104px,auto)}
+  .screen .tk-req-sec .tk-f small{grid-column:1/-1;order:3}
+  .screen .tk-req-sec .tk-f .btn{min-width:104px}
+}
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh{scroll-margin-top:76px;padding-top:6px}
+  .screen .tkx-card{padding-block:12px}
+  .screen .tkx-card ol.tk-steps li{padding-bottom:8px}
+  .screen .tkx-now{margin-block:8px;padding:10px 12px}
+  .screen .tkx-acts{gap:8px}
+  .screen .tkx-acts>.btn{min-height:48px;height:48px}
+}
+@container app (max-width:599px){.screen #tasksPanel{padding-top:30px}.screen .main{scroll-padding-top:84px}}
+@container app (min-width:600px){.screen .tkx-main #tkWrap{top:134px}}
+@container app (min-width:600px){.screen .tkx-main #tkWrap{top:140px}}
+@container app (min-width:600px){.screen .tkx-main #tkWrap{max-height:min(68vh,calc(100dvh - 232px))}}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{min-width:262px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:205px}
+}
+@container app (max-width:599px){
+  .screen .tk-warns .walert-c{padding:10px 12px}
+  .screen .tkx-card{padding-block:10px}
+  .screen .tkx-now{margin-block:6px;padding:8px 12px}
+}
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh{row-gap:8px}
+  .screen #tasksPanel .tkh>.tk-acts{padding-top:8px;row-gap:8px}
+  .screen .tk-warns{margin-block:8px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{min-width:244px}
+  .screen #tkWrap .tk-tbl td.tk-work{min-width:192px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:200px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{width:300px;max-width:300px}
+  .screen #tkWrap .tk-tbl td.nm .nm-t{max-width:128px}
+  .screen #tkWrap .tk-tbl td.tk-work{width:210px;max-width:210px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm{width:336px;max-width:336px}
+  .screen #tkWrap .tk-tbl td.nm .nm-t{max-width:152px}
+  .screen #tkWrap .tk-tbl td.tk-work{width:196px;max-width:196px}
+  .screen #tkWrap .tk-tbl td.tk-work .tk-note{max-width:72px}
+  .screen #tkWrap .tk-tbl td.tk-subc{width:192px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm .nm-t{max-width:118px}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .chip{padding:0 7px;font-size:11.5px}
+  .screen #tkWrap .tk-tbl td.nm .nm-tags .btn{padding:0 8px;font-size:12px}
+}
+@container app (min-width:1024px){
+  .screen #tkWrap .tk-tbl td.nm .nm-t{flex:none;width:118px;font-size:13.5px}
+}
+
+/* b394: قائمة أخطاء PR61 الثانية المؤكدة + كورنرات كشف الدرجات */
+@container app (min-width:600px){
+  /* كبسولة المادة: بياناتها تملأ العرض، وزر التغيير عريض ثابت */
+  .screen .chd-t .chd-meta{display:flex;width:100%}
+  .screen .chd-t .chd-mc{flex:1 1 0;justify-content:center;text-align:center}
+  .screen .chd-t>.btn{min-width:176px;justify-content:center}
+  /* كبسولة التكليفات: الأزرار تتمدد بالتساوي فلا فراغ في النص */
+  .screen #tasksPanel>.rg-h>.rg-ha{flex:1 1 auto}
+  .screen #tasksPanel>.rg-h>.rg-ha>.btn,.screen #tasksPanel>.rg-h>.rg-ha>details.dd{flex:1 1 0;min-width:0}
+  .screen #tasksPanel>.rg-h>.rg-ha>details.dd>summary.btn{width:100%;justify-content:center}
+  .screen #tasksPanel>.rg-h>.rg-ha>.btn{justify-content:center}
+  /* كبسولة عنوان التكليف: ملخص كبسولات وأزرار تتمدد */
+  .screen #tasksPanel .tkh{display:grid;grid-template-columns:auto minmax(240px,1fr) minmax(430px,1.2fr);align-items:center}
+  .screen #tasksPanel .tkh .tk-sum{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .screen #tasksPanel .tkh .tks-i{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);white-space:nowrap}
+  .screen #tasksPanel .tkh .tks-s{display:none}
+  .screen #tasksPanel .tkh>.tk-acts{display:flex;align-items:center;gap:8px;margin:0}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-max,.screen #tasksPanel .tkh>.tk-acts>.tk-ap{flex:1 1 0;min-width:0;max-width:none}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-max{justify-content:center;text-align:center}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn{width:100%;justify-content:center}
+  .screen #tasksPanel .tkh>.tk-acts>.tkh-more{flex:none}
+}
+/* تنبيه الغائبين: النص في كبسولة ممتلئة وزر عريض */
+.screen .tk-warns .walert-c>span{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.screen .tk-warns .walert-c>em{flex:0 0 200px;min-height:48px;display:grid;place-items:center;text-align:center;box-sizing:border-box}
+/* الجدول: ملاحظة الطالب داخل عمود العمل فقط، والدرجة الفارغة بحدود واضحة */
+.screen #tkWrap .tk-tbl td.tk-work{overflow:hidden}
+.screen #tkWrap .tk-tbl td.tk-work .tk-fl{width:100%}
+.screen #tkWrap .tk-tbl td.tk-work .tk-note{display:block;max-width:100%;margin-top:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.screen #tkWrap .tk-tbl td.tk-g .gin{border:1.5px solid var(--bd);background:var(--card);box-shadow:none}
+.screen #tkWrap .tk-tbl td.tk-g .gin:disabled{background:var(--soft);border:1.5px solid var(--bd);color:var(--mute);opacity:1}
+/* كروت الطلبات: العنوان في كبسولة تمتد لآخر الكارت */
+.screen .tk-req-sec .tk-h{display:flex;align-items:stretch;gap:10px}
+.screen .tk-req-sec .tk-h .tk-t{flex:1;min-width:0;display:grid;align-content:center;gap:2px;padding:8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--soft);box-sizing:border-box}
+/* التظلم: المعلومات والأزرار على شبكة واحدة بارتفاع موحّد */
+@media(min-width:760px){
+  .screen .sht.q-sh .qd-bar{align-items:stretch}
+  .screen .sht.q-sh .qd-info{display:grid;grid-template-rows:auto 1fr 1fr;align-content:stretch}
+  .screen .sht.q-sh .qd-info>span{display:flex;align-items:center}
+  .screen .sht.q-sh .qd-tools{align-items:stretch}
+  .screen .sht.q-sh .qd-tools .qd-dec{align-items:stretch}
+  .screen .sht.q-sh .qd-prevf,.screen .sht.q-sh .qd-rej{display:flex}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok],.screen .sht.q-sh .qd-gf{height:100%;min-height:64px;align-self:stretch;box-sizing:border-box}
+}
+/* كورنرات كشف الطلبة/الدرجات دائرية مثل الكارت الأيمن (20px) */
+.screen .tkx-main{border-radius:20px;border:1.5px solid var(--bd)}
+.screen .tkx-card{border-radius:20px}
+.screen .tkx-main #tkWrap{border-radius:16px;overflow:auto}
+.screen #tkWrap .tk-tbl thead th:first-child{border-start-start-radius:16px}
+.screen #tkWrap .tk-tbl thead th:last-child{border-start-end-radius:16px}
+.screen .gb-wrap{border-radius:20px;overflow:auto}
+.screen .gb-wrap thead th:first-child{border-start-start-radius:20px}
+.screen .gb-wrap thead th:last-child{border-start-end-radius:20px}
+/* خطوات الكارت: كبسولات الأعداد على شبكة واحدة بعرض ثابت */
+.screen .tkx-card ol.tk-steps li>span{display:grid;grid-template-columns:minmax(0,1fr) 136px;align-items:center;gap:10px}
+.screen .tkx-card ol.tk-steps li small{display:inline-flex;align-items:center;justify-content:center;width:136px;min-height:28px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--soft);box-sizing:border-box;text-align:center;white-space:nowrap}
+.screen .tkx-card ol.tk-steps li.done small{background:var(--limebg)}
+@container tkcard (min-width:561px){
+  .screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr)}
+  .screen .tkx-card ol.tk-steps li small{width:100%}
+}
+@container app (max-width:599px){
+  /* موبايل: زر التنبيه بعرض الكارت، وآخر أزرار الخطوات فوق النافبار */
+  .screen .tk-warns .walert-c>em{flex:1 1 100%;width:100%;margin-inline-start:0}
+  .screen .tkx-side{padding-bottom:150px}
+  .screen .tkx-acts>.btn{scroll-margin-bottom:170px}
+  .screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 128px}
+  .screen .tkx-card ol.tk-steps li small{width:128px;font-size:12px}
+}
+@container app (min-width:600px){
+  .screen #tasksPanel .tkh .tk-sum{width:100%}
+  .screen #tasksPanel .tkh .tks-i{flex:1 1 0;justify-content:center;text-align:center;min-height:34px;box-sizing:border-box}
+  .screen .tkx-card ol.tk-steps li small{max-width:240px;margin-inline:auto}
+}
+.screen .tk-req-sec .tk-h .tk-t{text-align:center;justify-items:center}
+@media(min-width:760px){
+  .screen .sht.q-sh .qd-bar{align-items:center}
+  .screen .sht.q-sh .qd-tools{align-items:center}
+  .screen .sht.q-sh .qd-tools .qd-dec{align-items:center}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok],.screen .sht.q-sh .qd-gf{height:64px;min-height:64px;align-self:center}
+  .screen .sht.q-sh .qd-info>span{min-height:34px;box-sizing:border-box}
+}
+@container app (min-width:600px) and (max-width:899px){
+  .screen #tasksPanel>.rg-h{flex-wrap:nowrap}
+  .screen #tasksPanel>.rg-h>.rg-ht{flex:none}
+  .screen #tasksPanel>.rg-h>.rg-ha>.btn,.screen #tasksPanel>.rg-h>.rg-ha>details.dd>summary.btn{font-size:13px;padding-inline:8px;white-space:nowrap}
+}
+
+/* b395: أحجام طبيعية مدمجة مجمّعة — إلغاء تمديد الكبسولات والأزرار لملء الفراغ */
+@container app (min-width:600px){
+  /* كبسولة المادة: بيانات طبيعية وزر تغيير طبيعي */
+  .screen .chd-t .chd-meta{display:flex;flex-wrap:wrap;width:auto;gap:6px}
+  .screen .chd-t .chd-mc{flex:none;justify-content:flex-start;text-align:start}
+  .screen .chd-t>.btn{min-width:0;padding-inline:16px}
+  /* كبسولة التكليفات: عنوان جهة وأزرار طبيعية مجمّعة جهة الشمال */
+  .screen #tasksPanel>.rg-h{align-items:center}
+  .screen #tasksPanel>.rg-h>.rg-ha{flex:none;margin-inline-start:auto}
+  .screen #tasksPanel>.rg-h>.rg-ha>.btn,.screen #tasksPanel>.rg-h>.rg-ha>details.dd{flex:none;min-width:0}
+  .screen #tasksPanel>.rg-h>.rg-ha>.btn{padding-inline:16px;min-height:44px}
+  .screen #tasksPanel>.rg-h>.rg-ha>details.dd>summary.btn{width:auto;padding-inline:16px;min-height:44px}
+  /* كبسولة عنوان التكليف: ملخص طبيعي وأزرار طبيعية مجمّعة، بلا فراغ سفلي */
+  .screen #tasksPanel .tkh{display:flex;align-items:center;gap:12px;padding:12px 16px}
+  .screen #tasksPanel .tkh-t{flex:1 1 auto;min-width:0}
+  .screen #tasksPanel .tkh .tk-sum{display:flex;flex-wrap:wrap;width:auto;gap:6px;margin-top:6px}
+  .screen #tasksPanel .tkh .tks-i{flex:none;justify-content:flex-start;text-align:start;min-height:30px;padding:3px 12px}
+  .screen #tasksPanel .tkh>.tk-acts{display:flex;align-items:center;gap:8px;margin:0;flex:none;flex-wrap:nowrap}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-max,.screen #tasksPanel .tkh>.tk-acts>.tk-ap{flex:none;min-width:0;max-width:none}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn{width:auto;padding-inline:14px}
+  .screen #tasksPanel .tkh>.tk-acts>.tkh-more{flex:none;margin-inline-start:0}
+}
+/* تنبيه الغائبين: نص طبيعي وزر طبيعي مجمّعان */
+.screen .tk-warns .walert-c>span{background:none;border:0;border-radius:0;padding:0}
+.screen .tk-warns .walert-c>em{flex:none;min-height:0;display:inline-block;padding:9px 18px}
+@container app (max-width:599px){
+  .screen .tk-warns .walert-c>em{flex:1 1 100%;width:100%;margin-inline-start:0;text-align:center;padding:12px 18px}
+}
+/* خطوات الكارت الواسع: العنوان وكبسولة العدد متصلان في سطر واحد طبيعي */
+@container tkcard (min-width:561px){
+  .screen .tkx-card ol.tk-steps li>span{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  .screen .tkx-card ol.tk-steps li small{width:auto;min-width:104px;max-width:none;margin:0}
+}
+/* رسالة الخطوات طبيعية، وأزرارها متساوية العرض بسقف طبيعي مجمّعة */
+.screen .tkx-card .tkx-now{width:fit-content;max-width:min(680px,100%);box-sizing:border-box}
+@container app (min-width:600px){
+  .screen .tkx-acts{grid-template-columns:repeat(auto-fit,minmax(190px,248px));justify-content:end}
+}
+/* شريط التفاصيل مدمج على قد عنوانه، ويتمدد فقط عند الفتح */
+.screen #tasksPanel .tk-info{width:fit-content;max-width:100%;padding:10px 16px;box-sizing:border-box}
+.screen #tasksPanel .tk-info[open]{width:auto}
+.screen #tasksPanel .tk-info>summary{justify-content:flex-start;gap:12px;min-height:28px}
+/* كروت الطلبات: عنوان طبيعي بلا كبسولة رمادية ضخمة، ومعلومة وزر طبيعيان */
+.screen .tk-req-h{justify-content:flex-start;gap:10px}
+.screen .tk-req-h .tk-req-n{margin-inline-start:0;min-width:36px;height:30px}
+.screen .tk-req-sec .card.tk{padding:12px 14px}
+.screen .tk-req-sec .tk-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.screen .tk-req-sec .tk-h .tk-t{flex:none;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:0;border:0;border-radius:0;background:none;text-align:start;justify-items:start}
+.screen .tk-req-sec .tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px}
+.screen .tk-req-sec .tk-f small{display:inline-flex;align-items:center;justify-content:flex-start;min-height:32px;padding:3px 12px;text-align:start}
+.screen .tk-req-sec .tk-f .btn{margin-inline-start:auto;min-width:112px;min-height:42px;padding-inline:18px}
+@container app (max-width:899px){
+  .screen .tk-req-sec .tk-f{display:flex}
+  .screen .tk-req-sec .tk-f small{order:0}
+  .screen .tk-req-sec .tk-f .btn{min-width:104px}
+}
+/* شريط التظلم: معلومات طبيعية وأزرار طبيعية على شبكة محاذاة واحدة */
+.screen .sht.q-sh .qd-info{display:block}
+.screen .sht.q-sh .qd-info>b{display:block;margin-bottom:6px}
+.screen .sht.q-sh .qd-info>span{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;margin:0 0 6px;margin-inline-end:6px;border-radius:999px;box-sizing:border-box}
+@media(min-width:760px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(250px,auto) minmax(0,1fr);align-items:center}
+  .screen .sht.q-sh .qd-tools{flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .screen .sht.q-sh .qd-tools .qd-dec{flex-wrap:nowrap;align-items:center;flex:none;min-width:0}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok]{width:auto;min-width:140px;height:52px;min-height:52px;padding-inline:16px;align-self:center}
+  .screen .sht.q-sh .qd-gf{height:52px;min-height:52px;align-self:center}
+}
+@media(min-width:760px) and (max-width:1240px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(0,1fr)}
+  .screen .sht.q-sh .qd-tools{justify-content:flex-start}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok]{min-width:132px}
+}
+/* موبايل: كبسولة العنوان مجمّعة بلا فراغ في النص، والتفاصيل مدمجة */
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .screen #tasksPanel .tkh-t{flex:1 1 100%;min-width:0}
+  .screen #tasksPanel .tkh .tk-sum{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+  .screen #tasksPanel .tkh .tks-i{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--soft);white-space:nowrap}
+  .screen #tasksPanel .tkh .tks-s{display:none}
+  .screen #tasksPanel .tkh>.tk-acts{display:flex;flex:1 1 100%;align-items:center;gap:8px;margin:0;padding-top:0;flex-wrap:nowrap}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-max{flex:none}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap{flex:1 1 auto;min-width:0;max-width:none}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn{width:100%;justify-content:center;padding-inline:10px}
+  .screen #tasksPanel .tkh>.tk-acts>.tkh-more{flex:none;margin-inline-start:0}
+  .screen .tkx-acts{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+  .screen .tkx-card .tkx-now{width:auto;max-width:none}
+}
+/* b395 تصحيح ذاتي: شريط التظلم سطر أدوات واحد، وعنوانا النصين على قدهما */
+.screen .tk-req-h{width:fit-content;min-width:220px;max-width:100%;box-sizing:border-box}
+@media(min-width:760px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(300px,440px) auto;justify-content:space-between}
+  .screen .sht.q-sh .qd-tools{flex-wrap:nowrap}
+  .screen .sht.q-sh .qd-prevf>summary,.screen .sht.q-sh .qd-rej>summary,
+  .screen .sht.q-sh .qd-dec [data-apok]{min-width:132px}
+}
+@media(min-width:760px) and (max-width:1240px){
+  .screen .sht.q-sh .qd-bar{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+  .screen .sht.q-sh .qd-tools{flex-wrap:wrap}
+}
+/* b395 تصحيح موبايل: سطر أزرار العنوان داخل عرض الشاشة بلا فيض */
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh{box-sizing:border-box;max-width:100%}
+  .screen #tasksPanel .tkh>.tk-acts{min-width:0;box-sizing:border-box}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap{min-width:0}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn{max-width:100%;box-sizing:border-box;overflow:hidden}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+  .screen #tasksPanel .tkh-t{flex:none}
+  .screen #tasksPanel .tkh>.tk-acts{flex:none;width:100%}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap{order:0}
+}
+@container app (max-width:599px){
+  .screen #tasksPanel .tkh>.tk-acts{align-items:stretch}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-max{align-self:center}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn{height:100%;min-height:48px;white-space:normal}
+  .screen #tasksPanel .tkh>.tk-acts>.tk-ap>summary.btn span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;text-align:center}
+}
+@container app (min-width:600px) and (max-width:1023px){
+  .screen #tasksPanel>.rg-h{flex-wrap:wrap;row-gap:10px}
+  .screen #tasksPanel>.rg-h>.rg-ha{flex:1 1 100%;margin-inline-start:0;justify-content:flex-end;flex-wrap:wrap}
+}
