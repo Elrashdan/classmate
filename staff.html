@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b385">
+<link rel="stylesheet" href="hd-2.css?v=b384">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -3203,13 +3203,13 @@
         ${gs.length ? `<label class="f"><span>لمن</span><select id="tfGrp"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${t && t.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}
         <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : 10}" ${partsOf(t) ? "disabled" : ""}></label>
                 <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div>
-          ${man ? "" : `<div class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><span class="tf-due-wrap"><button type="button" class="tf-due-ar" id="tfDueAr" aria-label="اختيار آخر موعد لرفع الملفات"></button><input type="datetime-local" lang="ar-EG" id="tfDue" value="${due}" tabindex="-1" aria-hidden="true"></span></div>`}<fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
+          ${man ? "" : `<label class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" id="tfDue" value="${due}"></label>`}<fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
           <label><input type="radio" name="tfPlace" value="college" ${!t || !t.at_home ? "checked" : ""}> <b>في الكلية</b></label>
           <label><input type="radio" name="tfPlace" value="home" ${t && t.at_home ? "checked" : ""}> <b>في البيت</b></label></fieldset>
         <div class="tf-col" id="tfCol" style="grid-column:1/-1" ${t && t.at_home ? "hidden" : ""}>
           <button type="button" class="tf-pick" id="tfDayBtn"><span><b>${man ? "يوم الاستلام" : "يوم طرح المشروع"}</b><small id="tfDaySum">اختر اليوم من التقويم</small></span><span class="tf-badge">يوم محاضرة</span><span>‹</span></button><div class="tf-dayrow" hidden>
-            ${man ? `<label class="f"><span>يوم الاستلام</span><input type="date" lang="ar-EG" id="tfDay" value="${t && hasDueDay(t) ? localDT(t.due_at).slice(0, 10) : ""}"></label>`
-              : `<label class="f"><span>يوم طرح المشروع (في المحاضرة)</span><input type="date" lang="ar-EG" id="tfPres" value="${t && t.present_day ? esc(pdStr(t)) : ""}"></label>`}
+            ${man ? `<label class="f"><span>يوم الاستلام</span><input type="date" id="tfDay" value="${t && hasDueDay(t) ? localDT(t.due_at).slice(0, 10) : ""}"></label>`
+              : `<label class="f"><span>يوم طرح المشروع (في المحاضرة)</span><input type="date" id="tfPres" value="${t && t.present_day ? esc(pdStr(t)) : ""}"></label>`}
             <div class="tf-cal" id="tfCal"></div>
             <p class="small muted" style="margin:8px 0 0;text-align:center">المربع الأسود: محاضرة اتاخدت · الحلقة الخضراء: محاضرة جاية · الدائرة: اليوم</p>
           </div>
@@ -3293,9 +3293,6 @@
   }
   const readParts = el => [...el.querySelectorAll("#tfParts .tfp-row")].map(r => ({ name: r.querySelector(".tfpN").value.trim(), max: Number(toNum(r.querySelector(".tfpM").value)) }));
   function wireTaskForm(el, t) {
-    const dueInp = el.querySelector("#tfDue"), dueAr = el.querySelector("#tfDueAr");
-    if (dueInp && dueAr) { const updDue = () => { const txt = dueInp.value ? new Date(dueInp.value).toLocaleString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) : "اختر الموعد"; dueAr.textContent = txt; dueAr.setAttribute("aria-label", "آخر موعد لرفع الملفات: " + txt + ". اضغط لتغييره"); }; updDue(); dueInp.addEventListener("change", updDue); dueInp.addEventListener("input", updDue);
-      dueAr.onclick = () => { try { dueInp.showPicker(); } catch (e) { dueInp.focus(); dueInp.click(); } }; }
     const db = el.querySelector("#tfDayBtn"); if (db) { const inp = el.querySelector("#tfPres") || el.querySelector("#tfDay"), sum = el.querySelector("#tfDaySum"), upd = () => { if (inp && inp.value) sum.textContent = new Date(inp.value + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" }); }; upd(); if (inp) inp.addEventListener("change", upd); db.onclick = () => { const r = el.querySelector(".tf-dayrow"); r.hidden = !r.hidden; if (!r.hidden) drawCal(el); }; const cal = el.querySelector("#tfCal"); if (cal) cal.addEventListener("click", () => setTimeout(upd, 0)); }
     const sh = el.querySelector('[data-pop="tkform"]'); if (sh) { requestAnimationFrame(() => H.open("tkform")); sh.addEventListener("hd-close", () => { if (tkForm) { tkForm = null; tfMinus.for = null; renderTasks(); } }); }
     calYM = null; drawCal(el);
