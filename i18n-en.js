@@ -3721,5 +3721,15 @@ window.HADRO_EN = {
   "إذا واجهت مشكلة أو لديك اقتراح فراسل الإدارة من هنا.": "If you have a problem or a suggestion, message the administration from here.",
   "اكتب ردّك…": "Write your reply…",
   "رد جديد": "New reply",
-  "ابحث في القيم": "Search values"
+  "ابحث في القيم": "Search values",
+  "درجاته السابقة": "Previous marks",
+  "درجات الطالب السابقة": "Student's previous marks",
+  "إغلاق الدرجات السابقة": "Close previous marks",
+  "{0} مشروعًا · {1} مرصودة": "{0} projects · {1} recorded",
+  "{0} مشاريع · {1} مرصودة": "{0} projects · {1} recorded",
+  "{0} مشروع · {1} مرصودة": "{0} project · {1} recorded",
+  "مشروعان · {0} مرصودة": "2 projects · {0} recorded",
+  "لا مشاريع": "No projects",
+  "مشروع {0}": "Project {0}",
+  "مرصودة": "Recorded"
 };
