@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b384">
+<link rel="stylesheet" href="hd-2.css?v=b385">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -3664,6 +3664,12 @@
     idle(() => { const step = () => { if (!host.isConnected) return; tkAppendCards(el); if (tkPendingCards.length) idle(step); }; step(); }, { timeout: 1200 });
   }
   function wireTkGo(el) {
+    // فقاعة جرس الطلبات مربوطة بجرس بطاقتها: تنقلب لأعلى إذا لم تكفِ المساحة أسفلها فوق شريط التنقل
+    el.querySelectorAll("details.dd.tk-bell").forEach(d => { if (d.dataset.bellW) return; d.dataset.bellW = "1";
+      d.addEventListener("toggle", () => { if (!d.open) { d.classList.remove("up"); return; }
+        const m = d.querySelector(".dd-m"), r = d.querySelector("summary").getBoundingClientRect();
+        const need = (m ? m.offsetHeight : 150) + 16, room = innerHeight - 92 - r.bottom;
+        d.classList.toggle("up", room < need && r.top > need); }); });
     el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
     el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
