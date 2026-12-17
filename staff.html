@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b325">
-<link rel="stylesheet" href="hd-2.css?v=b364">
+<link rel="stylesheet" href="hd-2.css?v=b367">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -3111,7 +3111,19 @@
   let tkFind = "";
   const tkToolbar = () => `<div class="tk-bar no-print">${CM.fq({ id: "tkFindQ", ph: "ابحث باسم التكليف", value: tkFind })}${stuPickHtml()}${tkQ2 === "list" ? tkViewDd() : ""}</div>`;
   /* ---------- كشف الدرجات: الطلبة صفوف والتكليفات أعمدة، والرصد في الخانة مباشرة ويُحفظ تلقائيًّا ---------- */
-  const gbAvg = e => { let got = 0, den = 0, any = false; D.tasks.forEach(t => { if (!(inTaskGrp(t, e) || hasWork(t, e.student_code))) return; den += Number(t.max_grade); const sb = subOf(t, e.student_code); if (sb && sb.grade != null) { any = true; got += totalOf(sb); } }); return any && den ? Math.round(got / den * 100) : null; };
+  const gbAvg = e => {
+    const BN = 0;
+    const all = D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, e.student_code)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
+    const mid = all.filter(x => isMid(x.t)).slice(0, 1), mine = all.filter(x => !isMid(x.t));
+    const kept = !BN ? mine : mine.slice().sort((a, b) => b.p - a.p).slice(0, Math.max(1, mine.length - BN));
+    let got = 0, den = 0, any = false;
+    kept.forEach(x => { den += Number(x.t.max_grade); if (x.g != null) { any = true; got += x.g; } });
+    const m = mid[0];
+    if (!m) return any && den ? Math.round(got / den * 100) : null;
+    if (m.g != null) any = true; if (!any) return null;
+    const MP = mtPct(course());
+    return Math.round((m.g || 0) / (Number(m.t.max_grade) || 1) * MP + (den ? got / den * (100 - MP) : 0));
+  };
   function gbHtml() {
     const gs = courseGroups(); if (gbG !== "all" && !gs.includes(gbG)) gbG = "all";
     const ts = tkOrdered(D.tasks.filter(t => gbG === "all" || !t.grp || t.grp === gbG));
@@ -3421,10 +3433,13 @@
     const xg = $("#tkXg"); if (xg) xg.onchange = () => { tkXg = xg.value; store.set("cm_tkxg", tkXg); };
     const xmp = $("#tkMtPct"); if (xmp) xmp.onchange = () => setMidPct(xmp.value);
     const toolsDd = document.querySelector("details.dd.tk-tools");
-    if (toolsDd && !toolsDd.dataset.drag) { toolsDd.dataset.drag = "1"; let sy = null;
-      toolsDd.addEventListener("pointerdown", ev => { const m = toolsDd.querySelector(".dd-m"); if (!m || !toolsDd.open) return; const r = m.getBoundingClientRect(); if (ev.clientY - r.top < 90) { sy = ev.clientY; ev.preventDefault(); } });
-      toolsDd.addEventListener("pointermove", ev => { if (sy != null && ev.clientY - sy > 70) { toolsDd.open = false; sy = null; } });
-      toolsDd.addEventListener("pointerup", () => sy = null); }
+    if (toolsDd) { const m = toolsDd.querySelector(".dd-m");
+      if (m && !m.querySelector(".tools-grab")) { const g = document.createElement("div"); g.className = "tools-grab"; g.setAttribute("aria-label", "اسحب لتحت للإغلاق"); m.prepend(g);
+        let sy = null;
+        g.addEventListener("pointerdown", ev => { sy = ev.clientY; g.setPointerCapture(ev.pointerId); });
+        g.addEventListener("pointermove", ev => { if (sy != null) m.style.transform = "translateY(" + Math.max(0, ev.clientY - sy) + "px)"; });
+        g.addEventListener("pointerup", ev => { const dy = sy == null ? 0 : ev.clientY - sy; m.style.transform = ""; sy = null; if (dy > 60) toolsDd.open = false; });
+      } }
     const xbn = $("#tkBest"); if (xbn) xbn.onchange = () => { const n = parseInt(xbn.value, 10); store.set("cm_tkbest_" + course().id, n > 0 ? String(n) : "0"); };
     el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
     wireGb(el);
