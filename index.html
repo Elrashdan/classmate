@@ -1619,6 +1619,17 @@
   const tot = m => Math.max(0, Number(m.grade) + Number(m.bonus || 0) - Number(m.minus || 0));
   const sDL = t => t.present_day ? "يوم طرح المشروع" : t.mode === "manual" ? "يوم الاستلام" : "يوم التسليم";
   const presTxt = t => new Date(t.present_day + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" });
+  // «متأخر» مشتقة من وقت التسليم الفعلي والموعد الحالي، فتعديل الموعد
+  // (تقديمًا أو تأخيرًا) يعيد حسابها فورًا. التعديل اليدوي الموثق
+  // (late_manual من الخادم) والاستثناء الفردي يبقيان كما هما.
+  // قبل ترحيل الخادم لا يصل late_manual، فتبقى الصيغة القديمة الآمنة.
+  const effLate = (t, m) => {
+    if (!m || !m.submitted_at || !t.due_at) return false;
+    const derived = !t.ext_until && new Date(m.submitted_at).getTime() > new Date(t.due_at).getTime();
+    if (m.late_manual === true) return !!m.late;
+    if (m.late_manual === false) return derived;
+    return !!m.late && derived;
+  };
   function tkState(t) {
     const m = t.mine || {}, past = new Date(t.due_at).getTime() < nowS();
     if (m.fix) return ["bad", "مشكلة في ملفك · أعد رفعه"];
@@ -1628,7 +1639,7 @@
     if (m.graded) return ["ok", "صُحِّح، والدرجة لم تُعلن بعد"];
     if (t.refused) return ["bad", "مرفوض: غبت " + sDL(t)];
     if (m.submitted_at && t.absent_due && !t.excused) return ["warn", "سُلِّم · متأخر (غبت " + sDL(t) + ")"];
-    if (m.submitted_at) { const el = m.late && !t.ext_until && t.due_at && new Date(m.submitted_at).getTime() > new Date(t.due_at).getTime(); return [el ? "warn" : "ok", el ? "سُلِّم متأخرًا" : "سُلِّم"]; }
+    if (m.submitted_at) { const el = effLate(t, m); return [el ? "warn" : "ok", el ? "سُلِّم متأخرًا" : "سُلِّم"]; }
     if (!past) return [new Date(t.due_at).getTime() - nowS() < 864e5 ? "warn" : "none", relDue(t)];
     if (t.ext_until) return ["warn", "مفتوح لك استثنائيًا حتى " + extTxt(t)];
     return t.late === "accept" ? ["bad", "تأخرت · التسليم ما زال مفتوحًا"] : ["bad", "انتهى موعد التسليم"];
@@ -1730,7 +1741,7 @@
       ${m.fix ? `<div class="msg bad fix-msg"><b>في مشكلة في ملفك:</b> ${esc(m.fix_reason || "الملف لم يُرفع بشكل صحيح")}.<br>يُرجى إعادة رفع صورة المشروع من «استبدال التسليم» بالأسفل. التسليم مفتوح لك حتى لو انتهى الموعد، ويبقى تسليمك محسوبًا في موعده.</div>` : ""}
       ${sub ? `<div class="tk-sub"><div class="eyebrow">تسليمك</div><div id="mineChk"></div>
         <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${CM.fmtD(m.submitted_at)} ${CM.fmtT(m.submitted_at)}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
-        ${m.late && !t.ext_until && t.due_at && m.submitted_at && new Date(m.submitted_at).getTime() > new Date(t.due_at).getTime() ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.</span>` : ""}
+        ${effLate(t, m) ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.</span>` : ""}
         ${m.kind === "drive" ? `<p class="small muted">لا تحذف هذا الملف من Drive ولا تعدّله؛ فالتطبيق يحفظ بصمته، وأي تعديل بعد التسليم يظهر للمحاضر.</p>` : ""}</div>` : ""}
       ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
       ${up ? `<div class="tk-up"><div class="row between small"><span>${esc(up.phase)}</span><span class="mono" id="upPct">${up.pct != null ? Math.round(up.pct * 100) + "%" : ""}</span></div><div class="qbar"><i id="upBar" style="width:${Math.round((up.pct || 0) * 100)}%"></i></div><p class="small muted">لا تغلق الصفحة حتى يكتمل التسليم.</p></div>`
