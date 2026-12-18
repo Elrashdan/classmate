@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>منصة تعديل حاضرو</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#e9ede6;color:#17201a}
@@ -31,11 +33,11 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .frameWrap{flex:0 0 auto}
 .frameLabel{font-weight:900;text-align:center;margin:0 0 8px}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
-.frameBox{position:relative;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:hidden;box-shadow:0 10px 28px #0002}
-iframe{border:0;display:block;background:#fff;transform-origin:top right}
-.selBox{position:absolute;border:2.5px solid #2563eb;pointer-events:none;z-index:5;display:none}
+.frameBox{position:relative;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
+iframe{border:0;display:block;background:#fff;transform-origin:top right;border-radius:20px}
+.selBox{position:absolute;border:2px solid #2563eb;pointer-events:none;z-index:60;display:none}
 .selBox .tag{position:absolute;top:-26px;left:-2px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap;direction:ltr}
-.handle{position:absolute;width:9px;height:9px;background:#fff;border:2px solid #2563eb;border-radius:3px;pointer-events:auto;transform:translate(-50%,-50%);z-index:6;touch-action:none}.handle::before{content:"";position:absolute;inset:-9px}
+.handle{position:absolute;width:9px;height:9px;min-width:9px;min-height:9px;max-width:9px;max-height:9px;background:#fff;border:1.5px solid #2563eb;border-radius:2px;pointer-events:auto;transform:translate(-50%,-50%);z-index:61;touch-action:none;box-shadow:0 0 0 1px #fff}.handle::before{content:"";position:absolute;inset:-9px}
 .h-nw{left:0;top:0;cursor:nwse-resize}.h-n{left:50%;top:0;cursor:ns-resize}.h-ne{left:100%;top:0;cursor:nesw-resize}
 .h-e{left:100%;top:50%;cursor:ew-resize}.h-se{left:100%;top:100%;cursor:nwse-resize}.h-s{left:50%;top:100%;cursor:ns-resize}
 .h-sw{left:0;top:100%;cursor:nesw-resize}.h-w{left:0;top:50%;cursor:ew-resize}
@@ -73,7 +75,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو</div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v68</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -89,8 +91,8 @@ input:disabled{opacity:.45}
     <button data-mode="edit">تعديل</button>
     <button data-mode="preview">معاينة التعديلات</button>
   </div>
-  <button class="btn" id="undoBtn">تراجع</button>
-  <button class="btn" id="redoBtn">إعادة</button>
+  <button class="btn" id="undoBtn" title="Ctrl+Z">↩ تراجع <small dir="ltr">Ctrl+Z</small></button>
+  <button class="btn" id="redoBtn" title="Ctrl+Shift+Z">↪ إعادة <small dir="ltr">Ctrl+Shift+Z</small></button>
   <div id="zoomCtl" title="تكبير الصفحة">
     <button id="zoomOut" aria-label="تصغير">−</button>
     <span id="zoomPct">100%</span>
@@ -104,6 +106,7 @@ input:disabled{opacity:.45}
   <button class="btn" id="propsBtn">الخصائص</button>
   <span id="saveState">محفوظ على جهازك</span>
 </header>
+<div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Ctrl + / − زوم</span><span dir="ltr">Ctrl+0 ‏100%</span><span>الأسهم تحريك</span><span dir="ltr">Delete إخفاء</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
 <main>
   <aside class="layers" id="layersPanel">
     <h2>الطبقات</h2>
@@ -301,7 +304,7 @@ function labelFor(el){const t=(el.innerText||el.value||el.getAttribute("aria-lab
 function editRecord(frame,el,create){
   const sel=selectorFor(el);
   let r=edits.find(e=>e.page===page&&e.device===frame.device&&e.selector===sel);
-  if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{}};edits.push(r)}
+  if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{},origStyle:el.getAttribute("style")||"",origText:el.children.length===0?el.textContent:null};edits.push(r)}
   return r;
 }
 function applyRecord(frame,r){
@@ -401,7 +404,9 @@ function wireFrame(frame){
     doc.addEventListener("mousemove",move,true);doc.addEventListener("mouseup",up,true);
   },true);
   doc.addEventListener("scroll",positionSelBox,true);
-  doc.addEventListener("keydown",e=>{if(window.handleShortcut)window.handleShortcut(e)});
+  const kd=e=>{if(window.handleShortcut)window.handleShortcut(e)};
+  doc.addEventListener("keydown",kd,true);
+  if(doc.defaultView)doc.defaultView.addEventListener("keydown",kd,true);
 }
 function moversFor(frame,el){
   const r=editRecord(frame,el,false);
@@ -607,11 +612,15 @@ document.querySelectorAll("#deviceGroup button").forEach(b=>{
 document.querySelectorAll("#modeGroup button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $("#layersBtn").onclick=()=>{$("#layersPanel").classList.toggle("open");$("#propsPanel").classList.remove("open")};
 $("#propsBtn").onclick=()=>{$("#propsPanel").classList.toggle("open");$("#layersPanel").classList.remove("open")};
-function clearApplied(){frames.forEach(f=>{const d=f.iframe.contentDocument;if(d)d.querySelectorAll("[data-editor-converted-for]").forEach(n=>n.remove())});
+function clearApplied(){frames.forEach(f=>{const d=f.iframe.contentDocument;if(d){d.querySelectorAll("[data-editor-converted-for]").forEach(n=>n.remove());d.querySelectorAll("[data-editor-copy]").forEach(n=>n.remove())}});
   frames.forEach(f=>{
     const doc=f.iframe.contentDocument;if(!doc)return;
     edits.filter(e=>e.page===page&&e.device===f.device).forEach(r=>{
-      const el=doc.querySelector(r.selector);if(el)Object.keys(r.props).forEach(k=>el.style.removeProperty(k));
+      const el=doc.querySelector(r.selector);if(!el)return;
+      if(r.origStyle!=null){if(r.origStyle)el.setAttribute("style",r.origStyle);else el.removeAttribute("style")}
+      else Object.keys(r.props).forEach(k=>el.style.removeProperty(k));
+      if(r.origText!=null&&el.children.length===0)el.textContent=r.origText;
+      el.style.removeProperty("display");
     });
   });
 }
@@ -1034,9 +1043,11 @@ function nudge(dx,dy){
 function handleShortcut(e){
   const tag=(e.target.tagName||"").toLowerCase();
   const typing=tag==="input"||tag==="textarea"||tag==="select"||e.target.isContentEditable;
-  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
-  if(mod&&k==="z"){e.preventDefault();e.shiftKey?$("#redoBtn").click():$("#undoBtn").click();return}
-  if(mod&&k==="y"){e.preventDefault();$("#redoBtn").click();return}
+  const mod=e.ctrlKey||e.metaKey;
+  const code=e.code||"";
+  const k=code.startsWith("Key")?code.slice(3).toLowerCase():(e.key||"").toLowerCase();
+  if(mod&&k==="z"){e.preventDefault();e.stopPropagation();if(e.shiftKey){if(redoStack.length){$("#redoBtn").click();toast("إعادة")}else toast("مفيش حاجة تتعاد")}else{if(undoStack.length){$("#undoBtn").click();toast("تراجع")}else toast("مفيش تعديل يتراجع عنه")}return}
+  if(mod&&k==="y"){e.preventDefault();e.stopPropagation();if(redoStack.length){$("#redoBtn").click();toast("إعادة")}return}
   if(mod&&(k==="+"||k==="=")){e.preventDefault();setZoom(userZoom*1.2);return}
   if(mod&&(k==="-"||k==="_")){e.preventDefault();setZoom(userZoom/1.2);return}
   if(mod&&k==="0"){e.preventDefault();setZoom(1);return}
@@ -1052,7 +1063,10 @@ function handleShortcut(e){
   if(e.key==="Escape"){selected=null;selectionSet=[];frames.forEach(f=>f.selBox.style.display="none");setMode("browse");return}
   if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
 }
-addEventListener("keydown",handleShortcut);
+addEventListener("keydown",handleShortcut,true);
+$("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
+/* self-update: if a newer editor is published, reload past any stale cache */
+(function(){const EDVER=68;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
 buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
 </script>
 </body>
