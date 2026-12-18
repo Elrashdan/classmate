@@ -150,8 +150,12 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v77</small></div>
-  <select id="pageSel" class="btn" aria-label="الصفحة">
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v78</small></div>
+  <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
+    <button type="button" data-page="staff.html">هيئة التدريس</button>
+    <button type="button" data-page="index.html">الطلاب</button>
+  </div>
+  <select id="pageSel" class="btn" aria-label="الصفحة" hidden>
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
   </select>
@@ -394,6 +398,46 @@ if(!localStorage.getItem(LS+"-scope-v75")){localStorage.setItem(LS+"-scope","cur
 else editScope=localStorage.getItem(LS+"-scope")==="all"?"all":"current";
 let layoutMode=localStorage.getItem(LS+"-layout")==="free"?"free":"flow";
 let lastSyncedUrl=page;
+let pageBuildSeq=0;
+/* index.html auto-redirects a signed-in staff member back to staff.html
+   (cm_role=staff + auth token), so choosing «الطلاب» appeared to do
+   nothing. While the student page is shown in the editor, hold that role
+   aside and restore it when returning to staff or leaving the editor. */
+function holdStaffRoleAside(){
+  try{
+    const role=localStorage.getItem("cm_role");
+    if(role&&role!=="stu"){
+      sessionStorage.setItem("hadro-editor-held-role",role);
+      localStorage.removeItem("cm_role");
+    }
+  }catch(e){}
+}
+function restoreHeldRole(){
+  try{
+    const role=sessionStorage.getItem("hadro-editor-held-role");
+    if(role){localStorage.setItem("cm_role",role);sessionStorage.removeItem("hadro-editor-held-role")}
+  }catch(e){}
+}
+function syncPageUI(){
+  const sel=document.querySelector("#pageSel");if(sel)sel.value=page;
+  document.querySelectorAll("#pageGroup button").forEach(b=>{
+    const on=b.dataset.page===page;
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+  });
+}
+function framePageUrl(){
+  return page+"?hadro-editor=1&build="+(++pageBuildSeq)+"-"+Date.now();
+}
+function switchPage(next){
+  if(next!=="staff.html"&&next!=="index.html")return;
+  persistEdits();
+  if(next==="index.html")holdStaffRoleAside();else restoreHeldRole();
+  page=next;syncPageUI();persistEdits();
+  buildFrames();
+  toast(next==="index.html"?"صفحة الطلاب اتفتحت في الثلاث مقاسات":"صفحة هيئة التدريس اتفتحت في الثلاث مقاسات");
+}
+if(page==="index.html")holdStaffRoleAside();
+addEventListener("beforeunload",restoreHeldRole);
 let orientations={mobile:"portrait",tablet:"portrait",desktop:"landscape"};
 try{orientations={...orientations,...JSON.parse(localStorage.getItem(LS+"-orientations")||"{}")}}catch(e){}
 function frameSpec(frameOrDevice){
@@ -490,7 +534,7 @@ function targetFrames(sourceFrame){return editScope==="all"?frames:[sourceFrame]
 function editRecord(frame,el,create){
   const sel=selectorFor(el);
   let r=edits.find(e=>e.page===page&&e.device===frame.device&&e.selector===sel);
-  if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{},origStyle:el.getAttribute("style")||"",origText:el.children.length===0?el.textContent:null};edits.push(r)}
+  if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{},origStyle:(el.getAttribute("style")||"").replace(/outline[^;]*;?/g,""),origText:el.children.length===0?el.textContent:null};edits.push(r)}
   return r;
 }
 function findRecordEl(frame,r){
@@ -725,13 +769,14 @@ function snapRect(frame,rect,cands,axisLock,el){
 /* ---------- frames ---------- */
 function buildFrames(){
   selected=null;selectionSet=[];frames=[];const c=$("#world");c.innerHTML="";
+  const initialUrl=framePageUrl();lastSyncedUrl=initialUrl;syncPageUI();
   const list=Object.keys(DEVICES);
   for(const d of list){
     const spec=frameSpec(d);
     const wrap=document.createElement("div");wrap.className="frameWrap";
     wrap.innerHTML=`<p class="frameLabel" title="اسحب العنوان لتحريك الشاشة بحرية، ودوسة مزدوجة للزوم عليها"><span class="dragGrip" aria-hidden="true">⠿</span><span class="frameName">${spec.labelHtml}</span><button type="button" class="orientBtn" title="تدوير الاتجاه بورتريه / لاندسكيب">↻ ${orientations[d]==="landscape"?"بورتريه":"لاندسكيب"}</button><small class="frameStatus">● متزامن</small></p>`;
     const box=document.createElement("div");box.className="frameBox";
-    const iframe=document.createElement("iframe");iframe.src=page;iframe.title="حاضرو "+spec.label;
+    const iframe=document.createElement("iframe");iframe.src=initialUrl;iframe.title="حاضرو "+spec.label;
     iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
     const selBox=document.createElement("div");selBox.className="selBox";
     selBox.innerHTML=`<span class="hitPad" title="امسك واسحب لتحريك العنصر"></span><span class="tag"></span><span class="grabHandle" title="امسك واسحب لتحريك العنصر — اللي جنبه هيتوسع أو يتزنق لحظيًا">⠿<span class="gl">اسحب</span></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
@@ -742,7 +787,20 @@ function buildFrames(){
     frames.push(frame);
     wrap.querySelector(".orientBtn").onclick=()=>toggleOrientation(d);
     wireFrameHeaderDrag(frame);
-    iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true)});
+    iframe.addEventListener("load",()=>{
+      // If the app redirected anyway (student page bouncing staff back),
+      // hold the role aside and reload this frame once, cache-busted.
+      try{
+        const file=iframe.contentWindow.location.pathname.split("/").pop();
+        if(file&&file!==page&&!frame._pageRetry){
+          frame._pageRetry=true;
+          if(page==="index.html")holdStaffRoleAside();
+          iframe.src=framePageUrl();lastSyncedUrl=iframe.src.split("/").pop();
+          return;
+        }
+      }catch(e){}
+      wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true);
+    });
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
     selBox.querySelectorAll(".grabHandle,.hitPad").forEach(g=>g.addEventListener("pointerdown",e=>startGrabDrag(e,frame)));
     // The hit pad covers the selected container, so double-click-to-enter
@@ -936,9 +994,11 @@ function startElementDrag(frame,el,origin,attach,forceFree){
   const cs=win.getComputedStyle(el);
   const state={moved:false,snapped:false,axisLock:null,origin:{...origin},
     baseML:parseFloat(cs.marginLeft)||0,baseMT:parseFloat(cs.marginTop)||0,
+    baseMR:parseFloat(cs.marginRight)||0,baseMB:parseFloat(cs.marginBottom)||0,
     orig:{parentSelector:el.parentElement?selectorFor(el.parentElement):"",index:flowIndex(el)},
     before:siblingSizes(el),lastSwitch:0,signX:1,signY:1,
     origParent:el.parentElement,
+    isContainer:el.children.length>0,pinnedSize:false,
     origParentRect:el.parentElement?el.parentElement.getBoundingClientRect():null};
   if(!free){
     // Calibrate which margin actually moves the box. RTL flex rows move
@@ -981,6 +1041,20 @@ function startElementDrag(frame,el,origin,attach,forceFree){
     if(!dx&&!dy)return;
     if(!state.snapped){snapshot();state.snapped=true}
     state.moved=true;
+    // Moving a container must never resize it. An auto-width block/flex
+    // container shrinks as soon as a margin is added (width fills the
+    // parent minus margins), which crushed everything inside. Pin the
+    // exact current box first; only the resize handles may change it.
+    if(state.isContainer&&!state.pinnedSize&&!(free||ev.altKey)){
+      state.pinnedSize=true;
+      for(const f of targetFrames(frame)){
+        const t=f===frame?el:corresponding(f,el,selectorFor(el));
+        if(!t)continue;
+        const tr=t.getBoundingClientRect();
+        setPropsOne(f,t,{width:Math.round(tr.width)+"px",height:Math.round(tr.height)+"px"});
+      }
+      state.intent=["group","الحاوية بتتحرك بمقاسها بالظبط وكل اللي جواها ثابت — المقاس بيتغير من المقابض بس"];
+    }
     if(ev.shiftKey){
       if(!state.axisLock&&Math.max(Math.abs(dx),Math.abs(dy))>=4)state.axisLock=Math.abs(dx)>=Math.abs(dy)?"h":"v";
       if(state.axisLock==="h")dy=0;else if(state.axisLock==="v")dx=0;
@@ -1004,7 +1078,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       const pr=(parent===state.origParent&&state.origParentRect)?state.origParentRect:
         (parent?parent.getBoundingClientRect():null);
       const now=Date.now();
-      if(pr&&now-state.lastSwitch>140){
+      if(pr&&!state.isContainer&&now-state.lastSwitch>140){
         const lay0=parentLayout(el).kind;
         const outside=lay0==="flex-row"?(ev.y<pr.top-34||ev.y>pr.bottom+34):
           lay0==="flex-column"?(ev.x<pr.left-34||ev.x>pr.right+34):
@@ -1036,7 +1110,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       }
       // 2) Reorder inside flex/grid when crossing a sibling centre.
       const lay=parentLayout(el);
-      if((lay.kind==="flex-row"||lay.kind==="flex-column"||lay.kind==="grid")&&el.parentElement){
+      if(!state.isContainer&&(lay.kind==="flex-row"||lay.kind==="flex-column"||lay.kind==="grid")&&el.parentElement){
         const row=lay.kind!=="flex-column";
         const sibs=[...el.parentElement.children].filter(c=>c!==el);
         for(const sib of sibs){
@@ -1060,18 +1134,30 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       const mt=(state.baseY??state.baseMT)+(state.signY?dy*state.signY:0);
       const propX=state.propX||"margin-left",propY=state.propY||"margin-top";
       const r=editRecord(frame,el,true);
-      r.props[propX]=Math.round(ml)+"px";
-      r.props[propY]=Math.round(mt)+"px";
+      if(state.isContainer){
+        // Paired margins: in RTL a fixed-width block ignores margin-left
+        // alone (over-constrained), so move both sides oppositely. The
+        // box shifts, its size and children stay exactly as they were.
+        r.props["margin-left"]=Math.round(state.baseML+dx)+"px";
+        r.props["margin-right"]=Math.round(state.baseMR-dx)+"px";
+        r.props["margin-top"]=Math.round(state.baseMT+dy)+"px";
+        r.props["margin-bottom"]=Math.round(state.baseMB-dy)+"px";
+        for(const k of["margin-left","margin-right","margin-top","margin-bottom"])
+          el.style.setProperty(k,r.props[k],"important");
+      }else{
+        r.props[propX]=Math.round(ml)+"px";
+        r.props[propY]=Math.round(mt)+"px";
+        el.style.setProperty(propX,r.props[propX],"important");
+        el.style.setProperty(propY,r.props[propY],"important");
+      }
       delete r.props.transform;
-      el.style.setProperty(propX,r.props[propX],"important");
-      el.style.setProperty(propY,r.props[propY],"important");
       el.style.removeProperty("transform");
       recordFlow(frame,el,state.orig);
       mirrorFlow(frame,el,state.orig,ml,mt);
       const eff=siblingEffectLabel(el,state.before);
-      if(eff){labels.push(eff);state.intent=["room","فاهم إنك بتوسّع للي جنبه — "+eff.text]}
-      else if(snap.lines.length)state.intent=["align","فاهم إنك بتحاذيه — لزق في مكانه المظبوط"];
-      else if(!state.intent||state.intent[0]==="move")state.intent=["move","بيتحرك جوه تخطيطه — اللي جنبه هيتظبط لوحده"];
+      if(eff){labels.push(eff);if(!state.isContainer)state.intent=["room","فاهم إنك بتوسّع للي جنبه — "+eff.text]}
+      else if(snap.lines.length&&!state.isContainer)state.intent=["align","فاهم إنك بتحاذيه — لزق في مكانه المظبوط"];
+      else if(!state.isContainer&&(!state.intent||state.intent[0]==="move"))state.intent=["move","بيتحرك جوه تخطيطه — اللي جنبه هيتظبط لوحده"];
       if(state.axisLock)labels.push({x:ev.x,y:ev.y-34,text:state.axisLock==="h"?"↔ أفقي فقط":"↕ رأسي فقط"});
     }
     drawGuides(frame,lines,labels);
@@ -1382,11 +1468,20 @@ setInterval(()=>{
     const rel=(loc.pathname.split("/").pop()||"")+loc.search+loc.hash;
     if(!/^(staff|index)\.html/.test(rel))continue;
     if(rel!==lastSyncedUrl){
+      // A redirect away from the chosen page is not a user navigation:
+      // never let it drag the other frames (or the page choice) with it.
+      const relFile=rel.split(/[?#]/)[0];
+      if(relFile!==page){
+        if(page==="index.html")holdStaffRoleAside();
+        f.iframe.src=framePageUrl();lastSyncedUrl=f.iframe.src.split("/").pop();
+        break;
+      }
       lastSyncedUrl=rel;
       frames.filter(x=>x!==f).forEach(x=>{try{
         const l=x.iframe.contentWindow.location;
         const cur=(l.pathname.split("/").pop()||"")+l.search+l.hash;
-        if(cur!==rel)x.iframe.src=rel;
+        if(cur!==rel)x.iframe.src=rel.includes("hadro-editor=")?rel:
+          rel.replace(/(\?|#|$)/,m=>m==="?"?"?hadro-editor=1&":m==="#"?"?hadro-editor=1#":"?hadro-editor=1");
       }catch(e){}});
       break;
     }
@@ -1480,11 +1575,11 @@ function startHandleDrag(e,frame,h){
   let snapped=false;
   const resizeCands=guideCandidates(frame,[el]);
   const beforeSizes=siblingSizes(el);
-  // Direct children snapshot: resizing a parent container adjusts its
-  // children proportionally (flow children with flex-grow reflow instead).
-  // All descendants, not just direct children: a card's buttons usually
-  // sit inside a row div, and they must scale with the card too.
-  const childSnap=[...el.querySelectorAll("*")].map(c=>{
+  // Direct children only: forcing a px width/height/font on EVERY
+  // descendant double-scaled nested rows and broke the inside layout.
+  // Direct children scale proportionally; deeper content reflows
+  // naturally inside them, and flex-grow children reflow by themselves.
+  const childSnap=[...el.children].map(c=>{
     const r=c.getBoundingClientRect(),cs=c.ownerDocument.defaultView.getComputedStyle(c);
     return{el:c,w:r.width,h:r.height,font:parseFloat(cs.fontSize)||0,
       grow:parseFloat(cs.flexGrow)||0,parentKind:parentLayout(c).kind,
@@ -1664,7 +1759,7 @@ function renderEdited(){
     b.innerHTML=`<span class="grow" title="${esc(r.selector)}">${esc(r.device)} · ${esc(r.label)} (${Object.keys(r.props).length+(r.text!=null?1:0)})${r.group?" · مجموعة":""}</span>
       <button class="mini" data-a="up" title="طبقة أعلى">▲</button><button class="mini" data-a="down" title="طبقة أسفل">▼</button>`;
     b.querySelector(".grow").onclick=()=>{
-      if(r.page!==page){page=r.page;$("#pageSel").value=page;buildFrames();setTimeout(()=>jumpTo(r),900)}
+      if(r.page!==page){switchPage(r.page);setTimeout(()=>jumpTo(r),900)}
       else jumpTo(r);
     };
     b.querySelector('[data-a="up"]').onclick=()=>moveLayer(i,-1);
@@ -1916,8 +2011,9 @@ function setMode(m){
   if(m==="browse")toast(syncOn?"وضع التصفح المتزامن: افتح أي قائمة أو نافذة في مقاس وهتتفتح في الثلاثة":"وضع التصفح: اتحرك وافتح القوائم عادي");
   if(m==="preview")toast("معاينة التعديلات فوق الصفحة الحية");
 }
-$("#pageSel").value=page;
-$("#pageSel").onchange=e=>{page=e.target.value;lastSyncedUrl=page;save();buildFrames()};
+syncPageUI();
+$("#pageSel").onchange=e=>switchPage(e.target.value);
+document.querySelectorAll("#pageGroup button").forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
 document.querySelectorAll("#deviceGroup button").forEach(b=>{
   b.classList.toggle("on",b.dataset.device===device);
   b.onclick=()=>{device=b.dataset.device;save();syncDeviceUI();
