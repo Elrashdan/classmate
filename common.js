@@ -745,7 +745,7 @@
 
   // تحديث عامل الخدمة دائمًا من الشبكة، وتسجيله في صفحتي الطالب وهيئة التدريس
   // حتى لا تظل نسخة قديمة من الصفحة محفوظة بعد نشر إصلاح.
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then(reg => reg.update()).catch(() => {});
   }
