@@ -45,7 +45,7 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .frameLabel{font-weight:900;text-align:center;margin:0 auto 8px;direction:rtl;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;width:max-content;max-width:none}.frameLabel:active{cursor:grabbing}.frameLabel .dragGrip{display:inline-grid;place-items:center;width:26px;height:26px;border:1.5px solid #17201a;background:#17201a;color:#c8f23a;border-radius:50%;margin-inline-end:6px;vertical-align:middle;font-size:13px}.orientBtn{border:1.5px solid #17201a;background:#c8f23a;border-radius:99px;padding:3px 10px;font-weight:900;margin-inline-start:6px}.orientBtn:hover{background:#17201a;color:#c8f23a}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
 .frameBox{position:relative;direction:ltr;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
-iframe{border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
+iframe{position:absolute;left:0;top:0;direction:ltr;border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
 .guideLayer{position:absolute;inset:0;pointer-events:none;z-index:59;overflow:visible}
 .guideLine{position:absolute;background:#e11d9a;box-shadow:0 0 0 .5px #fff}
 .guideLine.v{top:0;bottom:0;width:1.5px}.guideLine.h{left:0;right:0;height:1.5px}
@@ -150,7 +150,7 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v78</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v79</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -842,6 +842,28 @@ function toggleOrientation(d){
   setTimeout(positionSelBox,120);setTimeout(positionSelBox,420);
   toast(spec.label+" — نفس الحالة والمزامنة محفوظة");
 }
+function applyFrameScale(frame){
+  if(!frame||!frame.iframe||!frame.scale)return;
+  const effective=frame.scale*(view?view.zoom:1);
+  /* CSS zoom >1 on an RTL iframe inside the zoomed canvas shifted the
+     tablet/desktop student page to the right edge on Ahmed's device.
+     Use transform scaling whenever the displayed size is not enlarged
+     (no sharpness loss), and keep CSS zoom only for true enlargement. */
+  if(ZOOM_PROP&&effective>1.001&&!frame._forceTransform){
+    frame.iframe.style.transform="";frame.iframe.style.zoom=String(frame.scale);frame._scaleMode="zoom";
+  }else{
+    frame.iframe.style.zoom="";frame.iframe.style.transform=`scale(${frame.scale})`;frame._scaleMode="transform";
+  }
+  requestAnimationFrame(()=>verifyFrameAlignment(frame));
+}
+function verifyFrameAlignment(frame){
+  if(!frame||frame._scaleMode!=="zoom"||!frame.box.isConnected)return;
+  const br=frame.box.getBoundingClientRect(),ir=frame.iframe.getBoundingClientRect();
+  const expectedLeft=br.left+2*(view?view.zoom:1),expectedTop=br.top+2*(view?view.zoom:1);
+  if(Math.abs(ir.left-expectedLeft)>3||Math.abs(ir.top-expectedTop)>3){
+    frame._forceTransform=true;applyFrameScale(frame);
+  }
+}
 function fitFrame(frame){
   const spec=frameSpec(frame);
   // Google-Stitch style: every frame has the SAME height in world units;
@@ -849,8 +871,7 @@ function fitFrame(frame){
   // workspace view (pan/zoom) scales the whole canvas, not each frame.
   frame.fitScale=FRAME_H/spec.h;
   frame.scale=frame.fitScale;
-  if(ZOOM_PROP){frame.iframe.style.transform="";frame.iframe.style.zoom=String(frame.scale)}
-  else{frame.iframe.style.zoom="";frame.iframe.style.transform=`scale(${frame.scale})`}
+  applyFrameScale(frame);
   frame.box.style.width=(spec.w*frame.scale+4)+"px";frame.box.style.height=(spec.h*frame.scale+4)+"px";frame.wrap.style.width=(spec.w*frame.scale+4)+"px";
   const pos=framePos[frame.device]||{x:24,y:24};
   frame.wrap.style.left=pos.x+"px";frame.wrap.style.top=pos.y+"px";
@@ -1197,6 +1218,7 @@ function startGrabDrag(e,frame){
 }
 function wireFrame(frame){
   const doc=frame.iframe.contentDocument;if(!doc||doc._editorWired)return;doc._editorWired=true;
+  try{if(doc.scrollingElement)doc.scrollingElement.scrollLeft=0;doc.documentElement.scrollLeft=0;if(doc.body)doc.body.scrollLeft=0}catch(e){}
   const st=doc.createElement("style");st.id="hadro-editor-style";
   // animation:none (not paused): entrance animations such as the sidebar's
   // navIn start at opacity:0, so pausing froze newly rendered parts invisible.
@@ -1427,7 +1449,7 @@ function wireSync(frame,doc){
       if(!t)return;
       markEcho(t,"scroll");
       t.scrollTop=ry*Math.max(0,t.scrollHeight-t.clientHeight);
-      t.scrollLeft=rx*Math.max(0,t.scrollWidth-t.clientWidth);
+      if(sel)t.scrollLeft=rx*Math.max(0,t.scrollWidth-t.clientWidth);
     });
   },true);
   try{
@@ -1799,10 +1821,9 @@ function jumpTo(r){
 function applyView(){
   view.zoom=Math.min(4,Math.max(.1,view.zoom));userZoom=view.zoom;
   const world=$("#world");
-  if(ZOOM_PROP){world.style.transform="";world.style.zoom=String(view.zoom);
-    world.style.left=(view.x/view.zoom)+"px";world.style.top=(view.y/view.zoom)+"px"}
-  else{world.style.zoom="";world.style.left="0px";world.style.top="0px";
-    world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.zoom})`}
+  world.style.zoom="";world.style.left="0px";world.style.top="0px";
+  world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
+  frames.forEach(applyFrameScale);
   const c=$("#canvas");
   c.style.backgroundPosition=`${view.x}px ${view.y}px`;
   c.style.backgroundSize=`${22*view.zoom}px ${22*view.zoom}px`;
