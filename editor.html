@@ -29,12 +29,12 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .layer small{color:#718073;display:block;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .mini{border:1.5px solid #9aa79d;background:#fff;border-radius:8px;padding:1px 7px;font-weight:900;line-height:1.5}
 .layer.dragOver{border-color:#2563eb;background:#dbeafe}
-#canvas{overflow:auto;padding:26px 18px 18px;display:flex;gap:22px;align-items:flex-start;justify-content:center;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
+#canvas{overflow:auto;padding:26px 18px 18px;display:flex;gap:22px;align-items:flex-start;justify-content:safe center;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
 .frameWrap{flex:0 0 auto}
 .frameLabel{font-weight:900;text-align:center;margin:0 0 8px}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
-.frameBox{position:relative;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
-iframe{border:0;display:block;background:#fff;transform-origin:top right;border-radius:20px}
+.frameBox{position:relative;direction:ltr;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
+iframe{border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
 .selBox{position:absolute;border:2px solid #2563eb;pointer-events:none;z-index:60;display:none}
 .selBox .tag{position:absolute;top:-26px;left:-2px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap;direction:ltr}
 .handle{position:absolute;width:9px;height:9px;min-width:9px;min-height:9px;max-width:9px;max-height:9px;background:#fff;border:1.5px solid #2563eb;border-radius:2px;pointer-events:auto;transform:translate(-50%,-50%);z-index:61;touch-action:none;box-shadow:0 0 0 1px #fff}.handle::before{content:"";position:absolute;inset:-9px}
@@ -75,7 +75,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v69</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v71</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -310,6 +310,10 @@ function editRecord(frame,el,create){
 function applyRecord(frame,r){
   let el;try{el=frame.iframe.contentDocument.querySelector(r.selector)}catch(e){}
   if(!el)return null;
+  // Reset to the element's original inline style first: deleted props (e.g.
+  // an old transform during handle drag) otherwise linger inline and make
+  // measurements/conversions wrong.
+  if(r.origStyle)el.setAttribute("style",r.origStyle);else el.removeAttribute("style");
   for(const[k,v]of Object.entries(r.props)){if(v===""||v==null)el.style.removeProperty(k);else el.style.setProperty(k,v,"important")}
   if(r.text!=null&&el.children.length===0)el.textContent=r.text;
   return el;
@@ -321,12 +325,37 @@ function parseTransform(v){
   return{x:t?+t[1]:0,y:t?+t[2]:0,rot:r?+r[1]:0};
 }
 function transformValue(x,y,rot){return `translate(${Math.round(x)}px,${Math.round(y)}px)`+(rot?` rotate(${Math.round(rot)}deg)`:"")}
-function setProp(frame,el,prop,value,record=true){
+function setProps(frame,el,props,record=true){
   if(record)snapshot();
   const r=editRecord(frame,el,true);
-  if(value===""||value==null)delete r.props[prop];else r.props[prop]=value;
+  const expanded={...props};
+  // A bare width/height is often ignored by flex/grid items (flex-shrink,
+  // min/max limits, inline display), which made handle drags look like a
+  // move-only "fake resize". Pin the real box so content actually reflows.
+  for(const dim of["width","height"]){
+    if(!(dim in expanded))continue;
+    if(expanded[dim]===""||expanded[dim]==null){
+      delete r.props["min-"+dim];delete r.props["max-"+dim];
+    }else{
+      expanded["box-sizing"]="border-box";
+      expanded["min-"+dim]="0px";
+      expanded["max-"+dim]="none";
+      expanded["flex-grow"]="0";
+      expanded["flex-shrink"]="0";
+      expanded["flex-basis"]="auto";
+      const disp=el.ownerDocument.defaultView.getComputedStyle(el).display;
+      if(disp==="inline")expanded.display="inline-block";
+      else if(disp==="contents")expanded.display="block";
+    }
+  }
+  for(const[prop,value]of Object.entries(expanded)){
+    if(value===""||value==null)delete r.props[prop];else r.props[prop]=value;
+  }
   applyRecord(frame,r);save();positionSelBox();
   return r;
+}
+function setProp(frame,el,prop,value,record=true){
+  return setProps(frame,el,{[prop]:value},record);
 }
 function setTransform(frame,el,x,y,rot,record=true){
   return setProp(frame,el,"transform",(x||y||rot)?transformValue(x,y,rot):"",record);
@@ -355,10 +384,11 @@ function buildFrames(){
 }
 function fitFrame(frame){
   const spec=DEVICES[frame.device];
-  const avail=device==="all"?Math.min(430,innerWidth-40):Math.min(innerWidth-(innerWidth>900?600:30),spec.w);
+  const canvasW=$("#canvas").clientWidth||innerWidth;
+  const avail=device==="all"?Math.min(430,canvasW-36):Math.min(canvasW-36,spec.w);
   frame.fitScale=Math.min(1,Math.max(.2,avail/spec.w));frame.scale=frame.fitScale*userZoom;
   frame.iframe.style.transform=`scale(${frame.scale})`;
-  frame.box.style.width=(spec.w*frame.scale)+"px";frame.box.style.height=(spec.h*frame.scale)+"px";
+  frame.box.style.width=(spec.w*frame.scale+4)+"px";frame.box.style.height=(spec.h*frame.scale+4)+"px";
   positionSelBox();
 }
 function fitAll(){frames.forEach(fitFrame)}
@@ -370,7 +400,9 @@ function setFrozen(frame,on){
 function wireFrame(frame){
   const doc=frame.iframe.contentDocument;if(!doc||doc._editorWired)return;doc._editorWired=true;
   const st=doc.createElement("style");st.id="hadro-editor-style";
-  st.textContent=".hadro-editor-hover{outline:2.5px dashed #2563eb!important;outline-offset:1px}.hadro-editor-frozen *{animation-play-state:paused!important;transition:none!important}";
+  // animation:none (not paused): entrance animations such as the sidebar's
+  // navIn start at opacity:0, so pausing froze newly rendered parts invisible.
+  st.textContent=".hadro-editor-hover{outline:2.5px dashed #2563eb!important;outline-offset:1px}.hadro-editor-frozen *{animation:none!important;transition:none!important}";
   doc.head.append(st);
   doc.addEventListener("mouseover",e=>{
     if(mode!=="edit")return;
@@ -442,7 +474,8 @@ function startHandleDrag(e,frame,h){
   if(!selected||selected.frame!==frame||mode!=="edit")return;
   e.preventDefault();e.stopPropagation();
   const el=selected.el,rect=el.getBoundingClientRect(),t0=curTransform(frame,el);
-  const start={x:e.clientX,y:e.clientY,w:rect.width,h:rect.height,tx:t0.x,ty:t0.y,rot:t0.rot};
+  const start={x:e.clientX,y:e.clientY,w:rect.width,h:rect.height,tx:t0.x,ty:t0.y,rot:t0.rot,
+    left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
   const ratio=start.w/Math.max(1,start.h);
   const boxRect=frame.box.getBoundingClientRect();
   const center={x:boxRect.left+(rect.left+rect.width/2)*frame.scale,y:boxRect.top+(rect.top+rect.height/2)*frame.scale};
@@ -455,20 +488,32 @@ function startHandleDrag(e,frame,h){
       setTransform(frame,el,start.tx,start.ty,Math.round(ang),false);
     }else{
       const dx=(ev.clientX-start.x)/frame.scale,dy=(ev.clientY-start.y)/frame.scale;
-      let w=start.w,hh=start.h,tx=start.tx,ty=start.ty;
+      let w=start.w,hh=start.h;
       if(h.includes("e"))w=start.w+dx;
-      if(h.includes("w")){w=start.w-dx;tx=start.tx+dx}
+      if(h.includes("w"))w=start.w-dx;
       if(h.includes("s"))hh=start.h+dy;
-      if(h.includes("n")){hh=start.h-dy;ty=start.ty+dy}
+      if(h.includes("n"))hh=start.h-dy;
       if($("#aspectLock").checked){
         if(h==="n"||h==="s")w=hh*ratio;else hh=w/ratio;
-        if(h.includes("w"))tx=start.tx+(start.w-w);
-        if(h.includes("n"))ty=start.ty+(start.h-hh);
       }
       w=Math.max(8,Math.round(w));hh=Math.max(8,Math.round(hh));
-      setProp(frame,el,"width",w+"px",false);
-      setProp(frame,el,"height",hh+"px",false);
-      setTransform(frame,el,tx,ty,start.rot,false);
+      setProps(frame,el,{width:w+"px",height:hh+"px",
+        transform:(start.tx||start.ty||start.rot)?transformValue(start.tx,start.ty,start.rot):""},false);
+      // Anchor the opposite edge by measuring the real reflowed box. In RTL
+      // a wider box often grows leftwards by itself, so precomputed translate
+      // compensation double-moved it and the resize looked fake.
+      if(!start.rot){
+        const nr=el.getBoundingClientRect();
+        let cx=0,cy=0;
+        if(h.includes("w"))cx=start.right-nr.right;
+        else if(h.includes("e"))cx=start.left-nr.left;
+        if(h.includes("n"))cy=start.bottom-nr.bottom;
+        else if(h.includes("s"))cy=start.top-nr.top;
+        if(Math.abs(cx)>.5||Math.abs(cy)>.5){
+          const tx=start.tx+cx,ty=start.ty+cy;
+          setProps(frame,el,{transform:(tx||ty)?transformValue(tx,ty,0):""},false);
+        }
+      }
     }
     positionSelBox();fillProps();
   };
@@ -913,9 +958,10 @@ function genCSS(){
     for(const r of recs){
       const props={...r.props,...constraintCSS(r)}; // constraints win over fixed size
       const keys=Object.keys(props).sort();
-      if(!keys.length&&r.text==null)continue;
+      if(!keys.length&&r.text==null&&!r.convert&&!r.function)continue;
       lines.push(`  /* ${r.page} · ${r.label}${r.group?" · "+r.group:""}${r.constraints&&(r.constraints.h||r.constraints.v)?" · constraints h="+(r.constraints.h||"-")+" v="+(r.constraints.v||"-"):""} */`);
       if(r.text!=null)lines.push(`  /* نص جديد (يحتاج تعديل كود، مش CSS): ${r.text} */`);
+      if(r.function)lines.push(`  /* وظيفة العنصر: ${r.function.label} (${r.function.kind}) */`);
       if(r.convert)lines.push(`  /* تحويل وظيفي: ${r.convert.from} -> ${r.convert.to} (${r.convert.label}) · اختيارات: ${(r.convert.options||[]).join(" | ")} · المختار: ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس نافذة: ${r.convert.windowSize||"قياسي"} — يتطبق في الكود، CSS للشكل بس */`);
       if(r.tokens&&Object.keys(r.tokens).length)lines.push(`  /* design tokens: ${Object.entries(r.tokens).map(([k,v])=>k+"="+v).join(", ")} */`);
       if(keys.length){
@@ -944,7 +990,8 @@ function specText(){
     if(r.group)lines.push("   المجموعة: "+r.group);
     if(r.constraints&&(r.constraints.h||r.constraints.v))lines.push(`   القيود: أفقي=${r.constraints.h||"-"} رأسي=${r.constraints.v||"-"}`);
     if(r.text!=null)lines.push("   النص الجديد: "+r.text);
-    if(r.convert)lines.push(`   تحويل وظيفي: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) · الاختيارات: ${(r.convert.options||[]).join(" | ")} · المختار رقم ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس النافذة: ${r.convert.windowSize||"قياسي"} — طبّقه في الكود مش CSS بس`);
+    if(r.function)lines.push(`   وظيفته: ${r.function.label} (${r.function.kind})`);
+    if(r.convert)lines.push(`   يبقى: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) · الاختيارات: ${(r.convert.options||[]).join(" | ")} · المختار رقم ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس النافذة: ${r.convert.windowSize||"قياسي"} — طبّقه في الكود مش CSS بس`);
     if(r.tokens&&Object.keys(r.tokens).length)lines.push("   قيم نظام التصميم: "+Object.entries(r.tokens).map(([k,v])=>k+"="+v).join("، "));
     for(const[k,v]of Object.entries(r.props))lines.push(`   ${k}: ${v}`);
   });
@@ -1066,7 +1113,7 @@ function handleShortcut(e){
 addEventListener("keydown",handleShortcut,true);
 $("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
 /* self-update: if a newer editor is published, reload past any stale cache */
-(function(){const EDVER=69;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
+(function(){const EDVER=71;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
 buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
 </script>
 <style>
@@ -1079,8 +1126,8 @@ body.easy aside.props{width:auto}
 .easyStep{background:#f7faf3;border:2px solid #17201a;border-radius:22px;padding:12px;margin:0 0 12px}
 .easyStep h3{margin:0 0 4px;font-size:15px}
 .easyStep p{margin:0 0 10px;font-size:12.5px;line-height:1.7;color:#526155}
-.presetGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.preset{border:2px solid #c9d2c7;background:#fff;border-radius:16px;padding:8px;cursor:pointer;text-align:center;font-weight:800;font-size:12.5px}
+.presetGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.preset{min-width:0;overflow:hidden;border:2px solid #c9d2c7;background:#fff;border-radius:16px;padding:8px;cursor:pointer;text-align:center;font-weight:800;font-size:12.5px}
 .preset:hover,.preset.on{border-color:#17201a;box-shadow:0 4px 0 #17201a}
 .preset .pv{display:block;margin:0 auto 6px;padding:7px 10px;font-size:13px;pointer-events:none}
 .chipRow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
@@ -1099,6 +1146,16 @@ body.easy aside.props{width:auto}
 #dragGhost{position:fixed;z-index:200;pointer-events:none;background:#fff;border:2px solid #17201a;border-radius:16px;padding:8px 14px;font-weight:900;box-shadow:0 12px 28px #0004;display:none;transform:translate(-50%,-120%) rotate(-2deg)}
 #dropTip{position:fixed;z-index:201;pointer-events:none;background:#17201a;color:#c8f23a;border-radius:99px;padding:6px 14px;font-weight:900;font-size:12.5px;display:none;transform:translate(-50%,24px);white-space:nowrap}
 #easyWarn{background:#fff7e0;border:1.5px solid #d9a400;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none;margin-top:8px}
+#easyCurrent{background:#0e1113;color:#fff;border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.8;margin:0 0 12px}
+#easyCurrent b{color:#c8f23a}
+.easyQ{display:block;font-weight:900;font-size:16px;margin:12px 0 6px}
+.easyQ small{display:block;font-weight:600;font-size:12px;color:#526155;margin-top:2px}
+#easyFunction,#easyFunctionText{width:100%;border:2px solid #17201a;border-radius:14px;padding:10px;background:#fff;font-weight:800}
+#easyFunctionText{margin-top:6px;font-weight:600}
+.convertGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.convertCard{min-width:0;overflow:hidden;border:2px solid #c9d2c7;background:#fff;border-radius:16px;padding:8px 4px;cursor:pointer;text-align:center;font-weight:800;font-size:11.5px;line-height:1.4}
+.convertCard:hover,.convertCard.on{border-color:#17201a;box-shadow:0 4px 0 #17201a;background:#eef9d8}
+.convertCard .pv{display:flex;align-items:center;justify-content:center;min-height:34px;margin-bottom:5px;pointer-events:none;font-size:11px;transform:scale(.84)}
 </style>
 <script>
 /* ================= Easy Mode: style presets + drag&drop library + auto behavior ================= */
@@ -1117,8 +1174,27 @@ easyBtn.onclick=()=>setEasy(!easy);
 /* ---- panel ---- */
 const panel=document.createElement("div");panel.id="easyPanel";
 panel.innerHTML=`
-<div class="easyStep"><h3>١) شكّل العنصر اللي دوست عليه 🎨</h3>
-<p id="easySelHint">دوس على أي زر أو نافذة في الصفحة، وبعدين اختر شكله من هنا. كل المقاسات من نظام التصميم الرسمي.</p>
+<div class="easyStep"><h3>١) العنصر اللي دوست عليه 👆</h3>
+<div id="easyCurrent">لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.</div>
+<label class="easyQ" for="easyFunction">وظيفته إيه؟
+<small>دي الوظيفة اللي فهمتها من العنصر، وتقدر تغيّرها لو فهمي غلط.</small></label>
+<select id="easyFunction">
+<option value="close">يقفل النافذة اللي هو فيها ✕</option>
+<option value="open">يفتح نافذة أو قائمة</option>
+<option value="toggle">يبدّل تشغيل / إيقاف</option>
+<option value="select">يختار من اختيارات</option>
+<option value="submit">يحفظ أو يرسل أو يؤكد</option>
+<option value="nav">ينقل لصفحة أو قسم تاني</option>
+<option value="none">يعرض معلومة بس، من غير وظيفة</option>
+<option value="custom">وظيفة تانية هكتبها بنفسي</option>
+</select>
+<input id="easyFunctionText" type="text" placeholder="اكتب وظيفته بكلامك… مثال: يفتح كشف الطلبة">
+<label class="easyQ">يبقى إيه؟
+<small>لو عايز تغيّر نوعه أو شكله، دوس على الكارت اللي يعجبك وهيتحول في المعاينة على طول.</small></label>
+<div class="convertGrid" id="easyConvertGrid"></div>
+</div>
+<div class="easyStep"><h3>٢) شكّله على ذوقك 🎨</h3>
+<p id="easySelHint">اختر الشكل والمقاس والإطار واستدارة الحواف. كل القيم من نظام التصميم الرسمي.</p>
 <div class="presetGrid" id="presetGrid"></div>
 <p style="margin-top:10px"><b>الحجم الافتراضي</b></p><div class="chipRow" id="sizeRow"></div>
 <p style="margin-top:10px"><b>العرض</b></p><div class="chipRow" id="widthRow"></div>
@@ -1126,7 +1202,7 @@ panel.innerHTML=`
 <p style="margin-top:10px"><b>استدارة الحواف</b></p><div class="chipRow" id="radiusRow"></div>
 <p style="margin-top:10px"><b>لون الخلفية</b></p><div class="chipRow" id="bgRow"></div>
 </div>
-<div class="easyStep"><h3>٢) مكتبة العناصر 🧩</h3>
+<div class="easyStep"><h3>٣) مكتبة العناصر 🧩</h3>
 <p>اسحب أي عنصر وحطه على المكان اللي عايزه في الصفحة، وهو هيتفهم لوحده ويتربط بيه. أو دوس عليه مرة وبعدين دوس على المكان. مثال: اسحب زر إغلاق وحطه على نافذة، هيقفلها لوحده.</p>
 <div id="libBox"></div>
 <p style="margin-top:10px"><b>هيعمل إيه لما يتداس؟</b></p>
@@ -1190,6 +1266,95 @@ $("#bgRow").addEventListener("click",e=>{
   const b=e.target.closest(".eswatch");if(!b)return;
   const dark=["#0e1113","#121517"].includes(b.dataset.v);
   applyProps({"background-color":b.dataset.v,color:dark?"#ffffff":EDS.ink});
+});
+/* ---- selected element: وظيفته إيه؟ / يبقى إيه؟ ---- */
+const EASY_CONVERT=[
+ ["button","زر","<span style='background:#0e1113;color:#fff;border-radius:99px;padding:7px 16px'>زر</span>"],
+ ["switch","Switch","<span style='display:inline-flex;gap:2px;background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b;border-radius:99px;padding:3px'><b style='background:#0e1113;color:#fff;border-radius:99px;padding:4px 8px'>عربي</b><b style='padding:4px 8px'>EN</b></span>"],
+ ["segmented","Segmented","<span style='display:inline-flex;gap:2px;background:#eef1ed;border-radius:99px;padding:3px'><b style='background:#0e1113;color:#fff;border-radius:99px;padding:4px 8px'>الكل</b><b style='padding:4px 8px'>جديد</b></span>"],
+ ["dropdown","قائمة منسدلة","<span style='background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b;border-radius:99px;padding:7px 14px'>اختر ▾</span>"],
+ ["chips","Chips","<span style='display:inline-flex;gap:4px'><b style='background:#0e1113;color:#fff;border-radius:99px;padding:4px 9px'>أ</b><b style='background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b;border-radius:99px;padding:4px 9px'>ب</b></span>"],
+ ["radio","Radio","<span style='background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b;border-radius:99px;padding:7px 14px'>◉ اختيار</span>"],
+ ["checkbox","Checkbox","<span style='font-size:18px'>☑ <small style='font-size:11px'>موافق</small></span>"],
+ ["input","حقل إدخال","<span style='background:#fff;box-shadow:inset 0 0 0 1.5px #e3e8e5;border-radius:14px;padding:8px 14px;color:#5f696e'>اكتب هنا…</span>"],
+ ["capsule","كبسولة","<span style='background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b;border-radius:99px;padding:6px 14px'>كبسولة</span>"],
+ ["chip","شارة","<span style='background:#f2fbd6;color:#4a6600;border-radius:99px;padding:5px 12px'>جديد</span>"],
+ ["card","بطاقة","<span style='background:#fff;box-shadow:0 0 0 1px #e3e8e5,0 8px 18px -12px #0008;border-radius:22px;padding:10px 16px'>بطاقة</span>"],
+ ["popup-dialog","نافذة Dialog","<span style='background:#fff;box-shadow:0 0 0 1.5px #7d878b;border-radius:20px;padding:10px 16px'>نافذة ×</span>"],
+ ["popup-sheet","نافذة سفلية","<span style='background:#fff;box-shadow:0 0 0 1.5px #7d878b;border-radius:20px 20px 0 0;padding:10px 16px'>Sheet</span>"],
+ ["popup-bubble","فقاعة","<span style='background:#fff;box-shadow:0 0 0 1.5px #e3e8e5;border-radius:20px 20px 20px 6px;padding:9px 14px'>فقاعة</span>"]
+];
+$("#easyConvertGrid").innerHTML=EASY_CONVERT.map(([id,name,pv])=>
+ `<button type="button" class="convertCard" data-convert="${id}"><span class="pv">${pv}</span>${name}</button>`).join("");
+function detectFunction(el){
+  const text=((el.innerText||el.value||"")+" "+(el.getAttribute("aria-label")||"")+" "+(el.title||"")).trim();
+  const attrs=[...el.attributes].map(a=>a.name+"="+a.value).join(" ");
+  if(el.tagName==="SELECT"||(el.tagName==="INPUT"&&el.type==="radio"))return{kind:"select",label:"يختار من اختيارات"};
+  if(el.getAttribute("role")==="switch"||(el.tagName==="INPUT"&&el.type==="checkbox"))return{kind:"toggle",label:"يبدّل تشغيل / إيقاف"};
+  if(/إغلاق|اغلاق|close|data-close|✕|×/.test(text+" "+attrs))return{kind:"close",label:"يقفل النافذة اللي هو فيها"};
+  if(el.type==="submit"||/حفظ|إرسال|ارسال|تأكيد|تاكيد|اعتماد|موافق|ابدأ|ابدا|تسجيل/.test(text))return{kind:"submit",label:"يحفظ أو يرسل أو يؤكد"};
+  if(el.hasAttribute("aria-haspopup")||/data-open|open|افتح|فتح/.test(attrs+" "+text))return{kind:"open",label:"يفتح نافذة أو قائمة"};
+  if(el.hasAttribute("aria-expanded")||el.hasAttribute("aria-pressed")||/تصغير|توسيع|إظهار|إخفاء|اظهار|اخفاء/.test(text))return{kind:"toggle",label:"يبدّل تشغيل / إيقاف"};
+  if(el.tagName==="A"||/data-sgo|data-go|href=/.test(attrs))return{kind:"nav",label:"ينقل لصفحة أو قسم تاني"};
+  if(el.tagName==="BUTTON"||el.getAttribute("role")==="button")return{kind:"custom",label:"زر بيعمل إجراء — اكتب وظيفته لو عايز توضحها"};
+  return{kind:"none",label:"يعرض معلومة بس، من غير وظيفة"};
+}
+function detectType(el,rec){
+  if(rec&&rec.convert)return{kind:rec.convert.to,label:rec.convert.label};
+  if(el.tagName==="SELECT")return{kind:"dropdown",label:"قائمة منسدلة"};
+  if(el.tagName==="INPUT"&&el.type==="checkbox")return{kind:"checkbox",label:"Checkbox"};
+  if(el.tagName==="INPUT"&&el.type==="radio")return{kind:"radio",label:"Radio"};
+  if(el.tagName==="INPUT"||el.tagName==="TEXTAREA")return{kind:"input",label:"حقل إدخال"};
+  if(el.tagName==="BUTTON"||el.getAttribute("role")==="button")return{kind:"button",label:"زر"};
+  if(el.tagName==="A")return{kind:"capsule",label:"رابط / كبسولة تنقل"};
+  if(el.tagName==="NAV")return{kind:"card",label:"قائمة تنقل"};
+  if(el.tagName==="DIALOG"||el.getAttribute("role")==="dialog")return{kind:"popup-dialog",label:"نافذة Dialog"};
+  if(el.tagName==="SUMMARY")return{kind:"dropdown",label:"عنوان قائمة قابلة للفتح"};
+  return{kind:"card",label:"عنصر / بطاقة"};
+}
+let easySelSig="";
+function refreshEasySelected(force){
+  const box=$("#easyCurrent");if(!box)return;
+  if(!selected){
+    if(easySelSig!=="none"||force){easySelSig="none";
+      box.innerHTML="لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.";
+      document.querySelectorAll(".convertCard").forEach(x=>x.classList.remove("on"));}
+    return;
+  }
+  const el=selected.el,rec=editRecord(selected.frame,el,false);
+  const sig=selected.selector+"|"+(rec&&rec.convert?rec.convert.to:"")+"|"+(rec&&rec.function?rec.function.kind+rec.function.text:"")+"|"+(rec&&rec.tokens?rec.tokens["easy-style"]||"":"");
+  if(sig===easySelSig&&!force)return;easySelSig=sig;
+  const fn=(rec&&rec.function)||detectFunction(el);
+  const type=detectType(el,rec);
+  const cs=el.ownerDocument.defaultView.getComputedStyle(el);
+  const presetId=rec&&rec.tokens&&rec.tokens["easy-style"];
+  const preset=PRESETS.find(p=>p.id===presetId);
+  const styleName=preset?preset.name:(cs.backgroundColor==="rgb(14, 17, 19)"?"أساسي أسود":cs.backgroundColor==="rgb(200, 242, 58)"?"ليموني":cs.backgroundColor==="rgb(255, 255, 255)"?"أبيض":"شكل الصفحة الحالي");
+  box.innerHTML="دلوقتي ده: <b>"+esc(type.label)+"</b> · "+esc(labelFor(el))+
+    "<br>وظيفته: <b>"+esc(fn.label||fn.kind)+"</b>"+
+    "<br>شكله الحالي: <b>"+esc(styleName)+"</b> · ارتفاع "+Math.round(el.getBoundingClientRect().height)+"px · استدارة "+esc(cs.borderRadius);
+  $("#easyFunction").value=fn.kind;
+  $("#easyFunctionText").value=(rec&&rec.function&&rec.function.text)||"";
+  document.querySelectorAll(".convertCard").forEach(x=>x.classList.toggle("on",x.dataset.convert===type.kind));
+  const h=$("#easySelHint");
+  if(h)h.textContent="العنصر المختار: "+labelFor(el)+" — اختر شكله من تحت.";
+}
+function recordFunction(){
+  if(!needSel())return;snapshot();
+  const sel=$("#easyFunction"),text=$("#easyFunctionText").value.trim();
+  const label=text||sel.options[sel.selectedIndex].textContent.trim();
+  const r=editRecord(selected.frame,selected.el,true);
+  r.function={kind:sel.value,label,text};
+  save();easySelSig="";refreshEasySelected(true);
+  toast("اتسجلت وظيفته: "+label);
+}
+$("#easyFunction").addEventListener("change",recordFunction);
+$("#easyFunctionText").addEventListener("change",()=>{if($("#easyFunctionText").value.trim())$("#easyFunction").value="custom";recordFunction()});
+$("#easyConvertGrid").addEventListener("click",e=>{
+  const b=e.target.closest("[data-convert]");if(!b||!needSel())return;
+  $("#convertSel").value=b.dataset.convert;
+  $("#convertBtn").click();
+  easySelSig="";setTimeout(()=>refreshEasySelected(true),60);
 });
 /* ---- library ---- */
 const LIB=[
@@ -1397,12 +1562,9 @@ setInterval(()=>{
     },true);
   });
 },600);
-/* keep hint in sync with selection */
-setInterval(()=>{
-  const h=$("#easySelHint");if(!h)return;
-  h.textContent=selected?("العنصر المختار: "+labelFor(selected.el)+" — اختر شكله من تحت.")
-    :"دوس على أي زر أو نافذة في الصفحة، وبعدين اختر شكله من هنا. كل المقاسات من نظام التصميم الرسمي.";
-},700);
+/* keep وظيفته إيه؟ / يبقى إيه؟ in sync with selection */
+setInterval(()=>refreshEasySelected(false),400);
+refreshEasySelected(true);
 setEasy(easy);
 window.__easy={insertItem,libById,setEasy};
 })();
