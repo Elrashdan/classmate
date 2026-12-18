@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة تعديل حاضرو</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#e9ede6;color:#17201a}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+#app{display:flex;flex-direction:column;height:100dvh}
+header{background:#fff;border-bottom:2px solid #17201a;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:30}
+.logo{font-weight:900;font-size:18px;background:#c8f169;border:2px solid #17201a;border-radius:999px;padding:6px 14px}
+.group{display:flex;gap:4px;background:#f1f4ee;border:1.5px solid #9aa79d;border-radius:999px;padding:3px}
+.group button,.btn{border:1.5px solid transparent;background:transparent;border-radius:999px;padding:6px 12px;font-weight:700}
+.group button.on{background:#17201a;color:#fff}
+.btn{border-color:#17201a;background:#fff}.btn.primary{background:#c8f169}.btn:disabled{opacity:.4;cursor:default}
+select.btn{padding:6px 10px}
+#saveState{font-size:12px;color:#5b6a5f;font-weight:700}
+main{flex:1;display:grid;grid-template-columns:250px 1fr 290px;min-height:0}
+aside{background:#fff;overflow:auto;padding:12px}
+aside.layers{border-inline-end:1.5px solid #c9d2c7}aside.props{border-inline-start:1.5px solid #c9d2c7}
+aside h2{font-size:14px;margin:4px 0 10px}
+.hint{font-size:12.5px;line-height:1.7;color:#526155;background:#f4f7f1;border:1.5px dashed #9aa79d;border-radius:14px;padding:10px}
+.layer{display:block;width:100%;text-align:right;border:1.5px solid #d4dcd1;background:#fff;border-radius:12px;padding:7px 9px;margin:5px 0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer.on{border-color:#17201a;background:#eef9d8;font-weight:800}
+.layer small{color:#718073}
+#canvas{overflow:auto;padding:18px;display:flex;gap:22px;align-items:flex-start;justify-content:center;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
+.frameWrap{flex:0 0 auto}
+.frameLabel{font-weight:900;text-align:center;margin:0 0 8px}
+.frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
+.frameBox{position:relative;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:hidden;box-shadow:0 10px 28px #0002}
+iframe{border:0;display:block;background:#fff;transform-origin:top right}
+.selBox{position:absolute;border:2.5px solid #2563eb;pointer-events:none;z-index:5;display:none}
+.selBox .tag{position:absolute;top:-24px;inset-inline-start:-2px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap;direction:ltr}
+.handle{position:absolute;width:16px;height:16px;background:#fff;border:2.5px solid #2563eb;border-radius:50%;pointer-events:auto;cursor:nwse-resize;inset-inline-end:-9px;bottom:-9px}
+.field{margin:0 0 10px}.field label{display:block;font-size:12px;font-weight:800;color:#526155;margin-bottom:4px}
+.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%;border:1.5px solid #9aa79d;border-radius:12px;padding:7px 9px;background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.colorRow{display:flex;gap:6px;align-items:center}.colorRow input[type=color]{width:44px;height:36px;border:1.5px solid #9aa79d;border-radius:10px;padding:2px;background:#fff}
+#selInfo{direction:ltr;text-align:left;font-size:11.5px;word-break:break-all;background:#17201a;color:#d9f99d;border-radius:12px;padding:9px;margin-bottom:12px;line-height:1.6}
+.sep{border:0;border-top:2px dotted #b9c4b5;margin:14px 0}
+.wide{width:100%;margin:4px 0}
+#toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:#17201a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;display:none;z-index:99;box-shadow:0 8px 24px #0004}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:62dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#canvas{justify-content:flex-start;padding:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">منصة تعديل حاضرو</div>
+  <select id="pageSel" class="btn" aria-label="الصفحة">
+    <option value="staff.html">هيئة التدريس</option>
+    <option value="index.html">الطلاب</option>
+  </select>
+  <div class="group" id="deviceGroup">
+    <button data-device="mobile">موبايل</button>
+    <button data-device="tablet">تابلت</button>
+    <button data-device="desktop">كمبيوتر</button>
+    <button data-device="all">الكل جنب بعض</button>
+  </div>
+  <div class="group" id="modeGroup">
+    <button data-mode="browse" class="on">تصفح</button>
+    <button data-mode="edit">تعديل</button>
+    <button data-mode="preview">معاينة التعديلات</button>
+  </div>
+  <button class="btn" id="undoBtn">تراجع</button>
+  <button class="btn" id="redoBtn">إعادة</button>
+  <button class="btn" id="layersBtn">الطبقات</button>
+  <button class="btn" id="propsBtn">الخصائص</button>
+  <span id="saveState">محفوظ على جهازك</span>
+</header>
+<main>
+  <aside class="layers" id="layersPanel">
+    <h2>الطبقات</h2>
+    <div class="hint">اتصفح حاضرو عادي وافتح أي قائمة أو نافذة، وبعدين دوس «تعديل». الحالة هتثبت زي ما هي، ودوس على أي عنصر حقيقي عشان تمسكه وتعدّله. اسحب العنصر المحدد لتحريكه، واسحب الدايرة الزرقا لتغيير مقاسه.</div>
+    <div id="layerList"></div>
+    <hr class="sep">
+    <h2>العناصر المعدّلة</h2>
+    <div id="editedList"></div>
+  </aside>
+  <section id="canvas"></section>
+  <aside class="props" id="propsPanel">
+    <h2>خصائص العنصر</h2>
+    <div id="selInfo">لسه ما اخترتش عنصر.<br>فعّل «تعديل» ودوس على أي زر أو كبسولة أو قائمة.</div>
+    <div id="propForm" hidden>
+      <div class="field"><label>النص</label><textarea id="pText" rows="2"></textarea></div>
+      <div class="row2">
+        <div class="field"><label>العرض px</label><input type="number" id="pWidth"></div>
+        <div class="field"><label>الارتفاع px</label><input type="number" id="pHeight"></div>
+        <div class="field"><label>تحريك أفقي px</label><input type="number" id="pX"></div>
+        <div class="field"><label>تحريك رأسي px</label><input type="number" id="pY"></div>
+        <div class="field"><label>مسافة داخلية px</label><input type="number" id="pPadding"></div>
+        <div class="field"><label>مسافة خارجية px</label><input type="number" id="pMargin"></div>
+        <div class="field"><label>حجم الخط px</label><input type="number" id="pFontSize"></div>
+        <div class="field"><label>استدارة الحواف px</label><input type="number" id="pRadius"></div>
+        <div class="field"><label>سمك الإطار px</label><input type="number" id="pBorderWidth"></div>
+        <div class="field"><label>الشفافية %</label><input type="number" id="pOpacity" min="0" max="100"></div>
+      </div>
+      <div class="field"><label>لون النص</label><div class="colorRow"><input type="color" id="pColor"><input type="text" id="pColorText"></div></div>
+      <div class="field"><label>لون الخلفية</label><div class="colorRow"><input type="color" id="pBg"><input type="text" id="pBgText"></div></div>
+      <div class="field"><label>لون الإطار</label><div class="colorRow"><input type="color" id="pBorderColor"><input type="text" id="pBorderColorText"></div></div>
+      <div class="row2">
+        <div class="field"><label>محاذاة النص</label><select id="pAlign"><option value="">كما هي</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">شمال</option></select></div>
+        <div class="field"><label>سمك الخط</label><select id="pWeight"><option value="">كما هو</option><option value="400">عادي</option><option value="700">عريض</option><option value="900">تقيل</option></select></div>
+      </div>
+      <button class="btn wide" id="hideBtn">إخفاء / إظهار العنصر</button>
+      <button class="btn wide" id="resetElBtn">رجوع العنصر لأصله</button>
+    </div>
+    <hr class="sep">
+    <button class="btn primary wide" id="approveBtn">اعتماد ونسخ مواصفة التعديلات</button>
+    <button class="btn wide" id="exportBtn">تنزيل التعديلات JSON</button>
+    <button class="btn wide" id="importBtn">استيراد تعديلات JSON</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+    <button class="btn wide" id="clearBtn">مسح كل التعديلات</button>
+    <p class="hint">الاعتماد بينسخ مواصفة واضحة تبعتها لي في الشات، فأطبقها في كود حاضرو وأفتح طلب مراجعة على GitHub. مفيش حاجة بتتدمج أو بتتغير في البيانات من المنصة دي.</p>
+  </aside>
+</main>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const DEVICES={mobile:{label:"موبايل 390",w:390,h:844},tablet:{label:"تابلت 768",w:768,h:1024},desktop:{label:"كمبيوتر 1280",w:1280,h:800}};
+const LS="hadro-editor-v1";
+let page=localStorage.getItem(LS+"-page")||"staff.html";
+let device=localStorage.getItem(LS+"-device")||(innerWidth<700?"mobile":"desktop");
+let mode="browse";
+let edits=JSON.parse(localStorage.getItem(LS+"-edits")||"[]"); // {page,device,selector,label,props:{cssProp:value},text?}
+let undoStack=[],redoStack=[];
+let frames=[]; // {device,iframe,wrap,box,selBox,scale}
+let selected=null; // {frame,el,selector}
+const $=s=>document.querySelector(s);
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2600)}
+function save(){localStorage.setItem(LS+"-edits",JSON.stringify(edits));localStorage.setItem(LS+"-page",page);localStorage.setItem(LS+"-device",device);$("#saveState").textContent="اتحفظت على جهازك "+new Date().toLocaleTimeString("ar-EG");renderEdited()}
+function snapshot(){undoStack.push(JSON.stringify(edits));if(undoStack.length>60)undoStack.shift();redoStack=[];syncUndo()}
+function syncUndo(){$("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length}
+function selectorFor(el){
+  if(el.id)return "#"+CSS.escape(el.id);
+  const parts=[];let n=el;
+  while(n&&n.nodeType===1&&n.tagName!=="BODY"&&parts.length<6){
+    let p=n.tagName.toLowerCase();
+    const cls=[...n.classList].filter(c=>!/^(on|open|active|show|visible|selected|hover|hadro-editor-hover|hadro-editor-frozen)$/.test(c)).slice(0,2);
+    if(cls.length)p+="."+cls.map(c=>CSS.escape(c)).join(".");
+    const sib=n.parentElement?[...n.parentElement.children].filter(x=>x.tagName===n.tagName):[];
+    if(sib.length>1)p+=":nth-of-type("+(sib.indexOf(n)+1)+")";
+    parts.unshift(p);n=n.parentElement;
+    if(n&&n.id){parts.unshift("#"+CSS.escape(n.id));break}
+  }
+  return parts.join(" > ");
+}
+function labelFor(el){const t=(el.innerText||el.value||el.getAttribute("aria-label")||"").trim().replace(/\s+/g," ").slice(0,42);return el.tagName.toLowerCase()+(t?" · "+t:"")}
+function editRecord(frame,el,create){
+  const sel=selectorFor(el);
+  let r=edits.find(e=>e.page===page&&e.device===frame.device&&e.selector===sel);
+  if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{}};edits.push(r)}
+  return r;
+}
+function applyRecord(frame,r){
+  let el;try{el=frame.iframe.contentDocument.querySelector(r.selector)}catch(e){}
+  if(!el)return;
+  for(const[k,v]of Object.entries(r.props)){if(v===""||v==null)el.style.removeProperty(k);else el.style.setProperty(k,v,"important")}
+  if(r.text!=null&&el.children.length===0)el.textContent=r.text;
+}
+function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>applyRecord(frame,r))}
+function buildFrames(){
+  selected=null;frames=[];const c=$("#canvas");c.innerHTML="";
+  const list=device==="all"?Object.keys(DEVICES):[device];
+  for(const d of list){
+    const spec=DEVICES[d];
+    const wrap=document.createElement("div");wrap.className="frameWrap";
+    wrap.innerHTML=`<p class="frameLabel"><span>${spec.label}</span></p>`;
+    const box=document.createElement("div");box.className="frameBox";
+    const iframe=document.createElement("iframe");iframe.src=page;iframe.title="حاضرو "+spec.label;
+    iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
+    const selBox=document.createElement("div");selBox.className="selBox";selBox.innerHTML=`<span class="tag"></span><span class="handle"></span>`;
+    box.append(iframe,selBox);wrap.append(box);c.append(wrap);
+    const frame={device:d,iframe,wrap,box,selBox,scale:1};
+    frames.push(frame);
+    iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame)});
+  }
+  requestAnimationFrame(fitAll);
+}
+function fitFrame(frame){
+  const spec=DEVICES[frame.device];
+  const avail=device==="all"?Math.min(430,innerWidth-40):Math.min(innerWidth-(innerWidth>900?580:30),spec.w);
+  frame.scale=Math.min(1,Math.max(.22,avail/spec.w));
+  frame.iframe.style.transform=`scale(${frame.scale})`;
+  frame.box.style.width=(spec.w*frame.scale)+"px";frame.box.style.height=(spec.h*frame.scale)+"px";
+  positionSelBox();
+}
+function fitAll(){frames.forEach(fitFrame)}
+addEventListener("resize",fitAll);
+function wireFrame(frame){
+  const doc=frame.iframe.contentDocument;if(!doc||doc._editorWired)return;doc._editorWired=true;
+  const st=doc.createElement("style");st.id="hadro-editor-style";
+  st.textContent=".hadro-editor-hover{outline:2.5px dashed #2563eb!important;outline-offset:1px}.hadro-editor-frozen *{animation-play-state:paused!important;transition:none!important}";
+  doc.head.append(st);
+  doc.addEventListener("mouseover",e=>{
+    if(mode!=="edit")return;
+    doc.querySelectorAll(".hadro-editor-hover").forEach(x=>x.classList.remove("hadro-editor-hover"));
+    if(e.target!==doc.body)e.target.classList.add("hadro-editor-hover");
+  },true);
+  doc.addEventListener("click",e=>{
+    if(mode!=="edit")return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    select(frame,e.target);
+  },true);
+  doc.addEventListener("submit",e=>{if(mode==="edit")e.preventDefault()},true);
+  // drag to move selected element
+  let drag=null;
+  doc.addEventListener("mousedown",e=>{
+    if(mode!=="edit"||!selected||selected.frame!==frame||e.target!==selected.el)return;
+    drag={x:e.clientX,y:e.clientY,moved:false};snapshot();
+    const move=ev=>{
+      if(!drag)return;drag.moved=true;
+      const r=editRecord(frame,selected.el,true);
+      const cur=parseTranslate(r.props.transform);
+      setProp(frame,selected.el,"transform",`translate(${cur.x+(ev.clientX-drag.x)}px,${cur.y+(ev.clientY-drag.y)}px)`,false);
+      drag.x=ev.clientX;drag.y=ev.clientY;positionSelBox();fillProps();
+    };
+    const up=()=>{doc.removeEventListener("mousemove",move,true);doc.removeEventListener("mouseup",up,true);if(drag&&drag.moved){save()}else{undoStack.pop();syncUndo()}drag=null};
+    doc.addEventListener("mousemove",move,true);doc.addEventListener("mouseup",up,true);
+  },true);
+  // resize handle (in parent overlay)
+  frame.selBox.querySelector(".handle").addEventListener("mousedown",e=>{
+    if(!selected||selected.frame!==frame)return;e.preventDefault();snapshot();
+    const start={x:e.clientX,y:e.clientY,w:selected.el.getBoundingClientRect().width,h:selected.el.getBoundingClientRect().height};
+    const move=ev=>{
+      setProp(frame,selected.el,"width",Math.max(20,Math.round(start.w+(ev.clientX-start.x)/frame.scale))+"px",false);
+      setProp(frame,selected.el,"height",Math.max(16,Math.round(start.h+(ev.clientY-start.y)/frame.scale))+"px",false);
+      positionSelBox();fillProps();
+    };
+    const up=()=>{removeEventListener("mousemove",move);removeEventListener("mouseup",up);save()};
+    addEventListener("mousemove",move);addEventListener("mouseup",up);
+  });
+  doc.addEventListener("scroll",positionSelBox,true);
+}
+function parseTranslate(v){const m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(v||"");return{x:m?+m[1]:0,y:m?+m[2]:0}}
+function select(frame,el){
+  if(!el||el===frame.iframe.contentDocument.body)return;
+  selected={frame,el,selector:selectorFor(el)};
+  frames.forEach(f=>f.selBox.style.display="none");
+  frame.selBox.querySelector(".tag").textContent=labelFor(el);
+  positionSelBox();fillProps();renderLayers();
+  if(innerWidth<=900)$("#propsPanel").classList.add("open");
+}
+function positionSelBox(){
+  if(!selected)return;const{frame,el}=selected;
+  if(mode!=="edit"){frame.selBox.style.display="none";return}
+  const r=el.getBoundingClientRect(),s=frame.scale;
+  Object.assign(frame.selBox.style,{display:"block",left:(r.left*s)+"px",top:(r.top*s)+"px",width:(r.width*s)+"px",height:(r.height*s)+"px"});
+}
+function setProp(frame,el,prop,value,record=true){
+  if(record)snapshot();
+  const r=editRecord(frame,el,true);
+  if(value===""||value==null)delete r.props[prop];else r.props[prop]=value;
+  applyRecord(frame,r);save();positionSelBox();
+}
+function rgbToHex(v){const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v||"");if(!m)return"#000000";return"#"+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,"0")).join("")}
+function fillProps(){
+  if(!selected)return;const{el}=selected;const cs=el.ownerDocument.defaultView.getComputedStyle(el);
+  $("#propForm").hidden=false;
+  $("#selInfo").textContent=selected.selector+"\n"+labelFor(el)+" · "+selected.frame.device;
+  $("#pText").value=el.children.length===0?(el.textContent||"").trim():"";
+  $("#pText").disabled=el.children.length>0;
+  const r=el.getBoundingClientRect();
+  $("#pWidth").value=Math.round(r.width);$("#pHeight").value=Math.round(r.height);
+  const rec=editRecord(selected.frame,el,false);const t=parseTranslate(rec&&rec.props.transform);
+  $("#pX").value=t.x;$("#pY").value=t.y;
+  $("#pPadding").value=parseInt(cs.paddingTop)||0;$("#pMargin").value=parseInt(cs.marginTop)||0;
+  $("#pFontSize").value=parseInt(cs.fontSize)||"";$("#pRadius").value=parseInt(cs.borderTopLeftRadius)||0;
+  $("#pBorderWidth").value=parseInt(cs.borderTopWidth)||0;$("#pOpacity").value=Math.round((parseFloat(cs.opacity)||1)*100);
+  $("#pColor").value=rgbToHex(cs.color);$("#pColorText").value=cs.color;
+  $("#pBg").value=rgbToHex(cs.backgroundColor);$("#pBgText").value=cs.backgroundColor;
+  $("#pBorderColor").value=rgbToHex(cs.borderTopColor);$("#pBorderColorText").value=cs.borderTopColor;
+  $("#pAlign").value=["right","center","left"].includes(cs.textAlign)?cs.textAlign:"";
+  $("#pWeight").value=["400","700","900"].includes(cs.fontWeight)?cs.fontWeight:"";
+}
+function renderLayers(){
+  const box=$("#layerList");box.innerHTML="";
+  if(!selected){box.innerHTML='<p class="hint">اختار عنصر الأول.</p>';return}
+  const chain=[];let n=selected.el;
+  while(n&&n.tagName!=="BODY"&&chain.length<7){chain.unshift(n);n=n.parentElement}
+  chain.forEach(el=>{
+    const b=document.createElement("button");b.className="layer"+(el===selected.el?" on":"");
+    b.innerHTML=labelFor(el).replace(/</g,"&lt;")+"<br><small>"+selectorFor(el).replace(/</g,"&lt;")+"</small>";
+    b.onclick=()=>select(selected.frame,el);box.append(b);
+  });
+  [...selected.el.children].slice(0,12).forEach(el=>{
+    const b=document.createElement("button");b.className="layer";b.textContent="↳ "+labelFor(el);
+    b.onclick=()=>select(selected.frame,el);box.append(b);
+  });
+}
+function renderEdited(){
+  const box=$("#editedList");box.innerHTML=edits.length?"":'<p class="hint">مفيش تعديلات لسه.</p>';
+  edits.forEach((r,i)=>{
+    const b=document.createElement("button");b.className="layer";
+    b.textContent=`${r.device} · ${r.label} (${Object.keys(r.props).length+(r.text!=null?1:0)})`;
+    b.title=r.selector;
+    b.onclick=()=>{
+      if(r.page!==page){page=r.page;$("#pageSel").value=page;buildFrames();setTimeout(()=>jumpTo(r),900)}
+      else jumpTo(r);
+    };
+    box.append(b);
+  });
+}
+function jumpTo(r){
+  const frame=frames.find(f=>f.device===r.device)||frames[0];if(!frame)return;
+  const el=frame.iframe.contentDocument.querySelector(r.selector);
+  if(el){setMode("edit");el.scrollIntoView({block:"center"});select(frame,el)}
+  else toast("العنصر مش ظاهر في الحالة الحالية، افتح نفس الشاشة الأول");
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll("#modeGroup button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  frames.forEach(f=>{
+    const doc=f.iframe.contentDocument;
+    if(doc&&doc.body)doc.body.classList.toggle("hadro-editor-frozen",m==="edit");
+    if(m!=="edit")f.selBox.style.display="none";
+  });
+  if(m==="edit"){toast("وضع التعديل: دوس على أي عنصر عشان تمسكه");positionSelBox()}
+  if(m==="browse")toast("وضع التصفح: اتحرك وافتح القوائم عادي");
+  if(m==="preview")toast("معاينة التعديلات فوق الصفحة الحية");
+}
+// controls
+$("#pageSel").value=page;
+$("#pageSel").onchange=e=>{page=e.target.value;save();buildFrames()};
+document.querySelectorAll("#deviceGroup button").forEach(b=>{
+  b.classList.toggle("on",b.dataset.device===device);
+  b.onclick=()=>{device=b.dataset.device;document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x===b));save();buildFrames()};
+});
+document.querySelectorAll("#modeGroup button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$("#layersBtn").onclick=()=>{$("#layersPanel").classList.toggle("open");$("#propsPanel").classList.remove("open")};
+$("#propsBtn").onclick=()=>{$("#propsPanel").classList.toggle("open");$("#layersPanel").classList.remove("open")};
+function restoreAll(){
+  frames.forEach(f=>{
+    const doc=f.iframe.contentDocument;if(!doc)return;
+    // remove inline styles we may have set on edited selectors, then reapply current edits
+    edits.filter(e=>e.page===page&&e.device===f.device).forEach(r=>{
+      const el=doc.querySelector(r.selector);if(el)Object.keys(r.props).forEach(k=>el.style.removeProperty(k));
+    });
+  });
+}
+$("#undoBtn").onclick=()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(edits));const prev=JSON.parse(undoStack.pop());restoreAll();edits=prev;frames.forEach(applyAll);save();syncUndo();fillProps();positionSelBox()};
+$("#redoBtn").onclick=()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(edits));const next=JSON.parse(redoStack.pop());restoreAll();edits=next;frames.forEach(applyAll);save();syncUndo();fillProps();positionSelBox()};
+// property inputs
+function bindNum(id,prop,suffix="px"){$(id).addEventListener("change",e=>{if(!selected)return;setProp(selected.frame,selected.el,prop,e.target.value===""?"":e.target.value+suffix)})}
+bindNum("#pWidth","width");bindNum("#pHeight","height");bindNum("#pPadding","padding");bindNum("#pMargin","margin");
+bindNum("#pFontSize","font-size");bindNum("#pRadius","border-radius");bindNum("#pBorderWidth","border-width");
+$("#pOpacity").addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,"opacity",e.target.value===""?"":(+e.target.value/100))});
+function bindXY(){if(!selected)return;setProp(selected.frame,selected.el,"transform",`translate(${+$("#pX").value||0}px,${+$("#pY").value||0}px)`)}
+$("#pX").addEventListener("change",bindXY);$("#pY").addEventListener("change",bindXY);
+function bindColor(colorId,textId,prop){
+  $(colorId).addEventListener("input",e=>{if(selected){$(textId).value=e.target.value;setProp(selected.frame,selected.el,prop,e.target.value,false);save()}});
+  $(colorId).addEventListener("change",()=>snapshot());
+  $(textId).addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,prop,e.target.value)});
+}
+bindColor("#pColor","#pColorText","color");bindColor("#pBg","#pBgText","background-color");bindColor("#pBorderColor","#pBorderColorText","border-color");
+$("#pAlign").addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,"text-align",e.target.value)});
+$("#pWeight").addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,"font-weight",e.target.value)});
+$("#pText").addEventListener("change",e=>{
+  if(!selected)return;snapshot();const r=editRecord(selected.frame,selected.el,true);
+  r.text=e.target.value;applyRecord(selected.frame,r);save();positionSelBox();
+});
+$("#hideBtn").onclick=()=>{if(!selected)return;const cur=selected.el.ownerDocument.defaultView.getComputedStyle(selected.el).display;setProp(selected.frame,selected.el,"display",cur==="none"?"":"none")};
+$("#resetElBtn").onclick=()=>{
+  if(!selected)return;snapshot();
+  const r=editRecord(selected.frame,selected.el,false);
+  if(r){Object.keys(r.props).forEach(k=>selected.el.style.removeProperty(k));edits=edits.filter(x=>x!==r)}
+  save();fillProps();positionSelBox();toast("رجع العنصر لأصله");
+};
+$("#clearBtn").onclick=()=>{if(!edits.length)return;snapshot();restoreAll();edits=[];save();toast("اتمسحت كل التعديلات")};
+function specText(){
+  if(!edits.length)return"مفيش تعديلات لسه.";
+  const lines=["مواصفة تعديلات واجهة حاضرو من منصة التعديل:",""];
+  edits.forEach((r,i)=>{
+    lines.push(`${i+1}. الصفحة: ${r.page==="staff.html"?"هيئة التدريس":"الطلاب"} · الجهاز: ${DEVICES[r.device].label} · العنصر: ${r.label}`);
+    lines.push("   المحدد: "+r.selector);
+    if(r.text!=null)lines.push("   النص الجديد: "+r.text);
+    for(const[k,v]of Object.entries(r.props))lines.push(`   ${k}: ${v}`);
+  });
+  lines.push("","طبّق التعديلات دي في كود حاضرو وافتح طلب مراجعة، من غير دمج إلا بعد موافقتي.");
+  return lines.join("\n");
+}
+$("#approveBtn").onclick=async()=>{
+  const t=specText();
+  try{await navigator.clipboard.writeText(t);toast("اتنسخت المواصفة، ابعتها لي في الشات")}
+  catch(e){prompt("انسخ المواصفة وابعتها في الشات:",t)}
+};
+$("#exportBtn").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"hadro-editor",version:1,edits},null,2)],{type:"application/json"}));
+  a.download="hadro-editor-edits.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const data=JSON.parse(await f.text());snapshot();edits=Array.isArray(data)?data:(data.edits||[]);frames.forEach(applyAll);save();toast("اتستوردت التعديلات")}
+  catch(err){toast("الملف مش صالح")}
+});
+addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?$("#redoBtn").click():$("#undoBtn").click()}
+});
+buildFrames();renderEdited();renderLayers();syncUndo();
+</script>
+</body>
+</html>
