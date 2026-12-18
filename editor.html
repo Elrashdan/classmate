@@ -157,6 +157,29 @@ body.advanced aside.layers{display:block}
 #alertsBtn.hasCritical .alertBadge{background:#c62a32;color:#fff}
 #alertsBtn.pulse{animation:alertPulse .7s ease 2}
 @keyframes alertPulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px #c62a3233}}
+
+/* ===== v82: device-scoped alerts, sticky tall-container bar, dest ghost ===== */
+.smartBox .alertScope{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.smartBox .alertScope .scopeLbl{font-size:12px;font-weight:900;color:#526155}
+.smartBox .alertScope button{border:1.5px solid #c9d2c7;background:#fff;border-radius:99px;padding:4px 11px;font-weight:900;font-size:12px;cursor:pointer}
+.smartBox .alertScope button.on{background:#17201a;color:#c8f23a;border-color:#17201a}
+.smartSummary{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.smartSummary span{border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:900;background:#eef1ed}
+.smartSummary .c3{background:#ffe9ea;color:#c62a32}.smartSummary .c2{background:#fff3e0;color:#b45309}.smartSummary .c1{background:#eef1ed;color:#526155}.smartSummary .c0{background:#f2fbd6;color:#4a6600}
+.alertItem .alertActions button.preview{border-color:#2f5bea;color:#2f5bea}
+.stickyBar{position:absolute;left:50%;transform:translateX(-50%);z-index:66;display:none;align-items:center;gap:5px;background:#17201af2;border:2px solid #c8f23a;border-radius:99px;padding:5px 7px;pointer-events:auto;box-shadow:0 10px 26px #0006;direction:rtl;white-space:nowrap}
+.stickyBar.show{display:flex}
+.stickyBar button{border:0;background:#ffffff22;color:#fff;border-radius:99px;padding:6px 11px;font-weight:900;font-size:12px;cursor:pointer;touch-action:none}
+.stickyBar button:hover{background:#c8f23a;color:#17201a}
+.stickyBar .miniOutline{position:relative;width:16px;height:52px;background:#ffffff2a;border:1.5px solid #c8f23a;border-radius:5px;cursor:pointer;flex:none}
+.stickyBar .miniOutline i{position:absolute;left:1px;right:1px;background:#c8f23a;border-radius:3px;display:block}
+.stickyBar .sbLbl{color:#c8f23a;font-size:11px;font-weight:900}
+.destGhost{position:absolute;border:2.5px dashed #2f5bea;background:#2f5bea26;border-radius:16px;pointer-events:none;z-index:59}
+.destGhost .tag{position:absolute;top:-26px;right:-2px;background:#2f5bea;color:#fff;font-size:11.5px;font-weight:900;border-radius:8px;padding:2px 9px;white-space:nowrap;direction:rtl}
+#destPill{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:97;display:none;gap:7px;align-items:center;background:#17201a;color:#fff;border:2px solid #2f5bea;border-radius:99px;padding:8px 12px;font-weight:900;font-size:13px;direction:rtl;box-shadow:0 12px 32px #0006;max-width:94%}
+#destPill.show{display:flex}
+#destPill button{border:0;border-radius:99px;padding:7px 14px;font-weight:900;cursor:pointer}
+#destPill .accept{background:#c8f23a;color:#17201a}#destPill .reject{background:#ffffff2a;color:#fff}
 @media(max-width:900px){body.simple main{grid-template-columns:1fr}body.simple aside.props{display:none}
  body.simple aside.props.open{display:block}body.simple #saveState{display:none}}
 </style>
@@ -164,7 +187,7 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v81</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v82</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -694,7 +717,10 @@ function guideCandidates(frame,exclude){
   return out;
 }
 function drawGuides(frame,lines,labels){
-  clearGuides(frame);if(!guidesOn)return;
+  const keepGhost=frame&&frame.guideLayer?frame.guideLayer.querySelector(".destGhost"):null;
+  clearGuides(frame);
+  if(keepGhost)frame.guideLayer.append(keepGhost);
+  if(!guidesOn)return;
   const layer=frame.guideLayer,sc=frame.scale;
   for(const g of lines){
     const d=document.createElement("div");
@@ -790,7 +816,7 @@ function buildFrames(){
     const iframe=document.createElement("iframe");iframe.src=initialUrl;iframe.title="حاضرو "+spec.label;
     iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
     const selBox=document.createElement("div");selBox.className="selBox";
-    selBox.innerHTML=`<span class="hitPad" title="امسك واسحب لتحريك العنصر"></span><span class="tag"></span><span class="grabHandle" title="امسك واسحب لتحريك العنصر — اللي جنبه هيتوسع أو يتزنق لحظيًا">⠿<span class="gl">اسحب</span></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
+    selBox.innerHTML=`<span class="hitPad" title="امسك واسحب لتحريك العنصر"></span><span class="tag"></span><span class="stickyBar" title="حاوية طويلة: المقابض دي ثابتة في الجزء الظاهر من الشاشة"><span class="sbLbl">📦 حاوية طويلة</span><button type="button" class="sbGrab" title="اسحب لتحريك الحاوية كلها باللي جواها">⠿ اسحبها</button><button type="button" class="sbResize" title="اسحب لفوق/لتحت لتغيير ارتفاع الحاوية بس — اللي جواها بمقاسه الطبيعي">↕ ارتفاعها</button><button type="button" class="sbFit" title="زوم يجيب الحاوية كلها في الشاشة">⤢ شوفها كلها</button><span class="miniOutline" title="خريطة مصغرة: الأخضر هو الجزء الظاهر — دوس للتنقل جواها"><i></i></span></span><span class="grabHandle" title="امسك واسحب لتحريك العنصر — اللي جنبه هيتوسع أو يتزنق لحظيًا">⠿<span class="gl">اسحب</span></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
     const guideLayer=document.createElement("div");guideLayer.className="guideLayer";
     const mirrorBox=document.createElement("div");mirrorBox.className="mirrorBox";mirrorBox.innerHTML=`<span class="tag">نفس العنصر</span>`;
     const marqueeBox=document.createElement("div");marqueeBox.className="marqueeBox";marqueeBox.innerHTML=`<span class="tag"></span>`;
@@ -815,6 +841,10 @@ function buildFrames(){
     });
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
     selBox.querySelectorAll(".grabHandle,.hitPad").forEach(g=>g.addEventListener("pointerdown",e=>startGrabDrag(e,frame)));
+    selBox.querySelector(".sbGrab").addEventListener("pointerdown",e=>startGrabDrag(e,frame));
+    selBox.querySelector(".sbResize").addEventListener("pointerdown",e=>startStickyResize(e,frame));
+    selBox.querySelector(".sbFit").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();zoomToContainer(frame)});
+    selBox.querySelector(".miniOutline").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();miniOutlineGo(e,frame)});
     // The hit pad covers the selected container, so double-click-to-enter
     // must be handled here: pick the real child under the pointer.
     selBox.addEventListener("dblclick",e=>{
@@ -833,6 +863,8 @@ function buildFrames(){
   requestAnimationFrame(()=>{fitAll();if(!viewSaved)zoomFitAll(false);else applyView()});
 }
 function syncDeviceUI(announce=true){
+  if(device!=="all")activeFrameDevice=device;
+  if(window.resetAlertScope)resetAlertScope();
   frames.forEach(f=>f.wrap.classList.toggle("hiddenFrame",device!=="all"&&f.device!==device));
   document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x.dataset.device===device));
   fitAll();positionSelBox();
@@ -1194,6 +1226,31 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       else if(!state.isContainer&&(!state.intent||state.intent[0]==="move"))state.intent=["move","بيتحرك جوه تخطيطه — اللي جنبه هيتظبط لوحده"];
       if(state.axisLock)labels.push({x:ev.x,y:ev.y-34,text:state.axisLock==="h"?"↔ أفقي فقط":"↕ رأسي فقط"});
     }
+    /* Destination-aware shape: moving a container into a different place
+       suggests a size/shape that fits THERE, shown as a blue ghost. */
+    state.destSuggestion=null;
+    if(state.isContainer&&movers.length===1&&Math.hypot(dx,dy)>36){
+      const dest=dropContainer(doc,el,ev.x,ev.y);
+      const er=el.getBoundingClientRect();
+      const outsideOrig=state.origParentRect&&(ev.x<state.origParentRect.left||ev.x>state.origParentRect.right||ev.y<state.origParentRect.top||ev.y>state.origParentRect.bottom);
+      if(dest&&dest!==doc.body&&dest!==state.origParent||outsideOrig){
+        const dr=dest&&dest!==doc.body?dest.getBoundingClientRect():{left:0,right:win.innerWidth,width:win.innerWidth};
+        const avail=Math.max(140,dr.width-24);
+        let sw=Math.round(Math.min(Math.max(er.width,Math.min(avail,er.width*1.5)),avail));
+        if(er.width>avail)sw=Math.round(avail);
+        const ratio=sw/Math.max(1,er.width);
+        let sh=Math.round(er.height*Math.min(1.5,Math.max(.65,1/Math.max(.55,ratio))));
+        const narrow=avail<er.width*.82,wide=avail>er.width*1.35;
+        if(Math.abs(sw-er.width)>10||narrow||wide){
+          state.destSuggestion={w:sw,h:sh,shape:narrow?"عمودي يناسب المكان الضيّق":wide?"أعرض ويملأ المكان":"مقاس يناسب مكانه الجديد",
+            flex:narrow?"column":wide?"row":"",wrap:wide?"wrap":""};
+          if(window.showDestGhost)showDestGhost(frame,{left:er.left,top:er.top,width:sw,height:sh},
+            "الشكل المقترح هنا: "+sw+"×"+sh+" · "+state.destSuggestion.shape);
+          state.intent=["container","وصلت لمكان جديد — الشبح الأزرق هو الحجم والشكل المقترحين للمكان ده، وانت تقرر بعد ما تسيب"];
+        }
+      }
+    }
+    if(!state.destSuggestion&&window.clearDestGhost)clearDestGhost(frame);
     drawGuides(frame,lines,labels);
     if(window.showIntent)showIntent(frame,el,movers.length>1?["group","المجموعة كلها بتتحرك مع بعض ("+movers.length+" عناصر) — أحجامهم ثابتة"]:state.intent||["move","بيتحرك — اللي جنبه هيتظبط لوحده"]);
     autosaveSoon();
@@ -1201,6 +1258,8 @@ function startElementDrag(frame,el,origin,attach,forceFree){
   };
   const up=()=>{
     clearGuides(frame);if(window.hideIntent)hideIntent(true);
+    if(state.moved&&state.destSuggestion&&window.offerDestSuggestion)
+      offerDestSuggestion(frame,el,state.destSuggestion);
     el.style.outline="";el.style.outlineOffset="";
     if(state.moved){
       doc._suppressClickUntil=Date.now()+350;save();
@@ -1648,6 +1707,7 @@ function select(frame,el,add=false){
     if(!selectionSet.length)selectionSet=[{frame,el}];
   }else selectionSet=[{frame,el}];
   selected={frame,el,selector:selectorFor(el)};
+  activeFrameDevice=frame.device;
   refreshMultiOutlines();
   const kidCount=el.children.length;
   frame.selBox.querySelector(".tag").textContent=selectionSet.length>1?
@@ -1678,6 +1738,46 @@ function renderBreadcrumb(){
     up.onclick=()=>select(selected.frame,parent,false);
     bar.append(up);
   }
+}
+
+/* Tall/offscreen containers: sticky controls stay in the visible slice. */
+function zoomToContainer(frame){
+  if(!selected||selected.frame!==frame)return;
+  const r=selected.el.getBoundingClientRect(),p=framePos[frame.device]||{x:24,y:24};
+  const labelH=frame.wrap.querySelector(".frameLabel").offsetHeight+8;
+  fitBBox({x:p.x+r.left*frame.scale-24,y:p.y+labelH+r.top*frame.scale-24,
+    w:Math.max(60,r.width*frame.scale+48),h:Math.max(60,r.height*frame.scale+48)},false,.9);
+  toast("دي الحاوية كلها في الشاشة — اسحبها من الشريط الثابت أو غيّر ارتفاعها منه");
+}
+function startStickyResize(e,frame){
+  if(!selected||selected.frame!==frame||mode!=="edit")return;
+  e.preventDefault();e.stopPropagation();
+  const el=selected.el,startY=e.clientY,h0=el.getBoundingClientRect().height;
+  let snapped=false;
+  frame.iframe.style.pointerEvents="none";
+  try{e.currentTarget.setPointerCapture(e.pointerId)}catch(err){}
+  const move=ev=>{
+    if(!snapped){snapshot();snapped=true}
+    const dh=(ev.clientY-startY)/(frame.scale*view.zoom);
+    const nh=Math.max(48,Math.round(h0+dh));
+    setProp(frame,el,"height",nh+"px",false);
+    if(window.showIntent)showIntent(frame,el,["group","ارتفاع الحاوية بقى "+nh+"px — اللي جواها بمقاسه الطبيعي من غير تشويه"]);
+    autosaveSoon();positionSelBox();
+  };
+  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);
+    frame.iframe.style.pointerEvents="";if(window.hideIntent)hideIntent(true);
+    save();positionSelBox();if(window.refreshAlerts)refreshAlerts(true);
+    toast("اتغيّر ارتفاع الحاوية بس · Ctrl+Z للتراجع")};
+  addEventListener("pointermove",move);addEventListener("pointerup",up);
+}
+function miniOutlineGo(e,frame){
+  if(!selected||selected.frame!==frame)return;
+  const el=selected.el,doc=frame.iframe.contentDocument,win=doc.defaultView;
+  const r=el.getBoundingClientRect(),box=e.currentTarget.getBoundingClientRect();
+  const frac=Math.min(1,Math.max(0,(e.clientY-box.top)/Math.max(1,box.height)));
+  const targetY=win.scrollY+r.top+frac*Math.max(0,r.height-win.innerHeight);
+  win.scrollTo({top:targetY,behavior:"smooth"});
+  setTimeout(positionSelBox,350);
 }
 function positionSelBox(){
   if(!selected){frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});return}
@@ -1712,6 +1812,24 @@ function positionSelBox(){
         gh.style.padding="0 "+(gs*.18)+"px";
         // sits above the box: clear to grab, resize handles stay reachable
         gh.style.top=(-gs*.78)+"px";}
+      // Tall container: keep grab + sticky controls inside the visible slice.
+      const spec=frameSpec(f),visTop=Math.max(0,-r.top),visBot=Math.min(r.height,spec.h-r.top);
+      const tall=r.height>spec.h*.92||r.top<-8||r.bottom>spec.h+8;
+      const sb=box.querySelector(".stickyBar");
+      if(sb){
+        sb.classList.toggle("show",!!tall&&visBot>visTop+30);
+        if(tall){
+          const inv=1/Math.max(.25,view.zoom);
+          sb.style.top=((visTop+10)*s)+"px";
+          sb.style.transform="translateX(-50%) scale("+Math.min(1.6,Math.max(.7,inv))+")";
+          sb.style.transformOrigin="top center";
+          const mo=sb.querySelector(".miniOutline i");
+          if(mo){const vh=Math.min(1,spec.h/Math.max(1,r.height));
+            mo.style.top=(Math.min(1-vh,Math.max(0,visTop/Math.max(1,r.height)))*100)+"%";
+            mo.style.height=Math.max(8,vh*100)+"%"}
+        }
+      }
+      if(gh)gh.style.display=tall?"none":"";
       const pad=box.querySelector(".hitPad");
       if(pad){const inset=Math.max(5,18/Math.max(.25,view.zoom));pad.style.inset=(-inset)+"px"}
     }
@@ -2938,7 +3056,7 @@ const panel=document.createElement("div");panel.id="easyPanel";
 panel.innerHTML=`
 <div class="easyStep"><h3>١) العنصر اللي دوست عليه 👆</h3>
 <div id="easyCurrent">لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.</div>
-<div class="smartBox" id="smartBox"><div class="alertHead"><h4>🔔 مركز التنبيهات</h4><span class="alertCount" id="alertCount">✓ مفيش تنبيهات</span></div><div id="smartBody">اختر عنصرًا أو مجموعة، وأي خطأ في التباين أو اللمس أو القص أو المحاذاة أو نظام التصميم هيظهر هنا فورًا.</div><div id="smartStatus"></div></div>
+<div class="smartBox" id="smartBox"><div class="alertHead"><h4>🧠 المساعد الذكي</h4><span class="alertCount" id="alertCount">✓ مفيش تنبيهات</span></div><div id="smartBody">اختر عنصرًا أو مجموعة، وأي خطأ في التباين أو اللمس أو القص أو المحاذاة أو نظام التصميم هيظهر هنا فورًا.</div><div id="smartStatus"></div></div>
 <label class="easyQ" for="easyFunction">وظيفته إيه؟
 <small>دي الوظيفة اللي فهمتها من العنصر، وتقدر تغيّرها لو فهمي غلط.</small></label>
 <select id="easyFunction">
@@ -3166,6 +3284,29 @@ function analyzeSmart(el,frameArg){
     const t1=curTransform(frameArg||selected.frame,el);
     const odx=r.left<0?-r.left:doc.defaultView.innerWidth-r.right;
     sugs.push({code:"offscreen",sev:3,icon:"↔️",title:"العنصر طالع بره الشاشة",why:"جزء منه بره عرض الشاشة وهيتقص على الجهاز ده. هرجّعه جوه الشاشة من غير تغيير مقاسه.",props:{transform:transformValue(t1.x+odx,t1.y,t1.rot),"max-width":"100vw","box-sizing":"border-box"}});}
+  /* Cramped layout: children squeezed/overlapping -> smarter rearrangement */
+  if(kids.length>=2&&r.width>40&&r.height>24){
+    const kr=kids.map(k=>k.getBoundingClientRect()).filter(x=>x.width>0&&x.height>0);
+    let overlap=0,minGap=1e9;
+    for(let i=0;i<kr.length;i++)for(let j=i+1;j<kr.length;j++){
+      const a=kr[i],b=kr[j];
+      const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+      const oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+      if(ox>3&&oy>3)overlap++;
+      const gx=Math.max(b.left-a.right,a.left-b.right),gy=Math.max(b.top-a.bottom,a.top-b.bottom);
+      if(oy>4&&gx>=0)minGap=Math.min(minGap,gx);
+      if(ox>4&&gy>=0)minGap=Math.min(minGap,gy);
+    }
+    const density=kr.reduce((t,x)=>t+x.width*x.height,0)/Math.max(1,r.width*r.height);
+    const rowish=kr.length>=2&&Math.abs(kr[0].top-kr[1].top)<Math.min(kr[0].height,kr[1].height);
+    if(overlap>0||minGap<6||density>.88){
+      const wrap=rowish&&r.width<kr.reduce((t,x)=>t+x.width,0)+16*(kr.length-1);
+      sugs.push({code:"cramped",sev:2,icon:"🧩",
+        title:"الترتيب مزنوق"+(overlap?" — في عناصر راكبة على بعض":" — المسافات ضيقة أوي"),
+        why:"أقترح ترتيبًا أذكى: "+(wrap?"العناصر تلف على سطور حسب العرض بدل ما تتزنق في سطر واحد":"مسافات 16px منتظمة ومحاذاة بداية واضحة")+"، وكل عنصر يفضل بمقاسه الطبيعي. شوف المعاينة الأول وبعدين طبّق أو سيبه.",
+        props:null,rearrange:{wrap:!!wrap,gap:16}});
+    }
+  }
   /* responsive check on the other two screens */
   const devNotes=[];const srcFrame=frameArg||(selected&&selected.frame);
   for(const f of frames){if(!f||f===srcFrame)continue;
@@ -3191,17 +3332,27 @@ function applySmartSug(i,all){
   save();positionSelBox();fillProps();easySelSig="";refreshEasySelected(true);
   toast(all?"اتصلحت "+list.length+" ملاحظات مرة واحدة ✨ (Ctrl+Z للتراجع)":"اتطبق الإصلاح ✨ (Ctrl+Z للتراجع)");
 }
-let alertItems=[],alertKnown=new Set(),alertsPrimed=false;
+let alertItems=[],alertKnown=new Set(),alertsPrimed=false,alertScopeOverride=null;
+function alertDevice(){return alertScopeOverride||(device!=="all"?device:(selected?selected.frame.device:activeFrameDevice))}
+window.resetAlertScope=function(){alertScopeOverride=null;if(window.refreshAlerts)refreshAlerts(true)};
+window.alertDevice=alertDevice;window.__alertItems=()=>alertItems;
+window.setAlertScope=function(d){alertScopeOverride=d;activeFrameDevice=d;refreshAlerts(true);
+  toast("التنبيهات دلوقتي عن شاشة "+(d==="mobile"?"الموبايل":d==="tablet"?"التابلت":"الكمبيوتر")+" بس")};
 let ignoredAlerts=new Set();try{ignoredAlerts=new Set(JSON.parse(localStorage.getItem(LS+"-ignored-alerts")||"[]"))}catch(e){}
 function alertKey(a){return page+"|"+a.frame.device+"|"+a.selector+"|"+a.code}
 function collectAlerts(){
+  const scope=alertDevice();
   const targets=new Map();
-  const add=(frame,el)=>{if(frame&&el)targets.set(frame.device+"|"+selectorFor(el),{frame,el})};
+  const add=(frame,el)=>{if(frame&&el&&frame.device===scope)targets.set(frame.device+"|"+selectorFor(el),{frame,el})};
   selectionSet.forEach(s=>add(s.frame,s.el));
-  if(selected)add(selected.frame,selected.el);
-  // Proactive: everything Ahmed already edited on this page/device.
+  if(selected){
+    if(selected.frame.device===scope)add(selected.frame,selected.el);
+    else{const f=frames.find(x=>x.device===scope),t=f&&corresponding(f,selected.el,selected.selector);if(t)add(f,t)}
+  }
+  // Proactive: edits on the VIEWED device only — a desktop problem must
+  // not warn Ahmed while he is looking at the tablet alone.
   for(const r of edits){
-    if(r.page!==page)continue;
+    if(r.page!==page||r.device!==scope)continue;
     const f=frames.find(x=>x.device===r.device);if(!f)continue;
     const el=findRecordEl(f,r);if(el)add(f,el);
   }
@@ -3223,7 +3374,8 @@ function updateAlertBadge(){
   btn.classList.toggle("hasCritical",crit>0);
   btn.classList.toggle("hasWarn",!crit&&warn>0);
   btn.innerHTML="🔔 التنبيهات<span class=\"alertBadge\">"+(alertItems.length||"✓")+"</span>";
-  btn.title=alertItems.length?("في "+alertItems.length+" تنبيه"+(crit?"، منهم "+crit+" عاجل":"")+" — دوس لفتح مركز التنبيهات"):"مفيش تنبيهات — الشكل سليم";
+  const scopeName=deviceLabel(frames.find(f=>f.device===alertDevice())||{device:alertDevice()});
+  btn.title=alertItems.length?("في "+alertItems.length+" تنبيه على شاشة "+scopeName+" بس"+(crit?"، منهم "+crit+" عاجل":"")+" — دوس لفتح مركز التنبيهات"):"مفيش تنبيهات على شاشة "+scopeName+" — الشكل سليم";
   const chip=$("#alertCount");
   if(chip){
     chip.className="alertCount"+(crit?" crit":warn?" warn":"");
@@ -3246,6 +3398,39 @@ function fixAlert(a){
   save();positionSelBox();easySelSig="";refreshAlerts(true);refreshEasySelected(true);
   toast("اتصلح: "+a.title+" ✨ (Ctrl+Z للتراجع)");
 }
+function previewRearrange(a){
+  const frame=a.frame,el=a.el,kids=[...el.children].map(k=>k.getBoundingClientRect()).filter(x=>x.width>0&&x.height>0);
+  if(!kids.length)return;
+  frame.guideLayer.querySelectorAll(".destGhost").forEach(g=>g.remove());
+  const r=el.getBoundingClientRect(),sc=frame.scale,gap=16;
+  const rtl=el.ownerDocument.defaultView.getComputedStyle(el).direction==="rtl";
+  let x=rtl?r.right-12:r.left+12,y=r.top+12,rowH=0;
+  kids.forEach((k,i)=>{
+    if(rtl){if(x-k.width<r.left+12&&x<r.right-12){x=r.right-12;y+=rowH+gap;rowH=0}}
+    else if(x+k.width>r.right-12&&x>r.left+12){x=r.left+12;y+=rowH+gap;rowH=0}
+    const gx=rtl?x-k.width:x;
+    const g=document.createElement("div");g.className="destGhost";
+    Object.assign(g.style,{left:(gx*sc)+"px",top:(y*sc)+"px",width:(k.width*sc)+"px",height:(k.height*sc)+"px"});
+    if(i===0)g.innerHTML='<span class="tag">👻 معاينة الترتيب الأذكى — المقاسات ثابتة</span>';
+    frame.guideLayer.append(g);
+    x+=rtl?-(k.width+gap):(k.width+gap);rowH=Math.max(rowH,k.height);
+  });
+  toast("دي معاينة الترتيب المقترح بالشبح الأزرق — طبّقه من التنبيه أو سيبه");
+  setTimeout(()=>frame.guideLayer.querySelectorAll(".destGhost").forEach(g=>g.remove()),9000);
+}
+function applyRearrange(a){
+  snapshot();
+  const el=a.el;
+  setProp(a.frame,el,"display","flex",false);
+  setProp(a.frame,el,"flex-direction",a.rearrange.wrap?"row":"column",false);
+  setProp(a.frame,el,"flex-wrap",a.rearrange.wrap?"wrap":"nowrap",false);
+  setProp(a.frame,el,"gap",a.rearrange.gap+"px",false);
+  setProp(a.frame,el,"align-items","flex-start",false);
+  setProp(a.frame,el,"align-content","flex-start",false);
+  a.frame.guideLayer.querySelectorAll(".destGhost").forEach(g=>g.remove());
+  save();positionSelBox();easySelSig="";refreshAlerts(true);refreshEasySelected(true);
+  toast("اتطبق الترتيب الأذكى — العناصر بمقاساتها الطبيعية · Ctrl+Z للتراجع");
+}
 function renderAlerts(){
   const body=$("#smartBody"),status=$("#smartStatus");if(!body)return;
   alertItems=collectAlerts();
@@ -3258,22 +3443,35 @@ function renderAlerts(){
     if(btn){btn.classList.remove("pulse");void btn.offsetWidth;btn.classList.add("pulse")}
   }
   alertKnown=new Set(alertItems.map(a=>a.key));alertsPrimed=true;
+  const scope=alertDevice(),scopeName=deviceLabel(frames.find(f=>f.device===scope)||{device:scope});
+  const critN=alertItems.filter(a=>a.sev===3).length,warnN=alertItems.filter(a=>a.sev===2).length,impN=alertItems.filter(a=>a.sev===1).length;
+  const scopeHtml='<div class="alertScope"><span class="scopeLbl">👁 التنبيهات عن شاشة:</span>'+
+    [["mobile","موبايل"],["tablet","تابلت"],["desktop","كمبيوتر"]].map(([d,n])=>
+      '<button type="button" data-alert-scope="'+d+'" class="'+(d===scope?"on":"")+'">'+n+"</button>").join("")+
+    '<span class="scopeLbl">بس — مشاكل باقي الشاشات مش هتزعجك هنا</span></div>'+
+    '<div class="smartSummary">'+(alertItems.length?
+      (critN?'<span class="c3">🔴 عاجل '+critN+"</span>":"")+(warnN?'<span class="c2">🟠 مهم '+warnN+"</span>":"")+(impN?'<span class="c1">⚪ تحسين '+impN+"</span>":"")
+      :'<span class="c0">✓ شاشة '+scopeName+" سليمة</span>")+"</div>";
   if(!alertItems.length){
-    body.innerHTML='<div class="smartOk">✓ مفيش تنبيهات على العنصر/المجموعة والتعديلات الحالية: تباين واضح، لمس مريح، مفيش قص، والقيم جوه نظام التصميم.</div>';
+    body.innerHTML=scopeHtml+'<div class="smartOk">✓ مفيش تنبيهات على شاشة '+scopeName+": تباين واضح، لمس مريح، مفيش قص، والترتيب مش مزنوق.</div>";
   }else{
     const groups=[[3,"🔴 عاجل — لازم يتصلح"],[2,"🟠 مهم — محتاج مراجعة"],[1,"⚪ تحسين — نظام التصميم"]];
-    body.innerHTML=groups.map(([sev,name])=>{
+    body.innerHTML=scopeHtml+groups.map(([sev,name])=>{
       const list=alertItems.filter(a=>a.sev===sev);if(!list.length)return"";
       return '<details class="alertGroup sev'+sev+'"'+(sev===3?" open":"")+'><summary><span>'+name+'</span><span>'+list.length+'</span></summary>'+
         list.map(a=>{const i=alertItems.indexOf(a);
           return '<div class="alertItem"><div class="tx">'+a.icon+' <b>'+esc(a.title)+'</b><small>'+esc(a.why)+'</small><span class="where">'+esc(a.where)+'</span></div>'+
           '<div class="alertActions"><button type="button" data-alert-locate="'+i+'">📍 حدّد مكانه</button>'+
           (a.props?'<button type="button" class="fix" data-alert-fix="'+i+'">✨ صلّحها</button>':"")+
+          (a.rearrange?'<button type="button" class="preview" data-alert-preview="'+i+'">👻 معاينة الترتيب</button><button type="button" class="fix" data-alert-rearrange="'+i+'">✨ طبّق الترتيب</button>':"")+
           '<button type="button" class="ignore" data-alert-ignore="'+i+'">تجاهل</button></div></div>'}).join("")+"</details>";
     }).join("")+
     (alertItems.filter(a=>a.props).length>1?'<button type="button" class="smartFix" data-alert-fixall="1" style="margin-top:8px">✨ صلّح كل الآمن مرة واحدة</button>':"");
   }
   if(ignoredAlerts.size)body.innerHTML+='<div style="margin-top:8px"><button type="button" class="smartFix" data-alert-unignore="1" style="background:#eef1ed;color:#17201a">إظهار المتجاهل ('+ignoredAlerts.size+')</button></div>';
+  body.querySelectorAll("[data-alert-scope]").forEach(b=>b.onclick=()=>setAlertScope(b.dataset.alertScope));
+  body.querySelectorAll("[data-alert-preview]").forEach(b=>b.onclick=()=>previewRearrange(alertItems[+b.dataset.alertPreview]));
+  body.querySelectorAll("[data-alert-rearrange]").forEach(b=>b.onclick=()=>applyRearrange(alertItems[+b.dataset.alertRearrange]));
   body.querySelectorAll("[data-alert-locate]").forEach(b=>b.onclick=()=>locateAlert(alertItems[+b.dataset.alertLocate]));
   body.querySelectorAll("[data-alert-fix]").forEach(b=>b.onclick=()=>fixAlert(alertItems[+b.dataset.alertFix]));
   body.querySelectorAll("[data-alert-ignore]").forEach(b=>b.onclick=()=>{
@@ -3615,6 +3813,33 @@ window.__easy={insertItem,libById,setEasy};
   bar.innerHTML='<button data-act="style">🎨 الشكل</button><button data-act="fn">🧭 وظيفته ويبقى إيه</button><button data-act="lib">🧩 ضيف عنصر</button><button data-act="undo">↩ تراجع</button>';
   canvas.append(bar);
   let pillTimer=null;
+  const destPill=document.createElement("div");destPill.id="destPill";canvas.append(destPill);
+  window.showDestGhost=function(frame,rect,label){
+    if(!frame||!frame.guideLayer)return;
+    frame.guideLayer.querySelectorAll(".destGhost").forEach(g=>g.remove());
+    const sc=frame.scale,g=document.createElement("div");g.className="destGhost";
+    Object.assign(g.style,{left:(rect.left*sc)+"px",top:(rect.top*sc)+"px",width:(rect.width*sc)+"px",height:(rect.height*sc)+"px"});
+    g.innerHTML='<span class="tag">👻 '+label+'</span>';
+    frame.guideLayer.append(g);
+  };
+  window.clearDestGhost=function(frame){if(frame&&frame.guideLayer)frame.guideLayer.querySelectorAll(".destGhost").forEach(g=>g.remove())};
+  window.offerDestSuggestion=function(frame,el,sug){
+    destPill.innerHTML="<span>👻 الحجم المقترح لمكانه الجديد: <b dir=ltr>"+sug.w+"×"+sug.h+"</b> · "+sug.shape+"</span>"+
+      '<button type="button" class="accept">✓ طبّقه</button><button type="button" class="reject">خليه زي ما هو</button>';
+    destPill.classList.add("show");
+    const close=()=>{destPill.classList.remove("show");clearDestGhost(frame)};
+    destPill.querySelector(".reject").onclick=()=>{close();toast("تمام، فضل بمقاسه الأصلي")};
+    destPill.querySelector(".accept").onclick=()=>{
+      snapshot();
+      setProp(frame,el,"width",sug.w+"px",false);
+      setProp(frame,el,"height",sug.h+"px",false);
+      if(sug.flex)setProp(frame,el,"flex-direction",sug.flex,false);
+      if(sug.wrap)setProp(frame,el,"flex-wrap",sug.wrap,false);
+      save();positionSelBox();close();
+      toast("اتطبق الحجم المقترح "+sug.w+"×"+sug.h+" — اللي جواه بمقاسه الطبيعي · Ctrl+Z للتراجع");
+    };
+    clearTimeout(destPill._h);destPill._h=setTimeout(close,12000);
+  };
   window.showIntent=function(frame,el,intent){
     if(!intent)return;
     pill.innerHTML="🧠 "+intent[1]+"<small>سيب وانت مطمّن — الحفظ تلقائي والتراجع Ctrl+Z</small>";
