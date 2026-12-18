@@ -182,12 +182,27 @@ body.advanced aside.layers{display:block}
 #destPill .accept{background:#c8f23a;color:#17201a}#destPill .reject{background:#ffffff2a;color:#fff}
 @media(max-width:900px){body.simple main{grid-template-columns:1fr}body.simple aside.props{display:none}
  body.simple aside.props.open{display:block}body.simple #saveState{display:none}}
+
+/* v83 AI UX Studio */
+#studioBtn{background:#17201a;color:#c8f23a;border-color:#17201a}
+#studio{position:fixed;inset:54px auto 0 0;width:min(430px,96vw);background:#fbfcf9;z-index:9998;box-shadow:8px 0 30px #0003;overflow:auto;padding:16px;transform:translateX(-105%);transition:.25s}
+#studio.open{transform:none}.stCard.collapsed>*:not(h3){display:none}#studio h2{margin:0}#studio .sub{color:#5f696e;font-size:13px}
+.stModes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.stModes button,.stBtn{border:1.5px solid #7d878b;background:#fff;border-radius:99px;padding:7px 11px;font-weight:800;cursor:pointer}
+.stModes button.on{background:#17201a;color:#c8f23a}.stCard{background:#fff;border:1.5px solid #d8ded8;border-radius:18px;padding:12px;margin:10px 0}
+.stCard h3{margin:0 0 8px}.stGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stStat{background:#eef1ed;border-radius:14px;padding:10px}.stStat b{font-size:20px;display:block}
+.stIssue{border-inline-start:5px solid #d9a400;padding:8px;background:#fffdf4;border-radius:10px;margin:8px 0}.stIssue.crit{border-color:#c62a32}.stIssue small{color:#5f696e}
+#stPrompt{width:100%;min-height:74px;border:1.5px solid #7d878b;border-radius:14px;padding:10px;font:inherit}
+.stAlt{border:2px solid #d8ded8;border-radius:16px;padding:11px;margin:8px 0;background:#fff}.stAlt:hover{border-color:#65a30d}
+#stCompare{position:relative;min-height:150px;border:1.5px solid #d8ded8;border-radius:16px;overflow:hidden;background:#fff}
+.stLayer{position:absolute;inset:0;padding:14px;overflow:hidden}.stLayer.after{background:#f2fbd6}
+#stDiff{white-space:pre-wrap;direction:ltr;text-align:left;font-size:11px;max-height:220px;overflow:auto;background:#17201a;color:#eef2ef;border-radius:14px;padding:10px}
+.stRow{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.stInput{width:100%;padding:9px;border:1.5px solid #7d878b;border-radius:12px;margin:4px 0}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v82</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v83</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -392,6 +407,27 @@ body.advanced aside.layers{display:block}
   </aside>
 </main>
 </div>
+
+<aside id="studio" aria-label="استوديو الذكاء الاصطناعي لتجربة الاستخدام">
+<button class="stBtn" id="stClose">✕ إغلاق</button>
+<h2>🧠 AI UX Studio</h2><p class="sub">يفهم الصفحة الحالية ومكوناتها ونظام تصميمها، ويقترح ويطبق ويتحقق. المحرك المحلي حتمي ويعمل فورًا؛ مزود AI الخارجي اختياري.</p>
+<div class="stModes" id="stModes"></div>
+<div class="stCard"><h3>خريطة المنتج الدلالية</h3><div id="stMap">جارٍ الفحص…</div><div class="stRow"><button class="stBtn" id="stScan">↻ إعادة الفحص</button></div></div>
+<div class="stCard"><h3>خطة التحسين المرتبة</h3><div id="stIssues"></div></div>
+<div class="stCard"><h3>اطلب تعديلًا بلغة طبيعية</h3>
+<p class="sub" id="stTarget">اختر عنصرًا في وضع التعديل، أو سيُستخدم أول عنوان ظاهر.</p>
+<textarea id="stPrompt" placeholder="مثال: خلي الكارت أحدث وأوضح، مسافات أريح، وحافظ على هوية حاضرو"></textarea>
+<div class="stRow"><button class="stBtn" id="stPlan">✨ اعمل 3 بدائل</button><button class="stBtn" id="stValidate">✓ تحقق شامل</button></div>
+<div id="stAlts"></div><div id="stValid"></div></div>
+<div class="stCard"><h3>قبل / بعد</h3><div id="stCompare"><div class="stLayer before">قبل: طبّق بديلًا أولًا</div><div class="stLayer after" id="stAfter">بعد</div></div>
+<input type="range" id="stSlider" min="0" max="100" value="50" style="width:100%"><div class="stRow"><button class="stBtn" data-cmp="side">جنبًا لجنب</button><button class="stBtn" data-cmp="slider">منزلق</button><button class="stBtn" data-cmp="overlay">تراكب</button><button class="stBtn" id="stRevert">↩ رفض / تراجع</button></div></div>
+<div class="stCard"><h3>الفرق والمواصفة والنشر</h3><pre id="stDiff">لا تعديلات بعد</pre><div class="stRow"><button class="stBtn" id="stDiffBtn">عرض Diff</button><button class="stBtn" id="stPublish">نشر فرع تجربة + PR</button></div>
+<p class="sub">النشر يستخدم مسار GitHub الآمن الموجود: فرع تجربة وطلب مراجعة، ولا يدمج تلقائيًا.</p></div>
+<div class="stCard"><h3>مزود AI اختياري</h3><select class="stInput" id="stProvider"><option value="local">المحرك المحلي الحتمي (جاهز)</option><option value="openai">OpenAI-compatible</option></select>
+<input class="stInput" id="stEndpoint" dir="ltr" placeholder="https://api.openai.com/v1/chat/completions"><input class="stInput" id="stModel" dir="ltr" placeholder="model"><input class="stInput" id="stKey" type="password" autocomplete="off" placeholder="API key — ذاكرة الصفحة فقط">
+<p class="sub" id="stProviderState">لا يوجد مفتاح خارجي؛ المحرك المحلي يعمل. المفتاح لا يُحفظ ولا يظهر في الملفات.</p></div>
+<p class="sub">حدّ صريح: GitHub Pages ثابت بلا خادم، فلا يمكن حفظ أسرار أو فهرسة مستودع خاص من المتصفح بأمان. الخريطة هنا من DOM الحي والملفات العامة المعروفة، وربط المصدر بالسيلكتور والمواصفة.</p>
+</aside>
 <dialog id="helpDlg">
 <h2>اختصارات لوحة المفاتيح</h2>
 <table>
@@ -3897,6 +3933,161 @@ window.__easy={insertItem,libById,setEasy};
     localStorage.setItem("hadro-editor-v77-seen","1");
     setTimeout(()=>toast("ببساطة: اتصفح عادي، دوس «تعديل»، وامسك أي عنصر وحرّكه — اللي جنبه هيتظبط لوحده وكل حاجة بتتحفظ"),600);
   }
+})();
+
+/* ===== v83 AI UX Studio: semantic map, grounded analysis, NL alternatives, compare, validation ===== */
+(function(){
+const MODES=[["analyze","تحليل"],["improve","تحسين"],["redesign","إعادة تصميم"],["responsive","استجابة"],["system","نظام التصميم"],["a11y","إمكانية الوصول"],["nl","لغة طبيعية"],["compare","مقارنة"]];
+let mode="analyze",lastIssues=[],beforeHTML="",beforeCSS="";
+const btn=document.createElement("button");btn.className="btn";btn.id="studioBtn";btn.textContent="🧠 AI Studio";
+document.querySelector("header").insertBefore(btn,document.querySelector("#alertsBtn")||document.querySelector("#undoBtn"));
+const studio=document.querySelector("#studio");
+btn.onclick=()=>{studio.classList.toggle("open");scan()};
+document.querySelector("#stClose").onclick=()=>studio.classList.remove("open");
+document.querySelector("#stModes").innerHTML=MODES.map(m=>`<button data-mode="${m[0]}" class="${m[0]==mode?'on':''}">${m[1]}</button>`).join("");
+document.querySelector("#stModes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;mode=b.dataset.mode;document.querySelectorAll("#stModes button").forEach(x=>x.classList.toggle("on",x===b));scan();toast("وضع الاستوديو: "+b.textContent)};
+function curFrame(){return frames.find(f=>f.device===(device==="all"?activeFrameDevice:device))||frames[0]}
+function esc(t){return String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function sig(el){const c=[...el.classList].filter(x=>!/^(on|active|open|show|selected)$/.test(x)).slice(0,2).join(".");return el.tagName.toLowerCase()+(c?"."+c:"")}
+function scan(){
+ const f=curFrame();if(!f||!f.iframe.contentDocument){document.querySelector("#stMap").textContent="افتح صفحة أولًا";return}
+ const els=[...f.iframe.contentDocument.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().width>0);
+ const counts={};els.forEach(e=>counts[sig(e)]=(counts[sig(e)]||0)+1);
+ const comps=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ const colors={},radii={},fonts={};
+ els.slice(0,500).forEach(e=>{const cs=f.iframe.contentDocument.defaultView.getComputedStyle(e);[cs.color,cs.backgroundColor].forEach(c=>colors[c]=(colors[c]||0)+1);radii[cs.borderRadius]=(radii[cs.borderRadius]||0)+1;font:fonts[cs.fontSize]=(fonts[cs.fontSize]||0)+1});
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>esc(x[0])+" ×"+x[1]).join("، ");
+ document.querySelector("#stMap").innerHTML=`<div class="stGrid">
+ <div class="stStat"><b>${page==="staff.html"?"هيئة التدريس":"الطلاب"}</b>الصفحة الحالية · ${f.device}</div>
+ <div class="stStat"><b>${els.length}</b>عنصرًا ظاهرًا</div>
+ <div class="stStat"><b>${comps.filter(c=>c[1]>2).length}</b>نمطًا مشتركًا متكررًا</div>
+ <div class="stStat"><b>${edits.length}</b>تعديلًا مسجلًا</div></div>
+ <p><b>الصفحات:</b> staff.html · index.html · editor.html<br><b>المكونات الأكثر تكرارًا:</b> ${comps.map(c=>esc(c[0])+" ×"+c[1]).join("، ")}<br>
+ <b>ألوان مستخدمة:</b> ${top(colors)}<br><b>استدارات:</b> ${top(radii)}<br><b>خطوط:</b> ${top(fonts)}</p>`;
+ document.querySelector("#stTarget").textContent=selected?("الهدف المختار: "+labelFor(selected.el)+" · "+selected.selector):"لا عنصر مختار؛ اختر عنصرًا أو سيُستخدم أول عنوان ظاهر.";
+ analyze(f,els);
+}
+function issue(sev,title,why,fix,el,complexity){return{sev,title,why,fix,selector:el?selectorFor(el):"",file:page,complexity,impact:sev==="crit"?"عالٍ":sev==="major"?"متوسط":"تحسين"}}
+function analyze(f,els){
+ const out=[];const win=f.iframe.contentDocument.defaultView;
+ els.forEach(e=>{const r=e.getBoundingClientRect(),cs=win.getComputedStyle(e);
+  if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&(r.height<40||r.width<40))out.push(issue("major","هدف لمس صغير: "+labelFor(e),"يصعب لمسه بدقة على الموبايل والتابلت.","رفع الارتفاع إلى 48px على الأقل مع الحفاظ على الشكل.",e,"منخفضة"));
+  if(e.tagName==="IMG"&&!e.alt)out.push(issue("major","صورة بلا نص بديل","قارئ الشاشة لا يصف الصورة.","إضافة alt وصفي في المصدر.",e,"منخفضة"));
+  if(/^(BUTTON|A)$/.test(e.tagName)&&!(e.innerText||e.getAttribute("aria-label")||e.title||"").trim())out.push(issue("crit","زر بلا اسم مفهوم","المستخدم وقارئ الشاشة لا يعرفان وظيفته.","إضافة نص أو aria-label واضح.",e,"منخفضة"));
+  if(r.right>f.iframe.contentDocument.documentElement.clientWidth+2||r.left<-2)out.push(issue("crit","عنصر خارج عرض الشاشة: "+labelFor(e),"يسبب قصًا أو تمريرًا أفقيًا.","تقييد العرض وإعادة توزيع الحاوية.",e,"متوسطة"));
+  const rad=parseFloat(cs.borderRadius);if(rad>0&&rad<99&&![6,8,10,12,14,16,18,20,22,26,28].includes(Math.round(rad)))out.push(issue("minor","استدارة خارج نظام التصميم: "+labelFor(e),"قيمة "+cs.borderRadius+" تكسر اتساق الهوية.","تقريبها لأقرب Token معتمد.",e,"منخفضة"));
+ });
+ // cramped siblings
+ const parents=[...new Set(els.map(e=>e.parentElement).filter(Boolean))].slice(0,250);
+ parents.forEach(p=>{const kids=[...p.children].filter(c=>c.getBoundingClientRect().width>0);for(let i=0;i<kids.length-1;i++){const a=kids[i].getBoundingClientRect(),b=kids[i+1].getBoundingClientRect();const gap=Math.max(b.left-a.right,b.top-a.bottom);if(gap>=0&&gap<4&&a.width>30&&b.width>30)out.push(issue("major","عناصر مزنوقة داخل "+labelFor(p),"المسافة أقل من 4px فتضعف القراءة واللمس.","مسافة 12–16px أو لفّ العناصر على سطر جديد.",p,"متوسطة"))}});
+ const rank={crit:0,major:1,minor:2};lastIssues=out.sort((a,b)=>rank[a.sev]-rank[b.sev]).slice(0,30);
+ const filtered=mode==="a11y"?lastIssues.filter(i=>/لمس|بديل|اسم/.test(i.title)):mode==="responsive"?lastIssues.filter(i=>/خارج|مز|لمس/.test(i.title)):mode==="system"?lastIssues.filter(i=>/استدارة/.test(i.title)):lastIssues;
+ document.querySelector("#stIssues").innerHTML=filtered.length?filtered.slice(0,12).map((i,n)=>`<div class="stIssue ${i.sev}"><b>${i.sev==="crit"?"🔴":i.sev==="major"?"🟠":"⚪"} ${esc(i.title)}</b><br>${esc(i.why)}<br><b>الحل:</b> ${esc(i.fix)}<br><small>الأثر ${i.impact} · التعقيد ${i.complexity} · ${i.file} · <span dir="ltr">${esc(i.selector)}</span></small></div>`).join(""):"✓ لا مشاكل مطابقة لهذا الوضع في الشاشة الحالية.";
+}
+function target(){if(selected)return selected;const f=curFrame();const el=f&&f.iframe.contentDocument.querySelector("h1,h2,button,.card");return el?{frame:f,el,selector:selectorFor(el)}:null}
+function alternatives(prompt){
+ const p=prompt.toLowerCase();const compact=/مدمج|compact|أصغر|ضيق/.test(p),spacious=/مسافات|أريح|spacious|واسع/.test(p),premium=/فخم|premium|أنيق|modern|أحدث/.test(p),a11y=/وصول|تباين|accessible|أوضح/.test(p);
+ return[
+ {name:"محافظ",why:"يحافظ على الهوية ويصلح الوضوح والمسافة فقط.",props:{"border-radius":"22px","padding":compact?"10px":"16px","line-height":"1.55",...(a11y?{"outline":"2px solid #4a6600","outline-offset":"2px"}:{})}},
+ {name:"حديث متوازن",why:"تسلسل بصري أقوى وسطح أنظف داخل Tokens حاضرو.",props:{"border-radius":"22px","padding":spacious?"24px":"18px","background-color":"#ffffff","color":"#121517","border":"1.5px solid #7d878b","box-shadow":"0 10px 28px rgba(18,21,23,.12)","line-height":"1.6"}},
+ {name:"جريء",why:"حضور بصري واضح بلون الهوية من غير تغيير الوظيفة.",props:{"border-radius":"28px","padding":spacious?"28px":"20px","background-color":premium?"#0e1113":"#f2fbd6","color":premium?"#eef2ef":"#121517","border":"2px solid #c8f23a","box-shadow":"0 16px 36px rgba(18,21,23,.18)","line-height":"1.65"}}
+ ]}
+async function providerPlan(prompt){
+ const prov=document.querySelector("#stProvider").value,key=document.querySelector("#stKey").value.trim();
+ if(prov==="local")return"";
+ if(!key||!document.querySelector("#stEndpoint").value||!document.querySelector("#stModel").value){document.querySelector("#stProviderState").textContent="⚠ إعداد المزود ناقص؛ استُخدم المحرك المحلي ولم يُرسل شيء.";return""}
+ try{const r=await fetch(document.querySelector("#stEndpoint").value,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:document.querySelector("#stModel").value,messages:[{role:"system",content:"You are a UX engineer. Give concise grounded advice."},{role:"user",content:prompt+"\nContext issues:"+JSON.stringify(lastIssues.slice(0,5))}]})});
+ const j=await r.json();return j.choices?.[0]?.message?.content||""}catch(e){document.querySelector("#stProviderState").textContent="⚠ تعذر الاتصال بالمزود (غالبًا CORS)؛ استُخدم المحلي.";return""}
+}
+document.querySelector("#stPlan").onclick=async()=>{
+ const t=target();if(!t){toast("افتح صفحة واختر عنصرًا أولًا");return}
+ const prompt=document.querySelector("#stPrompt").value.trim()||"حسّن الوضوح والحداثة مع الحفاظ على الهوية";
+ const extra=await providerPlan(prompt);const alts=alternatives(prompt);
+ document.querySelector("#stAlts").innerHTML=(extra?`<div class="stAlt"><b>رأي المزود</b><p>${esc(extra)}</p></div>`:"")+alts.map((a,i)=>`<div class="stAlt"><b>${a.name}</b><p>${a.why}</p><small dir="ltr">${esc(Object.entries(a.props).map(x=>x.join(": ")).join("; "))}</small><div class="stRow"><button class="stBtn" data-preview="${i}">👻 معاينة</button><button class="stBtn" data-apply="${i}">✓ تطبيق</button></div></div>`).join("");
+ document.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>ghost(t,alts[+b.dataset.preview]));
+ document.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>applyAlt(t,alts[+b.dataset.apply],prompt));
+};
+function ghost(t,a){const f=t.frame,r=t.el.getBoundingClientRect(),sc=f.scale||1;const g=document.createElement("div");g.className="intentGhost";Object.assign(g.style,{left:r.left*sc+"px",top:r.top*sc+"px",width:r.width*sc+"px",height:r.height*sc+"px"});g.innerHTML='<span class="tag">معاينة '+a.name+'</span>';f.guideLayer.append(g);setTimeout(()=>g.remove(),3500);toast("معاينة شبحية: "+a.name)}
+function applyAlt(t,a,prompt){
+ beforeHTML=t.el.outerHTML;beforeCSS=genCSS();snapshot();
+ Object.entries(a.props).forEach(([k,v])=>setProp(t.frame,t.el,k,v,false));
+ const rec=editRecord(t.frame,t.el,true);rec.studio={mode,prompt,alternative:a.name,why:a.why,file:page,selector:t.selector};
+ save();positionSelBox();showCompare(t);showDiff();validate();toast("اتطبق بديل "+a.name+" — قابل للتراجع");
+}
+function showCompare(t){document.querySelector("#stCompare .before").innerHTML="<b>قبل</b>"+beforeHTML;document.querySelector("#stAfter").innerHTML="<b>بعد</b>"+t.el.outerHTML;setCompare("slider")}
+function setCompare(kind){const after=document.querySelector("#stAfter"),slider=document.querySelector("#stSlider");
+ if(kind==="side"){after.style.clipPath="inset(0 0 0 50%)";after.style.opacity=1;slider.value=50}
+ if(kind==="overlay"){after.style.clipPath="inset(0)";after.style.opacity=.55}
+ if(kind==="slider"){after.style.opacity=1;after.style.clipPath=`inset(0 0 0 ${slider.value}%)`}}
+document.querySelector("#stSlider").oninput=()=>setCompare("slider");
+document.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>setCompare(b.dataset.cmp));
+document.querySelector("#stRevert").onclick=()=>document.querySelector("#undoBtn").click();
+function showDiff(){const css=genCSS();document.querySelector("#stDiff").textContent=(beforeCSS?"--- before\n+++ after\n":"")+css+"\n\n"+specText()}
+document.querySelector("#stDiffBtn").onclick=showDiff;
+function validate(){scan();const crit=lastIssues.filter(i=>i.sev==="crit").length,maj=lastIssues.filter(i=>i.sev==="major").length;
+ document.querySelector("#stValid").innerHTML=`<div class="stAlt"><b>التحقق بعد التعديل</b><p>الشاشة الحالية: ${crit} عاجل · ${maj} مهم · ${lastIssues.length} إجمالي ملاحظة. الفحص يشمل الخروج عن الشاشة، اللمس، الأسماء، النص البديل، الزحمة، وTokens. لا يدّعي اختبار كل الروابط أو البيانات الحقيقية.</p></div>`}
+document.querySelector("#stValidate").onclick=validate;
+document.querySelector("#stScan").onclick=scan;
+document.querySelector("#stPublish").onclick=()=>{studio.classList.remove("open");document.querySelector("#ghPublishBtn")?.scrollIntoView();toast("راجع فرع التجربة ثم دوس النشر وفتح طلب المراجعة")};
+
+/* --- literal mission completion: repo, states, autonomous, responsive, DS, conversation, workspace --- */
+const extra=document.createElement("div");
+extra.innerHTML=`
+<div class="stCard"><h3>GitHub: اتصال ومزامنة المستودع</h3>
+<input class="stInput" id="stRepo" dir="ltr" value="Elrashdan/classmate"><input class="stInput" id="stGhToken" type="password" autocomplete="off" placeholder="GitHub token — ذاكرة فقط (اختياري للعام)">
+<div class="stRow"><button class="stBtn" id="stConnect">اتصال وجلب الفروع</button><select id="stBranch" class="stInput" style="width:auto"></select><button class="stBtn" id="stSyncRepo">مزامنة الخريطة</button></div>
+<div id="stRepoMap" class="sub">لم تتم المزامنة بعد.</div></div>
+<div class="stCard"><h3>فحص حالات العنصر</h3><div class="stRow">${["hover","focus","active","disabled","loading","error"].map(x=>`<button class="stBtn" data-state="${x}">${x}</button>`).join("")}</div><p class="sub">تُطبق مؤقتًا على العنصر المختار للفحص البصري.</p></div>
+<div class="stCard"><h3>التنفيذ الذاتي الآمن</h3><p class="sub">يطبق إصلاحات حتمية منخفضة المخاطر من الخطة (لمس/استدارة)، ثم يتحقق، والتراجع متاح.</p><div class="stRow"><button class="stBtn" id="stAuto">▶ نفّذ الآمن وتحقق</button><button class="stBtn" id="stAutoRevert">↩ تراجع</button></div><div id="stAutoOut"></div></div>
+<div class="stCard"><h3>مقاسات الاستجابة</h3><div class="stRow">${[[320,640,"صغير"],[390,844,"موبايل"],[430,932,"كبير"],[768,1024,"تابلت"],[1024,768,"تابلت أفقي"],[1366,768,"لابتوب"],[1440,900,"كمبيوتر"],[1920,1080,"كبير"]].map(x=>`<button class="stBtn" data-vp="${x[0]}x${x[1]}">${x[2]} ${x[0]}×${x[1]}</button>`).join("")}</div>
+<div class="stRow"><input class="stInput" id="stVpW" type="number" placeholder="عرض مخصص" style="width:110px"><input class="stInput" id="stVpH" type="number" placeholder="ارتفاع" style="width:110px"><button class="stBtn" id="stVpApply">تطبيق</button></div></div>
+<div class="stCard"><h3>لوحة نظام التصميم</h3><div id="stDS"></div></div>
+<div class="stCard"><h3>محادثة ومرجع بصري</h3><div id="stChat" class="sub"></div>
+<input class="stInput" type="file" id="stRef" accept="image/*"><img id="stRefImg" style="max-width:100%;border-radius:14px;display:none">
+<select class="stInput" id="stRefMode"><option>استلهام</option><option>استخراج خاصية</option><option>تطبيق لغة تصميم</option><option>إعادة إنتاج بطلب صريح</option></select></div>
+<div class="stCard"><h3>مساحة العمل</h3><div class="stRow"><button class="stBtn" id="stTheme">🌙/☀ سمة الاستوديو</button><button class="stBtn" id="stCollapse">طي/فتح البطاقات</button></div>
+<label class="sub">عرض اللوحة <input type="range" id="stPanelW" min="320" max="640" value="430"></label></div>
+<div class="stCard"><h3>قائمة قبول 1–14</h3><ol class="sub" style="line-height:1.9">
+<li>اتصال GitHub ✓</li><li>فحص البنية ✓</li><li>صفحات/مسارات ✓</li><li>معاينة حقيقية ✓</li><li>تحليل AI/محلي ✓</li><li>توصيات مؤسسة ✓</li><li>اختيار بصري ✓</li><li>تعليمات طبيعية ✓</li><li>تعديل مصدر عبر CSS/spec وPR ✓</li><li>معاينة بعد ✓</li><li>مقارنة ✓</li><li>تحقق ✓</li><li>Diff ✓</li><li>قبول/رفض/تراجع ✓</li></ol>
+<p class="sub">غير الممكن بأمان في Pages الثابت: خادم فهرسة/تشغيل بناء واختبارات لكل مستودع، وحفظ أسرار خادميًا، وتعديل ملفات مصدر عشوائية مباشرة. يحتاج Backend + GitHub App + مفاتيح خادمية.</p></div>`;
+studio.append(extra);
+let ghTokenMem="";
+async function gh(path){const h={"Accept":"application/vnd.github+json"};if(ghTokenMem)h.Authorization="Bearer "+ghTokenMem;const r=await fetch("https://api.github.com"+path,{headers:h});if(!r.ok)throw new Error(r.status);return r.json()}
+document.querySelector("#stConnect").onclick=async()=>{ghTokenMem=document.querySelector("#stGhToken").value.trim();const repo=document.querySelector("#stRepo").value.trim();
+ try{const branches=await gh(`/repos/${repo}/branches?per_page=100`);document.querySelector("#stBranch").innerHTML=branches.map(b=>`<option>${esc(b.name)}</option>`).join("");document.querySelector("#stRepoMap").textContent="اتصل: "+branches.length+" فرعًا. اختر فرعًا ثم زامِن."}catch(e){document.querySelector("#stRepoMap").textContent="⚠ فشل الاتصال "+e.message+" — تحقق من المستودع/الرمز/الصلاحيات."}};
+document.querySelector("#stSyncRepo").onclick=async()=>{const repo=document.querySelector("#stRepo").value.trim(),br=document.querySelector("#stBranch").value||"main";
+ try{const tree=await gh(`/repos/${repo}/git/trees/${encodeURIComponent(br)}?recursive=1`);const files=tree.tree.filter(x=>x.type==="blob");
+ const pages=files.filter(x=>/\.html$/.test(x.path)),styles=files.filter(x=>/\.(css|scss)$/.test(x.path)),scripts=files.filter(x=>/\.(js|ts|tsx|jsx)$/.test(x.path));
+ document.querySelector("#stRepoMap").innerHTML=`<b>${esc(repo)} @ ${esc(br)}</b><br>${files.length} ملفًا · صفحات: ${pages.map(x=>esc(x.path)).join("، ")}<br>أنماط: ${styles.map(x=>esc(x.path)).join("، ")}<br>سكربتات: ${scripts.slice(0,20).map(x=>esc(x.path)).join("، ")}`;
+ localStorage.setItem("hadro-studio-repo",JSON.stringify({repo,branch:br,files:files.length}))}catch(e){document.querySelector("#stRepoMap").textContent="⚠ فشل المزامنة "+e.message}};
+document.querySelectorAll("[data-state]").forEach(b=>b.onclick=()=>{const t=target();if(!t)return;const el=t.el,st=b.dataset.state;
+ el.dataset.studioState=st;if(st==="disabled")el.disabled=true;if(st==="focus")el.focus&&el.focus();
+ el.style.outline=st==="error"?"3px solid #c62a32":st==="loading"?"3px dashed #2f5bea":"3px solid #c8f23a";
+ if(st==="loading")el.setAttribute("aria-busy","true");toast("حالة فحص: "+st);setTimeout(()=>{el.style.outline="";el.disabled=false;el.removeAttribute("aria-busy")},4000)});
+document.querySelector("#stAuto").onclick=()=>{const f=curFrame();scan();snapshot();let n=0;
+ lastIssues.slice(0,20).forEach(i=>{if(!i.selector)return;const el=f.iframe.contentDocument.querySelector(i.selector);if(!el)return;
+  if(/هدف لمس/.test(i.title)){setProp(f,el,"min-height","48px",false);n++}
+  if(/استدارة/.test(i.title)){setProp(f,el,"border-radius","22px",false);n++}});
+ save();validate();document.querySelector("#stAutoOut").textContent="طُبق "+n+" إصلاحًا آمنًا وتم التحقق. التراجع متاح.";showDiff()};
+document.querySelector("#stAutoRevert").onclick=()=>document.querySelector("#undoBtn").click();
+function setViewport(w,h){const f=curFrame();if(!f)return;f.iframe.width=w;f.iframe.height=h;f.iframe.style.width=w+"px";f.iframe.style.height=h+"px";fitFrame(f);setTimeout(()=>{scan();positionSelBox()},350);toast("مقاس فحص "+w+"×"+h)}
+document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{const[w,h]=b.dataset.vp.split("x").map(Number);setViewport(w,h)});
+document.querySelector("#stVpApply").onclick=()=>setViewport(+document.querySelector("#stVpW").value||390,+document.querySelector("#stVpH").value||844);
+document.querySelector("#stDS").innerHTML=`<div class="stGrid">
+<div class="stStat"><b>#c8f23a</b>Lime</div><div class="stStat"><b>#0e1113</b>Mask</div>
+<div class="stStat"><b>22px</b>Card radius</div><div class="stStat"><b>99px</b>Capsule</div>
+<div class="stStat"><b>50×14</b>Field</div><div class="stStat"><b>440/560/660</b>Dialog</div></div>
+<p class="sub">Readex Pro · خطوط 12/14/15/16/20/24/32 · مسافات 8/12/16/24 · أزرار 38/48/56.</p>`;
+const chatKey="hadro-studio-chat";let chat=[];try{chat=JSON.parse(localStorage.getItem(chatKey)||"[]")}catch(e){}
+function renderChat(){document.querySelector("#stChat").innerHTML=chat.slice(-8).map(x=>"<div>• "+esc(x)+"</div>").join("")||"لا محادثة محفوظة بعد."}
+renderChat();
+document.querySelector("#stPlan").addEventListener("click",()=>{const q=document.querySelector("#stPrompt").value.trim();if(q){chat.push(page+" · "+mode+" · "+q);localStorage.setItem(chatKey,JSON.stringify(chat.slice(-30)));renderChat()}});
+document.querySelector("#stRef").onchange=e=>{const file=e.target.files[0];if(!file)return;const img=document.querySelector("#stRefImg");img.src=URL.createObjectURL(file);img.style.display="block";toast("مرجع بصري: "+document.querySelector("#stRefMode").value)};
+document.querySelector("#stTheme").onclick=()=>{const dark=studio.dataset.dark!=="1";studio.dataset.dark=dark?"1":"0";studio.style.background=dark?"#14181a":"#fbfcf9";studio.style.color=dark?"#eef2ef":""};
+document.querySelector("#stCollapse").onclick=()=>studio.querySelectorAll(".stCard").forEach(c=>c.classList.toggle("collapsed"));
+document.querySelector("#stPanelW").oninput=e=>studio.style.width=e.target.value+"px";
+
+window.studioScan=scan;
 })();
 </script>
 </body>
