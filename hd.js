@@ -87,16 +87,16 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const R = (pose, cls, anim) => `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
   const ring = (v, s, w, col, lab) => { s = s || 54; w = w || 6; col = col || "var(--limeink)"; v = Math.max(0, Math.min(100, Number(v) || 0)); const r = (s - w) / 2, c = 2 * Math.PI * r, t = String(lab == null ? Math.round(v) + "%" : lab), fs = Math.round((s - 2 * w) * (t.length > 3 ? .29 : .36));
     return `<div class="ring ${s > 80 ? "big" : ""}" style="width:${s}px;height:${s}px;--rfs:${fs}px"><svg width="${s}" height="${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${w}"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(2)} ${c.toFixed(2)}"/></svg><b class="num">${esc(t)}</b></div>`; };
-  const spark = (a, col) => { if (!a || a.length < 2) return ""; col = col || "var(--limeink)"; const mx = Math.max(...a), mn = Math.min(...a), W = 120, H = 30; const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 2 - (v - mn) / (mx - mn || 1) * (H - 4)).toFixed(1)}`).join(" "); return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
+  const spark = (a, col) => { if (!a || a.length < 2 || !a.some(v => v > 0)) return ""; col = col || "var(--limeink)"; const mx = Math.max(...a), W = 120, H = 30; const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 3 - v / mx * (H - 7)).toFixed(1)}`).join(" "); return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H - 2}" x2="${W}" y2="${H - 2}" stroke="currentColor" stroke-opacity=".28" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
   const LOGO = c => `<svg class="logo ${c || ""}" viewBox="14 22 160 160" aria-hidden="true"><g transform="translate(-14 -6)"><path d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="122" cy="60" r="17" fill="var(--lime)"/></g></svg>`;
   const ini = n => { const p = String(n || "").trim().replace(/^(د\.|أ\.د\.|م\.)\s*/, "").split(/\s+/); return (p[0] || "؟").charAt(0); };
   const avc = n => { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ["", "c1", "c2", "c3", "c4", "c5"][h % 6]; };
   const attrs = a => a ? " " + a : "";
   /* ---------- الهيكل: شريط علوي، تنقّل، قائمة الحساب ---------- */
   // o.items: [{k,l,ic,ctr,n,x6,a}]  o.on  o.me:{name,sub,av}  o.help:{a}
-  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل حاضر</button></div>` : ""}${o.me ? `<button type="button" class="me" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></button>` : ""}</nav>`;
+  const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل مساعد حاضرو</button></div>` : ""}${o.me ? `<button type="button" class="me" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></button>` : ""}</nav>`;
   // o: {title, sub, back:{a}, actions, bell:{n,a}, me:{name}, search}
-  const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
+  const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب وملفي الشخصي" title="الحساب وملفي الشخصي" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
   // o: {name, sub, items:[{ic,t,s,a,dng,hr}]}
   const acct = o => `<div class="pop" data-pop="acct" role="menu" aria-label="الحساب"><div class="who"><span class="av ${avc(o.name)}">${esc(ini(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.sub || "")}</small></div></div><hr>${o.items.map(it => it.hr ? "<hr>" : `<button type="button" role="menuitem" class="mi${it.dng ? " dng" : ""}"${attrs(it.a)}>${I(it.ic)}<span>${esc(it.t)}</span>${it.s ? `<small>${esc(it.s)}</small>` : ""}</button>`).join("")}</div>`;
   // شاشات الترحيب والدخول: الروبوت فوق، والورقة البيضاء تحت (WL في صفحة التصميم)
@@ -132,15 +132,16 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
       <small class="ap-k">الوضع</small>
       <div class="modes">${[["auto", "تلقائي", "a"], ["light", "فاتح", "l"], ["dark", "داكن", "d"]].map(([k, l, c]) => `<button type="button" class="${t === k ? "on" : ""}" data-hd-theme="${k}" aria-pressed="${t === k}"><span class="mp ${c}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div>
       <small class="ap-k">لون الواجهة</small>
-      <div class="pal">${PALS.map(([k, c, l]) => `<button type="button" class="${pal() === k ? "on" : ""}" data-hd-pal="${k}" aria-pressed="${pal() === k}"><i style="background:${c}"></i>${l}</button>`).join("")}</div>
+      <div class="pal">${PALS.map(([k, c, l]) => `<button type="button" class="${pal() === k ? "on" : ""}" data-hd-pal="${k}" aria-pressed="${pal() === k}" aria-label="لون الواجهة: ${l}"><i style="background:${c};box-shadow:inset 0 0 0 1px rgba(127,127,127,.55)">${pal() === k ? "✓" : ""}</i>${l}</button>`).join("")}</div>
       <div class="card ap-row"><div class="t"><b>الحركة</b><small>حركة القوائم والصفحات وحاضر</small></div><button type="button" class="tg ${motionOff() ? "" : "on"}" data-hd-motion role="switch" aria-checked="${!motionOff()}" aria-label="الحركة"><i></i></button></div>
-      <div class="card ap-row"><div class="t"><b>حجم الخط</b><small>${Math.round(fs() * 100)}%</small></div><div class="chips"><button type="button" class="chip" dir="ltr" data-hd-fs="-1" aria-label="تصغير الخط">A−</button><button type="button" class="chip" dir="ltr" data-hd-fs="1" aria-label="تكبير الخط">A+</button></div></div>
+      <div class="card ap-row"><div class="t"><b>حجم الخط</b><small>${Math.round(fs() * 100)}%</small></div><div class="chips" dir="ltr"><button type="button" class="chip" data-hd-fs="-1" aria-label="تصغير الخط">A−</button><button type="button" class="chip" data-hd-fs="1" aria-label="تكبير الخط">A+</button></div></div>
     </div>`;
     return sheet("look", body, { title: "المظهر", label: "المظهر" });
   }
 
   /* ---------- التشغيل: فتح وإغلاق القوائم والنوافذ ---------- */
   const openK = new Set();
+  function syncHidden(root) { (root || D).querySelectorAll(".pop[data-pop],.sht[data-pop]").forEach(p => { const on = p.classList.contains("on") || p.classList.contains("st"); p.toggleAttribute("inert", !on); p.setAttribute("aria-hidden", String(!on)); }); }
   function appOf(el) { return (el && el.closest && (el.closest(".app") || el.closest(".screen"))) || D.querySelector(".screen .app"); }
   function place(p, btn, app) {
     if (!btn || !app) return;
@@ -158,7 +159,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const app = appOf(btn); if (!app) return false;
     const p = app.querySelector(`.pop[data-pop="${k}"],.sht[data-pop="${k}"]`); if (!p) return false;
     app.querySelectorAll(".pop.on,.sht.on").forEach(x => { if (x !== p) { x.classList.remove("on"); openK.delete(x.dataset.pop); } });
-    p.classList.add("on"); app.classList.add("ov"); openK.add(k); place(p, btn, app);
+    p.classList.add("on"); app.classList.add("ov"); openK.add(k); syncHidden(app); place(p, btn, app);
     p.dispatchEvent(new CustomEvent("hd-open", { bubbles: true }));
     const isSh = p.classList.contains("sht"), f = p.querySelector("[autofocus]") || (isSh ? (p.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea") || (p.tabIndex = -1, p)) : p.querySelector(".mi,button:not([data-close]):not(.dng),input")); if (f && !matchMedia("(hover:none)").matches) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
     return true;
@@ -166,7 +167,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   function close(app) {
     app = app || D.querySelector(".screen .app"); if (!app) return;
     app.querySelectorAll(".pop.on,.sht.on").forEach(x => { x.classList.remove("on"); x.dispatchEvent(new CustomEvent("hd-close", { bubbles: true })); });
-    app.classList.remove("ov"); openK.clear();
+    app.classList.remove("ov"); openK.clear(); syncHidden(app);
   }
   function toggle(k, btn) { const app = appOf(btn), p = app && app.querySelector(`[data-pop="${k}"]`); if (p && p.classList.contains("on")) { close(app); return false; } return open(k, btn); }
   /* b392: نظام رسائل سريعة عام — كل رسالة إعلامية/نجاح/معلومة تظهر popup
@@ -210,7 +211,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const app = el.querySelector(".app"); if (app && (mini || (!was && st.get("cm_hd_mini") === "1"))) app.classList.add("mini"); if (app) { if (was) app.classList.add("calm"); miniLab(app); }
     openK.clear();
     keep.forEach(k => { const p = el.querySelector(`[data-pop="${k}"]`); if (p) { p.classList.add("on"); openK.add(k); if (app) app.classList.add("ov"); } });
-    el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]").forEach(p => { openK.add(p.dataset.pop); if (app) app.classList.add("ov"); });
+    el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]").forEach(p => { openK.add(p.dataset.pop); if (app) app.classList.add("ov"); }); syncHidden(el);
     Object.keys(vals).forEach(id => { const i = D.getElementById(id); if (i && !i.value && el.contains(i)) i.value = vals[id]; });
     const n = el.querySelector(".main"); if (n && top) n.scrollTop = top;
     if (foc) { const f = D.getElementById(foc); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
@@ -224,7 +225,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     was.forEach(([k, sty]) => { const p = el.querySelector(`[data-pop="${k}"]`); if (!p) { openK.delete(k); return; }
       p.style.transition = "none"; if (sty) p.setAttribute("style", sty + ";transition:none"); p.classList.add("on"); openK.add(k);
       void p.offsetWidth; requestAnimationFrame(() => { p.style.transition = ""; }); });
-    if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov");
+    if (app && !app.querySelector(".pop.on,.sht.on")) app.classList.remove("ov"); syncHidden(el);
   }
   function leave(el) { el.classList.remove("screen", "dark"); el.style.zoom = ""; el.style.removeProperty("--fs"); delete el.dataset.pal; D.body.classList.remove("hd"); D.documentElement.classList.remove("dk"); openK.clear(); }
   // زرار تصغير القائمة: النص والوصف حسب الحالة
@@ -240,14 +241,14 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const op = t.closest("[data-open]"); if (op) { e.preventDefault(); toggle(op.dataset.open, op); return; }
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
-    const pl = t.closest("[data-hd-pal]"); if (pl) { st.set("cm_hd_pal", pl.dataset.hdPal); look(); scr.querySelectorAll("[data-hd-pal]").forEach(b => { const on = b === pl; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
+    const pl = t.closest("[data-hd-pal]"); if (pl) { st.set("cm_hd_pal", pl.dataset.hdPal); look(); scr.querySelectorAll("[data-hd-pal]").forEach(b => { const on = b === pl; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const i = b.querySelector("i"); if (i) i.textContent = on ? "✓" : ""; }); return; }
     const mo = t.closest("[data-hd-motion]"); if (mo) { const off = !motionOff(); st.set("cm_hd_motion", off ? "off" : ""); if (off) D.documentElement.dataset.motion = "off"; else delete D.documentElement.dataset.motion; mo.classList.toggle("on", !off); mo.setAttribute("aria-checked", !off); return; }
     const fz = t.closest("[data-hd-fs]"); if (fz) { const i = Math.max(0, Math.min(FS.length - 1, FS.indexOf(fs()) + +fz.dataset.hdFs)); st.set("cm_hd_fs", String(FS[i])); look(); const s = fz.closest(".ap-row"); if (s) s.querySelector("small").textContent = Math.round(FS[i] * 100) + "%"; return; }
     const sg = t.closest(".seg button,.days button"); if (sg && !sg.hasAttribute("data-keep-seg")) { sg.parentElement.querySelectorAll(".on").forEach(x => x.classList.remove("on")); sg.classList.add("on"); }
     // نقرة على عنصر في قائمة الحساب تقفلها
     if (t.closest(".pop .mi")) close(app);
   });
-  D.addEventListener("keydown", e => { if (e.key === "Escape" && openK.size) { close(); } });
+  D.addEventListener("keydown", e => { if (e.key !== "Escape") return; const dd = D.querySelector("details.dd[open]"); if (dd) { dd.open = false; const sm = dd.querySelector("summary"); if (sm) sm.focus(); return; } if (openK.size) close(); });
   if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => look()); } catch (e) {} }
   new MutationObserver(() => look()).observe(D.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   D.addEventListener("cm-look", () => look());

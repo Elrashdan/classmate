@@ -55,7 +55,7 @@
       const rooms = r => new Set([r.room, ...r.team.map(t => t.room)].flatMap(x => String(x || "").split("/")).map(x => x.trim().replace(/^ا(تيلي)/, "أ$1").replace(/ة(\s|$)/g, "ه$1")).filter(x => x && !/خارج|برجولا|[اأ]ونلاين|online/i.test(x)));
       const ra = rooms(a), sharedR = [...rooms(b)].filter(x => ra.has(x));
       const msg = [...new Set(shared.map(s => s.n))].map(n => `${n} في «${a.title}» و«${b.title}»`).concat(sharedR.map(r => `${r} محجوز لـ«${a.title}» و«${b.title}»`));
-      if (msg.length) { (out[a.id] = out[a.id] || []).push(...msg); (out[b.id] = out[b.id] || []).push(...msg); }
+      if (msg.length) { [a.id,b.id].forEach(id => { out[id] = [...new Set([...(out[id]||[]), ...msg])]; }); }
     }
     return out;
   }
@@ -81,7 +81,7 @@
       return;
     }
     el.innerHTML = `<section class="panel tt-wrap">
-      <div class="panel-h"><div><div class="eyebrow">${esc(tt.academic_year)} · ${TERMS[tt.term]} · ${CM.n(C.slots.length, CM.W.course)} في الجدول${tt.published ? ` · <span class="chip ok">منشور للطلبة</span>` : ` · <span class="chip warn">مسودة (الطلبة لا يرونه)</span>`}</div><h2>الجدول الدراسي وتوزيع العمل</h2></div>
+      <div class="panel-h"><div><div class="eyebrow">${esc(tt.academic_year)} · ${TERMS[tt.term]} · ${C.slots.length} موعدًا في الجدول${tt.published ? ` · <span class="chip ok">منشور للطلبة</span>` : ` · <span class="chip warn">مسودة (الطلبة لا يرونه)</span>`}</div><h2>الجدول الدراسي وتوزيع العمل</h2></div>
         <div class="row">
           ${X.list.length > 1 ? `<select id="ttPick" aria-label="الجدول">${X.list.map(x => `<option value="${x.id}" ${x.id === tt.id ? "selected" : ""}>${esc(x.academic_year)} · ${TERMS[x.term]}</option>`).join("")}</select>` : ""}
           ${CM.dd("تصدير", [`<button class="dd-i" id="ttXls">إكسل (نفس شكل الجدول الرسمي)</button>`, `<button class="dd-i" id="ttPdf">PDF للطباعة</button>`, X.who ? `<button class="dd-i" id="ttXlsWho">جدول ${esc(X.who.split("|")[1])} فقط</button>` : ""], { end: true })}
@@ -97,7 +97,7 @@
         ${X.mode === "day" ? `<div class="tt-days days">${tt.days.map(d => `<button class="${X.day === d ? "on" : ""}" aria-pressed="${X.day === d}" data-ttd="${d}"><b>${DAY[d]}</b></button>`).join("")}</div>` : ""}
         ${X.mode !== "load" ? `<label class="tt-who"><span class="small muted">إبراز:</span><select id="ttWho"><option value="">كل الفريق</option>${people.map(p => `<option value="${esc(p.k + "|" + p.n)}" ${X.who === p.k + "|" + p.n ? "selected" : ""}>${esc(p.n)} (${CM.n(p.periods, CM.W.period)})</option>`).join("")}</select></label>` : ""}
       </div>
-      ${nCf ? `<div class="tt-cf"><span class="ico r">${HI("warn")}</span><div><b>في ${CM.n(nCf, CM.W.course)} تعارض</b><small>الشخص نفسه أو المكان نفسه في الوقت نفسه. المواد المتعارضة عليها إطار أحمر، اضغطها لعرض التفاصيل.</small></div></div>` : ""}
+      ${nCf ? `<div class="tt-cf"><span class="ico r">${HI("warn")}</span><div><b>في ${nCf} موعدًا تعارض</b><small>الشخص نفسه أو المكان نفسه في الوقت نفسه. المواعيد المتعارضة عليها إطار أحمر، اضغطها لعرض التفاصيل.</small></div><button type="button" class="btn sm out" id="ttCf" aria-pressed="${!!X.cfOnly}">${X.cfOnly ? "عرض الكل" : "عرض المتعارضة فقط"}</button></div>` : ""}
       ${!C.cohorts.length ? `<div class="tt-empty">${HE("ابدأ بإضافة الفرق والشعب", "wave")}${admin ? `<button class="btn sm primary pri" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
         : X.mode === "day" ? dayGrid(cf) : X.mode === "week" ? weekGrid(cf) : loadHtml(people)}
       <p class="small muted tt-legend">${tt.periods.map((p, i) => `الفترة ${PN[i]}: ${rng(p.from, p.to)}`).join(" · ")}</p>
@@ -109,7 +109,7 @@
   function peopleList() {
     const C = X.cur, m = new Map();
     C.slots.forEach(s => { const per = s.p_to - s.p_from + 1; const seen = new Set(); s.team.forEach(t => t.staff.forEach(p => { const k = staffKey(p); if (seen.has(k)) return; seen.add(k); const o = m.get(k) || { k, n: p.n, e: p.e, kind: p.k, periods: 0, slots: [] }; o.periods += per; o.slots.push(s); m.set(k, o); })); });
-    return [...m.values()].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "lec" ? -1 : 1) || b.periods - a.periods || a.n.localeCompare(b.n, "ar"));
+    return [...m.values()].sort((a, b) => b.periods - a.periods || a.n.localeCompare(b.n, "ar"));
   }
   const whoHas = s => { if (!X.who) return null; const k = X.who.split("|")[0]; return s.team.some(t => t.staff.some(p => staffKey(p) === k)); };
 
@@ -117,17 +117,17 @@
     const c = X.cur.cohorts.find(x => x.id === s.cohort_id) || { groups: [] }, gs = slotGroups(s, c);
     const same = s.team.length <= 1 && (!s.team[0] || !s.team[0].g);
     const hit = whoHas(s), rooms = [...new Set([s.room, ...s.team.map(t => t.room)].filter(Boolean))];
-    const teamLines = same ? (s.team[0] ? [s.team[0].staff.map(p => p.n).join(CM.sep)] : []) : s.team.filter(t => t.staff.length).map(t => `<b>${gName(t.g)}</b> ${t.staff.map(p => p.n).join(CM.sep)}`);
+    const teamLines = same ? (s.team[0] ? [s.team[0].staff.map(p => esc(p.n)).join(CM.sep)] : []) : s.team.filter(t => t.staff.length).map(t => `<b>مجموعة ${esc(gName(t.g))}</b> ${t.staff.map(p => esc(p.n)).join(CM.sep)}`);
     return `<button class="tt-s ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}" style="grid-column:${s.p_from} / span ${s.p_to - s.p_from + 1}">
       <b>${esc(s.title)}</b>
-      <span class="tt-meta">${s.groups && s.groups.length ? `مج ${s.groups.map(gName).join("،")}` : `${CM.n(gs.length, CM.W.group)}`}${rooms.length ? ` · <i class="tt-room">${esc(rooms.join(" / "))}</i>` : ""}</span>
+      <span class="tt-meta">${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).sort().join("، ")}` : `${CM.n(gs.length, CM.W.group)}`}${rooms.length ? ` · <i class="tt-room">${esc(rooms.join(" / "))}</i>` : ""}</span>
       ${compact ? "" : teamLines.length ? `<span class="tt-team">${teamLines.map(l => `<span>${l.replace(/^(?!<b>)/, "")}</span>`).join("")}</span>` : `<span class="tt-team muted">بدون فريق بعد</span>`}
     </button>`;
   }
   function dayCell(c, d, cf, compact) {
     const tt = X.cur.tt, P = tt.periods.length;
     if ((c.off_days || []).includes(d)) return `<div class="tt-off">إجازة</div>`;
-    const ss = X.cur.slots.filter(s => s.cohort_id === c.id && s.day === d).sort((a, b) => a.p_from - b.p_from);
+    const ss = X.cur.slots.filter(s => s.cohort_id === c.id && s.day === d && (!X.cfOnly || cf[s.id])).sort((a, b) => a.p_from - b.p_from);
     return `<div class="tt-day" style="--P:${P}">
       ${X.ctx.isAdmin ? `<div class="tt-bg">${Array.from({ length: P }, (_, i) => `<button class="tt-add" data-tta="${c.id}|${d}|${i + 1}" aria-label="إضافة مادة ${DAY[d]} الفترة ${PN[i]}" title="إضافة مادة">+</button>`).join("")}</div>` : ""}
       <div class="tt-fg">${ss.map(s => slotHtml(s, cf, compact) + (X.ctx.isAdmin && s.groups && s.groups.length && c.groups.some(g => !s.groups.includes(g)) ? `<button class="tt-add2" data-tta="${c.id}|${d}|${s.p_from}|${s.p_to}|${c.groups.filter(g => !s.groups.includes(g) && !ss.some(o => o !== s && o.p_from <= s.p_to && o.p_to >= s.p_from && o.groups.includes(g))).join(",")}" style="grid-column:${s.p_from} / span ${s.p_to - s.p_from + 1}">+ مادة لباقي المجموعات</button>` : "")).join("")}</div></div>`;
@@ -140,7 +140,7 @@
   }
   function weekGrid(cf) {
     const tt = X.cur.tt;
-    return `<div class="tt-scroll"><table class="ttg week"><thead><tr><th class="tt-c">الفرقة</th>${tt.days.map(d => `<th>${DAY[d]}<div class="tt-ph" style="--P:${tt.periods.length}">${tt.periods.map((p, i) => `<span>${ar(i + 1)}</span>`).join("")}</div></th>`).join("")}</tr></thead>
+    return `<div class="tt-scroll"><table class="ttg week"><thead><tr><th class="tt-c">الفرقة</th>${tt.days.map(d => `<th>${DAY[d]}<div class="tt-ph" style="--P:${tt.periods.length}">${tt.periods.map((p, i) => `<span title="الفترة ${PN[i]}">${ar(i + 1)}</span>`).join("")}</div></th>`).join("")}</tr></thead>
       <tbody>${X.cur.cohorts.map(c => `<tr>${cohortTh(c)}${tt.days.map(d => `<td>${dayCell(c, d, cf, true)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   function loadHtml(people) {
@@ -226,14 +226,14 @@
     const today = new Date().getDay();
     return `<section class="panel tt-wrap tt-mob">
       <div class="tt-tb">${pick}${flt}${more}</div>
-      <div class="tt-st">${tt.published ? `<span class="chip ok">منشور للطلبة</span>` : `<span class="chip warn">مسودة: الطلبة لا يرونه</span>`}<span>${CM.n(C.slots.length, CM.W.course)} في الجدول</span></div>
+      <div class="tt-st">${tt.published ? `<span class="chip ok">منشور للطلبة</span>` : `<span class="chip warn">مسودة: الطلبة لا يرونه</span>`}<span>${C.slots.length} موعدًا في الجدول</span></div>
       ${msg}
       ${X.newOpen ? newFormHtml() : ""}
       ${X.setOpen ? settingsHtml() : ""}
       ${X.cohortEdit ? cohortFormHtml() : ""}
       <div class="tkseg seg tt-seg" role="tablist">${[["day", "يومًا بيوم"], ["week", "الأسبوع كله"], ["load", "توزيع العمل"]].map(([k, l]) => `<button class="${X.mode === k ? "on" : ""}" data-ttm="${k}">${l}</button>`).join("")}</div>
       ${X.mode === "day" ? `<div class="tt-days days" role="tablist">${tt.days.map(d => `<button class="${X.day === d ? "on" : ""}" aria-pressed="${X.day === d}" data-ttd="${d}">${DAY[d]}${d === today ? `<i title="اليوم"></i>` : ""}</button>`).join("")}</div>` : ""}
-      ${nCf && X.mode !== "load" ? `<button class="tt-cfr ${X.cfOnly ? "on" : ""}" id="ttCf" aria-pressed="${!!X.cfOnly}"><span class="ico r">${HI("warn")}</span><span class="tt-cft"><b>${CM.n(nCf, CM.W.course)} فيها تعارض</b><small>${X.cfOnly ? "تظهر المتعارضة فقط. اضغط لعرض الكل." : "اضغط لعرض المواد المتعارضة فقط."}</small></span></button>` : ""}
+      ${nCf && X.mode !== "load" ? `<button class="tt-cfr ${X.cfOnly ? "on" : ""}" id="ttCf" aria-pressed="${!!X.cfOnly}"><span class="ico r">${HI("warn")}</span><span class="tt-cft"><b>${nCf} موعدًا فيها تعارض</b><small>${X.cfOnly ? "تظهر المتعارضة فقط. اضغط لعرض الكل." : "اضغط لعرض المواد المتعارضة فقط."}</small></span></button>` : ""}
       ${!C.cohorts.length ? `<div class="tt-empty">${HE("ابدأ بإضافة الفرق والشعب", "wave")}${admin ? `<button class="btn sm primary pri" id="ttAddC2">إضافة فرقة</button>` : ""}</div>`
         : X.mode === "day" ? phDay(X.day, cf) : X.mode === "week" ? phWeek(cf) : phLoad(people)}
     </section>

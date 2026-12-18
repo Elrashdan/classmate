@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b326"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b412"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b408">
+<link rel="stylesheet" href="hd-2.css?v=b412">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b410"></script>
+<script src="common.js?v=b412"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b325"></script>
+<script src="timetable.js?v=b412"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b328"></script>
+<script src="hd.js?v=b412"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -811,6 +811,7 @@
     if (elective || ncManual) { const l = $("#ncLevel"); l.onchange = () => { if (tb) tb.hidden = !(prog === "خاص" || +l.value >= 3); }; }
     nb.hidden = !ncManual;
     info.hidden = !e;
+    const sv = $("#ncSave"); if (sv) sv.disabled = !(e || (ncManual && ($("#ncName")||{}).value && $("#ncName").value.trim()));
     if (e) info.innerHTML = `<b>${esc(e.n.replace(/\*$/, ""))}</b><span>${[e.p ? e.p + " " + e.c : e.c, e.l ? LEVELS[e.l] + " · " + SEMS(e.s) : "مقرر اختياري: اختر مستوى الطلبة", catProg(e) === "خاص" ? PROGRAMS["خاص"] : e.tr || (e.l ? "تخصص عام" : ""), e.cr ? CM.n(e.cr, CM.W.credit) + "" : "", e.cw != null && e.tot ? "أعمال فصلية " + e.cw + (e.ex ? " · امتحان " + e.ex : "") : ""].filter(Boolean).map(esc).join(" · ")}</span>${e.note ? `<small class="muted">${esc(e.note)}</small>` : ""}`;
   }
   /* ---------- الصفحة الرئيسية (أيقونات كبيرة) والملف الشخصي ---------- */
@@ -1035,7 +1036,7 @@
     const sub = nx ? `<b>${esc(nx.when)}</b>${nx.what ? " · " + esc(nx.what) : ""}` : has ? `${D.sessions.length ? "أُقيمت " + CM.n(D.sessions.length, CM.W.lecture) : "لم تبدأ أي محاضرة بعد"} · ${CM.n(D.enroll.length, CM.W.student)}` : "";
     const btn = canRun(c) ? `<button type="button" class="btn lime" style="flex:1" data-tile="live">${H.I("play")} ${soon ? "ابدأ المحاضرة" : "ابدأ محاضرة الآن"}</button>` : `<button type="button" class="btn out" style="flex:1" data-tile="reg">${H.I("grid")} افتح الكشف</button>`;
     return `<div class="vis dhero" id="dhHero"><div class="dh-t"><div><span class="dh-eb">${nx ? (nx.today ? "التالية اليوم" : "المحاضرة التالية") : "المحاضرة"}</span><b class="dh-n">${esc(c.name)}</b>${sub ? `<small>${sub}</small>` : ""}</div>${H.R("point", "dh-rb", 1)}</div>
-      <div class="now-a">${btn}<button type="button" class="btn out" data-tile="reg">${H.I("grid")} الكشف</button></div></div>`;
+      <div class="now-a">${btn}<button type="button" class="btn out" data-tile="reg">${H.I("grid")} افتح الكشف</button></div></div>`;
   }
   function dhKpis(c) {
     const has = D && D.cid === c.id;
@@ -1047,27 +1048,27 @@
     if (done.length > 1) { const k = Math.max(1, Math.ceil(done.length / 8)); for (let i = k; i < done.length + k; i += k) { const ss = done.slice(0, Math.min(i, done.length)); wS.push(D.enroll.filter(e => CM.lvl(dhAbsUpTo(e, ss)) > 0).length); } }
     const aps = (D.appeals || []).filter(a => a.status === "pending"), oldA = aps.reduce((m, a) => Math.max(m, ageDays(a.created_at)), 0);
     const wk = n => { const a = Array(n).fill(0); (D.appeals || []).forEach(x => { const w = Math.floor(ageDays(x.created_at) / 7); if (w < n) a[n - 1 - w]++; }); return a; };
-    const ung = D.tasks.filter(t => t.mode === "submit" && !collectOnly(t)).map(t => [t, Object.values(D.subs[t.id] || {}).filter(x => x.submitted_at && x.grade == null).length]).filter(x => x[1]);
+    const ung = D.tasks.filter(t => t.mode === "submit" && !collectOnly(t)).map(t => [t, taskRows(t).filter(e => { const x = subOf(t, e.student_code); return x && x.submitted_at && x.grade == null && !x.rejected_at; }).length]).filter(x => x[1]);
     const ungN = ung.reduce((s, x) => s + x[1], 0);
     const daily = n => { const a = Array(n).fill(0); D.tasks.forEach(t => Object.values(D.subs[t.id] || {}).forEach(x => { if (x.submitted_at) { const d = Math.floor(ageDays(x.submitted_at)); if (d < n) a[n - 1 - d]++; } })); return a; };
     const last = st.length > 1 ? st[st.length - 1].pct - st[st.length - 2].pct : null;
     const K = [
-      { t: "report", l: "نسبة الحضور", v: avg, u: "%", e: last == null ? (st.length ? "محاضرة واحدة مغلقة" : "لم تُغلق أي محاضرة بعد") : (last >= 0 ? "+" : "−") + Math.abs(last) + "% في آخر محاضرة", c: last == null ? "" : last >= 0 ? "up" : "dn", sp: st.slice(-8).map(x => x.pct) },
-      { t: "report", l: "لديهم إنذار", v: warnN, e: lv[3] + lv[4] ? CM.n(lv[3] + lv[4], CM.W.student) + " في الإنذار النهائي أو الانسحاب" : warnN ? "لا أحد في الإنذار النهائي" : "كل الطلبة منتظمون", c: lv[3] + lv[4] ? "dn" : "", sp: wS, bad: 1 },
+      { t: "report", l: "نسبة الحضور", v: avg, u: "%", e: last == null ? (st.length ? "محاضرة واحدة مغلقة" : "لم تُغلق أي محاضرة بعد") : `<bdi class="num" dir="ltr">${last >= 0 ? "+" : "−"}${Math.abs(last)}%</bdi> في آخر محاضرة`, c: last == null ? "" : last >= 0 ? "up" : "dn", sp: st.slice(-8).map(x => x.pct) },
+      { t: "report", l: "لديهم إنذار", v: warnN, e: lv[3] + lv[4] ? CM.t("{0} في الإنذار النهائي أو الانسحاب", [CM.n(lv[3] + lv[4], CM.W.student)]) : warnN ? "لا أحد في الإنذار النهائي" : "كل الطلبة منتظمون", c: lv[3] + lv[4] ? "dn" : "", sp: wS, bad: 1 },
       { t: "tasks", l: "تظلمات", v: aps.length, e: aps.length ? "أقدمها " + ago(new Date(Date.now() - oldA * 864e5).toISOString()) : "لا توجد تظلمات مفتوحة", c: "", sp: wk(6) },
       { t: "tasks", l: "للتصحيح", v: ungN, e: ung.length ? (ung.length === 1 ? "في تكليف واحد" : ung.length === 2 ? "في تكليفين" : "في " + ung.length + " تكليفات") : "صُحّحت كل التسليمات", c: "", sp: daily(14) }
     ];
     return `<div class="g4" id="dhKpis">${K.map(k => `<button type="button" class="kpi" data-tile="${k.t}"><small>${k.l}</small><b data-count="${k.v == null ? "" : k.v}" data-u="${k.v != null && k.u ? k.u : ""}">${k.v == null ? "—" : k.v}${k.v != null && k.u ? k.u : ""}</b><em class="${k.c}">${k.e}</em>${H.spark(k.sp, k.bad ? "var(--red)" : "var(--limeink)")}</button>`).join("")}</div>`;
   }
   function dhChart(c) {
-    const head = `<div class="ch"><h4>الحضور في كل محاضرة</h4></div>`;
+    const head = `<div class="ch"><h4>الحضور في كل محاضرة</h4><small class="mut">الأقدم يمينًا والأحدث يسارًا · المحور من <bdi class="num" dir="ltr">0%</bdi> إلى <bdi class="num" dir="ltr">100%</bdi></small></div>`;
     if (!D || D.cid !== c.id) return `<div class="card" id="dhChart">${head}${H.loading("جارٍ تحميل المحاضرات…")}</div>`;
     const gs = groupsOf(); if (dhGrp !== "all" && !gs.includes(dhGrp)) dhGrp = "all";
     const rows = dhGrp === "all" ? D.enroll : D.enroll.filter(e => e.grp === dhGrp);
     const st = lectureStats(D.sessions, rows).filter(x => x.own).slice(-12);
     const grp = gs.length > 1 ? `<div class="chips-r">${["all", ...gs].map(g => `<button type="button" class="chip${dhGrp === g ? " on" : ""}" data-dhg="${esc(g)}" aria-pressed="${dhGrp === g}">${g === "all" ? "كل المجموعات" : "المجموعة " + esc(g)}</button>`).join("")}</div>` : "";
-    return `<div class="card" id="dhChart">${head}${grp}${st.length ? `<div class="bars-k"><span><i class="k-n"></i>نسبة الحضور في كل محاضرة</span><span><i class="k-c"></i>آخر محاضرة</span><span><i class="k-l"></i>أقل من 80%</span><span><i class="k-t"></i>حد الحرمان 75%</span></div>
-      <div class="bars">${st.map((x, i) => `<div role="button" tabindex="0" data-tile="reg" title="${esc(`المحاضرة ${x.s.n}: ${x.pct}% · ${x.pres} من ${x.own} حضروا${x.mk ? " · " + x.mk + " تعويضي" : ""} · ${CM.fmtD(x.s.started_at)}`)}"><i style="height:${Math.max(3, x.pct)}%" data-v="${x.pct}%" class="${x.pct < 80 ? "lo" : ""}${i === st.length - 1 ? " cur" : ""}"></i><small>${CM.lang === "en" ? "L" : "م"}${x.s.n}</small></div>`).join("")}<span class="ln75">75%</span></div>` : H.empty("لا محاضرات مغلقة بعد", "think", "بعد إغلاق أول محاضرة تظهر هنا نسبة الحضور في كل محاضرة.")}</div>`;
+    return `<div class="card" id="dhChart">${head}${grp}${st.length ? `<div class="bars-k"><span><i class="k-n"></i>نسبة الحضور في كل محاضرة</span><span><i class="k-c"></i>آخر محاضرة</span><span><i class="k-l"></i>أقل من <bdi class="num" dir="ltr">80%</bdi></span><span><i class="k-t"></i>خط <bdi class="num" dir="ltr">75%</bdi></span></div>
+      <div class="bars">${st.map((x, i) => `<div role="button" tabindex="0" data-tile="reg" title="${esc(`المحاضرة ${x.s.n}: ${x.pct}% · ${x.pres} من ${x.own} حضروا${x.mk ? " · " + x.mk + " تعويضي" : ""} · ${CM.fmtD(x.s.started_at)}`)}"><i style="height:${Math.max(3, x.pct)}%" data-v="${x.pct}%" class="${x.pct < 80 ? "lo" : ""}${i === st.length - 1 ? " cur" : ""}"></i><small><bdi dir="${CM.lang === "en" ? "ltr" : "rtl"}">${CM.lang === "en" ? "L" : "م"}${x.s.n}</bdi></small></div>`).join("")}<span class="ln75"><bdi class="num" dir="ltr">75%</bdi></span></div>` : H.empty("لا محاضرات مغلقة بعد", "think", "بعد إغلاق أول محاضرة تظهر هنا نسبة الحضور في كل محاضرة.")}</div>`;
   }
   // المادة → المجموعة الأولى في الكشف بلون ثابت
   const KC = { appeal: "r", petition: "b", att: "l", warn: "a", grade: "r" };
@@ -1083,7 +1084,7 @@
     if (!l.length) return `<div class="card pad0" id="dhTodo">${head(0)}${H.empty("لا شيء ينتظرك", "peace", "عمل ممتاز. ستظهر هنا التسليمات والتظلمات وطلبات الحضور حين تصل.")}</div>`;
     return `<div class="card pad0" id="dhTodo">${head(l.length)}${l.slice(0, 6).map(it => { const k = FK[it.kind] || FK.appeal, d = ageDays(it.since), late = d >= 3;
       return `<div class="row" data-key="${esc(bKey(it))}"><span class="ico ${KC[it.kind] || "l"}">${H.I(KI[it.kind] || "bell")}</span><div class="t"><b>${esc(it.title)}</b><small>${it.detail ? esc(msaDetail(it.detail)) + " · " : ""}${esc(it.course || "")}${it.course ? " · " : ""}<span class="${late ? "t-bad" : ""}">${it.kind === "att" && it.live ? "المحاضرة جارية" : esc(ago(it.since))}</span></small></div>
-        <div class="ra"><button type="button" class="btn sm" data-dhgo="${esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""))}" aria-label="${esc((GO[it.kind] || "افتح") + ": " + it.title)}">${GO[it.kind] || "افتح"}</button><button type="button" class="ib s" data-dhok="${esc(bKey(it))}|${it.n}" title="تم، أخفِ هذا التنبيه حتى يستجد شيء" aria-label="تم، أخفِ هذا التنبيه: ${esc(it.title)}">${H.I("check")}</button></div></div>`; }).join("")}
+        <div class="ra"><button type="button" class="btn sm" data-dhgo="${esc(it.course_id + "|" + it.kind + "|" + (it.ref || "") + "|" + ((it.codes || [])[0] || ""))}" aria-label="${esc((GO[it.kind] || "افتح") + ": " + it.title)}">${GO[it.kind] || "افتح"}</button><button type="button" class="ib s" data-dhok="${esc(bKey(it))}|${it.n}" title="تم، أخفِ هذا التنبيه حتى يستجد شيء" aria-label="تم، أخفِ هذا التنبيه: ${esc(it.title)}">${H.I("check")}<span>تم</span></button></div></div>`; }).join("")}
       ${l.length > 6 ? `<button type="button" class="row lnk-row" data-dhall>اعرض كل التنبيهات (${l.length})</button>` : ""}</div>`;
   }
   function dhDayHtml() {
@@ -1106,7 +1107,7 @@
     if (view !== "home") return; const c = course();
     const r = (id, h) => { const el = $("#" + id); if (el && h) el.outerHTML = h; };
     const t = dhHiHtml(c), tt = document.querySelector(".top .ttl"); if (tt) tt.innerHTML = `<b>${t.title}</b><small>${t.sub}</small>`;
-    r("dhHero", c && dhHero(c)); r("dhDay", dhDayHtml()); r("dhTodo", dhTodoHtml()); wireDash();
+    r("dhHero", c && dhHero(c)); if (c) { r("dhKpis", dhKpis(c)); r("dhChart", dhChart(c)); } r("dhDay", dhDayHtml()); r("dhTodo", dhTodoHtml()); wireDash();
   }
   function wireDash() {
     const root = $("#hdMain"); if (!root) return;
@@ -1127,7 +1128,7 @@
   function dhAnim(el) {
     if (!el) return; const red = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off"; if (red) return;
     el.querySelectorAll("[data-count]").forEach(b => { const to = +b.dataset.count, u = b.dataset.u || ""; if (!b.dataset.count || !to) return; const t0 = performance.now();
-      const step = t => { const k = Math.min(1, (t - t0) / 750), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(to * e) + u; if (k < 1) requestAnimationFrame(step); }; b.textContent = "0" + u; requestAnimationFrame(step); });
+      const step = t => { if (!b.isConnected) return; const k = Math.min(1, (t - t0) / 750), e = 1 - Math.pow(1 - k, 3); b.textContent = (k < 1 ? Math.round(to * e) : to) + u; if (k < 1) requestAnimationFrame(step); }; b.textContent = "0" + u; requestAnimationFrame(step); });
   }
   /* ---------- موادي ---------- */
   let cArch = false;
@@ -1141,7 +1142,7 @@
     const rl = x => { const r = role(x); return r === "ta" ? "معيد" : r === "co" ? "محاضر مشارك" : r === "viewer" || r === "admin" ? "متابعة" : ""; };
     const yrs = [...new Set(all.map(x => x.academic_year).filter(Boolean))];
     const tLab = k => k === "all" ? "كل الفصول" : TERMS[k].replace("الفصل الدراسي ", "الفصل ");
-    const pLab = [fYear === "all" ? "كل الأعوام" : fYear, tLab(fTerm)].join(" · ");
+    const pLab = [fYear === "all" ? "كل الأعوام" : "\u2066" + fYear + "\u2069", tLab(fTerm)].join(" · ");
     const pChip = (attr, v, cur, lab) => `<button type="button" class="pchip${cur === v ? " on" : ""}" ${attr}="${esc(v)}" aria-pressed="${cur === v}">${cur === v ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>` : ""}${lab}</button>`;
     const filt = `<details class="dd crs-prd"><summary aria-label="اختيار العام والفصل"><span class="prd-i" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="prd-t"><small>الفترة</small><b>${esc(pLab)}</b></span><svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="dd-m prd-m"><div class="dd-h">العام الدراسي</div><div class="prd-g">${["all", ...yearList()].map(v => pChip("data-pky", v, fYear, (v === "all" ? "كل الأعوام" : esc(v)) + (v === nowYear() ? " · الحالي" : ""))).join("")}</div>
@@ -1149,9 +1150,9 @@
     const base = cArch ? courses.filter(x => x.archived) : filtered().filter(x => !x.archived), sAll = cAllOn();
     const scope = cScopeOn() ? `<div class="crs-scope" role="group" aria-label="المواد المعروضة"><button type="button" class="${sAll ? "" : "on"}" data-cscope="0" aria-pressed="${!sAll}">موادي في الجدول<i>${base.filter(mineC).length}</i></button><button type="button" class="${sAll ? "on" : ""}" data-cscope="1" aria-pressed="${sAll}">كل مواد القسم<i>${base.length}</i></button></div>` : "";
     const card = (x, i) => { const s = D && D.cid === x.id ? D : null, st = s ? lectureStats(s.sessions, s.enroll) : null, avg = st && st.length ? Math.round(st.reduce((a, y) => a + y.pct, 0) / st.length) : null, g = ug(x.id), w = wn(x.id), on = lv(x.id), r = rl(x);
-      return `<button type="button" class="card crs" data-pkc="${x.id}"><div style="display:flex;gap:10px;align-items:center"><span class="ico ${cols[i % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0;text-align:start"><b>${esc(x.name)}</b><small class="mut" style="display:block">${[cCode(x) ? `<bdi dir="ltr">${esc(cCode(x))}</bdi>` : "", esc(clsLabel(x))].filter(Boolean).join(" · ")}</small></div>${on ? `<span class="chip ok">جارية</span>` : r ? `<span class="chip">${r}</span>` : ""}</div>
+      return `<button type="button" class="card crs" data-pkc="${x.id}"><div style="display:flex;gap:10px;align-items:center"><span class="ico ${cols[i % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0;text-align:start"><b>${esc(x.name)}</b><small class="mut crs-meta">${[cCode(x) ? `<bdi class="num" dir="ltr">${esc(cCode(x))}</bdi>` : "", esc(clsLabel(x).replace(/\d{4}\/\d{4}/, m => "\u2066" + m + "\u2069"))].filter(Boolean).join(" · ")}</small></div>${on ? `<span class="chip ok">جارية</span>` : r ? `<span class="chip">${r}</span>` : ""}</div>
         <div class="crs-s"><div><b class="num" data-crsn="${x.id}">${s ? s.enroll.length : crsN[x.id] != null ? crsN[x.id] : "—"}</b><small>طالب</small></div><div><b class="num" data-crsa="${x.id}">${avg != null ? avg + "%" : crsA[x.id] != null ? crsA[x.id] + "%" : "—"}</b><small>حضور</small></div><div><b class="num">${g}</b><small>للتصحيح</small></div></div>
-        <small class="mut" style="text-align:start">${w ? `<span class="t-bad">${CM.n(w, CM.W.student)} وصلوا إلى إنذار جديد</span>` : x.no_owner ? "لم يُحدَّد محاضر بعد" : esc(ownerName(x) || "")}</small></button>`; };
+        <small class="mut crs-owner">${w ? `<span class="t-bad">${CM.n(w, CM.W.student)} وصلوا إلى إنذار جديد</span>` : x.no_owner ? "لم يُحدَّد محاضر بعد" : esc(ownerName(x) || "")}</small></button>`; };
     return `<div class="stack"><div class="crs-top"><div class="seg crs-seg" data-keep-seg><button type="button" class="${cArch ? "" : "on"}" data-carch="0">الحالية<i>${cur.length}</i></button><button type="button" class="${cArch ? "on" : ""}" data-carch="1">الأرشيف<i>${arc.length}</i></button></div>${canCreate() ? `<button type="button" class="btn sm pri only-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : ""}${cArch ? "" : filt}</div>${scope}
       ${list.length ? `<div class="g3">${list.map(card).join("")}</div>` : cScopeOn() && !cAllOn() ? H.empty(cArch ? "لا مواد مسنَدة إليك في الأرشيف" : "لا مواد مسنَدة إليك في هذه الفترة", "think", "اختر «كل مواد القسم» لترى باقي المواد" + (cArch ? "." : "، أو غيّر الفترة.")) : H.empty(cArch ? "لا مواد في الأرشيف" : courses.length ? "لا مواد بهذا الاختيار" : "لا توجد مواد بعد", cArch ? "sleep" : "think", cArch ? "" : courses.length ? "غيّر العام أو الفصل لتظهر موادك." : canCreate() ? "أضف أول مادة من اللائحة." : "عندما تُضاف إلى مادة ستظهر هنا.")}</div>`;
   }
@@ -1191,7 +1192,7 @@
     crsCounts(); crsAttWatch(root);
     root.querySelectorAll("[data-carch]").forEach(b => b.onclick = () => { cArch = b.dataset.carch === "1"; render(); });
     root.querySelectorAll("[data-cscope]").forEach(b => b.onclick = () => { cAll = b.dataset.cscope; render(); });
-    root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); });
+    root.querySelectorAll(".crs[data-pkc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.pkc; store.set("cm_course", curId); view = "course"; sview = "courses"; ctab = "live"; store.set("cm_tab", ctab); flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; tkFind = ""; tkStuQ = ""; startState = null; loadCourse().catch(showErr); });
     root.querySelectorAll("[data-pky]").forEach(b => b.onclick = () => { fYear = b.dataset.pky; store.set("cm_year", fYear); render(); });
     root.querySelectorAll("[data-pkt]").forEach(b => b.onclick = () => { fTerm = b.dataset.pkt; store.set("cm_term", fTerm); render(); });
   }
@@ -1208,7 +1209,8 @@
   function wireSearch() {
     const i = $("#topQ"), box = $("#topQR"); if (!i || !box) return;
     const KN = { c: "مادة", s: "طالب", t: "تكليف" };
-    const draw = () => { const r = dhSearch(i.value); box.hidden = !i.value.trim();
+    const xb = $("#topQX"); if (xb) xb.onclick = () => { i.value = ""; xb.hidden = true; box.hidden = true; i.focus(); };
+    const draw = () => { const r = dhSearch(i.value); box.hidden = !i.value.trim(); if (xb) xb.hidden = !i.value; i.closest(".sq").classList.toggle("has-q", !!i.value);
       box.innerHTML = r.length ? r.map(x => `<button type="button" class="sq-it" data-sqk="${x.k}" data-sqi="${esc(x.id)}"><em>${KN[x.k]}</em><span><b>${esc(x.t)}</b><small>${esc(x.s || "")}</small></span></button>`).join("") : `<p class="small muted" style="padding:10px 12px">لا توجد نتائج${D ? "" : " (افتح مادة للبحث في طلبتها)"}.</p>`;
       box.querySelectorAll("[data-sqk]").forEach(b => b.onclick = () => { const k = b.dataset.sqk, id = b.dataset.sqi; i.value = ""; box.hidden = true; retSave();
         if (k === "c") { curId = id; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); return; }
@@ -1285,10 +1287,10 @@
       const d = bVis(feed.dept), a = feed.admin || {}, list = filt(d), late = d.filter(it => lateCls(it) === " late").length;
       body = `${a.requests || a.tickets ? `<div class="bl-q">${a.requests ? `<button class="walert-c info" data-goat="requests"><span><b>طلبات تسجيل (${a.requests})</b><small>معيدون ومحاضرون بانتظار موافقتك</small></span><em>مراجعة ←</em></button>` : ""}${a.tickets ? `<button class="walert-c info" data-goat="inbox"><span><b>رسائل بانتظار ردك (${a.tickets})</b><small>استفسارات وشكاوى ومقترحات</small></span><em>فتح ←</em></button>` : ""}</div>` : ""}
         <p class="small muted bl-hint">ما ينتظر الرد في مواد الزملاء، الأقدم أولًا. «تذكير الفريق» يرسل لهم إشعارًا على الهاتف، و«فتح» يدخلك المادة لتتصرف بنفسك.</p>
-        <div class="cchips bl-f">${kinds.map(k => `<button type="button" class="cchip" data-blf="${k}" aria-pressed="${bellF === k}">${k === "all" ? "الكل " + d.length : FK[k].t + " " + d.filter(it => it.kind === k).length}</button>`).join("")}<button type="button" class="cchip" data-blf="late" aria-pressed="${bellF === "late"}">متأخر ${late}</button></div>
+        <div class="cchips bl-f">${kinds.filter(k => k === "all" || d.some(it => it.kind === k)).map(k => `<button type="button" class="cchip" data-blf="${k}" aria-pressed="${bellF === k}">${k === "all" ? "الكل " + d.length : FK[k].t + " " + d.filter(it => it.kind === k).length}</button>`).join("")}${late ? `<button type="button" class="cchip" data-blf="late" aria-pressed="${bellF === "late"}">متأخر ${late}</button>` : ""}</div>
         ${list.length ? bellGroups(list, true) : `<div class="bl-empty">${d.length ? "لا شيء في هذا التصنيف." : "كل المواد مُتابَعة، لا شيء متأخر."}</div>`}`;
     }
-    p.innerHTML = `<div class="bl-h"><b>التنبيهات</b><button class="btn xs ${bellCount() ? "primary" : "ghost"}" id="bellAll" title="يصفّر عداد الجرس">قراءة الكل</button><button class="btn xs ghost" id="bellRef" title="تحديث">↻</button><button class="btn xs ghost" id="bellX" aria-label="إغلاق">✕</button></div>
+    p.innerHTML = `<div class="bl-h"><b>التنبيهات</b><button class="btn xs ${bellCount() ? "primary" : "ghost"}" id="bellAll" title="يصفّر عداد الجرس">قراءة الكل</button><button class="btn xs ghost" id="bellRef" title="تحديث التنبيهات" aria-label="تحديث التنبيهات">↻ تحديث</button><button class="btn xs ghost" id="bellX" aria-label="إغلاق">✕</button></div>
       ${adm ? `<div class="bl-tabs" role="tablist"><button role="tab" data-blt="mine" aria-selected="${bellTab === "mine"}">تنبيهاتي <i>${bVis(feed.mine).length + (feed.unread || 0)}</i></button><button role="tab" data-blt="dept" aria-selected="${bellTab === "dept"}">متابعة القسم <i>${bVis(feed.dept).length + (+feed.admin.requests || 0) + (+feed.admin.tickets || 0)}</i></button></div>` : ""}
       <div class="bl-b">${body}</div>`;
     $("#bellX").onclick = bellClose;
@@ -1409,7 +1411,7 @@
   }
   function profileHtml() {
     const p = myStaff(), mine = courses.slice().sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar"));
-    const rl = x => { const r = role(x); return r === "owner" ? "صاحب المادة" : r === "co" ? "محاضر مشارك" : r === "ta" ? "معيد" : "مسؤول"; };
+    const rl = x => { const r = role(x); return r === "owner" ? "صاحب المادة" : r === "co" ? "محاضر مشارك" : r === "ta" ? "معيد" : r === "viewer" ? "متابعة" : "مسؤول"; };
     const own = mine.filter(x => role(x) !== "admin");
     const nm = p.name || me.name || "", ini = esc(nm.trim().charAt(0) || "?"), meta = [p.title, ROLE[me.role], p.specialty].filter(Boolean);
     return `<div class="pf">
@@ -1418,7 +1420,7 @@
       <div class="pf-id"><div class="pf-eb">ملفي الشخصي</div><h2>${esc(nm)}</h2>
         ${meta.length ? `<div class="pf-tags">${meta.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
         <div class="pf-mail" dir="ltr">${esc(me.email)}</div></div>
-      <div class="pf-stats"><div><b>${own.length}</b><span>مواد</span></div><div><b>${own.filter(x => role(x) === "owner").length}</b><span>صاحبها</span></div><div><b>${own.filter(x => role(x) === "ta").length}</b><span>معيد فيها</span></div></div>
+      <div class="pf-stats"><div><b>${own.length}</b><span>مواد</span></div><div><b>${own.filter(x => role(x) === "owner").length}</b><span>صاحبها</span></div><div><b>${own.filter(x => role(x) === "co").length}</b><span>محاضر مشارك</span></div><div><b>${own.filter(x => role(x) === "ta").length}</b><span>معيد فيها</span></div>${own.some(x => !["owner","co","ta"].includes(role(x))) ? `<div><b>${own.filter(x => !["owner","co","ta"].includes(role(x))).length}</b><span>متابعة</span></div>` : ""}</div>
     </section>
     <div class="pf-grid">
     <section class="pf-card prof"><h3>بياناتي</h3><p class="pf-sub">تظهر هذه البيانات للطلبة وفريق المادة.</p>
@@ -1428,14 +1430,14 @@
         <label class="f"><span>التخصص</span><input type="text" id="prSpec" value="${esc(p.specialty || "")}" maxlength="120" placeholder="مثلًا: العمارة الداخلية"></label>
         <label class="f"><span>الهاتف (اختياري)</span><input type="tel" id="prPhone" dir="ltr" value="${esc(p.phone || "")}" maxlength="30"></label>
       </div>
-      <div class="pf-act"><button class="btn primary" id="prSave">حفظ</button><span class="small" id="prMsg"></span></div>
+      <div class="pf-act"><button class="btn primary" id="prSave" disabled>حفظ</button><span class="small" id="prMsg"></span></div>
     </section>
     <section class="pf-card"><h3>تغيير البريد المسجل</h3><p class="pf-sub">البريد الحالي:</p><p class="pf-cur-email" dir="ltr"><bdi>${esc(me.email)}</bdi></p><p class="pf-sub">سنرسل تأكيدًا إلى البريد الجديد، ويظل الدخول بالبريد الحالي حتى تؤكده. جلستك الحالية تظل مفتوحة.</p>
       <div class="settings">
         <label class="f"><span>البريد الجديد</span><input type="email" id="emNew" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
         <label class="f"><span>كلمة السر الحالية</span><input type="password" id="emPw" dir="ltr" autocomplete="current-password"></label>
       </div>
-      <div class="pf-act"><button class="btn primary" id="emSave">إرسال تأكيد البريد الجديد</button><span class="small" id="emMsg"></span></div>
+      <div class="pf-act"><button class="btn primary" id="emSave" disabled>إرسال تأكيد البريد الجديد</button><span class="small" id="emMsg"></span></div>
     </section>
     <section class="pf-card"><h3>موادي <span class="pf-n">${own.length}</span></h3>
       ${own.length ? `<div class="pf-list">${own.map(x => `<button type="button" class="pf-c" data-opc="${x.id}"><span class="pf-ci" aria-hidden="true">${esc((x.name || "?").trim().charAt(0))}</span><span class="pf-ct"><b>${esc(x.name)}</b><small>${esc(clsLabel(x))}</small></span>${x.archived ? `<span class="chip none">أرشيف</span>` : ""}<span class="chip ${role(x) === "ta" ? "warn" : "ok"}">${rl(x)}</span><svg class="pf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`).join("")}</div>` : `<div class="empty">لا توجد مواد مسجّل فيها بعد.</div>`}
@@ -1456,7 +1458,7 @@
       else if (g === "newc") sGo("newc");
       H.scrollTop();
     });
-    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; if (sview === "live") sview = "courses"; loadCourse().catch(showErr); });
+    document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; sview = "courses"; ctab = "live"; store.set("cm_tab", ctab); flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; tkFind = ""; startState = null; loadCourse().catch(showErr); });
     const em = $("#emSave"); if (em) em.onclick = async () => {
       const m = $("#emMsg"), email = $("#emNew").value.trim().toLowerCase(), pw = $("#emPw").value;
       const sayEm = (t, ok) => { m.className = "small " + (ok ? "ok-t" : "bad-t"); m.textContent = t; };
@@ -1477,7 +1479,13 @@
       } catch (e) { sayEm(errText(e)); }
       em.disabled = false;
     };
-    const ps = $("#prSave"); if (ps) ps.onclick = async () => {
+    const ps = $("#prSave");
+    if (ps) { const ids = ["prName","prTitle","prSpec","prPhone"], orig = ids.map(id => ($("#"+id)||{}).value || "");
+      const chk = () => { ps.disabled = !$("#prName").value.trim() || ids.every((id,i) => $("#"+id).value === orig[i]); };
+      ids.forEach(id => { const el = $("#"+id); if (el) el.addEventListener("input", chk); if (el) el.addEventListener("change", chk); }); chk(); }
+    const emB = $("#emSave"); if (emB) { const chkEm = () => { emB.disabled = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#emNew").value.trim()) || !$("#emPw").value; };
+      ["emNew","emPw"].forEach(id => $("#"+id).addEventListener("input", chkEm)); chkEm(); }
+    if (ps) ps.onclick = async () => {
       const m = $("#prMsg"); ps.disabled = true;
       try { await rpc("staff_update_me", { p_name: $("#prName").value, p_title: $("#prTitle").value, p_specialty: $("#prSpec").value, p_phone: $("#prPhone").value });
         const r = await sb.from("staff").select("*").order("name"); if (!r.error) staff = r.data; me.name = $("#prName").value.trim(); m.className = "small ok-t"; m.textContent = "حُفظت بياناتك."; }
@@ -1497,7 +1505,7 @@
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: "موادي", sub: "", back: 1 };
     if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
-    if (view === "courses") { const cur = scopedC(courses).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة" : CM.n(cur, CM.W.course)) : "" }; }
+    if (view === "courses") { const cur = scopedC(filtered()).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة في الفترة المعروضة" : CM.n(cur, CM.W.course) + " في الفترة المعروضة") : "لا مواد في الفترة المعروضة" }; }
     if (view === "admin") return { title: me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
     if (view === "timetable") return { title: "الجدول الدراسي", sub: isDept() ? "الأيام والفترات والأماكن" : "كما نشره المسؤول" };
     if (view === "profile") return { title: "ملفي الشخصي", sub: ROLE[me.role] || "" };
@@ -1506,7 +1514,7 @@
   function sUngraded() { const it = feed && feed.mine ? gOf(bVis(feed.mine)).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
   function sTop(c) {
     const t = sTitle(c);
-    const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
+    const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s sq-x" id="topQX" aria-label="مسح البحث" hidden>${H.I("x")}</button><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
     const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
     return { title: t.title, sub: t.sub, back: t.back === 2 ? { a: 'data-sret' } : t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } };
   }
@@ -1532,17 +1540,17 @@
     return H.sheet("pw", `<div class="stack" id="pwForm"><p class="mut">عيّن كلمة سر لتدخل بها بعد ذلك دون انتظار رسالة على البريد. ثماني خانات على الأقل.</p>
       <label class="fld"><span>كلمة السر الجديدة</span><input type="password" id="pwNew" autocomplete="new-password" data-nokeep></label>
       <label class="fld"><span>أعد كتابتها</span><input type="password" id="pwNew2" autocomplete="new-password" data-nokeep></label>
-      <div class="msg-l" id="pwMsg" role="status"></div>
-      <div class="acts"><button type="button" class="btn pri" id="pwSave">احفظ كلمة السر</button><button type="button" class="btn out" id="pwCancel" data-close>إلغاء</button></div></div>`, { title: "كلمة السر", label: "كلمة السر" });
+      <div class="msg-l" id="pwMsg" role="status">اكتب 8 خانات على الأقل، ويفضل مزج حروف وأرقام.</div>
+      <div class="acts"><button type="button" class="btn pri" id="pwSave" disabled>احفظ كلمة السر</button><button type="button" class="btn out" id="pwCancel" data-close>إلغاء</button></div></div>`, { title: "كلمة السر", label: "كلمة السر" });
   }
   function sNewCSheet() {
     if (!canCreate()) return "";
     return H.sheet("newc", `<div class="stack" id="newCForm"><p class="mut">اختر البرنامج والفصل الدراسي، ثم المادة من القائمة، فتُملأ بقية بياناتها من اللائحة: المستوى والشعبة والكود والساعات والدرجات العظمى.</p>
       <div class="g2 fgrid">${classFields("nc")}
-        <label class="fld" style="grid-column:1/-1"><span>المادة (من اللائحة)</span><select id="ncCat"></select></label>
+        <label class="fld" style="grid-column:1/-1"><span>المادة (من اللائحة)</span><select id="ncCat" data-spick aria-label="المادة من اللائحة"></select></label>
         <div class="cat-info" id="ncInfo" style="grid-column:1/-1" hidden></div>
         <label class="fld" id="ncNameBox" style="grid-column:1/-1" hidden><span>اسم المادة</span><input type="text" id="ncName" placeholder="اكتب اسم المادة كما في اللائحة"></label></div>
-      <div class="acts"><button type="button" class="btn pri" id="ncSave">${H.I("plus")} أضف المادة</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { title: "مادة جديدة", label: "مادة جديدة", cls: "wide" });
+      <div class="acts"><button type="button" class="btn pri" id="ncSave" disabled>${H.I("plus")} أضف المادة</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { title: "مادة جديدة", label: "مادة جديدة", cls: "wide" });
   }
 
   /* استجابة لحظية: عند لمس تنقّل ثقيل غير جاهز يظهر هيكل تحميل خفيف فورًا بنفس أبعاد الشاشة،
@@ -1618,7 +1626,7 @@
       const id = curId || (recentCourses()[0] || courses[0] || {}).id;
       if (!id) { view = "courses"; render(); return; }
       sview = "grade"; ctab = "tasks"; store.set("cm_tab", ctab);
-      gradeSeg = "grade"; tkQ2 = "list"; qTask = null; tkSel = null; tkStu = null;
+      gradeSeg = "grade"; tkQ2 = "list"; qTask = null; tkSel = null; tkStu = null; tkFind = ""; try { store.set("cm_tkgrp_" + id, "all"); } catch (e) {}
       if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; render(); loadCourse().catch(showErr); }
       else { view = "course"; render(); }
     }
@@ -1773,8 +1781,8 @@
     if (pgKept[key] || pgCache[key]) return;
     const main = app.querySelector(".app .main"), cur = app.querySelector(".app .pg:not([data-kept])");
     if (!main || !cur) return;
-    const keep = { gradeSeg, tkQ2, tkLay, ctab };
-    gradeSeg = "grade"; tkQ2 = "list"; ctab = "tasks";
+    const keep = { gradeSeg, tkQ2, tkLay, ctab, sview };
+    gradeSeg = "grade"; sview = "grade"; tkQ2 = "list"; ctab = "tasks";
     const host = document.createElement("div");
     host.className = "pg sv-course ct-tasks"; host.dataset.key = key;
     host.innerHTML = courseBody(c);
@@ -1782,10 +1790,10 @@
     pgGeom(host, cur);
     host.dataset.kept = "1"; host.setAttribute("aria-hidden", "true"); try { host.inert = true; } catch (e) {}
     host.style.opacity = "0"; host.style.pointerEvents = "none";
-    try { renderTasks(); host.dataset.h = host.offsetHeight; } catch (e) { host.remove(); gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab; return; }
+    try { renderTasks(); host.dataset.h = host.offsetHeight; } catch (e) { host.remove(); gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab; sview = keep.sview; return; }
     pgKept[key] = host;
     if (pgRO) pgRO.observe(host);
-    gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab;
+    gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab; sview = keep.sview;
   }
   function render() {
     unlockScroll();
@@ -1891,7 +1899,11 @@
     const out = $("#out"); if (out) out.onclick = () => signOut();
     ["#goHelp", "#goHelp2"].forEach(s => { const gh = $(s); if (gh) gh.onclick = () => openStaffHelp(); });
     const pwm = (t, ok) => { const m = $("#pwMsg"); if (m) { m.className = "msg-l " + (ok ? "ok-t" : "bad-t"); m.textContent = t; } };
-    const pws = $("#pwSave"); if (pws) pws.onclick = async () => {
+    const pws = $("#pwSave");
+    if (pws) { const chkPw = () => { const a = $("#pwNew").value, b = $("#pwNew2").value; pws.disabled = a.length < 8 || a !== b;
+      pwm(a.length && a.length < 8 ? "بقي " + (8 - a.length) + " خانات على الأقل." : a && b && a !== b ? "كلمتا السر غير متطابقتين." : a.length >= 8 && a === b ? "كلمة السر جاهزة للحفظ." : "اكتب 8 خانات على الأقل، ويفضل مزج حروف وأرقام.", a.length >= 8 && a === b); };
+      ["pwNew","pwNew2"].forEach(id => $("#"+id).addEventListener("input", chkPw)); chkPw(); }
+    if (pws) pws.onclick = async () => {
       const a = $("#pwNew").value, b2 = $("#pwNew2").value;
       if (a.length < 8) return pwm("ثماني خانات على الأقل.");
       if (a !== b2) return pwm("كلمتا السر غير متطابقتين.");
@@ -1906,7 +1918,7 @@
     document.querySelectorAll("#cpList [data-pkc]").forEach(b => b.addEventListener("click", () => H.close()));
     if (view === "timetable") TT.open({ el: $("#ttArea"), rpc: (f, a) => rpc(f, a), isAdmin: isDept(), me, staff, courses, loadExcelJS, saveWb }).catch(e => { $("#ttArea").innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; });
     wireClass("nc");
-    const ncc = $("#ncCat"); if (ncc) { ncRefresh(); ncc.onchange = ncChose; }
+    const ncc = $("#ncCat"); if (ncc) { ncRefresh(); ncc.onchange = ncChose; const nn = $("#ncName"); if (nn) nn.oninput = ncChose; }
     const ncs = $("#ncSave"); if (ncs) ncs.onclick = async () => {
       if (ncs.disabled) return;   // ضغطة واحدة بس
       const e = ncManual ? null : CAT[+$("#ncCat").value];
@@ -2103,14 +2115,14 @@
       lvWireTop(el);
       const sf = $("#startForm"), sfOpen = sf && sf.closest(".sht.on");
       if (sf) sf.innerHTML = `
-        ${gs.length > 1 ? `<div><small class="mut">من الحاضر؟</small><div class="seg ss-seg" role="group" aria-label="المجموعة" data-keep-seg style="margin-top:6px">${gs.map(g => `<button type="button" data-ssg="${esc(g)}" class="${g === (ssGrp ?? sugg) ? "on" : ""}">مج ${esc(g)}<i>${D.enroll.filter(e => e.grp === g).length}</i></button>`).join("")}<button type="button" data-ssg="" class="${(ssGrp ?? sugg) === "" ? "on" : ""}">الدفعة كلها</button></div></div>` : ""}
+        ${gs.length > 1 ? `<div><small class="mut">من الحاضر؟</small><div class="seg ss-seg" role="group" aria-label="المجموعة" data-keep-seg style="margin-top:6px">${gs.map(g => `<button type="button" data-ssg="${esc(g)}" class="${g === (ssGrp ?? sugg) ? "on" : ""}">مجموعة ${esc(g)}<i>${D.enroll.filter(e => e.grp === g).length}</i></button>`).join("")}<button type="button" data-ssg="" class="${(ssGrp ?? sugg) === "" ? "on" : ""}">الدفعة كلها</button></div></div>` : ""}
         <div class="g2"><label class="fld">نوع المحاضرة<select id="sKind"><option value="hall" ${kindPick === "hall" ? "selected" : ""}>في القاعة</option><option value="outdoor" ${kindPick === "outdoor" ? "selected" : ""}>خارجية (رسم خارجي، زيارة…)</option></select></label>
         <label class="fld">مدة فتح التسجيل (دقائق)<input type="text" id="sMin" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${ssMin}" data-nokeep></label></div>
         <div class="ss-loc"><span class="ico l">${H.I("pin")}</span><div class="t"><b>${kindPick === "outdoor" ? "النطاق حول موقعك" : "نطاق القاعة"}: ${ssRad} مترًا حول موقعك</b><small>${kindPick === "outdoor" ? "موقعك عند البدء يصبح مركز المكان، والرمز يظهر على هاتفك ملء الشاشة." : "ابدأ وأنت داخل القاعة: موقعك عند البدء يصبح مركزها."}</small></div><label class="ss-rad"><span class="sr">النطاق بالمتر</span><input type="text" id="sRad" inputmode="numeric" pattern="[0-9]*" dir="ltr" value="${ssRad}" data-nokeep></label></div>
         ${gs.length > 1 ? `<label class="row ss-mk"><div class="t"><b>السماح بالحضور التعويضي</b><small>لطلبة المجموعات الأخرى · يُلغي غيابًا واحدًا من غيابات الطالب في مجموعته</small></div><input type="checkbox" id="sMk" class="tgl"></label>` : ""}
         ${startState && startState.geoFail ? `<div class="msg warn">${startState.geoFail === "denied" ? "رفض المتصفح إذن الموقع. فعّله من إعدادات المتصفح لموقع حاضرو، ثم أعد المحاولة." : "تعذّر تحديد موقعك. جرّب بالقرب من نافذة أو من الهاتف."}
           <div class="row" style="margin-top:8px;padding:0;border:0"><button class="btn sm" id="sRetry">أعد المحاولة</button><button class="btn sm ghost" id="sNoGeo">ابدأ دون التحقق من الموقع</button></div></div>` : ""}
-        <button class="btn pri lime blk ss-go" id="sStart" ${startState === "locating" || !D.enroll.length ? "disabled" : ""}>${startState === "locating" ? `<span class="spinner"></span> جارٍ تحديد موقعك…` : H.I("play") + " ابدأ المحاضرة " + n}</button>`;
+        <div class="acts"><button type="button" class="btn out" data-close>إلغاء</button><button class="btn pri lime blk ss-go" id="sStart" ${startState === "locating" || !D.enroll.length ? "disabled" : ""}>${startState === "locating" ? `<span class="spinner"></span> جارٍ تحديد موقعك…` : H.I("play") + " ابدأ المحاضرة " + n}</button></div>`;
       if (!sf) return;
       sf.querySelectorAll("[data-ssg]").forEach(b => b.onclick = () => { ssGrp = b.dataset.ssg; sf.querySelectorAll("[data-ssg]").forEach(x => x.classList.toggle("on", x === b)); });
       $("#sKind").onchange = () => { kindPick = $("#sKind").value; ssAdv = true; renderSession(); };
@@ -2246,7 +2258,7 @@
     const head = k => { const C = LCOLS[k], srt = sort.col === k && !!lv.sort, flt = C.list && lv.f[k];
       return `<th><button class="fh ${srt || flt ? "on" : ""}" data-lcol="${k}" aria-haspopup="true">${C.t}<span class="fh-i">${sort.col === k ? (sort.dir > 0 ? "▲" : "▼") : ""}${flt ? "⏷" : ""}<b>▾</b></span></button></th>`; };
     const allChecked = shownSel.length && shownSel.every(k => lvSel.has(k));
-    const TABN = { all: "الكل", pend: "معلّق", pres: "حاضر", rej: "محاولات مرفوضة", abs: "غائب" };
+    const TABN = { all: "سجّلوا", pend: "معلّق", pres: "حاضر", rej: "محاولات مرفوضة", abs: done ? "غائب" : "لم يسجّل بعد" };
     const manCodes = Array.isArray(manFor) ? manFor : null;
     const fb = (k, t) => { const C = LCOLS[k], srt = sort.col === k && !!lv.sort, flt = C.list && lv.f[k]; return `<button type="button" class="chip fbtn ${srt || flt ? "on" : ""}" data-lcol="${k}" aria-haspopup="true">${t}${sort.col === k && lv.sort ? (sort.dir > 0 ? " ▲" : " ▼") : ""}${flt ? " ·" : ""}${H.I("chevd")}</button>`; };
     const kp = (n, t, cls) => `<div class="kpi ${cls}"><b class="num">${n}</b><small>${t}</small></div>`;
@@ -2271,7 +2283,7 @@
           <span class="av s ${H.avc(it.e.name)}">${esc(H.ini(it.e.name))}</span>
           <div class="t"><b>${esc(it.e.name)}</b><small><span class="mono">${esc(code)}</span>${it.e.grp ? " · مج " + esc(it.e.grp) : ""}${det ? `<span class="only-ph"> · ${det}</span>` : ""}</small></div>
           <div class="ra">${det ? `<small class="mut hide-ph lv-det">${det}</small>` : ""}<span class="chip ${it.k === "man" ? "info" : it.k}">${esc(it.chip)}</span>
-            ${!editable ? "" : it.sel === "pend" ? `<button class="btn sm pri" data-ap="${esc(code)}">موافقة</button><button class="ib dng" data-rj="${esc(code)}" aria-label="رفض ${esc(it.e.name)}" title="رفض">${H.I("x")}</button>` : it.sel === "abs" ? `<button class="btn sm out" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="ib" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}" title="إلغاء الحضور">${H.I("undo")}</button>`}</div>
+            ${!editable ? "" : it.sel === "pend" ? `<button class="btn sm pri" data-ap="${esc(code)}">موافقة</button><button class="btn sm dng" data-rj="${esc(code)}" aria-label="رفض ${esc(it.e.name)}" title="رفض">${H.I("x")} رفض</button>` : it.sel === "abs" ? `<button class="btn sm out" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="btn sm ghost" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}" title="إلغاء الحضور">${H.I("undo")} إلغاء</button>`}</div>
         </div>`; }).join("")}
       </div>` : `<div class="lv-empty">${q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}</div>`}
       </div>`;
@@ -2398,7 +2410,7 @@
   }
   function renderRegister() { keepScroll("#regPanel", () => { const el = $("#regPanel"); if (el && H.keep) H.keep(el, _renderRegister); else _renderRegister(); }); }
   /* register table: search + Excel-style sort & filter on every column (including each lecture) */
-  let rg = { cid: null, q: "", sort: null, f: {} }, rgRows = [];
+  let rg = { cid: null, q: "", sort: null, f: {}, all: false }, rgRows = [];
   const SYM = { "إ": "إجازة أو ملغية", "ح": "حاضر", "ي": "يدوي", "ت": "تعويض", "م": "معلّق", "غ": "غائب", "…": "لم يُحتسب بعد", "—": "ليست لمجموعته" }, SYMORD = ["غ", "م", "…", "ي", "ت", "ح", "—", "إ"];
   const symOf = (s, e) => { const r = (D.att[s.id] || {})[e.student_code]; if (s.cancelled) return "إ"; if (!isOwn(s, e)) return r && r.status !== "pending" ? "ت" : r ? "م" : "—"; if (!r) return regDone(s) ? "غ" : "…"; return r.status === "present" ? "ح" : r.status === "manual" ? "ي" : "م"; };
   const RGBASE = {
@@ -2442,7 +2454,7 @@
       body = `${lastCard}
         <div class="rgm-tb">${CM.fq({ id: "rgmQ", ph: "ابحث بالاسم أو الكود", value: rgm.q })}
         ${chips.length > 1 ? `<div class="chips-r rgm-f" role="group" aria-label="تصفية الطلاب">${chips.map(([k, t, n]) => `<button type="button" class="chip${rgm.f === k ? " on" : ""}" data-rgf="${esc(k)}" aria-pressed="${rgm.f === k}">${esc(t)} <b class="num">${n}</b></button>`).join("")}</div>` : ""}</div>
-        ${list.length ? `<div class="card pad0 rgm-list">${list.map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
+        ${list.length ? `<div class="card pad0 rgm-list">${(rgm.all ? list : list.slice(0, 80)).map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
           return `<button type="button" class="row rgm-r" data-rgs="${esc(e.student_code)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} · غاب ${ab}</small>${lvChip(ab) ? `<span class="rgm-wc">${lvChip(ab)}</span>` : ""}</span><span class="rgm-ra">${a.own ? H.ring(p, 40, 4, rgCol(p), "") + `<b class="num">${p}%</b>` : `<b class="num mut">—</b>`}</span></button>`; }).join("")}</div>` : `<div class="card rgm-none">${H.I("search")}<span>لا يوجد طلاب مطابقون للبحث أو التصفية.</span></div>`}`;
     }
     el.innerHTML = `<div class="rgm stack">${top}${msgHtml("reg")}${body}</div>`;
@@ -2546,7 +2558,7 @@
     if (isMob() && !rgm.table && D && D.enroll) return renderRegM(el);
     const ae = document.activeElement, keepQ = ae && ae.id === "rgQ", selA = keepQ ? ae.selectionStart : 0, selB = keepQ ? ae.selectionEnd : 0;
     if (regGroup !== "all" && !gs.includes(regGroup)) regGroup = "all";
-    if (rg.cid !== D.cid) rg = { cid: D.cid, q: "", sort: null, f: {} };
+    if (rg.cid !== D.cid) rg = { cid: D.cid, q: "", sort: null, f: {}, all: false };
     const base = regGroup === "all" ? D.enroll : D.enroll.filter(e => e.grp === regGroup);
     const ss = regGroup === "all" ? D.sessions : D.sessions.filter(s => !s.grp || s.grp === regGroup || base.some(e => (D.att[s.id] || {})[e.student_code]));
     RGC = Object.assign({}, RGBASE); ss.forEach(s => { RGC["s" + s.n] = { t: CM.ML + s.n + (s.grp ? " · " + CM.MG + s.grp : "") + " · " + CM.fmtD(s.started_at), v: e => symOf(s, e), key: e => SYMORD.indexOf(symOf(s, e)), list: true, ord: SYMORD, lab: x => x + " · " + SYM[x], up: "الغائب أولًا", down: "الحاضر أولًا" }; });
@@ -2576,9 +2588,9 @@
       <div class="rg-tb">${CM.fq({ id: "rgQ", ph: "تصفية كشف الحضور بالاسم أو الكود", value: rg.q })}${CM.fqCount(rows.length, base.length)}${busy ? `<button type="button" class="btn sm ghost" id="rgClear">${H.I("x")} إلغاء الترتيب والتصفية</button>` : ""}</div>
       <div class="card pad0 rg-card"><div class="tw" id="regWrap"><table class="t reg"><thead><tr><th class="xth nm-h">${rh("name", "الطالب", "الاسم والكود")}</th><th class="xth">${rh("pct")}</th><th class="xth">${rh("abs")}</th><th class="xth st-h">${rh("st")}</th>${ss.map(lhd).join("")}</tr></thead><tbody>
       ${rows.length ? "" : `<tr><td colspan="${ss.length + 4}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
-      ${rows.map(e => { const a = attendance(e), ab = absences(e), lv = CM.lvl(ab), pm = mng && missedSess(e).length;
+      ${(rg.all ? rows : rows.slice(0, 80)).map(e => { const a = attendance(e), ab = absences(e), lv = CM.lvl(ab), pm = mng && missedSess(e).length;
         return `<tr class="${lv >= 4 ? "withdrawn" : ""}"><td class="nm"><div class="nm-c"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="nm-t"><b title="${esc(e.name)}">${esc(e.name)}</b><small class="mut num">${esc(e.student_code)}${e.grp ? " · مج " + esc(e.grp) : ""}</small></span>${pm ? `<button type="button" class="btn xs out pm-btn ${pastMark && pastMark.code === e.student_code ? "on" : ""}" data-pm="${esc(e.student_code)}" title="تحضيره في محاضرات سابقة غاب عنها">تحضير</button>` : ""}</div></td><td class="c"><span class="chip ${a.pct >= 85 ? "ok" : a.pct >= 75 ? "warn" : "bad"}">${a.pct}%</span></td><td class="c num">${ab}</td><td>${CM.warnChip(ab)}</td>${ss.map(s => `<td class="c cl${rgLec === s.id ? " cur" : ""}">${cell(s, e)}</td>`).join("")}</tr>`; }).join("")}
-      </tbody></table></div>${legend}</div>
+      </tbody></table></div>${rows.length > 80 && !rg.all ? `<div class="rg-more"><span>المعروض أول 80 من ${rows.length} طالبًا حتى تفتح الصفحة بسرعة.</span><button type="button" class="btn sm out" id="rgAll">عرض الكل (${rows.length})</button></div>` : ""}${legend}</div>
       <p class="mut small rg-note">يُحتسب الغياب فور إغلاق التسجيل في المحاضرة، وإذا سُجِّل الطالب بعد ذلك يدويًّا أو بمسح بطاقته أُلغي الغياب. ويُلغي كل حضور تعويضي غيابًا واحدًا. الغياب مرتين إنذار أول، و3 مرات إنذار ثانٍ، و4 مرات إنذار ثالث ونهائي، و5 مرات انسحاب إجباري.${mng ? " اضغط رقم أي محاضرة في رأس الجدول لتعديلها أو تعليمها إجازة أو حذفها، واضغط «غ» في خانة طالب لتحضيره في محاضرة غاب عنها." : ""}</p>`
       : `<div class="card">${H.empty("سيمتلئ الكشف بمجرد بدء المحاضرات", "sleep", "ابدأ أول محاضرة من قسم «المحاضرة»، وسيظهر حضور كل طالب هنا.")}</div>`}
       <div class="pop lecp rg-lp" data-pop="rglec" role="menu" aria-label="خيارات المحاضرة"></div>
@@ -2587,6 +2599,7 @@
     const rb = $("#rgmBack"); if (rb) rb.onclick = () => { rgm.table = false; renderRegister(); };
     el.querySelectorAll("[data-rcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "r:" + b.dataset.rcol ? closeFpop() : openFpop(b, RGG, "r:"); });
     const rq = $("#rgQ"); if (rq) { rq.oninput = () => { rg.q = rq.value; renderRegister(); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const ral = $("#rgAll"); if (ral) ral.onclick = () => { rg.all = true; renderRegister(); };
     const rc = $("#rgClear"); if (rc) rc.onclick = () => { rg.q = ""; rg.sort = null; rg.f = {}; closeFpop(); renderRegister(); };
     const rw = $("#regWrap"); if (rw) rw.onscroll = () => { scrollClose(); const lp = el.querySelector('[data-pop="rglec"].on'); if (lp) H.close(); };
     // b239: رأس كل محاضرة زرّ واحد يفتح قائمة: ترتيب وتصفية العمود، تعديل المحاضرة، حذفها
@@ -2964,14 +2977,13 @@
   function missedIn(e) { return D.sessions.filter(s => regDone(s) && isOwn(s, e) && !counted((D.att[s.id] || {})[e.student_code])).map(s => s.n); }
   // b175: مقياس الارتفاع (min-max) — لو كل النسب عالية، المحور يبدأ من رقم أقل منها بدل الصفر فتظهر الفروق، ويُكتب ذلك فوق الرسم
   function chartScale(vals) {
-    const mn = Math.min(...vals), lo = mn >= 40 ? Math.max(0, Math.floor((mn - 15) / 10) * 10) : 0;
-    return { lo, mid: Math.round((lo + 100) / 20) * 10, y: v => +(((Math.max(lo, Math.min(100, v)) - lo) / (100 - lo)) * 100).toFixed(2) };
+    return { lo: 0, mid: 50, y: v => +(Math.max(0, Math.min(100, v))).toFixed(2) };
   }
   function lecChart(st) {
     if (!st.length) return H.empty("لا توجد محاضرات محتسبة بعد", "think", "تظهر النسب هنا بعد إغلاق تسجيل أول محاضرة.");
     const avg = Math.round(st.reduce((a, b) => a + b.pct, 0) / st.length), sc = chartScale(st.map(r => r.pct));
     return `<div class="rp-bars" role="group" aria-label="نسبة الحضور في كل محاضرة، المتوسط ${avg}%"><div class="rp-bin" style="--n:${st.length}">
-      <i class="rp-avg" style="bottom:calc(46px + ${sc.y(avg)} * 1.4px)" aria-hidden="true"></i>
+      <i class="rp-avg" style="bottom:calc(46px + ${sc.y(avg)} * 1.4px)" aria-hidden="true"><span>المتوسط ${avg}%</span></i><span class="rp-axis" aria-hidden="true">0%</span><span class="rp-axis top" aria-hidden="true">100%</span>
       ${st.map(r => `<button type="button" class="rp-b${rpLec === r.s.id ? " on" : ""}" data-lec="${r.s.id}" aria-pressed="${rpLec === r.s.id}" aria-label="المحاضرة ${r.s.n}${r.s.grp ? " مجموعة " + esc(r.s.grp) : ""}: حضر ${r.pres} من ${r.own}، ${r.pct}%" title="محاضرة ${r.s.n}${r.s.grp ? " · مجموعة " + esc(r.s.grp) : ""} · ${CM.fmtD(r.s.started_at)}&#10;حضر ${r.pres} من ${r.own} (${r.pct}%)${r.mk ? "&#10;+ " + r.mk + " تعويض" : ""}">
         <span class="rp-v num">${r.pct}%</span><span class="rp-col"><i class="${r.pct < 50 ? "low" : ""}" style="height:${Math.max(sc.y(r.pct), 2)}%"></i></span><span class="rp-l"><b>${CM.ML}${r.s.n}${r.s.grp ? " " + esc(r.s.grp) : ""}</b><small>${CM.fmtD(r.s.started_at)}</small></span></button>`).join("")}
     </div></div>`;
@@ -3023,13 +3035,13 @@
       </div>
       <div class="cols e">
         <div class="card"><div class="ch"><h4>الطلبة حسب الحالة</h4></div>
-          <div class="rp-dist">${rpDonut(lv)}<div class="rp-lg">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="${rpLevel === i ? "on" : ""}" data-lvl="${i}" aria-label="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}، اعرض القائمة"><i style="background:${RP_COL[i]}"></i><span>${CM.WARN[i].t}</span><b class="num">${lv[i]}</b>${H.I("chev")}</button>`).join("")}</div></div>
+          <div class="rp-dist">${rpDonut(lv)}<div class="rp-lg">${[0, 1, 2, 3, 4].map(i => `<button type="button" class="${rpLevel === i ? "on" : ""}" data-lvl="${i}" ${lv[i] ? "" : "disabled"} aria-label="${CM.WARN[i].t}: ${CM.n(lv[i], CM.W.student)}، اعرض القائمة"><i style="background:${RP_COL[i]}"></i><span>${CM.WARN[i].t}</span><b class="num">${lv[i]}</b>${H.I("chev")}</button>`).join("")}</div></div>
           <p class="rp-note mut">غيابان إنذار أول، و3 إنذار ثانٍ، و4 إنذار ثالث ونهائي، و5 انسحاب إجباري.</p></div>
         <div class="card pad0"><div class="ch"><h4>الأكثر غيابًا</h4>${absAll.length ? `<a class="lnk" href="#rpList" id="rpTop">الكل (${absAll.length})</a>` : ""}</div>
           ${top.length ? top.map(x => { const l = CM.lvl(x.ab); return `<div class="row"><span class="av s ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="t"><b>${esc(x.e.name)}</b><small class="num">${esc(x.e.student_code)}${x.e.grp ? " · مجموعة " + esc(x.e.grp) : ""} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></small></span><span class="chip s ${l >= 3 ? "bad" : l ? "warn" : "none"}">${x.ab} غياب</span></div>`; }).join("") : `<div class="rp-none">${H.I("check")}<span>لم يغب أي طالب حتى الآن.</span></div>`}</div>
       </div>
       <div class="card"><div class="ch"><h4>نسبة الحضور في كل محاضرة</h4>${st.length ? `<span class="chip s dk">المتوسط <bdi class="num">${avg}%</bdi></span>` : ""}</div>
-        ${st.length ? `<p class="rp-note mut">محسوبة من طلبة المجموعة التي تخصّها المحاضرة. اضغط عمودًا لعرض الغائبين فيه.${(sc => sc.lo ? ` المحور يبدأ من ${sc.lo}% لتظهر الفروق.` : "")(chartScale(st.map(r => r.pct)))}</p>` : ""}${lecChart(st)}</div>
+        ${st.length ? `<p class="rp-note mut">محسوبة من طلبة المجموعة التي تخصّها المحاضرة. اضغط عمودًا لعرض الغائبين فيه. المحور من 0 إلى 100%.</p>` : ""}${lecChart(st)}</div>
       ${absSection(st, rows, gs)}
       ${gs.length > 1 && rpGroup === "all" ? `<div class="card pad0"><div class="ch"><h4>مقارنة المجموعات</h4></div><div class="tw rp-tw"><table class="t"><thead><tr><th>المجموعة</th><th class="c">الطلبة</th><th class="c">متوسط الحضور</th>${[1, 2, 3, 4].map(i => `<th class="c">${CM.WARN[i].t}</th>`).join("")}</tr></thead><tbody>
         ${gs.map(g => { const r2 = D.enroll.filter(e => e.grp === g), l2 = [0, 0, 0, 0, 0]; r2.forEach(e => l2[CM.lvl(absences(e))]++); const s2 = lectureStats(D.sessions.filter(s => !s.grp || s.grp === g), r2), a2 = s2.length ? Math.round(s2.reduce((a, b) => a + b.pct, 0) / s2.length) : 0;
@@ -3038,7 +3050,7 @@
       <div class="card pad0" id="rpList"><div class="ch"><h4>الطلبة الذين لديهم غياب${rpLevel !== null ? `<span class="chip s ${CM.WARN[rpLevel].k}">${CM.WARN[rpLevel].t}</span>` : ""}</h4>${rpLevel !== null ? `<button type="button" class="btn sm out no-print" id="rpAll">عرض الكل</button>` : ""}</div>
         ${lvAll.length ? `<div class="rp-qb no-print">${CM.fq({ id: "rpQ", ph: "تصفية بالاسم أو الكود", value: rpQ })}${q ? CM.fqCount(list.length, lvAll.length) : ""}</div>` : ""}
         ${list.length ? `<div class="tw rp-tw" id="rpWrap" style="max-height:520px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c rp-gc">المجموعة</th>` : ""}<th class="c">الغياب</th><th class="c rp-px rp-tx">الحضور</th><th>الحالة</th><th class="rp-px">الإشعار</th><th class="rp-px rp-tx">غاب في</th><th class="rp-px">التالي</th></tr></thead><tbody>
-          ${list.map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}${x.e.grp ? `<span class="rp-po"> · مجموعة ${esc(x.e.grp)} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></span>` : ""}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c rp-px rp-tx"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab)}</td><td class="small rp-px">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "—"}</td><td class="small mut num rp-px rp-tx">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small rp-px">${next(x.ab)}</td></tr>`; }).join("")}
+          ${list.slice(0, 100).map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}${x.e.grp ? `<span class="rp-po"> · مجموعة ${esc(x.e.grp)} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></span>` : ""}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c rp-px rp-tx"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab) || `<span class="chip s ok">${CM.WARN[0].t}</span>`}</td><td class="small rp-px">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "لا إشعار بعد"}</td><td class="small mut num rp-px rp-tx">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small rp-px">${next(x.ab)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="rp-none">${H.I(q ? "search" : "check")}<span>${q ? "لا يوجد طالب بهذا الاسم أو الكود." : "لا يوجد طلبة لديهم غياب هنا."}</span></div>`}
       </div>`;
     wireWarnAlert(c, rows);
@@ -3218,8 +3230,8 @@
     const hit = D._stats && D._stats[t.id];
     if (hit && hit.subs === subsRef && hit.att === D.att && hit.enroll === D.enroll && hit.exc === excRef && hit.minus === t.minus) return hit.v;
     const rows = taskRows(t); let sub = 0, late = 0, graded = 0, sum = 0, issues = 0, need = 0;
-    rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; if (s.grade == null && !s.rejected_at) need++; } if (s.grade != null) { graded++; sum += totalOf(s); } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
-    const v = { n: rows.length, sub, late, graded, issues, need, avg: graded ? sum / graded : null };
+    let avgN = 0; rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; if (s.grade == null && !s.rejected_at) need++; } if (s.grade != null) { graded++; if (!s.rejected_at) { sum += totalOf(s); avgN++; } } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
+    const v = { n: rows.length, sub, late, graded, issues, need, avg: avgN ? sum / avgN : null };
     (D._stats = D._stats || {})[t.id] = { subs: subsRef, att: D.att, enroll: D.enroll, exc: excRef, minus: t.minus, v };
     return v;
   }
@@ -3265,7 +3277,7 @@
         <label class="f" style="grid-column:1/-1"><span>${man ? "اسم الرصد" : "العنوان"}</span><input type="text" id="tfTitle" maxlength="200" value="${esc(t ? t.title : "")}" placeholder="${man ? "مثلًا: اسكتشات المرسم · الأسبوع الثالث" : "مثلًا: المشروع الأول · تصميم فراغ داخلي"}"></label>
         ${man ? "" : `<details class="tf-det" style="grid-column:1/-1" ${t && t.details ? "open" : ""}><summary><b>إضافة المطلوب</b><small>اختياري · يظهر للطالب</small></summary><label class="f"><span>المطلوب (يظهر للطالب)</span><textarea id="tfDet" maxlength="4000" placeholder="المقاس، والخامة، وعدد اللوحات، وطريقة الإخراج…">${esc(t ? t.details : "")}</textarea></label></details>`}
         ${gs.length ? `<label class="f"><span>لمن</span><select id="tfGrp"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${t && t.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}
-        <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : 10}" ${partsOf(t) ? "disabled" : ""}></label>
+        <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : (D.tasks.length ? gN(D.tasks[D.tasks.length-1].max_grade) : 100)}" ${partsOf(t) ? "disabled" : ""}></label>
                 <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div>
           ${man ? "" : `<div class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><span class="tf-due-wrap"><button type="button" class="tf-due-ar" id="tfDueAr" aria-label="اختيار آخر موعد لرفع الملفات"></button><input type="datetime-local" lang="ar-EG" id="tfDue" value="${due}" tabindex="-1" aria-hidden="true"></span></div>`}<fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
           <label><input type="radio" name="tfPlace" value="college" ${!t || !t.at_home ? "checked" : ""}> <b>في الكلية</b></label>
@@ -3296,7 +3308,7 @@
             </div>
           </div></details>
       </div>
-      <div class="row"><button class="btn primary" id="tfSave">${t ? "حفظ التعديل" : man ? "أنشئ الكشف" : "أضف التكليف"}</button><button class="btn ghost" id="tfCancel">إلغاء</button></div>
+      <div class="row"><button class="btn primary" id="tfSave" disabled>${t ? "حفظ التعديل" : man ? "أنشئ الكشف" : "أضف التكليف"}</button><button class="btn ghost" id="tfCancel">إلغاء</button></div>
       <p class="small muted">${man ? "لا يظهر الرصد اليدوي للطلبة حتى تعلن درجاته. ويمكنك رصد الدرجات في الكشف مباشرة، أو تنزيل كشف إكسل لتملأه على الكمبيوتر أو تطبعه وتكتب بخط يدك ثم ترفعه." : "مجموع الدرجات العظمى للتكليفات يُحوَّل في كشف الدرجات إلى النهاية العظمى للأعمال الفصلية في اللائحة. فإن كانت الأعمال الفصلية 100، فاجعل درجة كل تكليف على قدر وزنه."}</p></div>`;
   }
   /* خصم لطلبة معيّنين: الحالة بتفضل محفوظة طول ما الفورم مفتوح */
@@ -3358,7 +3370,7 @@
   const readParts = el => [...el.querySelectorAll("#tfParts .tfp-row")].map(r => ({ name: r.querySelector(".tfpN").value.trim(), max: Number(toNum(r.querySelector(".tfpM").value)) }));
   function wireTaskForm(el, t) {
     const dueInp = el.querySelector("#tfDue"), dueAr = el.querySelector("#tfDueAr");
-    if (dueInp && dueAr) { const updDue = () => { const txt = dueInp.value ? new Date(dueInp.value).toLocaleString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) : "اختر الموعد"; dueAr.textContent = txt; dueAr.setAttribute("aria-label", "آخر موعد لرفع الملفات: " + txt + ". اضغط لتغييره"); }; updDue(); dueInp.addEventListener("change", updDue); dueInp.addEventListener("input", updDue);
+    if (dueInp && dueAr) { const updDue = () => { const txt = dueInp.value ? new Date(dueInp.value).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) : "اختر الموعد"; dueAr.textContent = txt; dueAr.setAttribute("aria-label", "آخر موعد لرفع الملفات: " + txt + ". اضغط لتغييره"); }; updDue(); dueInp.addEventListener("change", updDue); dueInp.addEventListener("input", updDue);
       dueAr.onclick = () => { try { dueInp.showPicker(); } catch (e) { dueInp.focus(); dueInp.click(); } }; }
     const db = el.querySelector("#tfDayBtn"); if (db) { const inp = el.querySelector("#tfPres") || el.querySelector("#tfDay"), sum = el.querySelector("#tfDaySum"), upd = () => { if (inp && inp.value) sum.textContent = new Date(inp.value + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" }); }; upd(); if (inp) inp.addEventListener("change", upd); db.onclick = () => { const r = el.querySelector(".tf-dayrow"); r.hidden = !r.hidden; if (!r.hidden) drawCal(el); }; const cal = el.querySelector("#tfCal"); if (cal) cal.addEventListener("click", () => setTimeout(upd, 0)); }
     const sh = el.querySelector('[data-pop="tkform"]'); if (sh) { requestAnimationFrame(() => H.open("tkform")); sh.addEventListener("hd-close", () => { if (tkForm) { tkForm = null; tfMinus.for = null; renderTasks(); } }); }
@@ -3375,6 +3387,8 @@
     el.querySelectorAll('input[name="tfPlace"]').forEach(r => r.onchange = () => { const home = r.value === "home" && r.checked; ["#tfCol", "#tfAbsBox"].forEach(q => { const c = el.querySelector(q); if (c) c.hidden = home; }); });
     el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const keep = { title: $("#tfTitle").value, max: $("#tfMax").value }; tkMode = b.dataset.mode; renderTasks(); $("#tfTitle").value = keep.title; $("#tfMax").value = keep.max; $("#tfTitle").focus(); });
     const sv = $("#tfSave"); if (!sv) return;
+    const chkTf = () => { sv.disabled = !$("#tfTitle").value.trim() || !(+$("#tfMax").value > 0); };
+    ["tfTitle","tfMax"].forEach(id => { const i = $("#"+id); if (i) i.addEventListener("input", chkTf); }); chkTf();
     const mOn = $("#tfMinusOn"); if (mOn) { drawMinus(el); mOn.onchange = () => { $("#tfMinusBox").hidden = !mOn.checked; if (mOn.checked) drawMinus(el); }; const gsel = $("#tfGrp"); if (gsel) gsel.addEventListener("change", () => drawMinus(el)); }
     $("#tfCancel").onclick = () => { tkForm = null; tfMinus.for = null; H.close(); renderTasks(); };
     sv.onclick = async () => {
@@ -3475,7 +3489,7 @@
     const oneList = one ? (() => { const P = partsOf(one); return `<div class="gb1">
       <label class="f gb1-pick"><span>التكليف</span><select id="gb1T">${ts.map(t => `<option value="${t.id}" ${t.id === one.id ? "selected" : ""}>${esc(t.title)}${isMid(t) ? " · ميدترم" : ""} · من ${gN(t.max_grade)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</option>`).join("")}</select></label>
       ${P ? `<div class="msg info small gb1-ro">هذا التكليف مقسّم إلى ${P.length} مشاريع فرعية: اضغط على درجة الطالب لترصد أجزاءها.</div>` : ""}
-      <div class="gb1-list">${rows.map((e, i) => { const sb = subOf(one, e.student_code), na = !inTaskGrp(one, e) && !hasWork(one, e.student_code), k = one.id + "|" + e.student_code, pend = gbPend[one.id] && e.student_code in gbPend[one.id];
+      <div class="gb1-list">${(gbFull ? rows : rows.slice(0, 100)).map((e, i) => { const sb = subOf(one, e.student_code), na = !inTaskGrp(one, e) && !hasWork(one, e.student_code), k = one.id + "|" + e.student_code, pend = gbPend[one.id] && e.student_code in gbPend[one.id];
         return `<div class="gb1-r${na ? " na" : ""}" data-gbr="${esc(e.student_code)}"><span class="gb1-i mono">${i + 1}</span><span class="gb1-n"><b>${esc(e.name)}</b><small><bdi class="mono">${esc(e.student_code)}</bdi>${e.grp ? " · مجموعة " + esc(e.grp) : ""}${na ? " · من مجموعة أخرى" : ""}${refusedFor(one, e) ? `<br><span class="chip bad small">مرفوض · غائب ${DL(one)}</span> <button type="button" class="btn xs" data-gbexc="${one.id}|${esc(e.student_code)}">قبول بعذر</button>` : ""}</small></span>
           ${P ? (run && !refusedFor(one, e) ? `<button type="button" class="gb-pb gb1-v mono" data-gbp="${k}" aria-label="عدّل درجات ${esc(e.name)}">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</button>` : `<span class="gb1-v mono">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</span>`) : `<span class="gb1-in"><input class="gb-in${pend ? " pend" : ""}" data-gb="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${pend ? esc(String(gbPend[one.id][e.student_code] ?? "")) : sb && sb.grade != null ? esc(gN(sb.grade)) : ""}" ${refusedFor(one, e) ? `disabled title="مرفوض: غاب ${DL(one)}. اقبل عذره أولًا لترصد درجته."` : run ? "" : "readonly"} aria-label="درجة ${esc(e.name)} من ${gN(one.max_grade)}"><small>/${gN(one.max_grade)}</small>${sb && Number(sb.bonus) ? `<i class="gb-b">+${gN(sb.bonus)}</i>` : ""}</span>`}</div>`; }).join("")}</div></div>`; })() : "";
     return `<div class="gb-box${gbFull ? " full" : ""}${one ? " one" : ""}" id="gbBox">${modeSeg}<div class="gb-bar no-print">${gs.length > 1 ? `<div class="cchips">${["all", ...gs].map(g => `<button type="button" class="cchip" data-gbg="${esc(g)}" aria-pressed="${gbG === g}">${g === "all" ? "كل المجموعات" : "مجموعة " + esc(g)}</button>`).join("")}</div>` : ""}
@@ -3483,7 +3497,7 @@
       <span class="small muted" id="gbSt" ${editable || !run ? "" : "hidden"}>${editable ? (one && partsOf(one) ? "اضغط على درجة الطالب لترصد مشاريعه الفرعية." : "اكتب الدرجة؛ تُحفظ تلقائيًّا بعد لحظة." + (one ? "" : " زر «التالي» في الكيبورد ينقلك للطالب التالي.") + (!one && ts.some(partsOf) ? " الدرجة ذات الإطار المنقّط مقسّمة إلى مشاريع: اضغط عليها لترصد أجزاءها." : "")) : "للعرض فقط."}</span>
       ${one ? "" : `<button type="button" class="btn sm ghost gb-fs" id="gbFull" title="${gbFull ? "رجوع للحجم العادي (Esc)" : "عرض الكشف على الشاشة كلها"}">${gbFull ? ICO('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>') + "تصغير" : ICO('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + "ملء الشاشة"}</button>`}</div>
       ${one ? oneList : `<div class="tbl-wrap gb-wrap"><table class="gb"><thead><tr><th class="c gb-n">م</th><th class="gb-nm">الطالب</th>${showG ? `<th class="c">مج</th>` : ""}${ts.map(t => `<th class="c gb-th"><button type="button" class="gb-tt" data-tk="${t.id}" title="${esc(t.title)}">${esc(t.title)}</button><small>من ${gN(t.max_grade)}${t.grp ? " · " + esc(t.grp) : ""}${t.released ? "" : " · غير معلنة"}</small></th>`).join("")}<th class="c gb-avg">المتوسط (%)</th></tr></thead>
-      <tbody>${rows.map((e, i) => `<tr data-gbr="${esc(e.student_code)}"><td class="c mono muted">${i + 1}</td><td class="gb-nm"><b>${esc(e.name)}</b><small class="mono">${esc(e.student_code)}${!showG && gbG !== "all" && e.grp !== gbG ? " · استثناء من " + esc(e.grp || "") : ""}</small></td>${showG ? `<td class="c">${esc(e.grp || "")}</td>` : ""}
+      <tbody>${(gbFull ? rows : rows.slice(0, 100)).map((e, i) => `<tr data-gbr="${esc(e.student_code)}"><td class="c mono muted">${i + 1}</td><td class="gb-nm"><b>${esc(e.name)}</b><small class="mono">${esc(e.student_code)}${!showG && gbG !== "all" && e.grp !== gbG ? " · استثناء من " + esc(e.grp || "") : ""}</small></td>${showG ? `<td class="c">${esc(e.grp || "")}</td>` : ""}
         ${ts.map(t => { const sb = subOf(t, e.student_code), na = !inTaskGrp(t, e) && !hasWork(t, e.student_code), P = partsOf(t), k = t.id + "|" + e.student_code, pend = gbPend[t.id] && k.split("|")[1] in gbPend[t.id];
           return `<td class="c gb-c${na ? " na" : ""}">${P ? (run && !refusedFor(t, e) ? `<button type="button" class="gb-pb" data-gbp="${k}" title="عدّل درجات المشاريع الفرعية لـ ${esc(e.name)}">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</button>` : `<span class="gb-ro" title="مقسّم إلى مشاريع فرعية">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</span>`) : `<input class="gb-in${pend ? " pend" : ""}" data-gb="${k}" inputmode="decimal" autocomplete="off" value="${pend ? esc(String(gbPend[t.id][e.student_code] ?? "")) : sb && sb.grade != null ? esc(gN(sb.grade)) : ""}" placeholder="${na ? "·" : ""}" ${run ? "" : "readonly"} aria-label="${esc(e.name)} · ${esc(t.title)}">${sb && Number(sb.bonus) ? `<i class="gb-b">+${gN(sb.bonus)}</i>` : ""}`}</td>`; }).join("")}
         <td class="c mono gb-avg" data-gbavg="${esc(e.student_code)}" dir="ltr">${gbAvgT(e)}</td></tr>`).join("")}</tbody></table></div>`}
@@ -3769,10 +3783,11 @@
     const apN = {}, ptN = {};
     apOpenL().forEach(a => { const k = String(a.task_id || a.task || ""); apN[k] = (apN[k] || 0) + 1; });
     ptOpenL().forEach(a => { const k = String(a.task_id || a.task || ""); ptN[k] = (ptN[k] || 0) + 1; });
-    const gl = rows.filter(r => r.g.k === "grade"), rd = rows.filter(r => r.g.k === "rel"), dn = rows.filter(r => r.x.released);
+    const gl = rows.filter(r => r.g.k === "grade" && !collectOnly(r.x)), rd = rows.filter(r => r.g.k === "rel"), dn = rows.filter(r => r.x.released);
     if (!["all", "grade", "ready", "done"].includes(gradeSeg)) gradeSeg = "all";
-    const sb = (k, label, cnt) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}">${label}<i>${cnt}</i></button>`;
-    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "الكل", rows.length)}${sb("grade", "بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.g.left, 0))}${sb("ready", "جاهز للإعلان", rd.length)}${sb("done", "أُعلن", dn.length)}</div>`;
+    const sb = (k, label, cnt, unit) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" title="${label}: ${cnt} ${unit}">${label}<i>${cnt}</i></button>`;
+    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "كل التكليفات", rows.length, "تكليف")}${sb("grade", "تسليمات بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.g.left, 0), "تسليم")}${sb("ready", "جاهز للإعلان", rd.length, "تكليف")}${sb("done", "أُعلن", dn.length, "تكليف")}</div>`;
+    const ctx = gradeSeg === "grade" ? `<div class="msg info small tk-ctx" role="note" data-grading-ctx="1"><b>التصحيح في «${esc(c.name)}»:</b> المعروض الآن ${gradeSeg === "grade" ? "التكليفات التي فيها تسليمات بلا درجة فقط" : "حسب الاختيار أسفل هذا السطر"}، وكل المجموعات. لعرض كل التكليفات اضغط «كل التكليفات».</div>` : "";
     const gs = courseGroups(), gNow = tkGrpNow();
     const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
     const pc = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
@@ -3787,8 +3802,8 @@
       canEditTask(c, r.x) ? `<button type="button" class="dd-i" data-tkedit="${esc(r.x.id)}"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>` : "",
       `<button type="button" class="dd-i" data-tkgo="${esc(r.x.id)}"><i class="dd-ic">${H.I("task")}</i>فتح التكليف</button>`
     ], { end: true, ghost: true, cls: "tk-cardmenu no-print", title: "خيارات التكليف" })}</div>`;
-    const bars = r => `${r.man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(r.s.sub, r.s.n)}%"></i></span><small class="num">سلّم ${r.s.sub} من ${r.s.n}</small></span>`}<span class="tk-p"><span class="bar"><i class="b" style="width:${pc(r.s.graded, r.s.n)}%"></i></span><small class="num">رُصدت ${r.s.graded} من ${r.s.n}</small></span>`;
-    const avg = r => r.s.avg != null ? "المتوسط " + gN(Math.round(r.s.avg * 10) / 10) + " من " + gN(r.x.max_grade) : "";
+    const bars = r => `${r.man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(r.s.sub, r.s.n)}%"></i></span><small class="num">سلّم إلكترونيًا ${r.s.sub} من ${r.s.n}</small></span>`}<span class="tk-p"><span class="bar"><i class="b" style="width:${pc(r.s.graded, r.s.n)}%"></i></span><small class="num">لديهم درجة ${r.s.graded} من ${r.s.n}${!r.man && r.s.graded > r.s.sub ? " (منها درجات رُصدت يدويًا)" : ""}</small></span>`;
+    const avg = r => r.s.avg != null ? "المتوسط " + gN(Math.round(r.s.avg * 10) / 10) + " من " + gN(r.x.max_grade) + (r.s.avg > Number(r.x.max_grade) ? " (مع البونص)" : "") : "";
     const STC = { grade: ["warn", "بحاجة إلى تصحيح"], rel: ["inf", "جاهز للإعلان"], done: ["ok", "أُعلن"], wait: ["", "بانتظار التسليم"], empty: ["", "لا طلبة بعد"] };
     const card = (r, i) => { const k = String(r.x.id), na = apN[k] || 0, np = ptN[k] || 0, st = STC[r.g.k] || STC.wait;
       const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح الكشف</button>`
@@ -3813,7 +3828,7 @@
       tkPendingCards = list.slice(4).map((r, i) => card(r, i + 4));
       body = list.slice(0, 4).map(card).join("") + `<div data-tkmore aria-hidden="true" style="min-height:1px"></div>`;
     } else { tkPendingCards = []; body = list.map(card).join(""); }
-    return `<div class="gq tk-gq">${tkLay === "sheet" ? "" : gchips + seg}<div class="stack">${body}</div></div>`;
+    return `<div class="gq tk-gq">${ctx}${tkLay === "sheet" ? "" : gchips + seg}<div class="stack">${body}</div></div>`;
   }
   function renderTasks() {
     if (!tkForm) tfMinus.for = null;
@@ -3823,8 +3838,8 @@
     tkTop(c, t);
     if (t && !(D.subDet && D.subDet.has(t.id))) {
       el.innerHTML = `<div class="msg" role="status"><span class="spinner"></span> جارٍ تحميل تفاصيل «${esc(t.title)}»…</div>`;
-      ensureSubDetails([t.id]).then(() => { if (tkSel === t.id) renderTasks(); },
-        e => { if (tkSel === t.id) { el.innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; } });
+      ensureSubDetails([t.id]).then(() => { if (tkSel === t.id && view === "course" && ctab === "tasks") renderTasks(); },
+        e => { if (tkSel === t.id && view === "course" && ctab === "tasks") { el.innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; } });
       return;
     }
     if (t) return renderTask(el, c, t);
@@ -4016,7 +4031,7 @@
         ${partsOf(t) ? `<p class="small" style="margin-top:6px">الدرجة مقسّمة على ${partsOf(t).length} مشاريع فرعية: ${partsOf(t).map(p => `<b>${esc(p.name)}</b> (${gN(p.max)})`).join(" + ")} = ${gN(t.max_grade)}</p>` : ""}
         ${hasDueDay(t) ? (nAbs ? `<div class="msg warn small" style="margin-top:8px"><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)} (${esc(dayStr(cmpDate(t)))})</b>${t.absent_rule === "refuse" ? "<strong>هذا التكليف لا يُقبل ممن غاب</strong>: لا يستطيعون التسليم ولا تُرصد درجاتهم إلا إذا ضغطت «قبول بعذر» أمام الاسم (عذر مرضي أو غيره)." : "يُعدّ تسليمهم متأخرًا. تظهر أمام أسمائهم علامة «متأخر · غاب " + DL(t) + "»؛ راجِع العذر (مرضي أو غيره) ثم ارصد الدرجة، واكتب السبب في الملاحظة إن أردت."}</div>`
           : !dueSessions(t).length ? `<p class="small muted" style="margin-top:6px">لا توجد محاضرة مسجّلة في ${DL(t)} (${esc(dayStr(cmpDate(t)))})، لذا لا يمكن معرفة من سلّم متأخرًا من الحضور.</p>` : "") : ""}
-        ${st.avg != null ? `<p class="small" style="margin-top:6px">متوسط الدرجات المرصودة ${gN(Math.round(st.avg * 10) / 10)} من ${gN(t.max_grade)}.</p>` : ""}</details>
+        ${st.avg != null ? `<p class="small" style="margin-top:6px">متوسط الدرجات المرصودة ${gN(Math.round(st.avg * 10) / 10)} من ${gN(t.max_grade)}${st.avg > Number(t.max_grade) ? " (مع البونص)" : ""}.</p>` : ""}</details>
       </aside>
       <section class="tkx-main">
       <div class="tkx-lh"><h3 class="sec-t">كشف الطلبة</h3></div>
@@ -5956,7 +5971,7 @@
     const busy = !!rv.q.trim() || !!rv.f.grp || !!rv.f.acc || !!rv.f.now || rv.sort.col !== "code" || rv.sort.dir !== 1;
     const lw = $("#rsList"), card = $("#rsCard"), mob = !!lw && rsMob();
     const cnt = $("#rsCount"); if (cnt) cnt.textContent = mob || rows.length === D.enroll.length ? "" : "عرض " + rows.length + " من " + D.enroll.length;
-    const rc = $("#rsClear"); if (rc) rc.hidden = mob || !busy;
+    const rc = $("#rsClear"); if (rc) { rc.hidden = mob || !busy; rc.innerHTML = H.I("x") + (rv.q.trim() && !rv.f.grp && !rv.f.acc && !rv.f.now && rv.sort.col === "code" ? " مسح البحث" : " إلغاء الترتيب والتصفية"); }
     if (mob) { lw.hidden = false; if (card) card.hidden = true; tb.innerHTML = ""; return rosterListM(lw, rows, ms, busy); }
     if (lw) { lw.hidden = true; lw.innerHTML = ""; } if (card) card.hidden = false;
     if (rosterMan && (!ms || counted((D.att[ms.id] || {})[rosterMan]))) rosterMan = null;
@@ -5970,16 +5985,19 @@
     const accCell = e => { const b = D.bindings[e.student_code] || {}, a = accOf(e);
       return `<span class="chip ${ACC_CHIP[a]}"${b.device_bound && b.device_label ? ` title="${esc(b.device_label)}"` : ""}>${esc(ACC[a])}</span>${b.moved_at && Date.now() - new Date(b.moved_at) < 30 * 864e5 ? `<small class="mut rs-mv">نقل حسابه بنفسه ${esc(CM.fmtD(b.moved_at))}</small>` : ""}${D.locked && D.locked.has(e.student_code) ? `<span class="chip bad">مقفول</span>` : ""}`; };
     const grpCell = e => mng ? `<select class="rs-gsel" data-grp="${esc(e.student_code)}" aria-label="مجموعة ${esc(e.name)}">${[...new Set(["", "أ", "ب", "ج", ...groupsOf(), e.grp || ""])].map(g => `<option value="${esc(g)}" ${(e.grp || "") === g ? "selected" : ""}>${g ? esc(g) : "—"}</option>`).join("")}</select>` : esc(e.grp || "—");
-    tb.innerHTML = `<thead><tr>${head("name", "nm-h")}${head("code")}${ms ? head("now", "st-h") : ""}${head("grp")}${head("acc", "st-h")}<th class="rs-x"><span class="sr">ملف الطالب</span></th></tr></thead><tbody>
-      ${rows.length ? rows.map(e => `<tr${rsSheet === e.student_code ? ' class="cur"' : ""}><td class="nm"><div class="nm-c"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><button type="button" class="nm-t rs-open" data-rss="${esc(e.student_code)}" title="${esc(e.name)}"><b>${esc(e.name)}</b>${e.source === "form" ? `<small class="mut">أضاف نفسه من الاستمارة</small>` : ""}</button></div></td>
+    tb.innerHTML = `<thead><tr>${head("name", "nm-h")}${head("code")}${ms ? head("now", "st-h") : ""}${head("grp")}${head("acc", "st-h")}<th class="rs-x">ملف</th></tr></thead><tbody>
+      ${rows.length ? (rv.all ? rows : rows.slice(0, 80)).map(e => `<tr${rsSheet === e.student_code ? ' class="cur"' : ""}><td class="nm"><div class="nm-c"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><button type="button" class="nm-t rs-open" data-rss="${esc(e.student_code)}" title="${esc(e.name)}"><b>${esc(e.name)}</b>${e.source === "form" ? `<small class="mut">أضاف نفسه من الاستمارة</small>` : ""}</button></div></td>
         <td class="num">${esc(e.student_code)}</td>${ms ? `<td>${nowCell(e)}</td>` : ""}<td>${grpCell(e)}</td><td class="rs-acc">${accCell(e)}</td>
         <td class="rs-x"><button type="button" class="ib" data-rss="${esc(e.student_code)}" aria-label="ملف الطالب ${esc(e.name)}">${H.I("more")}</button></td></tr>
         ${ms && rosterMan === e.student_code ? `<tr class="manrow"><td colspan="${ncol}">${manBoxHtml([e.student_code], "rsm")}<small class="mut">اضغط أحد الأسباب ليُسجَّل الحضور مباشرة، أو اكتب سببًا واضغط «تسجيله حاضرًا».</small></td></tr>` : ""}`).join("")
         : `<tr><td colspan="${ncol}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
-      </tbody>`;
+      ${rows.length > 80 && !rv.all ? `<tr><td colspan="${ncol}"><div class="rg-more"><span>المعروض أول 80 من ${rows.length} طالبًا حتى تفتح الصفحة بسرعة.</span><button type="button" class="btn sm out" id="rsAll">عرض الكل (${rows.length})</button></div></td></tr>` : ""}</tbody>`;
+    const ral = tb.querySelector("#rsAll"); if (ral) ral.onclick = () => { rv.all = true; renderRosterTable(); };
     tb.querySelectorAll("[data-fcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === b.dataset.fcol ? closeFpop() : openFpop(b, RG, ""); });
     tb.querySelectorAll("[data-rss]").forEach(b => b.onclick = () => openRsFile(b.dataset.rss));
-    tb.querySelectorAll("[data-grp]").forEach(sel => sel.onchange = () => act(() => rpc("set_group", { cid: c.id, code: sel.dataset.grp, p_grp: sel.value }), loadCourse));
+    tb.querySelectorAll("[data-grp]").forEach(sel => { sel.dataset.was = sel.value; sel.onchange = async () => { const e = D.enroll.find(x => x.student_code === sel.dataset.grp);
+      const ok = await CM.confirm(`نقل ${e ? e.name : "الطالب"} إلى ${sel.value ? "مجموعة " + sel.value : "دون مجموعة"}؟`, { ok: "نقل", cancel: "إلغاء", title: "تغيير المجموعة" });
+      if (!ok) { sel.value = sel.dataset.was; return; } act(() => rpc("set_group", { cid: c.id, code: sel.dataset.grp, p_grp: sel.value }), loadCourse); }; });
     if (ms) {
       const afterMark = async () => { await refreshLive(); keepScroll("#rosterPanel", renderRosterTable); };
       tb.querySelectorAll("[data-rman]").forEach(b => b.onclick = () => { rosterMan = rosterMan === b.dataset.rman ? null : b.dataset.rman; manDraft = ""; keepScroll("#rosterPanel", renderRosterTable); const i = $("#rsmReason"); if (i) { i.focus({ preventScroll: true }); } });
@@ -6124,7 +6142,7 @@
     const ttChip = t => `<span class="chip s info" title="${esc(t)}">من الجدول</span>`;
     const aud = (D.audit || []).slice(0, 4);
     const nTeam = (c.no_owner ? 0 : 1) + team.length, tmOpen = [...el.querySelectorAll(".sht.on[data-pop],.pop.on[data-pop]")].map(x => x.dataset.pop);
-    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">${CM.n(nTeam, CM.W.member)} · ${esc(c.name)}</small></div></div>
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">${CM.n(nTeam, CM.W.member)} لهم صلاحيات في المادة · ${esc(c.name)}</small></div></div>
       ${msgHtml("team")}
       <div class="cols e tm-cols">
         <div class="card pad0 tm-card"><div class="ch"><h4>القائمون على المادة</h4>${mng && cands.length ? `<button type="button" class="btn sm out" data-open="tmadd">${H.I("plus")}<span>إضافة</span></button>` : ""}</div>
@@ -6132,8 +6150,8 @@
             ? `<div class="row tm-pe"><span class="ico">${H.I("edit")}</span><div class="t"><label class="f"><span>أستاذ المادة كما يظهر على الختم</span><input type="text" id="profIn" maxlength="160" value="${esc(pf.src === "manual" ? pf.name : "")}" placeholder="${esc(pf.name || "اكتب الاسم كما يظهر على الختم")}"></label><small>اتركه فارغًا ليأخذ البرنامج الاسم من الجدول الدراسي.</small><div class="tm-pa"><button type="button" class="btn sm pri" id="profSave">احفظ</button><button type="button" class="btn sm out" id="profCancel">إلغاء</button></div></div></div>`
             : `<div class="row">${avs(pf.name)}<div class="t"><b>${esc(pf.name || "—")}</b><small>أستاذ المادة · ${PROF_SRC[pf.src] || ""} · يظهر اسمه على ختم أعمال الطلبة</small></div>${mng ? `<button type="button" class="ib tm-ib" id="profEditB" aria-label="تعديل اسم أستاذ المادة" title="تعديل">${H.I("edit")}</button>` : ""}</div>`}
           ${c.no_owner ? `<div class="row"><span class="ico">${H.I("warn")}</span><div class="t"><b>لم يُحدَّد المحاضر المسؤول بعد</b><small>أُنشئت المادة من استمارات الطلبة. وعندما ينشئ محاضرها في الجدول الدراسي حسابًا، أو يكتبه المسؤول على المادة في الجدول، تنتقل إليه تلقائيًّا.</small></div></div>`
-            : `<div class="row">${avs(staffName(c.owner_email))}<div class="t"><b>${esc(staffName(c.owner_email))}</b><small>المحاضر المسؤول · <bdi>${esc(c.owner_email)}</bdi></small></div>${c.owner_auto ? ttChip("حُدِّد المحاضر المسؤول تلقائيًّا من الجدول الدراسي، وإذا تغيّر في الجدول يتغير هنا") : ""}</div>`}
-          ${team.map((t, i) => `<div class="row">${avs(staffName(t.email))}<div class="t"><b>${esc(staffName(t.email))}</b><small>${t.kind === "co" ? "محاضر مشارك" : "معيد"} · <bdi>${esc(t.email)}</bdi></small></div>${t.src === "tt" ? ttChip("أُضيف تلقائيًّا لأنه مكتوب في الجدول الدراسي على هذه المادة. وإذا حُذف أو نُقل إلى مادة أخرى في الجدول يُحذف من هنا تلقائيًّا، وإذا حذفته أنت فلن يعود.") : ""}
+            : `<div class="row">${avs(staffName(c.owner_email))}<div class="t"><b>${esc(staffName(c.owner_email))}</b><small>المحاضر المسؤول · <bdi dir="ltr">${esc(c.owner_email)}</bdi></small></div>${c.owner_auto ? ttChip("حُدِّد المحاضر المسؤول تلقائيًّا من الجدول الدراسي، وإذا تغيّر في الجدول يتغير هنا") : ""}</div>`}
+          ${team.map((t, i) => `<div class="row">${avs(staffName(t.email))}<div class="t"><b>${esc(staffName(t.email))}</b><small>${t.kind === "co" ? "محاضر مشارك" : "معيد"} · <bdi dir="ltr">${esc(t.email)}</bdi></small></div>${t.src === "tt" ? ttChip("أُضيف تلقائيًّا لأنه مكتوب في الجدول الدراسي على هذه المادة. وإذا حُذف أو نُقل إلى مادة أخرى في الجدول يُحذف من هنا تلقائيًّا، وإذا حذفته أنت فلن يعود.") : ""}
             ${mng ? `<button type="button" class="ib tm-ib" data-open="tm${i}" aria-haspopup="menu" aria-label="خيارات ${esc(staffName(t.email))}">${H.I("more")}</button>
             <div class="pop lecp" data-pop="tm${i}" role="menu"><button type="button" class="mi" role="menuitem" data-kind="${esc(t.email)}" data-to="${t.kind === "co" ? "ta" : "co"}">${H.I("users")} ${t.kind === "co" ? "تحويله إلى معيد" : "تحويله إلى محاضر مشارك"}</button><hr><button type="button" class="mi dng" role="menuitem" data-rmta="${esc(t.email)}">${H.I("x")} إزالته من الفريق</button></div>` : ""}</div>`).join("")}
           ${!team.length ? `<div class="row tm-none"><small class="mut">لا يوجد محاضر مشارك أو معيد على المادة بعد.</small></div>` : ""}
@@ -6157,26 +6175,26 @@
             <label class="f"><span>الساعات المعتمدة</span><input type="number" id="blCr" min="0" max="30" value="${c.credits ?? ""}"></label></div>
           <div class="tm-a"><button type="button" class="btn out" id="blSave">احفظ مقرر اللائحة</button></div></div>
         <div class="row tm-r"><span class="ico">${H.I("inbox")}</span><div class="t"><b>الأرشفة</b><small>تُخفي المادة عن الطلبة في نهاية الفصل، وتحتفظ بالكشف والدرجات. يمكن إعادتها في أي وقت.</small></div><button type="button" class="btn sm out" id="arch">${c.archived ? "أعدها من الأرشيف" : "أرشف المادة"}</button></div>` : ""}
-        ${me.role === "head" && c.owner_email !== me.email ? "" : `<section class="row tm-r tm-dz" aria-labelledby="dzT"><span class="ico">${H.I("warn")}</span><div class="t"><b id="dzT">حذف المادة نهائيًّا</b><small>يحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة. لا يمكن التراجع عنه.</small></div><button type="button" class="btn sm dng" id="delAsk">احذف المادة…</button></section>`}
+        ${me.role === "head" && c.owner_email !== me.email ? "" : `<section class="row tm-r tm-dz" aria-labelledby="dzT"><span class="ico">${H.I("warn")}</span><div class="t"><b id="dzT">حذف المادة نهائيًّا</b><small>يحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة وتكليفاتها ودرجاتها. لا يمكن التراجع عنه.</small></div><button type="button" class="btn sm dng" id="delAsk">احذف المادة…</button></section>`}
       </div>` : ""}
       ${mng && cands.length ? H.sheet("tmadd", `<div class="stack"><small class="mut">اختر الحساب وصفته في المادة. يظهر له المقرر فور إضافته.</small>
         <label class="f"><span>الحساب</span><select id="taPick">${cands.map(u => `<option value="${esc(u.email)}">${esc(u.name)}${ROLE[u.role] ? " (" + ROLE[u.role] + ")" : ""}</option>`).join("")}</select></label>
         <label class="f"><span>بصفته</span><select id="taKind"><option value="co">محاضر مشارك</option><option value="ta" selected>معيد</option></select></label>
         <div class="lec-act"><button type="button" class="btn pri" id="taAdd">${H.I("plus")} أضف إلى الفريق</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { title: "إضافة إلى الفريق", label: "إضافة إلى الفريق", cls: "rg-sh" }) : ""}
-      ${H.sheet("tmdel", `<div class="stack" role="alertdialog" aria-labelledby="dzH"><b id="dzH" class="tm-dh">حذف «${esc(c.name)}» نهائيًّا؟</b>
+      ${me.role === "head" && c.owner_email !== me.email ? "" : H.sheet("tmdel", `<div class="stack" role="alertdialog" aria-labelledby="dzH"><b id="dzH" class="tm-dh">حذف «${esc(c.name)}» نهائيًّا؟</b>
         <small class="mut">سيُحذف ${CM.n(D.sessions.length, CM.W.lecture)} بما فيها من حضور وإنذارات، وطلبة المادة وتكليفاتها. إذا احتجت الكشف فصدّره إلى إكسل أولًا.</small>
         <label class="f"><span>للتأكيد اكتب اسم المادة كما هو: <b>${esc(c.name)}</b></span><input type="text" id="delName" autocomplete="off" data-nokeep></label>
         <div class="msg bad" id="delErr" hidden></div>
-        <div class="lec-act"><button type="button" class="btn dng" id="delGo" disabled>احذف المادة نهائيًّا</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { label: "حذف المادة", cls: "stf" })}`;
+        <div class="lec-act"><button type="button" class="btn dng" id="delGo" disabled>احذف المادة نهائيًّا</button><button type="button" class="btn out" data-close>إلغاء</button></div></div>`, { label: "حذف المادة", cls: "stf" }) }`;
     tmOpen.forEach(k => { const x = el.querySelector(`[data-pop="${k}"]`); if (x) x.classList.add("on"); });
     const tl = $("#tmLog"); if (tl) tl.onclick = ev => { ev.preventDefault(); showTab("log"); };
     const pe = $("#profEditB"); if (pe) pe.onclick = () => { profEdit = true; renderTeam(); const i = $("#profIn"); if (i) i.focus(); };
     const pc = $("#profCancel"); if (pc) pc.onclick = () => { profEdit = false; renderTeam(); };
     const ps = $("#profSave"); if (ps) ps.onclick = () => act(async () => { profs[c.id] = await rpc("set_course_prof", { cid: c.id, p_name: $("#profIn").value }); profEdit = false; }, async () => { say("team", "حُفظ اسم أستاذ المادة."); renderTeam(); });
-    el.querySelectorAll("[data-rmta]").forEach(b => b.onclick = () => act(() => rpc("remove_ta", { cid: c.id, p_email: b.dataset.rmta }), async () => { H.close(); await loadBase(); await loadCourse(); }));
+    el.querySelectorAll("[data-rmta]").forEach(b => b.onclick = async () => { const ok = await CM.confirm(`إزالة ${staffName(b.dataset.rmta)} من فريق المادة؟ لن يستطيع فتحها بعد ذلك.`, { ok: "إزالة", cancel: "إلغاء", danger: true, title: "إزالة من الفريق" }); if (!ok) return; act(() => rpc("remove_ta", { cid: c.id, p_email: b.dataset.rmta }), async () => { H.close(); await loadBase(); await loadCourse(); }); });
     const ta = $("#taAdd"); if (ta) ta.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: $("#taPick").value, p_kind: $("#taKind").value }), async () => { H.close(); await loadBase(); await loadCourse(); });
-    el.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => act(() => rpc("add_member", { cid: c.id, p_email: b.dataset.kind, p_kind: b.dataset.to }), async () => { H.close(); await loadBase(); await loadCourse(); }));
-    const ar = $("#arch"); if (ar) ar.onclick = () => act(() => rpc("set_course_archived", { cid: c.id, p_archived: !c.archived }), async () => { await loadBase(); await loadCourse(); });
+    el.querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => { const ok = await CM.confirm(`تحويل ${staffName(b.dataset.kind)} إلى ${b.dataset.to === "co" ? "محاضر مشارك" : "معيد"}؟ تتغير صلاحياته في المادة فورًا.`, { ok: "تحويل", cancel: "إلغاء", title: "تغيير الصفة" }); if (!ok) return; act(() => rpc("add_member", { cid: c.id, p_email: b.dataset.kind, p_kind: b.dataset.to }), async () => { H.close(); await loadBase(); await loadCourse(); }); });
+    const ar = $("#arch"); if (ar) ar.onclick = async () => { if (!c.archived) { const ok = await CM.confirm("أرشفة المادة تخفيها عن الطلبة، وتحتفظ بالكشف والدرجات. يمكنك إعادتها في أي وقت.", { ok: "أرشفة", cancel: "إلغاء", title: "أرشفة المادة" }); if (!ok) return; } act(() => rpc("set_course_archived", { cid: c.id, p_archived: !c.archived }), async () => { await loadBase(); await loadCourse(); }); };
     const rn = $("#cRename"); if (rn) rn.onclick = () => {
       const n = $("#cName").value.trim();
       if (!n) { say("course", "!اكتب اسم المادة."); return renderTeam(); }
@@ -6191,7 +6209,7 @@
     const bp = $("#blPick"); if (bp) bp.onchange = () => { const e = CAT[+bp.value]; if (!bp.value || !e) return; const b = bylawOf(e);
       $("#blCode").value = b.p_code; $("#blCw").value = b.p_cw ?? ""; $("#blEx").value = b.p_exam ?? ""; $("#blCr").value = b.p_credits ?? ""; };
     const bs = $("#blSave"); if (bs) bs.onclick = () => {
-      const num = id => { const v = $(id).value.trim(); return v === "" ? null : Math.round(+v); };
+      const num = id => { const v = $(id).value.trim(); if (v === "") return null; const n = Math.round(+v); if (!isFinite(n) || n < 0 || n > 1000) throw { message: "اكتب أرقامًا صحيحة بين 0 و1000 في درجات اللائحة." }; return n; };
       act(async () => { await rpc("set_course_bylaw", { cid: c.id, p_code: $("#blCode").value.trim(), p_cw: num("#blCw"), p_exam: num("#blEx"), p_credits: num("#blCr") }); say("course", "حُفظ مقرر اللائحة."); },
         async () => { await loadBase(); await loadCourse(); });
     };
@@ -6217,7 +6235,7 @@
   // b180: السجل متقسّم حسب اليوم («اليوم»، «أمس»، التاريخ) بدل التاريخ قدّام كل سطر، وفوقه فلاتر حسب النوع
   const AUDIT_F = [["all", "الكل"], ["att", "الحضور", /يدوي|ألغى|إلغاء حضور|اعتمد|وافق|رفض حضور|في المحاضرة/], ["dev", "الأجهزة", /نقل حسابه|بصمة|مفتاح مرور|فك ربط|هاتف/], ["grade", "الدرجات والتظلمات", /درج|تظلم|التماس|أعلن|رصد/], ["other", "أخرى", null]];
   const auditKind = a => { const t = String(a.action || ""); const hit = AUDIT_F.slice(1, -1).find(([, , rx]) => rx.test(t)); return hit ? hit[0] : "other"; };
-  const dayLabel = d => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString(); return same(x, t) ? "اليوم" : same(x, y) ? "أمس" : x.toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }); };
+  const dayLabel = d => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString(); return same(x, t) ? "اليوم" : same(x, y) ? "أمس" : x.toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long", year: x.getFullYear() === t.getFullYear() ? undefined : "numeric" }); };
   let auditF = "all";
   const auditIco = a => { const t = String(a.action || ""); if (/فتح المحاضرة|بدأ.{0,3} محاضرة/.test(t)) return "play"; if (/أنهى|أغلق المحاضرة/.test(t)) return "stop"; return { att: "check", dev: "phone", grade: "grade", other: "edit" }[auditKind(a)]; };
   function auditList(items, showCourse) {
@@ -6232,7 +6250,7 @@
     if (auditF !== "all" && !n(auditF)) auditF = "all";
     const list = auditF === "all" ? all : all.filter(a => auditKind(a) === auditF);
     const el = $("#auditPanel"), sl = (el.querySelector(".al-seg") || {}).scrollLeft || 0;
-    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>سجل التعديلات</h3><small class="mut">من فعل ماذا ومتى · لا يمكن لأحد حذف السجل</small></div></div>
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>سجل التعديلات</h3><small class="mut">من فعل ماذا ومتى · المعروض أحدث ${all.length} تعديلًا محمّلًا · لا يمكن لأحد حذف السجل</small></div></div>
       ${all.length ? `<div class="seg al-seg" role="group" aria-label="نوع التعديل">${AUDIT_F.filter(([k]) => k === "all" || n(k)).map(([k, t]) => `<button type="button" class="${auditF === k ? "on" : ""}" data-alf="${k}" aria-pressed="${auditF === k}">${t}<i>${n(k)}</i></button>`).join("")}</div>` : ""}
       <div class="al-wrap">${auditList(list, false)}</div>
       <p class="al-note">يُسجَّل هنا كل تسجيل يدوي، وكل موافقة أو رفض، وكل إلغاء حضور أو فك ربط هاتف أو نقل طالب بين المجموعات.</p>`;
@@ -6323,7 +6341,7 @@
             <label class="f"><span>الاسم</span><input type="text" id="invName" autocomplete="off"></label>
             <label class="f"><span>البريد الجامعي</span><input type="email" id="invEmail" dir="ltr" autocomplete="off" placeholder="name@${esc(settings.domain || "university.edu.eg")}"></label>
             <label class="f"><span>الدور</span><select id="invRole"><option value="lecturer">محاضر</option><option value="ta">معيد</option><option value="head">رئيس القسم</option><option value="admin">مسؤول</option></select></label>
-            <button type="button" class="btn pri" id="invBtn">${H.I("plus")}أضف</button>
+            <button type="button" class="btn pri" id="invBtn" disabled>${H.I("plus")}أضف</button>
           </div>
           <p class="adm-note">بعد إضافته، أرسل إليه رابط صفحة المحاضرين. يُفعَّل حسابه بمجرد دخوله ببريده والرمز الذي سيصله. ولا يستطيع صاحب الحساب الموقوف الدخول، وتبقى مواده وكشوفه محفوظة.</p></div>
         <div class="card adm-card"><h3>إعدادات الحسابات</h3>
@@ -6340,7 +6358,7 @@
           : report === "loading" ? `<div class="adm-load"><span class="spinner"></span><span>جارٍ حساب الغياب في كل المواد…</span></div>` : `<div class="card adm-emp">${H.empty("التقرير لم يُعدّ بعد", "think", "يشمل التقرير جميع المواد، لذا يُحسب عند الطلب. اضغط «إعداد التقرير».")}</div>`}
       </section>
       ${me.role === "admin" ? `<section class="panel" data-apane="research" ${atab === "research" ? "" : "hidden"}><div id="rsArea"></div></section>` : ""}
-      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">آخر التعديلات في كل المواد</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>
+      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">أحدث ${(au.data||[]).length} تعديلًا في كل المواد</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>
     </div></div>`;
     document.body.classList.remove("has-ctabs");
     const tb = el.querySelector(".adm-t[aria-selected=true]"); if (tb) { const nv = tb.parentElement; nv.scrollLeft += tb.getBoundingClientRect().left - nv.getBoundingClientRect().left - (nv.clientWidth - tb.offsetWidth) / 2; }
@@ -6363,6 +6381,8 @@
     if ($("#tpwCopy")) $("#tpwCopy").onclick = async () => { try { await navigator.clipboard.writeText(tpwMsg()); $("#tpwCopy").textContent = "نُسخت ✓"; } catch (e) { prompt("انسخ الرسالة:", tpwMsg()); } };
     if ($("#tpwShare")) $("#tpwShare").onclick = async () => { if (navigator.share) { try { await navigator.share({ text: tpwMsg() }); } catch (e) {} } else location.href = "https://wa.me/?text=" + encodeURIComponent(tpwMsg()); };
     if ($("#tpwClose")) $("#tpwClose").onclick = () => { tmpPw = null; renderAdmin(); };
+    if ($("#invBtn")) { const chkInv = () => { $("#invBtn").disabled = !$("#invName").value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#invEmail").value.trim()); };
+      ["invName","invEmail"].forEach(id => $("#"+id).addEventListener("input", chkInv)); chkInv(); }
     if ($("#invBtn")) $("#invBtn").onclick = () => act(async () => {
       const n = $("#invName").value.trim(), e = $("#invEmail").value.trim().toLowerCase(), r = $("#invRole").value;
       await rpc("admin_save_staff", { p_email: e, p_name: n, p_role: r });
