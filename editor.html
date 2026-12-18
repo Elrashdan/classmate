@@ -75,7 +75,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v68</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v69</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -1066,8 +1066,346 @@ function handleShortcut(e){
 addEventListener("keydown",handleShortcut,true);
 $("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
 /* self-update: if a newer editor is published, reload past any stale cache */
-(function(){const EDVER=68;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
+(function(){const EDVER=69;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
 buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
+</script>
+<style>
+/* ===== Easy Mode ===== */
+#easyBtn.on{background:#17201a;color:#c8f23a}
+#easyPanel{display:none}
+body.easy #easyPanel{display:block}
+body.easy #propForm{display:none!important}
+body.easy aside.props{width:auto}
+.easyStep{background:#f7faf3;border:2px solid #17201a;border-radius:22px;padding:12px;margin:0 0 12px}
+.easyStep h3{margin:0 0 4px;font-size:15px}
+.easyStep p{margin:0 0 10px;font-size:12.5px;line-height:1.7;color:#526155}
+.presetGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preset{border:2px solid #c9d2c7;background:#fff;border-radius:16px;padding:8px;cursor:pointer;text-align:center;font-weight:800;font-size:12.5px}
+.preset:hover,.preset.on{border-color:#17201a;box-shadow:0 4px 0 #17201a}
+.preset .pv{display:block;margin:0 auto 6px;padding:7px 10px;font-size:13px;pointer-events:none}
+.chipRow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.echip{border:1.5px solid #9aa79d;background:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
+.echip:hover,.echip.on{background:#17201a;color:#fff;border-color:#17201a}
+.eswatch{width:34px;height:34px;border-radius:50%;border:2px solid #9aa79d;cursor:pointer;padding:0}
+.eswatch:hover{border-color:#17201a;transform:scale(1.12)}
+.libCat{border:1.5px solid #c9d2c7;border-radius:16px;margin:0 0 8px;background:#fff;overflow:hidden}
+.libCat>summary{cursor:pointer;font-weight:900;padding:10px 12px;font-size:13.5px;list-style:none;background:#f1f4ee}
+.libCat>summary::-webkit-details-marker{display:none}
+.libGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.libItem{border:2px dashed #9aa79d;background:#fbfdf8;border-radius:16px;padding:10px 6px;cursor:grab;text-align:center;font-weight:800;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.libItem:hover{border-color:#17201a;border-style:solid}
+.libItem.armed{border-color:#17201a;background:#eef9d8;box-shadow:0 4px 0 #17201a}
+.libItem .pv{display:flex;align-items:center;justify-content:center;min-height:38px;margin-bottom:6px;pointer-events:none}
+#dragGhost{position:fixed;z-index:200;pointer-events:none;background:#fff;border:2px solid #17201a;border-radius:16px;padding:8px 14px;font-weight:900;box-shadow:0 12px 28px #0004;display:none;transform:translate(-50%,-120%) rotate(-2deg)}
+#dropTip{position:fixed;z-index:201;pointer-events:none;background:#17201a;color:#c8f23a;border-radius:99px;padding:6px 14px;font-weight:900;font-size:12.5px;display:none;transform:translate(-50%,24px);white-space:nowrap}
+#easyWarn{background:#fff7e0;border:1.5px solid #d9a400;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none;margin-top:8px}
+</style>
+<script>
+/* ================= Easy Mode: style presets + drag&drop library + auto behavior ================= */
+(function(){
+const EDS={ink:"#121517",visor:"#0e1113",lime:"#c8f23a",limeink:"#4a6600",limebg:"#f2fbd6",card:"#ffffff",soft:"#eef1ed",line:"#e3e8e5",border:"#7d878b",mute:"#5f696e",red:"#c62a32",redbg:"#ffe9ea",blue:"#2f5bea",bluebg:"#e9efff",amber:"#b45309",amberbg:"#fff3e0"};
+/* ---- header toggle ---- */
+const easyBtn=document.createElement("button");
+easyBtn.className="btn";easyBtn.id="easyBtn";easyBtn.textContent="🎮 الوضع السهل";
+document.querySelector("header").insertBefore(easyBtn,document.querySelector("#undoBtn"));
+let easy=localStorage.getItem(LS+"-easy")!=="0";
+function setEasy(on){easy=on;document.body.classList.toggle("easy",on);easyBtn.classList.toggle("on",on);
+  easyBtn.textContent=on?"🎮 الوضع السهل: شغال":"🎮 الوضع السهل";
+  localStorage.setItem(LS+"-easy",on?"1":"0");
+  if(on){setMode("edit");toast("الوضع السهل: دوس على عنصر وشكّله، أو اسحب عنصر من المكتبة وحطه في مكانه")}}
+easyBtn.onclick=()=>setEasy(!easy);
+/* ---- panel ---- */
+const panel=document.createElement("div");panel.id="easyPanel";
+panel.innerHTML=`
+<div class="easyStep"><h3>١) شكّل العنصر اللي دوست عليه 🎨</h3>
+<p id="easySelHint">دوس على أي زر أو نافذة في الصفحة، وبعدين اختر شكله من هنا. كل المقاسات من نظام التصميم الرسمي.</p>
+<div class="presetGrid" id="presetGrid"></div>
+<p style="margin-top:10px"><b>الحجم الافتراضي</b></p><div class="chipRow" id="sizeRow"></div>
+<p style="margin-top:10px"><b>العرض</b></p><div class="chipRow" id="widthRow"></div>
+<p style="margin-top:10px"><b>الإطار (Outline)</b></p><div class="chipRow" id="outlineRow"></div>
+<p style="margin-top:10px"><b>استدارة الحواف</b></p><div class="chipRow" id="radiusRow"></div>
+<p style="margin-top:10px"><b>لون الخلفية</b></p><div class="chipRow" id="bgRow"></div>
+</div>
+<div class="easyStep"><h3>٢) مكتبة العناصر 🧩</h3>
+<p>اسحب أي عنصر وحطه على المكان اللي عايزه في الصفحة، وهو هيتفهم لوحده ويتربط بيه. أو دوس عليه مرة وبعدين دوس على المكان. مثال: اسحب زر إغلاق وحطه على نافذة، هيقفلها لوحده.</p>
+<div id="libBox"></div>
+<p style="margin-top:10px"><b>هيعمل إيه لما يتداس؟</b></p>
+<select id="behaviorSel" class="btn" style="width:100%">
+<option value="auto">تلقائي حسب العنصر والمكان ✨</option>
+<option value="close">يقفل النافذة اللي هو فيها</option>
+<option value="open">يفتح نافذة</option>
+<option value="toggle">يبدّل (تشغيل / إيقاف)</option>
+<option value="select">يختار من اختيارات</option>
+<option value="submit">حفظ / إرسال</option>
+<option value="nav">ينقل لصفحة تانية</option>
+<option value="none">من غير وظيفة (شكل بس)</option>
+</select>
+<div id="easyWarn"></div>
+</div>`;
+const propsPanel=$("#propsPanel");
+propsPanel.insertBefore(panel,$("#propForm"));
+/* ---- style presets ---- */
+const PRESETS=[
+ {id:"primary",name:"أساسي أسود",pv:"background:#0e1113;color:#fff;border-radius:99px",props:{"background-color":EDS.visor,color:"#ffffff","border-radius":"99px","border-width":"0px","box-shadow":"0 8px 18px -10px rgba(14,17,19,.7)"}},
+ {id:"lime",name:"ليموني",pv:"background:#c8f23a;color:#121517;border-radius:99px",props:{"background-color":EDS.lime,color:EDS.ink,"border-radius":"99px","border-width":"0px"}},
+ {id:"outline",name:"أبيض بإطار",pv:"background:#fff;color:#121517;border:1.5px solid #7d878b;border-radius:99px",props:{"background-color":EDS.card,color:EDS.ink,"border-radius":"99px","border-width":"1.5px","border-style":"solid","border-color":EDS.border}},
+ {id:"soft",name:"ناعم",pv:"background:#eef1ed;color:#121517;border-radius:99px",props:{"background-color":EDS.soft,color:EDS.ink,"border-radius":"99px","border-width":"0px"}},
+ {id:"card",name:"بطاقة",pv:"background:#fff;color:#121517;border:1px solid #e3e8e5;border-radius:22px",props:{"background-color":EDS.card,color:EDS.ink,"border-radius":"22px","border-width":"1px","border-style":"solid","border-color":EDS.line,"box-shadow":"0 10px 24px -16px rgba(18,21,23,.22)"}},
+ {id:"field",name:"حقل",pv:"background:#fff;color:#5f696e;border:1.5px solid #e3e8e5;border-radius:14px",props:{"background-color":EDS.card,color:EDS.ink,"border-radius":"14px","border-width":"1.5px","border-style":"solid","border-color":EDS.line}},
+ {id:"danger",name:"خطر",pv:"background:#ffe9ea;color:#c62a32;border:1.5px solid #c62a32;border-radius:99px",props:{"background-color":EDS.redbg,color:EDS.red,"border-radius":"99px","border-width":"1.5px","border-style":"solid","border-color":EDS.red}},
+ {id:"ghost",name:"شفاف / نصي",pv:"background:transparent;color:#121517;border-radius:99px;text-decoration:underline",props:{"background-color":"transparent",color:EDS.ink,"border-width":"0px","box-shadow":"none"}}
+];
+$("#presetGrid").innerHTML=PRESETS.map(p=>`<button type="button" class="preset" data-preset="${p.id}"><span class="pv" style="${p.pv}">زر مثال</span>${p.name}</button>`).join("");
+function needSel(){if(!selected){toast("دوس على عنصر في الصفحة الأول");return false}return true}
+function applyProps(props,tokens){
+  if(!needSel())return;snapshot();
+  let r=null;
+  for(const[k,v]of Object.entries(props))r=setProp(selected.frame,selected.el,k,v,false);
+  if(tokens){r.tokens=r.tokens||{};Object.assign(r.tokens,tokens)}
+  save();positionSelBox();fillProps();
+}
+$("#presetGrid").addEventListener("click",e=>{
+  const b=e.target.closest("[data-preset]");if(!b)return;
+  const p=PRESETS.find(x=>x.id===b.dataset.preset);
+  applyProps(p.props,{"easy-style":p.id});
+  document.querySelectorAll("#presetGrid .preset").forEach(x=>x.classList.toggle("on",x===b));
+  toast("بقى شكله: "+p.name);
+});
+function chipRow(id,items,fn){
+  const box=$(id);box.innerHTML=items.map((it,i)=>`<button type="button" class="echip" data-i="${i}">${it[0]}</button>`).join("");
+  box.addEventListener("click",e=>{const b=e.target.closest(".echip");if(!b)return;
+    box.querySelectorAll(".echip").forEach(x=>x.classList.toggle("on",x===b));fn(items[+b.dataset.i])});
+}
+chipRow("#sizeRow",[["صغير · 38","38px","14px"],["متوسط · 48","48px","15px"],["كبير · 56","56px","16px"],["حقل · 50","50px","16px"]],
+  it=>applyProps({"min-height":it[1],"font-size":it[2]},{"easy-size":it[1]}));
+chipRow("#widthRow",[["تلقائي",""],["نص العرض","50%"],["العرض كله","100%"]],
+  it=>applyProps({width:it[1]||""}));
+chipRow("#outlineRow",[["من غير إطار","0px"],["خفيف · 1","1px"],["واضح · 1.5","1.5px"],["تقيل · 2","2px"]],
+  it=>applyProps({"border-width":it[1],"border-style":it[1]==="0px"?"none":"solid","border-color":EDS.border},{"easy-outline":it[1]}));
+chipRow("#radiusRow",[["8","8px"],["12","12px"],["14 حقل","14px"],["22 بطاقة","22px"],["28 نافذة","28px"],["كبسولة","99px"],["دايرة","50%"]],
+  it=>applyProps({"border-radius":it[1]},{"easy-radius":it[1]}));
+const BG=[["أبيض",EDS.card],["أسود",EDS.visor],["ليموني",EDS.lime],["ليموني فاتح",EDS.limebg],["ناعم",EDS.soft],["أزرق فاتح",EDS.bluebg],["أحمر فاتح",EDS.redbg],["كهرماني فاتح",EDS.amberbg],["شفاف","transparent"]];
+$("#bgRow").innerHTML=BG.map(([n,v])=>`<button type="button" class="eswatch" title="${n}" data-v="${v}" style="background:${v==="transparent"?"repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px":v}"></button>`).join("");
+$("#bgRow").addEventListener("click",e=>{
+  const b=e.target.closest(".eswatch");if(!b)return;
+  const dark=["#0e1113","#121517"].includes(b.dataset.v);
+  applyProps({"background-color":b.dataset.v,color:dark?"#ffffff":EDS.ink});
+});
+/* ---- library ---- */
+const LIB=[
+ {cat:"أزرار إغلاق ✕",items:[
+  {id:"close-circle",name:"إغلاق دائري أبيض",behavior:"close",html:`<button type="button" aria-label="إغلاق" style="width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#121517;box-shadow:inset 0 0 0 1.5px #7d878b;font-size:18px;font-weight:900;cursor:pointer">×</button>`},
+  {id:"close-black",name:"إغلاق أسود",behavior:"close",html:`<button type="button" aria-label="إغلاق" style="width:42px;height:42px;border-radius:50%;border:0;background:#0e1113;color:#fff;font-size:18px;font-weight:900;cursor:pointer">×</button>`},
+  {id:"close-lime",name:"إغلاق ليموني",behavior:"close",html:`<button type="button" aria-label="إغلاق" style="width:42px;height:42px;border-radius:50%;border:0;background:#c8f23a;color:#121517;font-size:18px;font-weight:900;cursor:pointer">×</button>`},
+  {id:"close-capsule",name:"زر إغلاق كبسولة",behavior:"close",html:`<button type="button" style="min-height:48px;padding:0 24px;border-radius:99px;border:0;background:#0e1113;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer">إغلاق</button>`},
+  {id:"close-danger",name:"إغلاق أحمر",behavior:"close",html:`<button type="button" style="min-height:44px;padding:0 20px;border-radius:99px;border:1.5px solid #c62a32;background:#ffe9ea;color:#c62a32;font:inherit;font-size:14px;font-weight:800;cursor:pointer">إغلاق ✕</button>`}]},
+ {cat:"أزرار",items:[
+  {id:"btn-primary",name:"زر أساسي",behavior:"submit",html:`<button type="button" style="min-height:48px;padding:0 24px;border-radius:99px;border:0;background:#0e1113;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer">حفظ</button>`},
+  {id:"btn-lime",name:"زر ليموني",behavior:"submit",html:`<button type="button" style="min-height:48px;padding:0 24px;border-radius:99px;border:0;background:#c8f23a;color:#121517;font:inherit;font-size:15px;font-weight:800;cursor:pointer">ابدأ</button>`},
+  {id:"btn-secondary",name:"زر ثانوي",behavior:"none",html:`<button type="button" style="min-height:48px;padding:0 24px;border-radius:99px;border:1.5px solid #7d878b;background:#fff;color:#121517;font:inherit;font-size:15px;font-weight:800;cursor:pointer">إلغاء</button>`},
+  {id:"btn-danger",name:"زر خطر",behavior:"submit",html:`<button type="button" style="min-height:48px;padding:0 24px;border-radius:99px;border:1.5px solid #c62a32;background:#ffe9ea;color:#c62a32;font:inherit;font-size:15px;font-weight:800;cursor:pointer">حذف</button>`},
+  {id:"btn-icon",name:"زر أيقونة",behavior:"toggle",html:`<button type="button" aria-label="زر" style="width:42px;height:42px;border-radius:50%;border:1.5px solid #7d878b;background:#fff;font-size:17px;cursor:pointer">＋</button>`}]},
+ {cat:"حقول وبحث",items:[
+  {id:"input",name:"حقل إدخال",behavior:"none",html:`<input type="text" placeholder="اكتب هنا…" style="min-height:50px;width:100%;padding:0 14px;border-radius:14px;border:1.5px solid #e3e8e5;background:#fff;font:inherit;font-size:16px">`},
+  {id:"search",name:"بحث",behavior:"none",html:`<div style="display:flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:99px;border:1.5px solid #7d878b;background:#fff;font-size:15px;color:#5f696e">🔍 <input type="search" placeholder="ابحث…" style="border:0;outline:0;flex:1;font:inherit;background:transparent"></div>`}]},
+ {cat:"اختيارات",items:[
+  {id:"dropdown",name:"قائمة منسدلة",behavior:"select",html:`<select style="min-height:48px;padding:0 20px;border-radius:99px;border:1.5px solid #7d878b;background:#fff;font:inherit;font-size:15px;font-weight:700"><option>اختر…</option><option>اختيار ١</option><option>اختيار ٢</option></select>`},
+  {id:"switch-lang",name:"Switch عربي / English",behavior:"select",html:`<div role="group" style="display:inline-flex;gap:2px;padding:4px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b"><button type="button" data-choice style="border:0;border-radius:99px;min-height:36px;padding:0 16px;background:#0e1113;color:#fff;font:inherit;font-weight:800;cursor:pointer">عربي</button><button type="button" data-choice style="border:0;border-radius:99px;min-height:36px;padding:0 16px;background:#fff;color:#121517;font:inherit;font-weight:800;cursor:pointer">English</button></div>`},
+  {id:"segmented",name:"Segmented",behavior:"select",html:`<div role="group" style="display:inline-flex;gap:2px;padding:4px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.5px #7d878b">${["الكل","جديد","قديم"].map((t,i)=>`<button type="button" data-choice style="border:0;border-radius:99px;min-height:36px;padding:0 16px;background:${i===0?"#0e1113":"#fff"};color:${i===0?"#fff":"#121517"};font:inherit;font-weight:800;cursor:pointer">${t}</button>`).join("")}</div>`},
+  {id:"switch-toggle",name:"مفتاح تشغيل",behavior:"toggle",html:`<button type="button" role="switch" aria-checked="true" style="width:56px;height:32px;border-radius:99px;border:0;background:#0e1113;position:relative;cursor:pointer"><span data-knob style="position:absolute;top:4px;inset-inline-start:28px;width:24px;height:24px;border-radius:50%;background:#c8f23a;transition:all .15s"></span></button>`},
+  {id:"chips",name:"Chips",behavior:"select",html:`<div style="display:inline-flex;gap:6px;flex-wrap:wrap">${["مجموعة أ","مجموعة ب","مجموعة ج"].map((t,i)=>`<button type="button" data-choice style="border:1.5px solid #7d878b;border-radius:99px;min-height:30px;padding:0 12px;background:${i===0?"#0e1113":"#fff"};color:${i===0?"#fff":"#121517"};font:inherit;font-size:13px;font-weight:800;cursor:pointer">${t}</button>`).join("")}</div>`},
+  {id:"radio",name:"Radio",behavior:"select",html:`<div style="display:grid;gap:8px">${["اختيار أول","اختيار تاني"].map((t,i)=>`<button type="button" data-choice style="text-align:right;border:1.5px solid #7d878b;border-radius:99px;min-height:44px;padding:0 16px;background:#fff;font:inherit;font-weight:700;cursor:pointer">${i===0?"◉":"○"} ${t}</button>`).join("")}</div>`},
+  {id:"checkbox",name:"Checkbox",behavior:"toggle",html:`<label style="display:inline-flex;gap:8px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" checked style="width:20px;height:20px;accent-color:#0e1113"> موافق</label>`}]},
+ {cat:"بطاقات وشارات",items:[
+  {id:"card",name:"بطاقة",behavior:"none",html:`<div style="background:#fff;border-radius:22px;padding:22px 24px;box-shadow:0 0 0 1px rgba(18,21,23,.08),0 10px 24px -16px rgba(18,21,23,.22);font-weight:800">عنوان البطاقة<div style="font-weight:500;color:#5f696e;font-size:13px;margin-top:4px">نص توضيحي صغير</div></div>`},
+  {id:"badge",name:"شارة Badge",behavior:"none",html:`<span style="display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:99px;background:#f2fbd6;color:#4a6600;font-size:13px;font-weight:800">جديد</span>`},
+  {id:"avatar",name:"صورة شخصية",behavior:"none",html:`<span style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#eef1ed;border:1.5px solid #7d878b;font-weight:900">أ</span>`},
+  {id:"progress",name:"شريط تقدم",behavior:"none",html:`<div style="height:12px;border-radius:99px;background:#eef1ed;overflow:hidden;min-width:160px"><div style="height:100%;width:65%;background:#c8f23a;border-radius:99px"></div></div>`}]},
+ {cat:"تنقل ونوافذ",items:[
+  {id:"tabs",name:"تبويبات",behavior:"select",html:`<div role="tablist" style="display:flex;gap:2px;padding:4px;border-radius:99px;background:#eef1ed">${["الرئيسية","التكليفات","الطلبات"].map((t,i)=>`<button type="button" data-choice style="flex:1;border:0;border-radius:99px;min-height:40px;background:${i===0?"#0e1113":"transparent"};color:${i===0?"#fff":"#121517"};font:inherit;font-weight:800;cursor:pointer">${t}</button>`).join("")}</div>`},
+  {id:"dialog",name:"نافذة Dialog",behavior:"open",html:`<div role="dialog" style="position:relative;width:min(440px,92vw);background:#fff;border-radius:28px;padding:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);border:1.5px solid #7d878b"><div style="font-weight:900;font-size:16px;text-align:center;margin-bottom:10px">عنوان النافذة</div><div style="text-align:center;color:#5f696e;font-size:14px">محتوى النافذة هنا</div></div>`},
+  {id:"sheet",name:"نافذة سفلية Sheet",behavior:"open",html:`<div role="dialog" style="position:relative;background:#fff;border-radius:28px 28px 0 0;padding:10px 18px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.2);border:1.5px solid #7d878b"><div style="width:44px;height:5px;border-radius:99px;background:#e3e8e5;margin:0 auto 12px"></div><div style="font-weight:900;text-align:center">عنوان الشيت</div></div>`},
+  {id:"bubble",name:"فقاعة Popover",behavior:"open",html:`<div role="dialog" style="position:relative;width:270px;background:#fff;border-radius:20px;padding:8px;box-shadow:0 24px 48px -16px rgba(0,0,0,.35);border:1.5px solid #e3e8e5"><button type="button" style="display:block;width:100%;text-align:right;border:0;background:transparent;padding:10px 12px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer">اختيار من القائمة</button></div>`},
+  {id:"toast",name:"تنبيه Toast",behavior:"none",html:`<div role="status" style="background:#0e1113;color:#fff;border-radius:16px;padding:12px 18px;font-weight:800;box-shadow:0 12px 28px rgba(0,0,0,.3)">تم بنجاح ✓</div>`}]}
+];
+const libById={};LIB.forEach(c=>c.items.forEach(i=>libById[i.id]=i));
+$("#libBox").innerHTML=LIB.map((c,ci)=>`<details class="libCat" ${ci===0?"open":""}><summary>${c.cat}</summary><div class="libGrid">${c.items.map(i=>`<div class="libItem" data-lib="${i.id}" title="اسحبني وحطني في مكاني"><span class="pv">${i.html}</span>${i.name}</div>`).join("")}</div></details>`).join("");
+/* ---- behavior binding ---- */
+function windowOf(el){return el.closest('[role="dialog"],dialog,.sheet,.modal,.popup,.popover,[class*="sheet"],[class*="modal"],[class*="dialog"],[class*="popup"]')||el.parentElement}
+function bindBehavior(node,behavior,target){
+  node.dataset.easyBehavior=behavior;
+  const warn=m=>{const w=$("#easyWarn");w.textContent=m;w.style.display="block";toast(m)};
+  node.addEventListener("click",e=>{
+    if(mode==="edit")return; // in edit mode clicks select; preview/browse runs behavior
+    if(behavior==="close"){e.preventDefault();const w=windowOf(node);if(w){w.style.display="none";toast("اتقفلت النافذة ✓")}}
+    else if(behavior==="open"){e.preventDefault();node.style.display="";toast("النافذة مفتوحة في المعاينة")}
+    else if(behavior==="toggle"){
+      e.preventDefault();
+      if(node.getAttribute("role")==="switch"){const on=node.getAttribute("aria-checked")!=="true";node.setAttribute("aria-checked",String(on));
+        node.style.background=on?"#0e1113":"#e3e8e5";const k=node.querySelector("[data-knob]");if(k){k.style.insetInlineStart=on?"28px":"4px";k.style.background=on?"#c8f23a":"#fff"}}
+      else node.classList.toggle("on");
+    }
+    else if(behavior==="submit"){e.preventDefault();warn("ده حفظ/إرسال تجريبي في المعاينة بس — الربط الحقيقي بيتسجل في المواصفة ويتطبق في الكود.")}
+    else if(behavior==="nav"){e.preventDefault();warn("تنقل تجريبي في المعاينة — الصفحة المقصودة بتتحدد في الكود ضمن طلب المراجعة.")}
+  });
+  // choice groups work in preview too
+  node.querySelectorAll("[data-choice]").forEach(b=>b.addEventListener("click",e=>{
+    if(mode==="edit")return;e.preventDefault();
+    node.querySelectorAll("[data-choice]").forEach(x=>{x.style.background="#fff";x.style.color="#121517";
+      x.textContent=x.textContent.replace("◉","○")});
+    b.style.background="#0e1113";b.style.color="#fff";b.textContent=b.textContent.replace("○","◉");
+  }));
+}
+/* ---- insertion ---- */
+let armed=null;
+function describeTarget(frame,x,y,item){
+  const doc=frame.iframe.contentDocument;if(!doc)return null;
+  const el=doc.elementFromPoint(x,y);
+  if(!el||el===doc.body||el===doc.documentElement)return null;
+  const win=el.closest('[role="dialog"],dialog,.sheet,.modal,.popup,.popover,[class*="sheet"],[class*="modal"],[class*="dialog"],[class*="popup"]');
+  const isWin=!!win;
+  return{el,win:isWin?win:null,
+    tip:item.behavior==="close"||$("#behaviorSel").value==="close"
+      ?"هيتضاف هنا وهيقفل النافذة دي ✕"
+      :"هيتضاف هنا: "+labelFor(el).slice(0,34)};
+}
+function insertItem(frame,item,x,y){
+  const doc=frame.iframe.contentDocument;
+  const t=describeTarget(frame,x,y,item);
+  const behaviorSel=$("#behaviorSel").value;
+  const behavior=behaviorSel==="auto"?item.behavior:behaviorSel;
+  snapshot();
+  const holder=doc.createElement("div");holder.innerHTML=item.html.trim();
+  const node=holder.firstElementChild;
+  node.dataset.editorAdded=item.id;
+  node.dataset.easyId="easy-"+Date.now().toString(36)+Math.floor(Math.random()*999);
+  let target=t?t.el:doc.body,placement="append";
+  if(behavior==="close"&&t&&t.win){
+    target=t.win;placement="window-corner";
+    if(getComputedStyle(target).position==="static")target.style.position="relative";
+    node.style.position="absolute";node.style.top="10px";node.style.insetInlineEnd="10px";node.style.zIndex="50";
+    target.append(node);
+  }else if(t){
+    const r=t.el.getBoundingClientRect();
+    const container=["DIV","SECTION","MAIN","FORM","ASIDE","ARTICLE","LI","TD"].includes(t.el.tagName);
+    if(container&&(item.id==="dialog"||item.id==="sheet"||item.id==="card"||y>r.top&&y<r.bottom)){
+      placement="append";target=t.el;t.el.append(node);
+    }else if(y<r.top+r.height/2){placement="before";t.el.before(node)}
+    else{placement="after";t.el.after(node)}
+  }else doc.body.append(node);
+  bindBehavior(node,behavior,target);
+  const rec={page,device:frame.device,selector:selectorFor(target),label:"إضافة: "+item.name,props:{},
+    added:{component:item.id,name:item.name,behavior:{action:behavior,targetSelector:selectorFor(target),
+      note:behavior==="close"?"زر الإغلاق يقفل النافذة اللي اتحط عليها":behavior==="submit"?"حفظ/إرسال: الربط الحقيقي في الكود":behavior==="nav"?"تنقل: الصفحة المقصودة تتحدد في الكود":"سلوك تلقائي من المكتبة"},
+      placement,easyId:node.dataset.easyId}};
+  edits.push(rec);save();
+  setMode("edit");select(frame,node);
+  toast("اتضاف «"+item.name+"»"+(behavior==="close"?" وهيقفل النافذة دي لوحده ✕":"")+" — جرّبه في وضع المعاينة");
+  return node;
+}
+/* re-create added nodes on reload/undo */
+function applyAdded(frame){
+  const doc=frame.iframe.contentDocument;if(!doc)return;
+  edits.filter(r=>r.page===page&&r.device===frame.device&&r.added).forEach(r=>{
+    if(doc.querySelector(`[data-easy-id="${r.added.easyId}"]`))return;
+    const item=libById[r.added.component];if(!item)return;
+    const target=doc.querySelector(r.selector);if(!target)return;
+    const holder=doc.createElement("div");holder.innerHTML=item.html.trim();
+    const node=holder.firstElementChild;
+    node.dataset.editorAdded=item.id;node.dataset.easyId=r.added.easyId;
+    if(r.added.placement==="window-corner"){if(getComputedStyle(target).position==="static")target.style.position="relative";
+      node.style.position="absolute";node.style.top="10px";node.style.insetInlineEnd="10px";node.style.zIndex="50";target.append(node)}
+    else if(r.added.placement==="before")target.before(node);
+    else if(r.added.placement==="after")target.after(node);
+    else target.append(node);
+    bindBehavior(node,r.added.behavior.action,target);
+  });
+}
+const _applyAll=applyAll;
+applyAll=function(frame){_applyAll(frame);applyAdded(frame)};
+const _clearApplied=clearApplied;
+clearApplied=function(){frames.forEach(f=>{const d=f.iframe.contentDocument;if(d)d.querySelectorAll("[data-editor-added]").forEach(n=>n.remove())});_clearApplied()};
+const _genCSS=genCSS;
+genCSS=function(){let css=_genCSS();
+  const added=edits.filter(r=>r.added);
+  if(added.length)css+="\n/* عناصر مضافة من مكتبة الوضع السهل (تتطبق في الكود مع سلوكها):\n"+
+    added.map(r=>`   - ${r.added.name} (${r.added.component}) على ${r.selector} · سلوك: ${r.added.behavior.action} · ${r.added.behavior.note}`).join("\n")+"\n*/\n";
+  return css};
+const _specText=specText;
+specText=function(){let s=_specText();
+  const added=edits.filter(r=>r.added);
+  if(added.length)s+="\n\nعناصر مضافة من المكتبة (طبّقها في الكود مع سلوكها):\n"+
+    added.map((r,i)=>`${i+1}. ${r.added.name} على ${r.selector} (${r.device}) · سلوك: ${r.added.behavior.action} · ${r.added.behavior.note}`).join("\n");
+  return s};
+/* ---- drag & drop (pointer based: mouse + touch) ---- */
+const ghost=document.createElement("div");ghost.id="dragGhost";document.body.append(ghost);
+const tip=document.createElement("div");tip.id="dropTip";document.body.append(tip);
+let drag=null,highlighted=null;
+function frameAt(cx,cy){
+  for(const f of frames){const r=f.box.getBoundingClientRect();
+    if(cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom)
+      return{frame:f,x:(cx-r.left)/f.scale,y:(cy-r.top)/f.scale}}
+  return null;
+}
+function clearHighlight(){if(highlighted){highlighted.style.outline="";highlighted.style.outlineOffset="";highlighted=null}}
+document.querySelectorAll(".libItem").forEach(el=>{
+  el.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    try{el.setPointerCapture(e.pointerId)}catch(err){} // keep drag events in editor while over iframe
+    drag={item:libById[el.dataset.lib],el,startX:e.clientX,startY:e.clientY,moved:false};
+  });
+});
+addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<8)return;
+  drag.moved=true;
+  ghost.textContent=drag.item.name;ghost.style.display="block";
+  ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+  const hit=frameAt(e.clientX,e.clientY);
+  clearHighlight();
+  if(hit){
+    const t=describeTarget(hit.frame,hit.x,hit.y,drag.item);
+    if(t){highlighted=t.win||t.el;highlighted.style.outline="3px solid #84cc16";highlighted.style.outlineOffset="2px";
+      tip.textContent=t.tip;tip.style.display="block";tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px";return}
+  }
+  tip.style.display="none";
+});
+addEventListener("pointerup",e=>{
+  if(!drag)return;
+  const d=drag;drag=null;ghost.style.display="none";tip.style.display="none";clearHighlight();
+  if(!d.moved){ // click = arm, next click in page places it
+    document.querySelectorAll(".libItem.armed").forEach(x=>x.classList.remove("armed"));
+    if(armed===d.item){armed=null;toast("اتلغى الإضافة")}
+    else{armed=d.item;d.el.classList.add("armed");setMode("edit");
+      toast("دوس على المكان اللي عايز تحط فيه «"+d.item.name+"»")}
+    return;
+  }
+  const hit=frameAt(e.clientX,e.clientY);
+  if(hit)insertItem(hit.frame,d.item,hit.x,hit.y);
+  else toast("سيّب العنصر فوق الصفحة عشان يتحط في مكانه");
+});
+/* armed placement: intercept next click inside iframe (window capture fires first) */
+setInterval(()=>{
+  frames.forEach(f=>{
+    const doc=f.iframe.contentDocument;if(!doc||doc._easyWired)return;doc._easyWired=true;
+    f.iframe.contentWindow.addEventListener("click",e=>{
+      if(!armed||mode!=="edit")return;
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      const item=armed;armed=null;
+      document.querySelectorAll(".libItem.armed").forEach(x=>x.classList.remove("armed"));
+      insertItem(f,item,e.clientX,e.clientY);
+    },true);
+  });
+},600);
+/* keep hint in sync with selection */
+setInterval(()=>{
+  const h=$("#easySelHint");if(!h)return;
+  h.textContent=selected?("العنصر المختار: "+labelFor(selected.el)+" — اختر شكله من تحت.")
+    :"دوس على أي زر أو نافذة في الصفحة، وبعدين اختر شكله من هنا. كل المقاسات من نظام التصميم الرسمي.";
+},700);
+setEasy(easy);
+window.__easy={insertItem,libById,setEasy};
+})();
 </script>
 </body>
 </html>
