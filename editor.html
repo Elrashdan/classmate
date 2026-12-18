@@ -35,6 +35,20 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
 .frameBox{position:relative;direction:ltr;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
 iframe{border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
+.guideLayer{position:absolute;inset:0;pointer-events:none;z-index:59;overflow:visible}
+.guideLine{position:absolute;background:#e11d9a;box-shadow:0 0 0 .5px #fff}
+.guideLine.v{top:0;bottom:0;width:1.5px}.guideLine.h{left:0;right:0;height:1.5px}
+.guideLine.center{background:#2563eb}.guideLine.grid{background:#f59e0b;opacity:.85}
+.guideLabel{position:absolute;background:#e11d9a;color:#fff;border:1.5px solid #fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:900;white-space:nowrap;transform:translate(-50%,-50%);direction:ltr;box-shadow:0 3px 10px #0003}
+.guideLabel.measure{background:#17201a;color:#c8f23a}
+.constraintDiagram{position:relative;height:118px;border:2px solid #17201a;border-radius:18px;background:linear-gradient(#eef1ed 1px,transparent 1px),linear-gradient(90deg,#eef1ed 1px,transparent 1px);background-size:18px 18px;margin:8px 0}
+.constraintDiagram .cdEl{position:absolute;left:50%;top:50%;width:64px;height:34px;transform:translate(-50%,-50%);background:#c8f23a;border:2px solid #17201a;border-radius:99px;display:grid;place-items:center;font-size:11px;font-weight:900}
+.cdPin{position:absolute;border:2px solid #9aa79d;background:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:900}
+.cdPin.on{background:#17201a;color:#c8f23a;border-color:#17201a}
+.cdPin[data-pin="left"]{left:6px;top:50%;transform:translateY(-50%)}.cdPin[data-pin="right"]{right:6px;top:50%;transform:translateY(-50%)}
+.cdPin[data-pin="top"]{top:6px;left:50%;transform:translateX(-50%)}.cdPin[data-pin="bottom"]{bottom:6px;left:50%;transform:translateX(-50%)}
+.cdPin[data-pin="centerH"]{left:50%;bottom:6px;transform:translateX(-140%)}.cdPin[data-pin="centerV"]{right:6px;top:6px}
+#guideBtn.on{background:#17201a;color:#c8f23a}
 .selBox{position:absolute;border:2px solid #2563eb;pointer-events:none;z-index:60;display:none}
 .selBox .tag{position:absolute;top:-26px;left:-2px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap;direction:ltr}
 .handle{position:absolute;width:9px;height:9px;min-width:9px;min-height:9px;max-width:9px;max-height:9px;background:#fff;border:1.5px solid #2563eb;border-radius:2px;pointer-events:auto;transform:translate(-50%,-50%);z-index:61;touch-action:none;box-shadow:0 0 0 1px #fff}.handle::before{content:"";position:absolute;inset:-9px}
@@ -75,7 +89,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v71</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v72</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -101,12 +115,13 @@ input:disabled{opacity:.45}
     <button id="zoomFit">ملاءمة</button>
     <button id="zoom100">100%</button>
   </div>
+  <button class="btn on" id="guideBtn" title="أدلة ذكية ومغناطيس للحواف والمنتصف والشبكة والمسافات">🧲 الأدلة والمغناطيس</button>
   <button class="btn" id="helpBtn" title="اختصارات لوحة المفاتيح">؟ اختصارات</button>
   <button class="btn" id="layersBtn">الطبقات</button>
   <button class="btn" id="propsBtn">الخصائص</button>
   <span id="saveState">محفوظ على جهازك</span>
 </header>
-<div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Ctrl + / − زوم</span><span dir="ltr">Ctrl+0 ‏100%</span><span>الأسهم تحريك</span><span dir="ltr">Delete إخفاء</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
+<div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Ctrl + / − زوم</span><span dir="ltr">Ctrl+0 ‏100%</span><span>الأسهم تحريك</span><span dir="ltr">Shift + سحب = أفقي أو رأسي فقط</span><span>الأدلة الوردي = محاذاة</span><span dir="ltr">Delete إخفاء</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
 <main>
   <aside class="layers" id="layersPanel">
     <h2>الطبقات</h2>
@@ -199,8 +214,18 @@ input:disabled{opacity:.45}
       <button class="btn primary wide" id="convertBtn">حوّل العنصر</button>
       <div id="convertWarn"></div>
       <hr class="sep">
-      <h2>القيود (Constraints)</h2>
-      <p class="hint">القيود بتقول العنصر يتصرف إزاي لما مقاس الشاشة يتغير: يلزق في جهة، يفضل في النص، يتمدد مع الجهتين، أو يكبر ويصغر بنسبة ثابتة.</p>
+      <h2>القيود (Constraints) 📌</h2>
+      <p class="hint">القيود بتقول العنصر يتصرف إزاي لما مقاس الشاشة يتغير: يلزق في جهة، يفضل في النص، يتمدد مع الجهتين، أو يكبر ويصغر بنسبة ثابتة. دوس على الدبابيس أو اختر من القوائم، وجرّب تبديل موبايل/تابلت/كمبيوتر عشان تشوفها شغالة.</p>
+      <div class="constraintDiagram" id="constraintDiagram" aria-label="مخطط قيود العنصر">
+        <span class="cdEl">العنصر</span>
+        <button type="button" class="cdPin" data-pin="left">شمال</button>
+        <button type="button" class="cdPin" data-pin="right">يمين</button>
+        <button type="button" class="cdPin" data-pin="top">فوق</button>
+        <button type="button" class="cdPin" data-pin="bottom">تحت</button>
+        <button type="button" class="cdPin" data-pin="centerH">نص ↔</button>
+        <button type="button" class="cdPin" data-pin="centerV">نص ↕</button>
+      </div>
+      <div id="constraintSummary" class="hint">لسه مفيش قيود على العنصر ده.</div>
       <div class="row2">
         <div class="field"><label>أفقي</label><select id="cH">
           <option value="">من غير قيد</option><option value="left">يلزق شمال</option><option value="right">يلزق يمين</option>
@@ -254,6 +279,8 @@ input:disabled{opacity:.45}
 <tr><td>Ctrl/Cmd + 0</td><td>ملاءمة الصفحة</td></tr>
 <tr><td>Ctrl/Cmd + 1</td><td>الحجم الحقيقي 100%</td></tr>
 <tr><td>Delete / Backspace</td><td>إخفاء العنصر المختار</td></tr>
+<tr><td>Shift + سحب العنصر</td><td>تحريك أفقي أو رأسي فقط</td></tr>
+<tr><td>Shift + سحب مقبض زاوية</td><td>تغيير المقاس مع قفل النسبة</td></tr>
 <tr><td>الأسهم</td><td>تحريك العنصر 1px، ومع Shift ‏10px</td></tr>
 <tr><td>Ctrl/Cmd + D</td><td>تكرار العنصر</td></tr>
 <tr><td>Ctrl/Cmd + G</td><td>تجميع، ومع Shift فك التجميع</td></tr>
@@ -314,7 +341,8 @@ function applyRecord(frame,r){
   // an old transform during handle drag) otherwise linger inline and make
   // measurements/conversions wrong.
   if(r.origStyle)el.setAttribute("style",r.origStyle);else el.removeAttribute("style");
-  for(const[k,v]of Object.entries(r.props)){if(v===""||v==null)el.style.removeProperty(k);else el.style.setProperty(k,v,"important")}
+  const allProps={...r.props,...(typeof constraintCSS==="function"?constraintCSS(r):{})};
+  for(const[k,v]of Object.entries(allProps)){if(v===""||v==null)el.style.removeProperty(k);else el.style.setProperty(k,v,"important")}
   if(r.text!=null&&el.children.length===0)el.textContent=r.text;
   return el;
 }
@@ -361,6 +389,94 @@ function setTransform(frame,el,x,y,rot,record=true){
   return setProp(frame,el,"transform",(x||y||rot)?transformValue(x,y,rot):"",record);
 }
 function curTransform(frame,el){const r=editRecord(frame,el,false);return parseTransform(r&&r.props.transform)}
+/* ---------- smart guides + snapping ---------- */
+let guidesOn=localStorage.getItem(LS+"-guides")!=="0";
+function syncGuideBtn(){const b=$("#guideBtn");if(b){b.classList.toggle("on",guidesOn);b.textContent=guidesOn?"🧲 الأدلة والمغناطيس: شغال":"🧲 الأدلة والمغناطيس"}}
+function clearGuides(frame){if(frame&&frame.guideLayer)frame.guideLayer.innerHTML=""}
+function guideCandidates(frame,exclude){
+  const doc=frame.iframe.contentDocument,win=doc.defaultView,out=[];
+  const add=(r,label)=>{if(r&&r.width>0&&r.height>0)out.push({left:r.left,right:r.right,top:r.top,bottom:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,label})};
+  add({left:0,right:win.innerWidth,top:0,bottom:win.innerHeight},"الشاشة");
+  const els=doc.querySelectorAll("body *");
+  let n=0;
+  for(const el of els){
+    if(n>=320)break;
+    if(exclude.some(x=>x===el||x.contains(el)||el.contains(x)))continue;
+    const r=el.getBoundingClientRect();
+    if(r.width<8||r.height<8||r.bottom<0||r.top>win.innerHeight||r.right<0||r.left>win.innerWidth)continue;
+    const cs=win.getComputedStyle(el);
+    if(cs.display==="none"||cs.visibility==="hidden"||+cs.opacity===0)continue;
+    // Prefer meaningful boxes over every text node wrapper.
+    if(!el.id&&!/^(BUTTON|A|INPUT|SELECT|TEXTAREA|NAV|HEADER|MAIN|ASIDE|SECTION|ARTICLE|FORM|UL|OL|TABLE|DIALOG)$/.test(el.tagName)&&
+       !/(card|btn|button|capsule|chip|bar|panel|sheet|dialog|menu|nav|side|header|row|item)/i.test(el.className||""))continue;
+    add(r,labelFor(el));n++;
+  }
+  return out;
+}
+function drawGuides(frame,lines,labels){
+  clearGuides(frame);if(!guidesOn)return;
+  const layer=frame.guideLayer,sc=frame.scale;
+  for(const g of lines){
+    const d=document.createElement("div");
+    d.className="guideLine "+g.axis+(g.kind==="center"?" center":g.kind==="grid"?" grid":"");
+    if(g.axis==="v")d.style.left=(g.at*sc)+"px";else d.style.top=(g.at*sc)+"px";
+    layer.append(d);
+  }
+  for(const l of labels){
+    const d=document.createElement("div");
+    d.className="guideLabel"+(l.measure?" measure":"");d.textContent=l.text;
+    d.style.left=(l.x*sc)+"px";d.style.top=(l.y*sc)+"px";layer.append(d);
+  }
+}
+/* Snap a proposed rect. Returns adjusted dx,dy plus guide drawing data. */
+function snapRect(frame,rect,cands,axisLock){
+  const lines=[],labels=[];let dx=0,dy=0;
+  if(!guidesOn)return{dx,dy,lines,labels};
+  const threshold=8/Math.max(.35,frame.scale);
+  const xFeats=[["left",rect.left],["center",(rect.left+rect.right)/2],["right",rect.right]];
+  const yFeats=[["top",rect.top],["center",(rect.top+rect.bottom)/2],["bottom",rect.bottom]];
+  let bestX=null,bestY=null;
+  for(const c of cands){
+    for(const[fn,fv]of xFeats)for(const[tn,tv]of[["left",c.left],["center",c.cx],["right",c.right]]){
+      const d=tv-fv;if(Math.abs(d)<=threshold&&(!bestX||Math.abs(d)<Math.abs(bestX.d)))bestX={d,at:tv,kind:fn==="center"||tn==="center"?"center":"edge",label:c.label};
+    }
+    for(const[fn,fv]of yFeats)for(const[tn,tv]of[["top",c.top],["center",c.cy],["bottom",c.bottom]]){
+      const d=tv-fv;if(Math.abs(d)<=threshold&&(!bestY||Math.abs(d)<Math.abs(bestY.d)))bestY={d,at:tv,kind:fn==="center"||tn==="center"?"center":"edge",label:c.label};
+    }
+    // Design-system spacing gaps: 8/12/16/24 between neighbouring boxes.
+    for(const gap of[8,12,16,24]){
+      const dR=(c.right+gap)-rect.left,dL=(c.left-gap)-rect.right;
+      if(Math.abs(dR)<=threshold&&(!bestX||Math.abs(dR)<Math.abs(bestX.d)))bestX={d:dR,at:c.right+gap,kind:"spacing",gap,label:c.label};
+      if(Math.abs(dL)<=threshold&&(!bestX||Math.abs(dL)<Math.abs(bestX.d)))bestX={d:dL,at:c.left-gap,kind:"spacing",gap,label:c.label};
+      const dB=(c.bottom+gap)-rect.top,dT=(c.top-gap)-rect.bottom;
+      if(Math.abs(dB)<=threshold&&(!bestY||Math.abs(dB)<Math.abs(bestY.d)))bestY={d:dB,at:c.bottom+gap,kind:"spacing",gap,label:c.label};
+      if(Math.abs(dT)<=threshold&&(!bestY||Math.abs(dT)<Math.abs(bestY.d)))bestY={d:dT,at:c.top-gap,kind:"spacing",gap,label:c.label};
+    }
+  }
+  // 8px design grid fallback
+  if(!bestX){const g=Math.round(rect.left/8)*8,d=g-rect.left;if(Math.abs(d)<=3)bestX={d,at:g,kind:"grid",label:"شبكة 8"}}
+  if(!bestY){const g=Math.round(rect.top/8)*8,d=g-rect.top;if(Math.abs(d)<=3)bestY={d,at:g,kind:"grid",label:"شبكة 8"}}
+  if(bestX&&axisLock!=="v"){dx=bestX.d;lines.push({axis:"v",at:bestX.at,kind:bestX.kind});
+    labels.push({x:bestX.at,y:Math.max(14,rect.top-12),text:bestX.kind==="spacing"?"مسافة "+bestX.gap+"px":bestX.kind==="center"?"منتصف":"محاذاة"})}
+  if(bestY&&axisLock!=="h"){dy=bestY.d;lines.push({axis:"h",at:bestY.at,kind:bestY.kind});
+    labels.push({x:Math.max(34,rect.left-8),y:bestY.at,text:bestY.kind==="spacing"?"مسافة "+bestY.gap+"px":bestY.kind==="center"?"منتصف":"محاذاة"})}
+  // Live measurements to nearest neighbours / screen edges.
+  const r2={left:rect.left+dx,right:rect.right+dx,top:rect.top+dy,bottom:rect.bottom+dy};
+  let nearL=null,nearR=null,nearT=null,nearB=null;
+  for(const c of cands){
+    if(c.right<=r2.left+1&&c.bottom>r2.top&&c.top<r2.bottom)nearL=Math.max(nearL??-1e9,c.right);
+    if(c.left>=r2.right-1&&c.bottom>r2.top&&c.top<r2.bottom)nearR=Math.min(nearR??1e9,c.left);
+    if(c.bottom<=r2.top+1&&c.right>r2.left&&c.left<r2.right)nearT=Math.max(nearT??-1e9,c.bottom);
+    if(c.top>=r2.bottom-1&&c.right>r2.left&&c.left<r2.right)nearB=Math.min(nearB??1e9,c.top);
+  }
+  const cy=(r2.top+r2.bottom)/2,cx=(r2.left+r2.right)/2;
+  if(nearL!=null&&r2.left-nearL>2)labels.push({x:(nearL+r2.left)/2,y:cy,text:Math.round(r2.left-nearL)+"px",measure:true});
+  if(nearR!=null&&nearR<1e8&&nearR-r2.right>2)labels.push({x:(r2.right+nearR)/2,y:cy,text:Math.round(nearR-r2.right)+"px",measure:true});
+  if(nearT!=null&&r2.top-nearT>2)labels.push({x:cx,y:(nearT+r2.top)/2,text:Math.round(r2.top-nearT)+"px",measure:true});
+  if(nearB!=null&&nearB<1e8&&nearB-r2.bottom>2)labels.push({x:cx,y:(r2.bottom+nearB)/2,text:Math.round(nearB-r2.bottom)+"px",measure:true});
+  return{dx,dy,lines,labels};
+}
+
 /* ---------- frames ---------- */
 function buildFrames(){
   selected=null;selectionSet=[];frames=[];const c=$("#canvas");c.innerHTML="";
@@ -374,8 +490,9 @@ function buildFrames(){
     iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
     const selBox=document.createElement("div");selBox.className="selBox";
     selBox.innerHTML=`<span class="tag"></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
-    box.append(iframe,selBox);wrap.append(box);c.append(wrap);
-    const frame={device:d,iframe,wrap,box,selBox,scale:1};
+    const guideLayer=document.createElement("div");guideLayer.className="guideLayer";
+    box.append(iframe,guideLayer,selBox);wrap.append(box);c.append(wrap);
+    const frame={device:d,iframe,wrap,box,selBox,guideLayer,scale:1};
     frames.push(frame);
     iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true)});
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
@@ -410,6 +527,7 @@ function wireFrame(frame){
     if(e.target!==doc.body)e.target.classList.add("hadro-editor-hover");
   },true);
   doc.addEventListener("click",e=>{
+    if(doc._suppressClickUntil&&Date.now()<doc._suppressClickUntil){e.preventDefault();e.stopPropagation();return}
     if(mode!=="edit")return;
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
     select(frame,e.target,e.shiftKey);
@@ -422,17 +540,36 @@ function wireFrame(frame){
     if(e.target!==selected.el&&!inSet)return;
     e.preventDefault();
     const movers=moversFor(frame,e.target);
-    const starts=movers.map(el=>({el,t:curTransform(frame,el)}));
-    let last={x:e.clientX,y:e.clientY},moved=false,snapped=false;
+    const starts=movers.map(el=>({el,t:curTransform(frame,el),r:el.getBoundingClientRect()}));
+    const origin={x:e.clientX,y:e.clientY};
+    const cands=guideCandidates(frame,movers);
+    let moved=false,snapped=false,axisLock=null;
     const move=ev=>{
-      const dx=ev.clientX-last.x,dy=ev.clientY-last.y;
+      let dx=ev.clientX-origin.x,dy=ev.clientY-origin.y;
       if(!dx&&!dy)return;
       if(!snapped){snapshot();snapped=true}
       moved=true;
-      starts.forEach(s=>{s.t.x+=dx;s.t.y+=dy;setTransform(frame,s.el,s.t.x,s.t.y,s.t.rot,false)});
-      last={x:ev.clientX,y:ev.clientY};positionSelBox();fillProps();
+      // Shift: lock to the dominant axis (horizontal OR vertical only).
+      if(ev.shiftKey){
+        if(!axisLock&&Math.max(Math.abs(dx),Math.abs(dy))>=4)axisLock=Math.abs(dx)>=Math.abs(dy)?"h":"v";
+        if(axisLock==="h")dy=0;else if(axisLock==="v")dx=0;
+      }else axisLock=null;
+      const r0=starts[0].r;
+      const proposed={left:r0.left+dx,right:r0.right+dx,top:r0.top+dy,bottom:r0.bottom+dy};
+      const snap=snapRect(frame,proposed,cands,axisLock);
+      dx+=snap.dx;dy+=snap.dy;
+      if(axisLock==="h")dy=0;if(axisLock==="v")dx=0;
+      starts.forEach(st=>setTransform(frame,st.el,st.t.x+dx,st.t.y+dy,st.t.rot,false));
+      const lines=[...snap.lines],labels=[...snap.labels];
+      if(axisLock){
+        const r=starts[0].el.getBoundingClientRect();
+        if(axisLock==="h"){lines.push({axis:"h",at:(r.top+r.bottom)/2,kind:"center"});labels.push({x:(r.left+r.right)/2,y:r.top-14,text:"↔ أفقي فقط"})}
+        else{lines.push({axis:"v",at:(r.left+r.right)/2,kind:"center"});labels.push({x:r.right+34,y:(r.top+r.bottom)/2,text:"↕ رأسي فقط"})}
+      }
+      drawGuides(frame,lines,labels);
+      positionSelBox();fillProps();
     };
-    const up=()=>{doc.removeEventListener("mousemove",move,true);doc.removeEventListener("mouseup",up,true);if(moved)save()};
+    const up=()=>{doc.removeEventListener("mousemove",move,true);doc.removeEventListener("mouseup",up,true);clearGuides(frame);if(moved){doc._suppressClickUntil=Date.now()+350;save()}};
     doc.addEventListener("mousemove",move,true);doc.addEventListener("mouseup",up,true);
   },true);
   doc.addEventListener("scroll",positionSelBox,true);
@@ -480,6 +617,7 @@ function startHandleDrag(e,frame,h){
   const boxRect=frame.box.getBoundingClientRect();
   const center={x:boxRect.left+(rect.left+rect.width/2)*frame.scale,y:boxRect.top+(rect.top+rect.height/2)*frame.scale};
   let snapped=false;
+  const resizeCands=guideCandidates(frame,[el]);
   frame.iframe.style.pointerEvents="none"; // keep pointermove in parent while dragging over iframe
   const move=ev=>{
     if(!snapped){snapshot();snapped=true}
@@ -493,8 +631,17 @@ function startHandleDrag(e,frame,h){
       if(h.includes("w"))w=start.w-dx;
       if(h.includes("s"))hh=start.h+dy;
       if(h.includes("n"))hh=start.h-dy;
-      if($("#aspectLock").checked){
+      if($("#aspectLock").checked||ev.shiftKey){
         if(h==="n"||h==="s")w=hh*ratio;else hh=w/ratio;
+      }
+      // Snap the moving edge(s) to smart guides / grid.
+      if(guidesOn&&!ev.altKey){
+        const prop={left:h.includes("w")?start.right-w:start.left,right:h.includes("e")?start.left+w:start.right,
+          top:h.includes("n")?start.bottom-hh:start.top,bottom:h.includes("s")?start.top+hh:start.bottom};
+        const snap=snapRect(frame,prop,resizeCands,null);
+        if(h.includes("e"))w+=snap.dx;if(h.includes("w"))w-=snap.dx;
+        if(h.includes("s"))hh+=snap.dy;if(h.includes("n"))hh-=snap.dy;
+        drawGuides(frame,snap.lines,snap.labels);
       }
       w=Math.max(8,Math.round(w));hh=Math.max(8,Math.round(hh));
       setProps(frame,el,{width:w+"px",height:hh+"px",
@@ -517,7 +664,7 @@ function startHandleDrag(e,frame,h){
     }
     positionSelBox();fillProps();
   };
-  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);frame.iframe.style.pointerEvents="";save()};
+  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);frame.iframe.style.pointerEvents="";clearGuides(frame);save()};
   addEventListener("pointermove",move);addEventListener("pointerup",up);
 }
 </script>
@@ -546,6 +693,7 @@ function fillProps(){
   $("#pWeight").value=["400","700","900"].includes(cs.fontWeight)?cs.fontWeight:"";
   $("#cH").value=(rec&&rec.constraints&&rec.constraints.h)||"";
   $("#cV").value=(rec&&rec.constraints&&rec.constraints.v)||"";
+  if(typeof syncConstraintUI==="function")syncConstraintUI(rec);
   $("#convertSel").value=(rec&&rec.convert&&rec.convert.to)||"";
   const cw=$("#convertWarn");
   if(rec&&rec.convert){cw.innerHTML="العنصر ده متسجل تحويله إلى <b>"+esc(rec.convert.label)+"</b> (تحويل وظيفي يتطبق في الكود ضمن طلب المراجعة).";cw.style.display="block"}else cw.style.display="none";
@@ -637,6 +785,8 @@ $("#canvas").addEventListener("pointerdown",e=>{pinchPts.set(e.pointerId,{x:e.cl
 $("#canvas").addEventListener("pointermove",e=>{if(!pinchPts.has(e.pointerId))return;pinchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinchPts.size===2&&pinchDist){const[a,b]=[...pinchPts.values()];setZoom(pinchZoom*Math.hypot(a.x-b.x,a.y-b.y)/pinchDist,false)}});
 ["pointerup","pointercancel"].forEach(ev=>$("#canvas").addEventListener(ev,e=>pinchPts.delete(e.pointerId)));
+$("#guideBtn").onclick=()=>{guidesOn=!guidesOn;localStorage.setItem(LS+"-guides",guidesOn?"1":"0");syncGuideBtn();if(!guidesOn)frames.forEach(clearGuides);toast(guidesOn?"الأدلة والمغناطيس شغالين: اسحب عنصر وهيتلزق في الحواف والمنتصف والمسافات":"الأدلة والمغناطيس مقفولين")};
+syncGuideBtn();
 $("#helpBtn").onclick=()=>$("#helpDlg").showModal();
 $("#helpClose").onclick=()=>$("#helpDlg").close();
 /* ---------- modes / controls ---------- */
@@ -711,18 +861,55 @@ $("#resetElBtn").onclick=()=>{
 };
 $("#clearBtn").onclick=()=>{if(!edits.length)return;snapshot();clearApplied();edits=[];save();toast("اتمسحت كل التعديلات")};
 /* ---------- constraints ---------- */
+const CONSTRAINT_LABELS={left:"يلزق شمال",right:"يلزق يمين",top:"يلزق فوق",bottom:"يلزق تحت",both:"يتمدد بين الجهتين",center:"يفضل في النص",scale:"يكبر ويصغر بنسبة ثابتة"};
+function syncConstraintUI(rec){
+  const c=(rec&&rec.constraints)||{};
+  document.querySelectorAll(".cdPin").forEach(b=>{
+    const pin=b.dataset.pin;
+    const on=pin==="centerH"?c.h==="center":pin==="centerV"?c.v==="center":(c.h===pin||c.v===pin);
+    b.classList.toggle("on",!!on);
+  });
+  const sum=$("#constraintSummary");
+  if(sum)sum.innerHTML=(c.h||c.v)
+    ?"📌 القيود الشغالة: أفقي <b>"+esc(CONSTRAINT_LABELS[c.h]||"من غير قيد")+"</b> · رأسي <b>"+esc(CONSTRAINT_LABELS[c.v]||"من غير قيد")+"</b>. بدّل موبايل/تابلت/كمبيوتر وهتلاقيها مطبقة."
+    :"لسه مفيش قيود على العنصر ده. دوس دبوس شمال/يمين/فوق/تحت/نص، أو اختر التمدد والمقياس من القوائم.";
+  const easySum=$("#easyConstraintSummary");
+  if(easySum)easySum.innerHTML=sum?sum.innerHTML:"";
+  document.querySelectorAll("[data-easy-constraint]").forEach(b=>{
+    const[axis,val]=b.dataset.easyConstraint.split(":");
+    b.classList.toggle("on",c[axis]===val||(!val&&!c[axis]));
+  });
+}
 function setConstraint(axis,value){
-  if(!selected)return;snapshot();
-  const{frame,el}=selected;const r=editRecord(frame,el,true);
-  r.constraints=r.constraints||{};
+  if(!selected){toast("دوس على عنصر الأول");return}
+  snapshot();
+  const{frame,el}=selected;const sel=selectorFor(el);
   const rect=el.getBoundingClientRect(),parent=el.parentElement?el.parentElement.getBoundingClientRect():rect;
-  if(value)r.constraints[axis]=value;else delete r.constraints[axis];
-  r.constraints.pctW=parent.width?Math.round(rect.width/parent.width*1000)/10:100;
-  r.constraints.pctH=parent.height?Math.round(rect.height/parent.height*1000)/10:100;
-  save();toast(value?"اتسجل القيد":"اتشال القيد");
+  // One constraint decision follows the element across mobile/tablet/desktop.
+  for(const deviceKey of Object.keys(DEVICES)){
+    let r=edits.find(e=>e.page===page&&e.device===deviceKey&&e.selector===sel);
+    if(!r){r={page,device:deviceKey,selector:sel,label:labelFor(el),props:{},origStyle:el.getAttribute("style")||"",origText:el.children.length===0?el.textContent:null};edits.push(r)}
+    r.constraints=r.constraints||{};
+    if(value)r.constraints[axis]=value;else delete r.constraints[axis];
+    r.constraints.pctW=parent.width?Math.round(rect.width/parent.width*1000)/10:100;
+    r.constraints.pctH=parent.height?Math.round(rect.height/parent.height*1000)/10:100;
+    r.constraints.gapLeft=Math.round(rect.left-parent.left);
+    r.constraints.gapRight=Math.round(parent.right-rect.right);
+    r.constraints.gapTop=Math.round(rect.top-parent.top);
+    r.constraints.gapBottom=Math.round(parent.bottom-rect.bottom);
+  }
+  frames.forEach(applyAll);save();positionSelBox();fillProps();
+  toast(value?"📌 اتطبق القيد: "+CONSTRAINT_LABELS[value]:"اتشال القيد");
 }
 $("#cH").addEventListener("change",e=>setConstraint("h",e.target.value));
 $("#cV").addEventListener("change",e=>setConstraint("v",e.target.value));
+document.querySelectorAll(".cdPin").forEach(b=>b.addEventListener("click",()=>{
+  const pin=b.dataset.pin;
+  if(pin==="centerH")setConstraint("h","center");
+  else if(pin==="centerV")setConstraint("v","center");
+  else if(pin==="left"||pin==="right")setConstraint("h",pin);
+  else setConstraint("v",pin);
+}));
 /* ---------- align / distribute / group ---------- */
 function needMulti(n){if(selectionSet.length<n){toast("اختار "+n+" عناصر أو أكتر بـ Shift + دوسة الأول");return false}return true}
 function align(kind){
@@ -933,13 +1120,13 @@ $("#convertBtn").onclick=()=>{
 /* ---------- deterministic CSS overrides ---------- */
 function constraintCSS(r){
   const c=r.constraints||{},out={};
-  if(c.h==="scale"&&c.pctW)out.width=c.pctW+"%";
-  if(c.h==="both"){out.width="auto";out["margin-inline-start"]="0";out["margin-inline-end"]="0"}
+  if(c.h==="scale"&&c.pctW){out.width=c.pctW+"%";out["max-width"]="100%"}
+  if(c.h==="both"){out.width="auto";out["flex-grow"]="1";out["flex-shrink"]="1";out["align-self"]="stretch";out["margin-inline-start"]="0";out["margin-inline-end"]="0"}
   if(c.h==="center"){out["margin-inline-start"]="auto";out["margin-inline-end"]="auto"}
   if(c.h==="right")out["margin-inline-start"]="auto";
   if(c.h==="left")out["margin-inline-end"]="auto";
-  if(c.v==="scale"&&c.pctH)out.height=c.pctH+"%";
-  if(c.v==="both")out.height="auto";
+  if(c.v==="scale"&&c.pctH){out.height=c.pctH+"%";out["max-height"]="100%"}
+  if(c.v==="both"){out.height="auto";out["align-self"]="stretch";out["margin-top"]="0";out["margin-bottom"]="0"}
   if(c.v==="center"){out["margin-top"]="auto";out["margin-bottom"]="auto"}
   if(c.v==="bottom")out["margin-top"]="auto";
   if(c.v==="top")out["margin-bottom"]="auto";
@@ -1113,7 +1300,7 @@ function handleShortcut(e){
 addEventListener("keydown",handleShortcut,true);
 $("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
 /* self-update: if a newer editor is published, reload past any stale cache */
-(function(){const EDVER=71;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
+(function(){const EDVER=72;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
 buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
 </script>
 <style>
@@ -1202,7 +1389,30 @@ panel.innerHTML=`
 <p style="margin-top:10px"><b>استدارة الحواف</b></p><div class="chipRow" id="radiusRow"></div>
 <p style="margin-top:10px"><b>لون الخلفية</b></p><div class="chipRow" id="bgRow"></div>
 </div>
-<div class="easyStep"><h3>٣) مكتبة العناصر 🧩</h3>
+<div class="easyStep"><h3>٣) يثبت إزاي لما الشاشة تتغير؟ 📌</h3>
+<p>دي الـConstraints. اختر العنصر يلزق فين أو يتمدد إزاي، وهتتطبق على الموبايل والتابلت والكمبيوتر. وانت بتحركه، الأدلة الوردي هتظهر وتلزقه في الحواف والمنتصف والمسافات. <b>Shift + سحب = أفقي أو رأسي فقط.</b></p>
+<div class="constraintDiagram" aria-hidden="true"><span class="cdEl">العنصر</span><span class="cdPin" data-pin="left">شمال</span><span class="cdPin" data-pin="right">يمين</span><span class="cdPin" data-pin="top">فوق</span><span class="cdPin" data-pin="bottom">تحت</span></div>
+<p style="margin-top:10px"><b>أفقي ↔</b></p>
+<div class="chipRow" id="easyConstraintH">
+<button type="button" class="echip" data-easy-constraint="h:">من غير قيد</button>
+<button type="button" class="echip" data-easy-constraint="h:left">📌 يلزق شمال</button>
+<button type="button" class="echip" data-easy-constraint="h:right">📌 يلزق يمين</button>
+<button type="button" class="echip" data-easy-constraint="h:center">يفضل في النص</button>
+<button type="button" class="echip" data-easy-constraint="h:both">يتمدد بين الجهتين</button>
+<button type="button" class="echip" data-easy-constraint="h:scale">نسبة ثابتة %</button>
+</div>
+<p style="margin-top:10px"><b>رأسي ↕</b></p>
+<div class="chipRow" id="easyConstraintV">
+<button type="button" class="echip" data-easy-constraint="v:">من غير قيد</button>
+<button type="button" class="echip" data-easy-constraint="v:top">📌 يلزق فوق</button>
+<button type="button" class="echip" data-easy-constraint="v:bottom">📌 يلزق تحت</button>
+<button type="button" class="echip" data-easy-constraint="v:center">يفضل في النص</button>
+<button type="button" class="echip" data-easy-constraint="v:both">يتمدد بين الجهتين</button>
+<button type="button" class="echip" data-easy-constraint="v:scale">نسبة ثابتة %</button>
+</div>
+<div id="easyConstraintSummary" class="hint" style="margin-top:10px">لسه مفيش قيود على العنصر ده.</div>
+</div>
+<div class="easyStep"><h3>٤) مكتبة العناصر 🧩</h3>
 <p>اسحب أي عنصر وحطه على المكان اللي عايزه في الصفحة، وهو هيتفهم لوحده ويتربط بيه. أو دوس عليه مرة وبعدين دوس على المكان. مثال: اسحب زر إغلاق وحطه على نافذة، هيقفلها لوحده.</p>
 <div id="libBox"></div>
 <p style="margin-top:10px"><b>هيعمل إيه لما يتداس؟</b></p>
@@ -1322,7 +1532,7 @@ function refreshEasySelected(force){
     return;
   }
   const el=selected.el,rec=editRecord(selected.frame,el,false);
-  const sig=selected.selector+"|"+(rec&&rec.convert?rec.convert.to:"")+"|"+(rec&&rec.function?rec.function.kind+rec.function.text:"")+"|"+(rec&&rec.tokens?rec.tokens["easy-style"]||"":"");
+  const sig=selected.selector+"|"+(rec&&rec.convert?rec.convert.to:"")+"|"+(rec&&rec.function?rec.function.kind+rec.function.text:"")+"|"+(rec&&rec.tokens?rec.tokens["easy-style"]||"":"")+"|"+(rec&&rec.constraints?(rec.constraints.h||"")+"/"+(rec.constraints.v||""):"");
   if(sig===easySelSig&&!force)return;easySelSig=sig;
   const fn=(rec&&rec.function)||detectFunction(el);
   const type=detectType(el,rec);
@@ -1336,6 +1546,7 @@ function refreshEasySelected(force){
   $("#easyFunction").value=fn.kind;
   $("#easyFunctionText").value=(rec&&rec.function&&rec.function.text)||"";
   document.querySelectorAll(".convertCard").forEach(x=>x.classList.toggle("on",x.dataset.convert===type.kind));
+  if(typeof syncConstraintUI==="function")syncConstraintUI(rec);
   const h=$("#easySelHint");
   if(h)h.textContent="العنصر المختار: "+labelFor(el)+" — اختر شكله من تحت.";
 }
@@ -1356,6 +1567,11 @@ $("#easyConvertGrid").addEventListener("click",e=>{
   $("#convertBtn").click();
   easySelSig="";setTimeout(()=>refreshEasySelected(true),60);
 });
+document.querySelectorAll("[data-easy-constraint]").forEach(b=>b.addEventListener("click",()=>{
+  if(!needSel())return;
+  const[axis,val]=b.dataset.easyConstraint.split(":");
+  setConstraint(axis,val);
+}));
 /* ---- library ---- */
 const LIB=[
  {cat:"أزرار إغلاق ✕",items:[
