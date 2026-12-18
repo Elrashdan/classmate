@@ -29,9 +29,11 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .layer small{color:#718073;display:block;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .mini{border:1.5px solid #9aa79d;background:#fff;border-radius:8px;padding:1px 7px;font-weight:900;line-height:1.5}
 .layer.dragOver{border-color:#2563eb;background:#dbeafe}
-#canvas{overflow:auto;padding:26px 18px 18px;display:flex;gap:22px;align-items:flex-start;justify-content:safe center;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
-.frameWrap{flex:0 0 auto}
-.frameLabel{font-weight:900;text-align:center;margin:0 0 8px}
+#canvas{overflow:auto;padding:18px;display:flex;gap:22px;align-items:flex-start;justify-content:flex-start;direction:ltr;scrollbar-gutter:stable;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
+.frameWrap{flex:0 0 auto}.frameWrap.hiddenFrame{display:none}.frameStatus{display:block;font-size:11px;font-weight:800;color:#526155;margin-top:4px}.frameStatus.missing{color:#b45309}
+#syncBtn.on{background:#17201a;color:#c8f23a}.mirrorBox{position:absolute;border:2.5px dashed #65a30d;outline:1.5px solid #fff;pointer-events:none;z-index:59;display:none;border-radius:8px}.mirrorBox .tag{position:absolute;top:-24px;left:-2px;background:#65a30d;color:#fff;font-size:11px;font-weight:900;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap}
+#canvas{cursor:grab}#canvas.panning{cursor:grabbing;user-select:none}
+.frameLabel{font-weight:900;text-align:center;margin:0 0 8px;direction:rtl}.orientBtn{border:1.5px solid #17201a;background:#c8f23a;border-radius:99px;padding:3px 10px;font-weight:900;margin-inline-start:6px}.orientBtn:hover{background:#17201a;color:#c8f23a}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
 .frameBox{position:relative;direction:ltr;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
 iframe{border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
@@ -89,7 +91,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v72</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v73</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -98,7 +100,12 @@ input:disabled{opacity:.45}
     <button data-device="mobile">موبايل</button>
     <button data-device="tablet">تابلت</button>
     <button data-device="desktop">كمبيوتر</button>
-    <button data-device="all">الكل جنب بعض</button>
+    <button data-device="all">الثلاثة معًا</button>
+  </div>
+  <button class="btn on" id="syncBtn" title="أي صفحة أو نافذة أو قائمة تفتحها في مقاس، تتفتح في الثلاثة. إجراءات الحفظ والحذف والتأكيد لا تتمروا حمايةً للبيانات">🔗 المزامنة: شغالة</button>
+  <div class="group" id="scopeGroup" title="نطاق التعديل">
+    <button data-scope="all" class="on">التعديل: الكل</button>
+    <button data-scope="current">الحالي بس</button>
   </div>
   <div class="group" id="modeGroup">
     <button data-mode="browse" class="on">تصفح</button>
@@ -125,7 +132,7 @@ input:disabled{opacity:.45}
 <main>
   <aside class="layers" id="layersPanel">
     <h2>الطبقات</h2>
-    <div class="hint">اتصفح حاضرو عادي وافتح أي قائمة أو نافذة، وبعدين دوس «تعديل». الحالة هتثبت زي ما هي. دوس على أي عنصر حقيقي عشان تمسكه، واسحبه لتحريكه، واسحب أي مقبض من المقابض التمانية لتغيير مقاسه بحرية، والدايرة الخضرا للتدوير. Shift + دوسة بيضيف عناصر للمحاذاة والتجميع.</div>
+    <div class="hint">الموبايل والتابلت والكمبيوتر ظاهرين معًا افتراضيًا. اتصفح في أي مقاس وافتح أي قائمة أو نافذة، وهتتفتح في الثلاثة، وبعدين دوس «تعديل» والحالة هتثبت زي ما هي في الكل. اختر «التعديل: الكل» أو «الحالي بس» قبل ما تعدّل. دوس على أي عنصر حقيقي عشان تمسكه، واسحبه لتحريكه، واسحب أي مقبض من المقابض التمانية لتغيير مقاسه بحرية، والدايرة الخضرا للتدوير. Shift + دوسة بيضيف عناصر للمحاذاة والتجميع.</div>
     <div id="layerList"></div>
     <hr class="sep">
     <h2>ترتيب الطبقات المعدّلة</h2>
@@ -298,7 +305,21 @@ input:disabled{opacity:.45}
 const DEVICES={mobile:{label:"موبايل 390",w:390,h:844,media:"@media (max-width:600px)"},tablet:{label:"تابلت 768",w:768,h:1024,media:"@media (min-width:601px) and (max-width:1024px)"},desktop:{label:"كمبيوتر 1280",w:1280,h:800,media:"@media (min-width:1025px)"}};
 const LS="hadro-editor-v2";
 let page=localStorage.getItem(LS+"-page")||"staff.html";
-let device=localStorage.getItem(LS+"-device")||(innerWidth<700?"mobile":"desktop");
+let device=localStorage.getItem(LS+"-device")||"all";
+if(!localStorage.getItem(LS+"-tri-v73")){device="all";localStorage.setItem(LS+"-tri-v73","1")}
+let syncOn=localStorage.getItem(LS+"-sync")!=="0";
+let editScope=localStorage.getItem(LS+"-scope")==="current"?"current":"all";
+let lastSyncedUrl=page;
+let orientations={mobile:"portrait",tablet:"portrait",desktop:"landscape"};
+try{orientations={...orientations,...JSON.parse(localStorage.getItem(LS+"-orientations")||"{}")}}catch(e){}
+function frameSpec(frameOrDevice){
+  const d=typeof frameOrDevice==="string"?frameOrDevice:frameOrDevice.device;
+  const base=DEVICES[d],land=orientations[d]==="landscape";
+  const w=land?Math.max(base.w,base.h):Math.min(base.w,base.h);
+  const h=land?Math.min(base.w,base.h):Math.max(base.w,base.h);
+  const name=d==="mobile"?"موبايل":d==="tablet"?"تابلت":"كمبيوتر";
+  return{...base,w,h,label:name+" "+w+"×"+h+" "+(land?"لاندسكيب":"بورتريه"),labelHtml:name+' <span dir="ltr">'+w+"×"+h+"</span> "+(land?"لاندسكيب":"بورتريه")};
+}
 let mode="browse";
 let edits=[];try{edits=JSON.parse(localStorage.getItem(LS+"-edits")||localStorage.getItem("hadro-editor-v1-edits")||"[]")}catch(e){}
 let undoStack=[],redoStack=[];
@@ -310,7 +331,7 @@ let userZoom=+(localStorage.getItem(LS+"-zoom")||1); if(!(userZoom>=.25&&userZoo
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
-function save(){localStorage.setItem(LS+"-edits",JSON.stringify(edits));localStorage.setItem(LS+"-page",page);localStorage.setItem(LS+"-device",device);$("#saveState").textContent="اتحفظت على جهازك "+new Date().toLocaleTimeString("ar-EG");renderEdited()}
+function save(){localStorage.setItem(LS+"-edits",JSON.stringify(edits));localStorage.setItem(LS+"-page",page);localStorage.setItem(LS+"-device",device);localStorage.setItem(LS+"-sync",syncOn?"1":"0");localStorage.setItem(LS+"-scope",editScope);$("#saveState").textContent="اتحفظت على جهازك "+new Date().toLocaleTimeString("ar-EG");renderEdited()}
 function snapshot(){undoStack.push(JSON.stringify(edits));if(undoStack.length>80)undoStack.shift();redoStack=[];syncUndo()}
 function syncUndo(){$("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length}
 function selectorFor(el){
@@ -328,6 +349,24 @@ function selectorFor(el){
   return parts.join(" > ");
 }
 function labelFor(el){const t=(el.innerText||el.value||el.getAttribute("aria-label")||"").trim().replace(/\s+/g," ").slice(0,42);return el.tagName.toLowerCase()+(t?" · "+t:"")}
+function visibleFrames(){return device==="all"?frames:frames.filter(f=>f.device===device)}
+function corresponding(frame,sourceEl,selector){
+  const doc=frame.iframe.contentDocument;if(!doc)return null;
+  const sel=selector||(sourceEl?selectorFor(sourceEl):"");
+  let el=null;try{el=sel?doc.querySelector(sel):null}catch(e){}
+  if(el)return el;
+  if(sourceEl){
+    const txt=(sourceEl.innerText||sourceEl.value||sourceEl.getAttribute("aria-label")||"").trim().replace(/\s+/g," ");
+    if(txt){
+      const cands=[...doc.querySelectorAll("button,a,[role=button],summary,label,input,select,textarea")].filter(x=>((x.innerText||x.value||x.getAttribute("aria-label")||"").trim().replace(/\s+/g," ")===txt));
+      if(cands.length===1)return cands[0];
+      const sameTag=cands.filter(x=>x.tagName===sourceEl.tagName);
+      if(sameTag.length===1)return sameTag[0];
+    }
+  }
+  return null;
+}
+function targetFrames(sourceFrame){return editScope==="all"?frames:[sourceFrame]}
 function editRecord(frame,el,create){
   const sel=selectorFor(el);
   let r=edits.find(e=>e.page===page&&e.device===frame.device&&e.selector===sel);
@@ -353,8 +392,8 @@ function parseTransform(v){
   return{x:t?+t[1]:0,y:t?+t[2]:0,rot:r?+r[1]:0};
 }
 function transformValue(x,y,rot){return `translate(${Math.round(x)}px,${Math.round(y)}px)`+(rot?` rotate(${Math.round(rot)}deg)`:"")}
-function setProps(frame,el,props,record=true){
-  if(record)snapshot();
+function setPropsOne(frame,el,props){
+  if(false)snapshot();
   const r=editRecord(frame,el,true);
   const expanded={...props};
   // A bare width/height is often ignored by flex/grid items (flex-shrink,
@@ -379,8 +418,18 @@ function setProps(frame,el,props,record=true){
   for(const[prop,value]of Object.entries(expanded)){
     if(value===""||value==null)delete r.props[prop];else r.props[prop]=value;
   }
-  applyRecord(frame,r);save();positionSelBox();
+  applyRecord(frame,r);
   return r;
+}
+function setProps(frame,el,props,record=true){
+  if(record)snapshot();
+  const sel=selectorFor(el);let out=null;
+  for(const f of targetFrames(frame)){
+    const target=f===frame?el:corresponding(f,el,sel);
+    if(target){const r=setPropsOne(f,target,props);if(f===frame)out=r}
+  }
+  save();positionSelBox();
+  return out;
 }
 function setProp(frame,el,prop,value,record=true){
   return setProps(frame,el,{[prop]:value},record);
@@ -480,32 +529,64 @@ function snapRect(frame,rect,cands,axisLock){
 /* ---------- frames ---------- */
 function buildFrames(){
   selected=null;selectionSet=[];frames=[];const c=$("#canvas");c.innerHTML="";
-  const list=device==="all"?Object.keys(DEVICES):[device];
+  const list=Object.keys(DEVICES);
   for(const d of list){
-    const spec=DEVICES[d];
+    const spec=frameSpec(d);
     const wrap=document.createElement("div");wrap.className="frameWrap";
-    wrap.innerHTML=`<p class="frameLabel"><span>${spec.label}</span></p>`;
+    wrap.innerHTML=`<p class="frameLabel"><span class="frameName">${spec.labelHtml}</span><button type="button" class="orientBtn" title="تدوير الاتجاه بورتريه / لاندسكيب">↻ ${orientations[d]==="landscape"?"بورتريه":"لاندسكيب"}</button><small class="frameStatus">● متزامن</small></p>`;
     const box=document.createElement("div");box.className="frameBox";
     const iframe=document.createElement("iframe");iframe.src=page;iframe.title="حاضرو "+spec.label;
     iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
     const selBox=document.createElement("div");selBox.className="selBox";
     selBox.innerHTML=`<span class="tag"></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
     const guideLayer=document.createElement("div");guideLayer.className="guideLayer";
-    box.append(iframe,guideLayer,selBox);wrap.append(box);c.append(wrap);
-    const frame={device:d,iframe,wrap,box,selBox,guideLayer,scale:1};
+    const mirrorBox=document.createElement("div");mirrorBox.className="mirrorBox";mirrorBox.innerHTML=`<span class="tag">نفس العنصر</span>`;
+    box.append(iframe,guideLayer,mirrorBox,selBox);wrap.append(box);c.append(wrap);
+    const frame={device:d,iframe,wrap,box,selBox,mirrorBox,statusEl:wrap.querySelector(".frameStatus"),guideLayer,scale:1};
     frames.push(frame);
+    wrap.querySelector(".orientBtn").onclick=()=>toggleOrientation(d);
     iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true)});
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
   }
+  syncDeviceUI(false);
   requestAnimationFrame(fitAll);
 }
+function syncDeviceUI(announce=true){
+  frames.forEach(f=>f.wrap.classList.toggle("hiddenFrame",device!=="all"&&f.device!==device));
+  document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x.dataset.device===device));
+  fitAll();positionSelBox();
+  if(announce)toast(device==="all"?"الثلاثة ظاهرين معًا ومتزامنين":"مقاس واحد ظاهر، والباقي محفوظ بحالته");
+}
+function toggleOrientation(d){
+  orientations[d]=orientations[d]==="landscape"?"portrait":"landscape";
+  localStorage.setItem(LS+"-orientations",JSON.stringify(orientations));
+  const frame=frames.find(f=>f.device===d);if(!frame)return;
+  const spec=frameSpec(d);
+  frame.iframe.width=spec.w;frame.iframe.height=spec.h;
+  frame.iframe.style.width=spec.w+"px";frame.iframe.style.height=spec.h+"px";
+  frame.iframe.title="حاضرو "+spec.label;
+  frame.wrap.querySelector(".frameName").innerHTML=spec.labelHtml;
+  frame.wrap.querySelector(".orientBtn").textContent="↻ "+(orientations[d]==="landscape"?"بورتريه":"لاندسكيب");
+  fitAll();
+  setTimeout(positionSelBox,120);setTimeout(positionSelBox,420);
+  toast(spec.label+" — نفس الحالة والمزامنة محفوظة");
+}
 function fitFrame(frame){
-  const spec=DEVICES[frame.device];
-  const canvasW=$("#canvas").clientWidth||innerWidth;
-  const avail=device==="all"?Math.min(430,canvasW-36):Math.min(canvasW-36,spec.w);
-  frame.fitScale=Math.min(1,Math.max(.2,avail/spec.w));frame.scale=frame.fitScale*userZoom;
+  const spec=frameSpec(frame);
+  const canvas=$("#canvas"),canvasW=canvas.clientWidth||innerWidth,canvasH=canvas.clientHeight||innerHeight;
+  if(device==="all"){
+    // Google-Stitch style: every frame gets the SAME displayed height;
+    // widths follow each device aspect ratio, so desktop stays wide and
+    // the canvas pans horizontally instead of shrinking desktop tiny.
+    const baseH=Math.max(300,canvasH-92);
+    frame.fitScale=baseH/spec.h;
+    frame.scale=frame.fitScale*userZoom;
+  }else{
+    frame.fitScale=Math.max(.12,Math.min(1,(canvasW-36)/spec.w,(canvasH-92)/spec.h));
+    frame.scale=frame.fitScale*userZoom;
+  }
   frame.iframe.style.transform=`scale(${frame.scale})`;
-  frame.box.style.width=(spec.w*frame.scale+4)+"px";frame.box.style.height=(spec.h*frame.scale+4)+"px";
+  frame.box.style.width=(spec.w*frame.scale+4)+"px";frame.box.style.height=(spec.h*frame.scale+4)+"px";frame.wrap.style.width=(spec.w*frame.scale+4)+"px";
   positionSelBox();
 }
 function fitAll(){frames.forEach(fitFrame)}
@@ -572,11 +653,128 @@ function wireFrame(frame){
     const up=()=>{doc.removeEventListener("mousemove",move,true);doc.removeEventListener("mouseup",up,true);clearGuides(frame);if(moved){doc._suppressClickUntil=Date.now()+350;save()}};
     doc.addEventListener("mousemove",move,true);doc.addEventListener("mouseup",up,true);
   },true);
+  wireSync(frame,doc);
   doc.addEventListener("scroll",positionSelBox,true);
   const kd=e=>{if(window.handleShortcut)window.handleShortcut(e)};
   doc.addEventListener("keydown",kd,true);
   if(doc.defaultView)doc.defaultView.addEventListener("keydown",kd,true);
 }
+const syncEcho=new WeakMap();
+function markEcho(el,kind){if(!el)return;let m=syncEcho.get(el);if(!m){m={};syncEcho.set(el,m)}m[kind]=Date.now()+900}
+function isEcho(el,kind){const m=el&&syncEcho.get(el);return !!(m&&Date.now()<(m[kind]||0))}
+function dangerousAction(el){
+  if(!el)return true;
+  if(el.type==="submit"||el.getAttribute("type")==="submit")return true;
+  const href=el.getAttribute&&el.getAttribute("href");
+  if(href&&(/^(javascript:|mailto:|tel:)/i.test(href)||/^https?:\/\//i.test(href)&&!href.includes(location.host)))return true;
+  if(el.hasAttribute&&el.hasAttribute("download"))return true;
+  const txt=((el.innerText||el.value||"")+" "+(el.getAttribute("aria-label")||"")+" "+(el.title||"")+" "+[...el.attributes].map(a=>a.name+"="+a.value).join(" ")).trim();
+  return /حفظ|إرسال|ارسال|حذف|تأكيد|تاكيد|اعتماد|موافقة|رفض|تسجيل الدخول|دخول|خروج|رفع|نشر|دفع|شراء|إلغاء الاشتراك|save|submit|delete|confirm|approve|reject|login|logout|upload|publish|pay/i.test(txt);
+}
+function mirrorClick(sourceFrame,el){
+  if(!syncOn||mode==="edit"||dangerousAction(el))return;
+  const sel=selectorFor(el);
+  frames.filter(f=>f!==sourceFrame).forEach(f=>{
+    const target=corresponding(f,el,sel);
+    if(!target)return;
+    markEcho(target,"click");
+    setTimeout(()=>{try{target.click()}catch(e){}},40);
+  });
+}
+function wireSync(frame,doc){
+  if(doc._syncWired)return;doc._syncWired=true;
+  doc.addEventListener("click",e=>{
+    if(!syncOn||mode==="edit")return;
+    const el=e.target.closest&&e.target.closest("button,a,[role=button],summary,label,[data-choice]");
+    if(!el||isEcho(el,"click")||el.tagName==="LABEL"&&el.querySelector("input"))return;
+    const key=selectorFor(el),now=Date.now();
+    if(frame._lastMirrorKey===key&&now-(frame._lastMirrorAt||0)<500)return;
+    frame._lastMirrorKey=key;frame._lastMirrorAt=now;
+    mirrorClick(frame,el);
+  },true);
+  const mirrorValue=e=>{
+    if(!syncOn)return;
+    const el=e.target;
+    if(isEcho(el,"value"))return;
+    if(!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+    if(/^(password|file|hidden|email|tel)$/i.test(el.type||""))return;
+    const sel=selectorFor(el);
+    frames.filter(f=>f!==frame).forEach(f=>{
+      const t=corresponding(f,el,sel);if(!t)return;
+      markEcho(t,"value");
+      if(el.type==="checkbox"||el.type==="radio")t.checked=el.checked;
+      else t.value=el.value;
+      if(el.tagName==="SELECT")t.selectedIndex=el.selectedIndex;
+      const Ev=t.ownerDocument.defaultView.Event;
+      t.dispatchEvent(new Ev("input",{bubbles:true}));
+      t.dispatchEvent(new Ev("change",{bubbles:true}));
+    });
+  };
+  doc.addEventListener("change",mirrorValue,true);
+  let inputTimer=null;
+  doc.addEventListener("input",e=>{clearTimeout(inputTimer);inputTimer=setTimeout(()=>mirrorValue(e),280)},true);
+  doc.addEventListener("scroll",e=>{
+    positionSelBox();
+    if(!syncOn)return;
+    const target=e.target===doc?doc.scrollingElement:e.target;
+    if(isEcho(target,"scroll"))return;
+    if(!target||target===doc.body&&doc.scrollingElement!==target)return;
+    const maxY=Math.max(1,target.scrollHeight-target.clientHeight),maxX=Math.max(1,target.scrollWidth-target.clientWidth);
+    const ry=target.scrollTop/maxY,rx=target.scrollLeft/maxX;
+    const sel=target===doc.scrollingElement?null:selectorFor(target);
+    frames.filter(f=>f!==frame).forEach(f=>{
+      const d=f.iframe.contentDocument;if(!d)return;
+      const t=sel?corresponding(f,target,sel):d.scrollingElement;
+      if(!t)return;
+      markEcho(t,"scroll");
+      t.scrollTop=ry*Math.max(0,t.scrollHeight-t.clientHeight);
+      t.scrollLeft=rx*Math.max(0,t.scrollWidth-t.clientWidth);
+    });
+  },true);
+  try{
+    const obs=new MutationObserver(muts=>{
+      if(!syncOn)return;
+      muts.forEach(m=>{
+        if(isEcho(m.target,m.attributeName))return;
+        const el=m.target;
+        if(el===doc.body){
+          frames.filter(f=>f!==frame).forEach(f=>{const d=f.iframe.contentDocument;if(!d||!d.body)return;
+            const frozen=d.body.classList.contains("hadro-editor-frozen");
+            markEcho(d.body,"class");d.body.className=el.className;d.body.classList.toggle("hadro-editor-frozen",frozen)});
+          return;
+        }
+        if(!el.matches||!el.matches('dialog,details,[role=dialog],[aria-expanded],[aria-selected],.sheet,.modal,.popup,.popover,[class*="sheet"],[class*="modal"],[class*="dialog"],[class*="popup"],[class*="menu"]'))return;
+        const sel=selectorFor(el);
+        frames.filter(f=>f!==frame).forEach(f=>{
+          const t=corresponding(f,el,sel);if(!t)return;
+          markEcho(t,m.attributeName);
+          if(m.attributeName==="class")t.className=el.className;
+          else if(m.attributeName==="hidden")t.hidden=el.hidden;
+          else if(m.attributeName==="open")t.open=el.open;
+          else t.setAttribute(m.attributeName,el.getAttribute(m.attributeName));
+        });
+      });
+    });
+    obs.observe(doc.documentElement,{attributes:true,subtree:true,attributeFilter:["class","hidden","open","aria-expanded","aria-selected","aria-hidden"]});
+  }catch(e){}
+}
+setInterval(()=>{
+  if(!syncOn||frames.length<2)return;
+  for(const f of frames){
+    let loc;try{loc=f.iframe.contentWindow.location}catch(e){continue}
+    const rel=(loc.pathname.split("/").pop()||"")+loc.search+loc.hash;
+    if(!/^(staff|index)\.html/.test(rel))continue;
+    if(rel!==lastSyncedUrl){
+      lastSyncedUrl=rel;
+      frames.filter(x=>x!==f).forEach(x=>{try{
+        const l=x.iframe.contentWindow.location;
+        const cur=(l.pathname.split("/").pop()||"")+l.search+l.hash;
+        if(cur!==rel)x.iframe.src=rel;
+      }catch(e){}});
+      break;
+    }
+  }
+},700);
 function moversFor(frame,el){
   const r=editRecord(frame,el,false);
   if(r&&r.group){
@@ -596,16 +794,28 @@ function select(frame,el,add=false){
     if(!selectionSet.length)selectionSet=[{frame,el}];
   }else selectionSet=[{frame,el}];
   selected={frame,el,selector:selectorFor(el)};
-  frames.forEach(f=>f.selBox.style.display="none");
   frame.selBox.querySelector(".tag").textContent=labelFor(el)+(selectionSet.length>1?` (+${selectionSet.length-1})`:"");
   positionSelBox();fillProps();renderLayers();
   if(innerWidth<=900)$("#propsPanel").classList.add("open");
 }
 function positionSelBox(){
-  if(!selected)return;const{frame,el}=selected;
-  if(mode!=="edit"){frame.selBox.style.display="none";return}
-  const r=el.getBoundingClientRect(),s=frame.scale;
-  Object.assign(frame.selBox.style,{display:"block",left:(r.left*s)+"px",top:(r.top*s)+"px",width:(r.width*s)+"px",height:(r.height*s)+"px"});
+  if(!selected){frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});return}
+  const{frame,el}=selected;
+  frames.forEach(f=>{
+    const isPrimary=f===frame;
+    const target=isPrimary?el:corresponding(f,el,selected.selector);
+    const box=isPrimary?f.selBox:f.mirrorBox;
+    if(isPrimary&&f.mirrorBox)f.mirrorBox.style.display="none";
+    if(!isPrimary)f.selBox.style.display="none";
+    if(mode!=="edit"||!target){box.style.display="none";
+      if(f.statusEl){f.statusEl.textContent=target?"● متزامن":"○ العنصر مش ظاهر في المقاس ده";f.statusEl.classList.toggle("missing",!target)}
+      return}
+    const r=target.getBoundingClientRect(),s=f.scale;
+    if(r.width<1||r.height<1){box.style.display="none";
+      if(f.statusEl){f.statusEl.textContent="○ العنصر مش ظاهر في المقاس ده";f.statusEl.classList.add("missing")}return}
+    if(f.statusEl){f.statusEl.textContent=isPrimary?"● العنصر المختار":"● نفس العنصر هنا";f.statusEl.classList.remove("missing")}
+    Object.assign(box.style,{display:"block",left:(r.left*s)+"px",top:(r.top*s)+"px",width:(r.width*s)+"px",height:(r.height*s)+"px"});
+  });
 }
 function startHandleDrag(e,frame,h){
   if(!selected||selected.frame!==frame||mode!=="edit")return;
@@ -771,8 +981,16 @@ function setZoom(z,announce=true){
 }
 $("#zoomIn").onclick=()=>setZoom(userZoom*1.2);
 $("#zoomOut").onclick=()=>setZoom(userZoom/1.2);
-$("#zoom100").onclick=()=>setZoom(1/((frames[0]&&frames[0].fitScale)||1));
-$("#zoomFit").onclick=()=>setZoom(1);
+$("#zoom100").onclick=()=>setZoom(1);
+function zoomFitAll(){
+  if(device!=="all"){setZoom(1);return}
+  const canvas=$("#canvas"),baseH=Math.max(300,(canvas.clientHeight||innerHeight)-92);
+  const ratios=frames.reduce((a,f)=>{const sp=frameSpec(f);return a+sp.w/sp.h},0);
+  const fitH=Math.min(baseH,Math.max(220,((canvas.clientWidth||innerWidth)-86)/ratios));
+  setZoom(fitH/baseH);
+  canvas.scrollLeft=0;
+}
+$("#zoomFit").onclick=zoomFitAll;
 $("#zoomRange").addEventListener("input",e=>setZoom(+e.target.value/100,false));
 $("#canvas").addEventListener("wheel",e=>{
   if(!(e.ctrlKey||e.metaKey))return;
@@ -793,17 +1011,37 @@ $("#helpClose").onclick=()=>$("#helpDlg").close();
 function setMode(m){
   mode=m;
   document.querySelectorAll("#modeGroup button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
-  frames.forEach(f=>{setFrozen(f,m==="edit");if(m!=="edit")f.selBox.style.display="none"});
+  frames.forEach(f=>{setFrozen(f,m==="edit");if(m!=="edit"){f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"}});
   if(m==="edit"){toast("وضع التعديل: دوس على أي عنصر عشان تمسكه");positionSelBox()}
-  if(m==="browse")toast("وضع التصفح: اتحرك وافتح القوائم عادي");
+  if(m==="browse")toast(syncOn?"وضع التصفح المتزامن: افتح أي قائمة أو نافذة في مقاس وهتتفتح في الثلاثة":"وضع التصفح: اتحرك وافتح القوائم عادي");
   if(m==="preview")toast("معاينة التعديلات فوق الصفحة الحية");
 }
 $("#pageSel").value=page;
-$("#pageSel").onchange=e=>{page=e.target.value;save();buildFrames()};
+$("#pageSel").onchange=e=>{page=e.target.value;lastSyncedUrl=page;save();buildFrames()};
 document.querySelectorAll("#deviceGroup button").forEach(b=>{
   b.classList.toggle("on",b.dataset.device===device);
-  b.onclick=()=>{device=b.dataset.device;document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x===b));save();buildFrames()};
+  b.onclick=()=>{device=b.dataset.device;save();syncDeviceUI();
+    if(selected&&device!=="all"&&selected.frame.device!==device){
+      const f=frames.find(x=>x.device===device),el=f&&corresponding(f,selected.el,selected.selector);
+      if(el)select(f,el);else positionSelBox();
+    }};
 });
+function syncControls(){
+  const sb=$("#syncBtn");sb.classList.toggle("on",syncOn);sb.textContent=syncOn?"🔗 المزامنة: شغالة":"🔗 المزامنة: مقفولة";
+  document.querySelectorAll("#scopeGroup button").forEach(x=>x.classList.toggle("on",x.dataset.scope===editScope));
+}
+$("#syncBtn").onclick=()=>{syncOn=!syncOn;save();syncControls();toast(syncOn?"المزامنة شغالة: أي نافذة أو قائمة تتفتح في الثلاثة":"المزامنة مقفولة: كل مقاس لوحده")};
+document.querySelectorAll("#scopeGroup button").forEach(b=>b.onclick=()=>{editScope=b.dataset.scope;save();syncControls();
+  toast(editScope==="all"?"التعديل هيتطبق على الموبايل والتابلت والكمبيوتر":"التعديل هيتطبق على المقاس الحالي بس")});
+syncControls();
+/* pan the tri-view canvas by dragging its empty background */
+(function(){const c=$("#canvas");let pan=null;
+ c.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest(".orientBtn"))return;if(e.target!==c&&!e.target.classList.contains("frameWrap")&&!(e.target.closest&&e.target.closest(".frameLabel")))return;
+   pan={x:e.clientX,y:e.clientY,l:c.scrollLeft,t:c.scrollTop};c.classList.add("panning");try{c.setPointerCapture(e.pointerId)}catch(err){}});
+ c.addEventListener("pointermove",e=>{if(!pan)return;c.scrollLeft=pan.l-(e.clientX-pan.x);c.scrollTop=pan.t-(e.clientY-pan.y)});
+ ["pointerup","pointercancel"].forEach(ev=>c.addEventListener(ev,()=>{pan=null;c.classList.remove("panning")}));
+ c.addEventListener("wheel",e=>{if(e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();c.scrollLeft+=e.deltaY+e.deltaX}},{passive:false});
+})();
 document.querySelectorAll("#modeGroup button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $("#layersBtn").onclick=()=>{$("#layersPanel").classList.toggle("open");$("#propsPanel").classList.remove("open")};
 $("#propsBtn").onclick=()=>{$("#propsPanel").classList.toggle("open");$("#layersPanel").classList.remove("open")};
@@ -849,15 +1087,22 @@ bindColor("#pColor","#pColorText","color");bindColor("#pBg","#pBgText","backgrou
 $("#pAlign").addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,"text-align",e.target.value)});
 $("#pWeight").addEventListener("change",e=>{if(selected)setProp(selected.frame,selected.el,"font-weight",e.target.value)});
 $("#pText").addEventListener("change",e=>{
-  if(!selected)return;snapshot();const r=editRecord(selected.frame,selected.el,true);
-  r.text=e.target.value;applyRecord(selected.frame,r);save();positionSelBox();
+  if(!selected)return;snapshot();
+  for(const f of targetFrames(selected.frame)){const t=f===selected.frame?selected.el:corresponding(f,selected.el,selected.selector);
+    if(t){const r=editRecord(f,t,true);r.text=e.target.value;applyRecord(f,r)}}
+  save();positionSelBox();
 });
 $("#hideBtn").onclick=()=>{if(!selected)return;const cur=selected.el.ownerDocument.defaultView.getComputedStyle(selected.el).display;setProp(selected.frame,selected.el,"display",cur==="none"?"":"none")};
 $("#resetElBtn").onclick=()=>{
   if(!selected)return;snapshot();
-  const r=editRecord(selected.frame,selected.el,false);
-  if(r){Object.keys(r.props).forEach(k=>selected.el.style.removeProperty(k));selected.el.ownerDocument.querySelectorAll("[data-editor-converted-for]").forEach(n=>{if(n.dataset.editorConvertedFor===r.selector)n.remove()});edits=edits.filter(x=>x!==r)}
-  save();fillProps();positionSelBox();toast("رجع العنصر لأصله");
+  for(const f of targetFrames(selected.frame)){
+    const t=f===selected.frame?selected.el:corresponding(f,selected.el,selected.selector);if(!t)continue;
+    const r=editRecord(f,t,false);
+    if(r){Object.keys(r.props).forEach(k=>t.style.removeProperty(k));
+      t.ownerDocument.querySelectorAll("[data-editor-converted-for]").forEach(n=>{if(n.dataset.editorConvertedFor===r.selector)n.remove()});
+      edits=edits.filter(x=>x!==r)}
+  }
+  save();fillProps();positionSelBox();toast(editScope==="all"?"رجع العنصر لأصله في الثلاثة":"رجع العنصر لأصله");
 };
 $("#clearBtn").onclick=()=>{if(!edits.length)return;snapshot();clearApplied();edits=[];save();toast("اتمسحت كل التعديلات")};
 /* ---------- constraints ---------- */
@@ -886,7 +1131,7 @@ function setConstraint(axis,value){
   const{frame,el}=selected;const sel=selectorFor(el);
   const rect=el.getBoundingClientRect(),parent=el.parentElement?el.parentElement.getBoundingClientRect():rect;
   // One constraint decision follows the element across mobile/tablet/desktop.
-  for(const deviceKey of Object.keys(DEVICES)){
+  for(const deviceKey of (editScope==="all"?Object.keys(DEVICES):[frame.device])){
     let r=edits.find(e=>e.page===page&&e.device===deviceKey&&e.selector===sel);
     if(!r){r={page,device:deviceKey,selector:sel,label:labelFor(el),props:{},origStyle:el.getAttribute("style")||"",origText:el.children.length===0?el.textContent:null};edits.push(r)}
     r.constraints=r.constraints||{};
@@ -1100,14 +1345,19 @@ $("#convertBtn").onclick=()=>{
   snapshot();
   const{frame,el}=selected;
   const from=el.tagName==="SELECT"?"dropdown":el.tagName.toLowerCase();
-  const r=editRecord(frame,el,true);
   const det=detectOptions(el);
-  r.convert={from,to:type,label:CONVERT[type].label,functional:true,options:det.options,selectedIndex:det.selected,closeButton:$("#closeBtnOpt").checked,closePlacement:$("#closePlace").value,windowSize:$("#windowSize").value||null,note:"تحويل وظيفي: المعاينة في المحرر، والتطبيق النهائي في كود حاضرو ضمن طلب المراجعة"};
-  r.tokens=r.tokens||{};
-  Object.entries(CONVERT[type].props).forEach(([k,v])=>{r.props[k]=v});
-  if(["switch","segmented","chips","bubbles","radio","checkbox","dropdown","popup-sheet","popup-dialog","popup-bubble"].includes(type))r.props.display="none";
-  applyRecord(frame,r);
-  const preview=convertPreview(frame,el,type,r.convert);
+  let preview=null;
+  for(const f of targetFrames(frame)){
+    const t=f===frame?el:corresponding(f,el,selected.selector);if(!t)continue;
+    const r=editRecord(f,t,true);
+    r.convert={from,to:type,label:CONVERT[type].label,functional:true,options:det.options,selectedIndex:det.selected,closeButton:$("#closeBtnOpt").checked,closePlacement:$("#closePlace").value,windowSize:$("#windowSize").value||null,note:"تحويل وظيفي: المعاينة في المحرر، والتطبيق النهائي في كود حاضرو ضمن طلب المراجعة"};
+    r.tokens=r.tokens||{};
+    Object.entries(CONVERT[type].props).forEach(([k,v])=>{r.props[k]=v});
+    if(["switch","segmented","chips","bubbles","radio","checkbox","dropdown","popup-sheet","popup-dialog","popup-bubble"].includes(type))r.props.display="none";
+    applyRecord(f,r);
+    const pv=convertPreview(f,t,type,r.convert);
+    if(f===frame)preview=pv;
+  }
   save();positionSelBox();fillProps();
   const w=$("#convertWarn");
   w.innerHTML=`اتحوّل العنصر في المعاينة إلى <b>${CONVERT[type].label}</b>. ده تحويل وظيفي مش شكلي بس، فهيتسجل في JSON ومواصفة طلب المراجعة عشان يتطبق في الكود، وملف CSS لوحده مش كفاية.`;
@@ -1284,8 +1534,8 @@ function handleShortcut(e){
   if(mod&&k==="y"){e.preventDefault();e.stopPropagation();if(redoStack.length){$("#redoBtn").click();toast("إعادة")}return}
   if(mod&&(k==="+"||k==="=")){e.preventDefault();setZoom(userZoom*1.2);return}
   if(mod&&(k==="-"||k==="_")){e.preventDefault();setZoom(userZoom/1.2);return}
-  if(mod&&k==="0"){e.preventDefault();setZoom(1);return}
-  if(mod&&k==="1"){e.preventDefault();setZoom(1/((frames[0]&&frames[0].fitScale)||1));return}
+  if(mod&&k==="0"){e.preventDefault();zoomFitAll();return}
+  if(mod&&k==="1"){e.preventDefault();setZoom(1);return}
   if(typing)return;
   if(mod&&k==="d"){e.preventDefault();duplicateSelected();return}
   if(mod&&k==="g"){e.preventDefault();e.shiftKey?$("#ungroupBtn").click():$("#groupBtn").click();return}
@@ -1294,13 +1544,13 @@ function handleShortcut(e){
     nudge(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0,e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);return}
   if(k==="v"&&!mod){setMode("edit");return}
   if(k==="h"&&!mod){setMode("browse");return}
-  if(e.key==="Escape"){selected=null;selectionSet=[];frames.forEach(f=>f.selBox.style.display="none");setMode("browse");return}
+  if(e.key==="Escape"){selected=null;selectionSet=[];frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});setMode("browse");return}
   if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
 }
 addEventListener("keydown",handleShortcut,true);
 $("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
 /* self-update: if a newer editor is published, reload past any stale cache */
-(function(){const EDVER=72;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
+(function(){const EDVER=73;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
 buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
 </script>
 <style>
@@ -1353,10 +1603,10 @@ const easyBtn=document.createElement("button");
 easyBtn.className="btn";easyBtn.id="easyBtn";easyBtn.textContent="🎮 الوضع السهل";
 document.querySelector("header").insertBefore(easyBtn,document.querySelector("#undoBtn"));
 let easy=localStorage.getItem(LS+"-easy")!=="0";
-function setEasy(on){easy=on;document.body.classList.toggle("easy",on);easyBtn.classList.toggle("on",on);
+function setEasy(on,enterEdit=true){easy=on;document.body.classList.toggle("easy",on);easyBtn.classList.toggle("on",on);
   easyBtn.textContent=on?"🎮 الوضع السهل: شغال":"🎮 الوضع السهل";
   localStorage.setItem(LS+"-easy",on?"1":"0");
-  if(on){setMode("edit");toast("الوضع السهل: دوس على عنصر وشكّله، أو اسحب عنصر من المكتبة وحطه في مكانه")}}
+  if(on&&enterEdit){setMode("edit");toast("الوضع السهل: دوس على عنصر وشكّله، أو اسحب عنصر من المكتبة وحطه في مكانه")}}
 easyBtn.onclick=()=>setEasy(!easy);
 /* ---- panel ---- */
 const panel=document.createElement("div");panel.id="easyPanel";
@@ -1445,9 +1695,11 @@ $("#presetGrid").innerHTML=PRESETS.map(p=>`<button type="button" class="preset" 
 function needSel(){if(!selected){toast("دوس على عنصر في الصفحة الأول");return false}return true}
 function applyProps(props,tokens){
   if(!needSel())return;snapshot();
-  let r=null;
-  for(const[k,v]of Object.entries(props))r=setProp(selected.frame,selected.el,k,v,false);
-  if(tokens){r.tokens=r.tokens||{};Object.assign(r.tokens,tokens)}
+  for(const[k,v]of Object.entries(props))setProp(selected.frame,selected.el,k,v,false);
+  if(tokens)for(const f of targetFrames(selected.frame)){
+    const t=f===selected.frame?selected.el:corresponding(f,selected.el,selected.selector);if(!t)continue;
+    const r=editRecord(f,t,true);r.tokens=r.tokens||{};Object.assign(r.tokens,tokens);
+  }
   save();positionSelBox();fillProps();
 }
 $("#presetGrid").addEventListener("click",e=>{
@@ -1554,8 +1806,10 @@ function recordFunction(){
   if(!needSel())return;snapshot();
   const sel=$("#easyFunction"),text=$("#easyFunctionText").value.trim();
   const label=text||sel.options[sel.selectedIndex].textContent.trim();
-  const r=editRecord(selected.frame,selected.el,true);
-  r.function={kind:sel.value,label,text};
+  for(const f of targetFrames(selected.frame)){
+    const t=f===selected.frame?selected.el:corresponding(f,selected.el,selected.selector);if(!t)continue;
+    editRecord(f,t,true).function={kind:sel.value,label,text};
+  }
   save();easySelSig="";refreshEasySelected(true);
   toast("اتسجلت وظيفته: "+label);
 }
@@ -1650,38 +1904,50 @@ function describeTarget(frame,x,y,item){
       ?"هيتضاف هنا وهيقفل النافذة دي ✕"
       :"هيتضاف هنا: "+labelFor(el).slice(0,34)};
 }
+function insertItemOne(frame,item,target,placement,behavior,easyId){
+  const doc=frame.iframe.contentDocument;
+  const holder=doc.createElement("div");holder.innerHTML=item.html.trim();
+  const node=holder.firstElementChild;
+  node.dataset.editorAdded=item.id;node.dataset.easyId=easyId;
+  if(placement==="window-corner"){
+    if(getComputedStyle(target).position==="static")target.style.position="relative";
+    node.style.position="absolute";node.style.top="10px";node.style.insetInlineEnd="10px";node.style.zIndex="50";
+    target.append(node);
+  }else if(placement==="before")target.before(node);
+  else if(placement==="after")target.after(node);
+  else target.append(node);
+  bindBehavior(node,behavior,target);
+  edits.push({page,device:frame.device,selector:selectorFor(target),label:"إضافة: "+item.name,props:{},
+    added:{component:item.id,name:item.name,behavior:{action:behavior,targetSelector:selectorFor(target),
+      note:behavior==="close"?"زر الإغلاق يقفل النافذة اللي اتحط عليها":behavior==="submit"?"حفظ/إرسال: الربط الحقيقي في الكود":behavior==="nav"?"تنقل: الصفحة المقصودة تتحدد في الكود":"سلوك تلقائي من المكتبة"},
+      placement,easyId}});
+  return node;
+}
 function insertItem(frame,item,x,y){
   const doc=frame.iframe.contentDocument;
   const t=describeTarget(frame,x,y,item);
   const behaviorSel=$("#behaviorSel").value;
   const behavior=behaviorSel==="auto"?item.behavior:behaviorSel;
   snapshot();
-  const holder=doc.createElement("div");holder.innerHTML=item.html.trim();
-  const node=holder.firstElementChild;
-  node.dataset.editorAdded=item.id;
-  node.dataset.easyId="easy-"+Date.now().toString(36)+Math.floor(Math.random()*999);
   let target=t?t.el:doc.body,placement="append";
-  if(behavior==="close"&&t&&t.win){
-    target=t.win;placement="window-corner";
-    if(getComputedStyle(target).position==="static")target.style.position="relative";
-    node.style.position="absolute";node.style.top="10px";node.style.insetInlineEnd="10px";node.style.zIndex="50";
-    target.append(node);
-  }else if(t){
+  if(behavior==="close"&&t&&t.win){target=t.win;placement="window-corner"}
+  else if(t){
     const r=t.el.getBoundingClientRect();
     const container=["DIV","SECTION","MAIN","FORM","ASIDE","ARTICLE","LI","TD"].includes(t.el.tagName);
-    if(container&&(item.id==="dialog"||item.id==="sheet"||item.id==="card"||y>r.top&&y<r.bottom)){
-      placement="append";target=t.el;t.el.append(node);
-    }else if(y<r.top+r.height/2){placement="before";t.el.before(node)}
-    else{placement="after";t.el.after(node)}
-  }else doc.body.append(node);
-  bindBehavior(node,behavior,target);
-  const rec={page,device:frame.device,selector:selectorFor(target),label:"إضافة: "+item.name,props:{},
-    added:{component:item.id,name:item.name,behavior:{action:behavior,targetSelector:selectorFor(target),
-      note:behavior==="close"?"زر الإغلاق يقفل النافذة اللي اتحط عليها":behavior==="submit"?"حفظ/إرسال: الربط الحقيقي في الكود":behavior==="nav"?"تنقل: الصفحة المقصودة تتحدد في الكود":"سلوك تلقائي من المكتبة"},
-      placement,easyId:node.dataset.easyId}};
-  edits.push(rec);save();
-  setMode("edit");select(frame,node);
-  toast("اتضاف «"+item.name+"»"+(behavior==="close"?" وهيقفل النافذة دي لوحده ✕":"")+" — جرّبه في وضع المعاينة");
+    if(container&&(item.id==="dialog"||item.id==="sheet"||item.id==="card"||y>r.top&&y<r.bottom)){placement="append";target=t.el}
+    else if(y<r.top+r.height/2)placement="before";
+    else placement="after";
+  }
+  const easyId="easy-"+Date.now().toString(36)+Math.floor(Math.random()*999);
+  let node=null,count=0;
+  for(const f of targetFrames(frame)){
+    const ft=f===frame?target:corresponding(f,target,selectorFor(target));
+    if(!ft)continue;
+    const n=insertItemOne(f,item,ft,placement,behavior,easyId);count++;
+    if(f===frame)node=n;
+  }
+  save();setMode("edit");if(node)select(frame,node);
+  toast("اتضاف «"+item.name+"»"+(count>1?" في "+count+" مقاسات":"")+(behavior==="close"?" وهيقفل النافذة دي لوحده ✕":"")+" — جرّبه في وضع المعاينة");
   return node;
 }
 /* re-create added nodes on reload/undo */
@@ -1781,7 +2047,7 @@ setInterval(()=>{
 /* keep وظيفته إيه؟ / يبقى إيه؟ in sync with selection */
 setInterval(()=>refreshEasySelected(false),400);
 refreshEasySelected(true);
-setEasy(easy);
+setEasy(easy,false);
 window.__easy={insertItem,libById,setEasy};
 })();
 </script>
