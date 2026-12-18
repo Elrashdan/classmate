@@ -743,6 +743,13 @@
       .filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, f]) => f);
   };
 
+  // تحديث عامل الخدمة دائمًا من الشبكة، وتسجيله في صفحتي الطالب وهيئة التدريس
+  // حتى لا تظل نسخة قديمة من الصفحة محفوظة بعد نشر إصلاح.
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then(reg => reg.update()).catch(() => {});
+  }
+
   // إشعارات الهاتف: حالة الدعم، والاشتراك
   CM.pushState = () => {
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
