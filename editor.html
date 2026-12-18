@@ -29,11 +29,20 @@ aside h2{font-size:14px;margin:4px 0 10px}
 .layer small{color:#718073;display:block;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .mini{border:1.5px solid #9aa79d;background:#fff;border-radius:8px;padding:1px 7px;font-weight:900;line-height:1.5}
 .layer.dragOver{border-color:#2563eb;background:#dbeafe}
-#canvas{overflow:auto;padding:18px;display:flex;gap:22px;align-items:flex-start;justify-content:flex-start;direction:ltr;scrollbar-gutter:stable;background-image:radial-gradient(#c3cec0 1px,transparent 1px);background-size:18px 18px}
-.frameWrap{flex:0 0 auto}.frameWrap.hiddenFrame{display:none}.frameStatus{display:block;font-size:11px;font-weight:800;color:#526155;margin-top:4px}.frameStatus.missing{color:#b45309}
+#canvas{position:relative;overflow:hidden;direction:ltr;background-color:#e9ede6;background-image:radial-gradient(#c3cec0 1.2px,transparent 1.2px);background-size:22px 22px;touch-action:none}
+#world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0;will-change:transform}
+#panOverlay{position:absolute;inset:0;z-index:80;display:none;cursor:grab;touch-action:none}
+#canvas.handTool #panOverlay,#canvas.spacePan #panOverlay{display:block}
+#canvas.panning,#canvas.panning #panOverlay{cursor:grabbing;user-select:none}
+#minimap{position:absolute;left:14px;bottom:14px;z-index:90;width:190px;height:128px;background:#fffffff2;border:2px solid #17201a;border-radius:16px;box-shadow:0 10px 28px #0003;overflow:hidden;cursor:pointer;direction:ltr}
+#minimap .mmTitle{position:absolute;top:4px;left:8px;font-size:10.5px;font-weight:900;color:#17201a;background:#ffffffd9;border-radius:99px;padding:1px 8px;direction:rtl;z-index:4}
+#minimap .mmFrame{position:absolute;background:#c8f169;border:1.5px solid #17201a;border-radius:4px;font-size:9px;font-weight:900;display:grid;place-items:center;overflow:hidden;color:#17201a}
+#minimap .mmView{position:absolute;border:2.5px solid #2563eb;border-radius:5px;background:#2563eb14;pointer-events:none;z-index:3}
+#navHint{position:absolute;right:14px;bottom:64px;z-index:90;background:#17201a;color:#fff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:800;direction:rtl;box-shadow:0 8px 24px #0004;pointer-events:none}
+.frameWrap{position:absolute;left:0;top:0}.frameWrap.draggingFrame{filter:drop-shadow(0 22px 34px #0005)}.frameWrap.draggingFrame .frameLabel{cursor:grabbing}.frameWrap.hiddenFrame{display:none}.frameStatus{display:block;font-size:11px;font-weight:800;color:#526155;margin-top:4px}.frameStatus.missing{color:#b45309}
 #syncBtn.on{background:#17201a;color:#c8f23a}.mirrorBox{position:absolute;border:2.5px dashed #65a30d;outline:1.5px solid #fff;pointer-events:none;z-index:59;display:none;border-radius:8px}.mirrorBox .tag{position:absolute;top:-24px;left:-2px;background:#65a30d;color:#fff;font-size:11px;font-weight:900;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap}
-#canvas{cursor:grab}#canvas.panning{cursor:grabbing;user-select:none}
-.frameLabel{font-weight:900;text-align:center;margin:0 0 8px;direction:rtl}.orientBtn{border:1.5px solid #17201a;background:#c8f23a;border-radius:99px;padding:3px 10px;font-weight:900;margin-inline-start:6px}.orientBtn:hover{background:#17201a;color:#c8f23a}
+#canvas{cursor:default}
+.frameLabel{font-weight:900;text-align:center;margin:0 auto 8px;direction:rtl;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;width:max-content;max-width:none}.frameLabel:active{cursor:grabbing}.frameLabel .dragGrip{display:inline-grid;place-items:center;width:26px;height:26px;border:1.5px solid #17201a;background:#17201a;color:#c8f23a;border-radius:50%;margin-inline-end:6px;vertical-align:middle;font-size:13px}.orientBtn{border:1.5px solid #17201a;background:#c8f23a;border-radius:99px;padding:3px 10px;font-weight:900;margin-inline-start:6px}.orientBtn:hover{background:#17201a;color:#c8f23a}
 .frameLabel span{background:#fff;border:1.5px solid #17201a;border-radius:999px;padding:3px 12px}
 .frameBox{position:relative;direction:ltr;background:#fff;border:2px solid #17201a;border-radius:22px;overflow:visible;box-shadow:0 10px 28px #0002}
 iframe{border:0;display:block;background:#fff;transform-origin:top left;border-radius:20px}
@@ -85,13 +94,13 @@ iframe{border:0;display:block;background:#fff;transform-origin:top left;border-r
 #convertWarn{background:#fdecec;border:1.5px solid #c0392b;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none}
 input:disabled{opacity:.45}
 #toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:#17201a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;display:none;z-index:99;box-shadow:0 8px 24px #0004;max-width:92vw;text-align:center}
-@media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:64dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#canvas{justify-content:flex-start;padding:26px 12px 12px}}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:64dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#minimap{width:128px;height:92px}#navHint{display:none}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v73</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v74</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -107,6 +116,10 @@ input:disabled{opacity:.45}
     <button data-scope="all" class="on">التعديل: الكل</button>
     <button data-scope="current">الحالي بس</button>
   </div>
+  <div class="group" id="toolGroup" title="أدوات مساحة العمل">
+    <button data-tool="select" class="on" title="أداة التحديد (V)">↖ تحديد <small dir="ltr">V</small></button>
+    <button data-tool="hand" title="أداة اليد للتحريك (H) — أو دوس مسافة واسحب">✋ يد <small dir="ltr">H</small></button>
+  </div>
   <div class="group" id="modeGroup">
     <button data-mode="browse" class="on">تصفح</button>
     <button data-mode="edit">تعديل</button>
@@ -118,28 +131,34 @@ input:disabled{opacity:.45}
     <button id="zoomOut" aria-label="تصغير">−</button>
     <span id="zoomPct">100%</span>
     <button id="zoomIn" aria-label="تكبير">+</button>
-    <input id="zoomRange" type="range" min="25" max="300" value="100" aria-label="مستوى التكبير">
-    <button id="zoomFit">ملاءمة</button>
+    <input id="zoomRange" type="range" min="10" max="400" value="100" aria-label="مستوى التكبير">
+    <button id="zoomFit" title="ملاءمة الكل (Shift+1)">ملاءمة <small dir="ltr">Shift+1</small></button>
     <button id="zoom100">100%</button>
   </div>
+  <button class="btn" id="resetLayoutBtn" title="رجوع الشاشات الثلاثة جنب بعض بنفس الارتفاع">↺ ترتيب الشاشات</button>
   <button class="btn on" id="guideBtn" title="أدلة ذكية ومغناطيس للحواف والمنتصف والشبكة والمسافات">🧲 الأدلة والمغناطيس</button>
   <button class="btn" id="helpBtn" title="اختصارات لوحة المفاتيح">؟ اختصارات</button>
   <button class="btn" id="layersBtn">الطبقات</button>
   <button class="btn" id="propsBtn">الخصائص</button>
   <span id="saveState">محفوظ على جهازك</span>
 </header>
-<div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Ctrl + / − زوم</span><span dir="ltr">Ctrl+0 ‏100%</span><span>الأسهم تحريك</span><span dir="ltr">Shift + سحب = أفقي أو رأسي فقط</span><span>الأدلة الوردي = محاذاة</span><span dir="ltr">Delete إخفاء</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
+<div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Space + سحب = Pan</span><span dir="ltr">H يد · V تحديد</span><span dir="ltr">+ / − زوم</span><span dir="ltr">Shift+1 ملاءمة الكل</span><span dir="ltr">Shift+2 زوم على المختار</span><span dir="ltr">Ctrl+0 ‏100%</span><span>اسحب عنوان أي شاشة لتحريكها بحرية</span><span dir="ltr">Shift + سحب عنصر = أفقي أو رأسي فقط</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
 <main>
   <aside class="layers" id="layersPanel">
     <h2>الطبقات</h2>
-    <div class="hint">الموبايل والتابلت والكمبيوتر ظاهرين معًا افتراضيًا. اتصفح في أي مقاس وافتح أي قائمة أو نافذة، وهتتفتح في الثلاثة، وبعدين دوس «تعديل» والحالة هتثبت زي ما هي في الكل. اختر «التعديل: الكل» أو «الحالي بس» قبل ما تعدّل. دوس على أي عنصر حقيقي عشان تمسكه، واسحبه لتحريكه، واسحب أي مقبض من المقابض التمانية لتغيير مقاسه بحرية، والدايرة الخضرا للتدوير. Shift + دوسة بيضيف عناصر للمحاذاة والتجميع.</div>
+    <div class="hint">مساحة العمل زي Figma وGoogle Stitch: اسحب عنوان أي شاشة (⠿) وحركها بعيد عن الباقي بحرية، واتنقل بـ Space + سحب أو أداة اليد H أو عجلة الفأرة، وكبّر بـ Ctrl + عجلة عند المؤشر أو + و−، وShift+1 لملاءمة الكل وShift+2 للزوم على المختار. أماكن الشاشات بتتحفظ على جهازك، و«ترتيب الشاشات» بيرجعها جنب بعض. الموبايل والتابلت والكمبيوتر ظاهرين معًا افتراضيًا. اتصفح في أي مقاس وافتح أي قائمة أو نافذة، وهتتفتح في الثلاثة، وبعدين دوس «تعديل» والحالة هتثبت زي ما هي في الكل. اختر «التعديل: الكل» أو «الحالي بس» قبل ما تعدّل. دوس على أي عنصر حقيقي عشان تمسكه، واسحبه لتحريكه، واسحب أي مقبض من المقابض التمانية لتغيير مقاسه بحرية، والدايرة الخضرا للتدوير. Shift + دوسة بيضيف عناصر للمحاذاة والتجميع.</div>
     <div id="layerList"></div>
     <hr class="sep">
     <h2>ترتيب الطبقات المعدّلة</h2>
     <p class="hint">اسحب أي طبقة لفوق أو لتحت، أو استخدم الأسهم. اللي فوق في القايمة بيظهر فوق اللي تحته في الصفحة.</p>
     <div id="editedList"></div>
   </aside>
-  <section id="canvas"></section>
+  <section id="canvas" aria-label="مساحة العمل">
+    <div id="world"></div>
+    <div id="panOverlay"></div>
+    <div id="minimap" title="الخريطة المصغّرة: دوس أو اسحب للتنقل"><span class="mmTitle">خريطة المساحة</span></div>
+    <div id="navHint">مسافة + سحب للتحريك · عجلة الفأرة للتنقل · Ctrl + عجلة للتكبير عند المؤشر</div>
+  </section>
   <aside class="props" id="propsPanel">
     <h2>خصائص العنصر</h2>
     <div id="selInfo">لسه ما اخترتش عنصر.<br>فعّل «تعديل» ودوس على أي زر أو كبسولة أو قائمة.</div>
@@ -282,21 +301,28 @@ input:disabled{opacity:.45}
 <table>
 <tr><td>Ctrl/Cmd + Z</td><td>تراجع</td></tr>
 <tr><td>Ctrl/Cmd + Shift + Z / Ctrl + Y</td><td>إعادة</td></tr>
-<tr><td>Ctrl/Cmd + + / −</td><td>تكبير / تصغير الصفحة</td></tr>
-<tr><td>Ctrl/Cmd + 0</td><td>ملاءمة الصفحة</td></tr>
-<tr><td>Ctrl/Cmd + 1</td><td>الحجم الحقيقي 100%</td></tr>
+<tr><td>Space + سحب</td><td>تحريك مساحة العمل (Pan) من أي مكان، حتى فوق الشاشات</td></tr>
+<tr><td>H / V</td><td>أداة اليد للتحريك / أداة التحديد</td></tr>
+<tr><td>زر الفأرة الأوسط + سحب</td><td>تحريك مساحة العمل</td></tr>
+<tr><td>عجلة الفأرة</td><td>تنقل فوق وتحت، ومع Shift يمين وشمال</td></tr>
+<tr><td>Ctrl/Cmd أو Alt + عجلة الفأرة</td><td>تكبير وتصغير عند مكان المؤشر بالظبط</td></tr>
+<tr><td>قرص بإصبعين</td><td>تكبير وتصغير عند مكان إصبعيك</td></tr>
+<tr><td>+ / − &nbsp;أو&nbsp; Ctrl/Cmd + + / −</td><td>تكبير / تصغير</td></tr>
+<tr><td>Shift + 1</td><td>ملاءمة كل الشاشات في العرض</td></tr>
+<tr><td>Shift + 2</td><td>زوم على العنصر المختار، أو الشاشة الحالية لو مفيش اختيار</td></tr>
+<tr><td>Ctrl/Cmd + 0</td><td>الحجم الحقيقي 100%</td></tr>
+<tr><td>سحب عنوان الشاشة ⠿</td><td>تحريك شاشة الموبايل أو التابلت أو الكمبيوتر بحرية بعيد عن الباقي</td></tr>
+<tr><td>دوسة مزدوجة على عنوان الشاشة</td><td>زوم على الشاشة دي</td></tr>
 <tr><td>Delete / Backspace</td><td>إخفاء العنصر المختار</td></tr>
 <tr><td>Shift + سحب العنصر</td><td>تحريك أفقي أو رأسي فقط</td></tr>
 <tr><td>Shift + سحب مقبض زاوية</td><td>تغيير المقاس مع قفل النسبة</td></tr>
 <tr><td>الأسهم</td><td>تحريك العنصر 1px، ومع Shift ‏10px</td></tr>
 <tr><td>Ctrl/Cmd + D</td><td>تكرار العنصر</td></tr>
 <tr><td>Ctrl/Cmd + G</td><td>تجميع، ومع Shift فك التجميع</td></tr>
-<tr><td>V</td><td>أداة التحديد / وضع التعديل</td></tr>
-<tr><td>H</td><td>أداة اليد / وضع التصفح</td></tr>
-<tr><td>Esc</td><td>إلغاء التحديد والرجوع للتصفح</td></tr>
+<tr><td>Esc</td><td>إلغاء أداة اليد والتحديد والرجوع للتصفح</td></tr>
 <tr><td>؟</td><td>فتح مساعدة الاختصارات</td></tr>
 </table>
-<p>كمان تقدر تكبّر بعجلة الفأرة مع Ctrl، أو بالقرص بإصبعين على الشاشة اللمسية.</p>
+<p>أماكن الشاشات ومكان العرض والتكبير بيتحفظوا على جهازك. زر «ترتيب الشاشات» بيرجع الثلاثة جنب بعض بنفس الارتفاع، والخريطة المصغّرة تحت على الشمال للتنقل السريع.</p>
 <button class="btn primary wide" id="helpClose">تمام</button>
 </dialog>
 <div id="toast"></div>
@@ -327,7 +353,15 @@ let frames=[];
 let selected=null;           // {frame,el,selector}
 let selectionSet=[];         // [{frame,el}]
 let ghTokenMem="";
-let userZoom=+(localStorage.getItem(LS+"-zoom")||1); if(!(userZoom>=.25&&userZoom<=3))userZoom=1;           // memory only, never stored
+/* Infinite-canvas workspace (Figma/Stitch navigation).
+   Frames live at free world positions; the view is pan + zoom. */
+const FRAME_H=820;                       // same displayed height for all three
+let view={x:24,y:24,zoom:1},viewSaved=false;
+try{const v=JSON.parse(localStorage.getItem(LS+"-view")||"null");if(v&&isFinite(v.x)&&isFinite(v.y)&&v.zoom>=.1&&v.zoom<=4){view=v;viewSaved=true}}catch(e){}
+let userZoom=view.zoom;
+let framePos={};try{framePos=JSON.parse(localStorage.getItem(LS+"-frame-pos")||"{}")}catch(e){}
+let frameZ=10,activeFrameDevice="mobile",tool="select",spaceDown=false;
+function saveView(){localStorage.setItem(LS+"-view",JSON.stringify(view));localStorage.setItem(LS+"-frame-pos",JSON.stringify(framePos))}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
@@ -528,12 +562,12 @@ function snapRect(frame,rect,cands,axisLock){
 
 /* ---------- frames ---------- */
 function buildFrames(){
-  selected=null;selectionSet=[];frames=[];const c=$("#canvas");c.innerHTML="";
+  selected=null;selectionSet=[];frames=[];const c=$("#world");c.innerHTML="";
   const list=Object.keys(DEVICES);
   for(const d of list){
     const spec=frameSpec(d);
     const wrap=document.createElement("div");wrap.className="frameWrap";
-    wrap.innerHTML=`<p class="frameLabel"><span class="frameName">${spec.labelHtml}</span><button type="button" class="orientBtn" title="تدوير الاتجاه بورتريه / لاندسكيب">↻ ${orientations[d]==="landscape"?"بورتريه":"لاندسكيب"}</button><small class="frameStatus">● متزامن</small></p>`;
+    wrap.innerHTML=`<p class="frameLabel" title="اسحب العنوان لتحريك الشاشة بحرية، ودوسة مزدوجة للزوم عليها"><span class="dragGrip" aria-hidden="true">⠿</span><span class="frameName">${spec.labelHtml}</span><button type="button" class="orientBtn" title="تدوير الاتجاه بورتريه / لاندسكيب">↻ ${orientations[d]==="landscape"?"بورتريه":"لاندسكيب"}</button><small class="frameStatus">● متزامن</small></p>`;
     const box=document.createElement("div");box.className="frameBox";
     const iframe=document.createElement("iframe");iframe.src=page;iframe.title="حاضرو "+spec.label;
     iframe.width=spec.w;iframe.height=spec.h;iframe.style.width=spec.w+"px";iframe.style.height=spec.h+"px";
@@ -545,16 +579,19 @@ function buildFrames(){
     const frame={device:d,iframe,wrap,box,selBox,mirrorBox,statusEl:wrap.querySelector(".frameStatus"),guideLayer,scale:1};
     frames.push(frame);
     wrap.querySelector(".orientBtn").onclick=()=>toggleOrientation(d);
+    wireFrameHeaderDrag(frame);
     iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true)});
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
   }
+  layoutFrames(false);
   syncDeviceUI(false);
-  requestAnimationFrame(fitAll);
+  requestAnimationFrame(()=>{fitAll();if(!viewSaved)zoomFitAll(false);else applyView()});
 }
 function syncDeviceUI(announce=true){
   frames.forEach(f=>f.wrap.classList.toggle("hiddenFrame",device!=="all"&&f.device!==device));
   document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x.dataset.device===device));
   fitAll();positionSelBox();
+  if(announce){const f=frames.find(x=>x.device===device);if(f)zoomToFrame(f,false);else zoomFitAll(false)}
   if(announce)toast(device==="all"?"الثلاثة ظاهرين معًا ومتزامنين":"مقاس واحد ظاهر، والباقي محفوظ بحالته");
 }
 function toggleOrientation(d){
@@ -567,30 +604,26 @@ function toggleOrientation(d){
   frame.iframe.title="حاضرو "+spec.label;
   frame.wrap.querySelector(".frameName").innerHTML=spec.labelHtml;
   frame.wrap.querySelector(".orientBtn").textContent="↻ "+(orientations[d]==="landscape"?"بورتريه":"لاندسكيب");
-  fitAll();
+  fitAll();updateMinimap();
+  if(device===d)zoomToFrame(frame,false);
   setTimeout(positionSelBox,120);setTimeout(positionSelBox,420);
   toast(spec.label+" — نفس الحالة والمزامنة محفوظة");
 }
 function fitFrame(frame){
   const spec=frameSpec(frame);
-  const canvas=$("#canvas"),canvasW=canvas.clientWidth||innerWidth,canvasH=canvas.clientHeight||innerHeight;
-  if(device==="all"){
-    // Google-Stitch style: every frame gets the SAME displayed height;
-    // widths follow each device aspect ratio, so desktop stays wide and
-    // the canvas pans horizontally instead of shrinking desktop tiny.
-    const baseH=Math.max(300,canvasH-92);
-    frame.fitScale=baseH/spec.h;
-    frame.scale=frame.fitScale*userZoom;
-  }else{
-    frame.fitScale=Math.max(.12,Math.min(1,(canvasW-36)/spec.w,(canvasH-92)/spec.h));
-    frame.scale=frame.fitScale*userZoom;
-  }
+  // Google-Stitch style: every frame has the SAME height in world units;
+  // widths follow each device aspect ratio, so desktop stays wide. The
+  // workspace view (pan/zoom) scales the whole canvas, not each frame.
+  frame.fitScale=FRAME_H/spec.h;
+  frame.scale=frame.fitScale;
   frame.iframe.style.transform=`scale(${frame.scale})`;
   frame.box.style.width=(spec.w*frame.scale+4)+"px";frame.box.style.height=(spec.h*frame.scale+4)+"px";frame.wrap.style.width=(spec.w*frame.scale+4)+"px";
+  const pos=framePos[frame.device]||{x:24,y:24};
+  frame.wrap.style.left=pos.x+"px";frame.wrap.style.top=pos.y+"px";
   positionSelBox();
 }
 function fitAll(){frames.forEach(fitFrame)}
-addEventListener("resize",fitAll);
+addEventListener("resize",()=>{fitAll();updateMinimap()});
 function setFrozen(frame,on){
   const doc=frame.iframe.contentDocument;
   if(doc&&doc.body)doc.body.classList.toggle("hadro-editor-frozen",on);
@@ -658,6 +691,25 @@ function wireFrame(frame){
   const kd=e=>{if(window.handleShortcut)window.handleShortcut(e)};
   doc.addEventListener("keydown",kd,true);
   if(doc.defaultView)doc.defaultView.addEventListener("keydown",kd,true);
+  doc.addEventListener("keyup",e=>{if(window.handleShortcutUp)window.handleShortcutUp(e)},true);
+  /* Figma navigation even when the pointer is over a live frame:
+     Space/middle-drag pans, Ctrl/Alt+wheel zooms at the cursor. */
+  doc.addEventListener("wheel",e=>{
+    if(!(e.ctrlKey||e.metaKey||e.altKey))return;
+    e.preventDefault();
+    const fr=frame.iframe.getBoundingClientRect(),cr=$("#canvas").getBoundingClientRect();
+    const anchor={x:fr.left-cr.left+e.clientX*frame.scale*view.zoom,y:fr.top-cr.top+e.clientY*frame.scale*view.zoom};
+    setZoom(view.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0022)),anchor,false);
+  },{passive:false,capture:true});
+  doc.addEventListener("mousedown",e=>{
+    if(!(spaceDown||tool==="hand"||e.button===1))return;
+    e.preventDefault();e.stopPropagation();
+    let lx=e.clientX,ly=e.clientY;
+    $("#canvas").classList.add("panning");
+    const mv=ev=>{panBy((ev.clientX-lx)*frame.scale*view.zoom,(ev.clientY-ly)*frame.scale*view.zoom);lx=ev.clientX;ly=ev.clientY};
+    const up=()=>{doc.removeEventListener("mousemove",mv,true);doc.removeEventListener("mouseup",up,true);$("#canvas").classList.remove("panning");saveView()};
+    doc.addEventListener("mousemove",mv,true);doc.addEventListener("mouseup",up,true);
+  },true);
 }
 const syncEcho=new WeakMap();
 function markEcho(el,kind){if(!el)return;let m=syncEcho.get(el);if(!m){m={};syncEcho.set(el,m)}m[kind]=Date.now()+900}
@@ -970,39 +1022,206 @@ function jumpTo(r){
   if(el){setMode("edit");el.scrollIntoView({block:"center"});select(frame,el)}
   else toast("العنصر مش ظاهر في الحالة الحالية، افتح نفس الشاشة الأول");
 }
-/* ---------- zoom ---------- */
-function setZoom(z,announce=true){
-  userZoom=Math.min(3,Math.max(.25,z));
-  localStorage.setItem(LS+"-zoom",String(userZoom));
-  $("#zoomPct").textContent=Math.round(userZoom*100)+"%";
-  $("#zoomRange").value=Math.round(userZoom*100);
-  fitAll();
-  if(announce)toast("التكبير "+Math.round(userZoom*100)+"%");
+
+/* ---------- infinite canvas: pan / zoom / free frame positions ---------- */
+function applyView(){
+  view.zoom=Math.min(4,Math.max(.1,view.zoom));userZoom=view.zoom;
+  $("#world").style.transform=`translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
+  const c=$("#canvas");
+  c.style.backgroundPosition=`${view.x}px ${view.y}px`;
+  c.style.backgroundSize=`${22*view.zoom}px ${22*view.zoom}px`;
+  $("#zoomPct").textContent=Math.round(view.zoom*100)+"%";
+  $("#zoomRange").value=Math.round(view.zoom*100);
+  saveView();updateMinimap();
 }
-$("#zoomIn").onclick=()=>setZoom(userZoom*1.2);
-$("#zoomOut").onclick=()=>setZoom(userZoom/1.2);
+function panBy(dx,dy){view.x+=dx;view.y+=dy;applyView()}
+function setZoom(z,anchor,announce=true){
+  const c=$("#canvas");
+  const a=anchor||{x:(c.clientWidth||innerWidth)/2,y:(c.clientHeight||innerHeight)/2};
+  const nz=Math.min(4,Math.max(.1,z));
+  // keep the world point under the cursor exactly under the cursor
+  const wx=(a.x-view.x)/view.zoom,wy=(a.y-view.y)/view.zoom;
+  view.zoom=nz;view.x=a.x-wx*nz;view.y=a.y-wy*nz;
+  applyView();
+  if(announce)toast("التكبير "+Math.round(view.zoom*100)+"%");
+}
+function frameWorldSize(frame){const sp=frameSpec(frame),sc=frame.fitScale||FRAME_H/sp.h;return{w:sp.w*sc+4,h:sp.h*sc+58}}
+function frameBBox(frame){const p=framePos[frame.device]||{x:24,y:24},sz=frameWorldSize(frame);return{x:p.x,y:p.y,w:sz.w,h:sz.h}}
+function fitBBox(bb,announce=true,maxZoom=4){
+  const c=$("#canvas"),cw=c.clientWidth||innerWidth,ch=c.clientHeight||innerHeight,pad=36;
+  const z=Math.min(maxZoom,Math.max(.1,Math.min((cw-pad*2)/bb.w,(ch-pad*2)/bb.h)));
+  view.zoom=z;view.x=(cw-bb.w*z)/2-bb.x*z;view.y=(ch-bb.h*z)/2-bb.y*z;
+  applyView();
+  if(announce)toast("التكبير "+Math.round(view.zoom*100)+"%");
+}
+function zoomFitAll(announce=true){
+  const list=visibleFrames();if(!list.length)return;
+  let x1=1e12,y1=1e12,x2=-1e12,y2=-1e12;
+  list.forEach(f=>{const b=frameBBox(f);x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);x2=Math.max(x2,b.x+b.w);y2=Math.max(y2,b.y+b.h)});
+  fitBBox({x:x1,y:y1,w:x2-x1,h:y2-y1},announce);
+}
+function zoomToFrame(frame,announce=true){if(frame){activeFrameDevice=frame.device;fitBBox(frameBBox(frame),announce)}}
+function zoomToSelection(){
+  if(selected&&selected.el&&selected.frame){
+    const f=selected.frame,r=selected.el.getBoundingClientRect(),p=framePos[f.device]||{x:24,y:24};
+    const labelH=f.wrap.querySelector(".frameLabel").offsetHeight+8;
+    const bb={x:p.x+r.left*f.scale-30,y:p.y+labelH+r.top*f.scale-30,w:r.width*f.scale+60,h:r.height*f.scale+60};
+    fitBBox(bb,true,2.5);toast("زوم على العنصر المختار");return;
+  }
+  const f=frames.find(x=>x.device===(device==="all"?activeFrameDevice:device))||frames[0];
+  zoomToFrame(f);toast("زوم على شاشة "+frameSpec(f).label);
+}
+function layoutFrames(force){
+  // Default Stitch row: same height, side by side. Saved free positions win.
+  let x=24;const y=24,gap=56;
+  for(const f of frames){
+    const sz=frameWorldSize(f);
+    if(force||!framePos[f.device])framePos[f.device]={x,y};
+    x+=sz.w+gap;
+  }
+  frames.forEach(fitFrame);saveView();updateMinimap();
+}
+function resetLayout(){layoutFrames(true);zoomFitAll(false);toast("رجعت الشاشات جنب بعض بنفس الارتفاع")}
+function setTool(t){
+  tool=t;
+  document.querySelectorAll("#toolGroup button").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));
+  $("#canvas").classList.toggle("handTool",t==="hand");
+  if(t==="hand")toast("أداة اليد: اسحب من أي مكان لتحريك مساحة العمل، وV للرجوع للتحديد");
+}
+function updateMinimap(){
+  const mm=$("#minimap");if(!mm||!frames.length)return;
+  mm.querySelectorAll(".mmFrame,.mmView").forEach(n=>n.remove());
+  const list=frames;let x1=1e12,y1=1e12,x2=-1e12,y2=-1e12;
+  list.forEach(f=>{const b=frameBBox(f);x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);x2=Math.max(x2,b.x+b.w);y2=Math.max(y2,b.y+b.h)});
+  const c=$("#canvas"),cw=c.clientWidth||innerWidth,ch=c.clientHeight||innerHeight;
+  const vx=-view.x/view.zoom,vy=-view.y/view.zoom,vw=cw/view.zoom,vh=ch/view.zoom;
+  x1=Math.min(x1,vx);y1=Math.min(y1,vy);x2=Math.max(x2,vx+vw);y2=Math.max(y2,vy+vh);
+  const pad=90;x1-=pad;y1-=pad;x2+=pad;y2+=pad;
+  const mw=mm.clientWidth||190,mh=mm.clientHeight||128;
+  const k=Math.min(mw/(x2-x1),mh/(y2-y1));
+  const ox=(mw-(x2-x1)*k)/2,oy=(mh-(y2-y1)*k)/2;
+  mm._map={x1,y1,k,ox,oy};
+  const names={mobile:"موبايل",tablet:"تابلت",desktop:"كمبيوتر"};
+  list.forEach(f=>{
+    const b=frameBBox(f),d=document.createElement("div");d.className="mmFrame";
+    d.style.left=(ox+(b.x-x1)*k)+"px";d.style.top=(oy+(b.y-y1)*k)+"px";
+    d.style.width=Math.max(14,b.w*k)+"px";d.style.height=Math.max(10,b.h*k)+"px";
+    d.textContent=names[f.device];d.style.opacity=(device==="all"||device===f.device)?"1":".35";
+    mm.append(d);
+  });
+  const v=document.createElement("div");v.className="mmView";
+  v.style.left=(ox+(vx-x1)*k)+"px";v.style.top=(oy+(vy-y1)*k)+"px";
+  v.style.width=(vw*k)+"px";v.style.height=(vh*k)+"px";
+  mm.append(v);
+}
+function wireFrameHeaderDrag(frame){
+  const label=frame.wrap.querySelector(".frameLabel");
+  label.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".orientBtn")||e.button===2)return;
+    e.preventDefault();e.stopPropagation();
+    activeFrameDevice=frame.device;
+    frame.wrap.style.zIndex=++frameZ;
+    const start={x:e.clientX,y:e.clientY,pos:{...(framePos[frame.device]||{x:24,y:24})}};
+    let moved=false;
+    frame.wrap.classList.add("draggingFrame");
+    try{label.setPointerCapture(e.pointerId)}catch(err){}
+    const move=ev=>{
+      const dx=(ev.clientX-start.x)/view.zoom,dy=(ev.clientY-start.y)/view.zoom;
+      if(Math.abs(ev.clientX-start.x)+Math.abs(ev.clientY-start.y)>3)moved=true;
+      framePos[frame.device]={x:Math.round(start.pos.x+dx),y:Math.round(start.pos.y+dy)};
+      frame.wrap.style.left=framePos[frame.device].x+"px";
+      frame.wrap.style.top=framePos[frame.device].y+"px";
+      updateMinimap();
+    };
+    const up=()=>{
+      label.removeEventListener("pointermove",move);label.removeEventListener("pointerup",up);label.removeEventListener("pointercancel",up);
+      frame.wrap.classList.remove("draggingFrame");saveView();updateMinimap();
+      if(moved)toast("اتحركت شاشة "+frameSpec(frame).label+" — مكانها اتحفظ");
+    };
+    label.addEventListener("pointermove",move);label.addEventListener("pointerup",up);label.addEventListener("pointercancel",up);
+  });
+  label.addEventListener("dblclick",e=>{if(!e.target.closest(".orientBtn"))zoomToFrame(frame)});
+}
+/* ---------- zoom controls ---------- */
+$("#zoomIn").onclick=()=>setZoom(view.zoom*1.25);
+$("#zoomOut").onclick=()=>setZoom(view.zoom/1.25);
 $("#zoom100").onclick=()=>setZoom(1);
-function zoomFitAll(){
-  if(device!=="all"){setZoom(1);return}
-  const canvas=$("#canvas"),baseH=Math.max(300,(canvas.clientHeight||innerHeight)-92);
-  const ratios=frames.reduce((a,f)=>{const sp=frameSpec(f);return a+sp.w/sp.h},0);
-  const fitH=Math.min(baseH,Math.max(220,((canvas.clientWidth||innerWidth)-86)/ratios));
-  setZoom(fitH/baseH);
-  canvas.scrollLeft=0;
-}
-$("#zoomFit").onclick=zoomFitAll;
-$("#zoomRange").addEventListener("input",e=>setZoom(+e.target.value/100,false));
+$("#zoomFit").onclick=()=>zoomFitAll();
+$("#zoomRange").addEventListener("input",e=>setZoom(+e.target.value/100,null,false));
+$("#resetLayoutBtn").onclick=resetLayout;
+document.querySelectorAll("#toolGroup button").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+/* Wheel: plain = pan (Figma), Shift = horizontal, Ctrl/Cmd/Alt = zoom at cursor.
+   Trackpad pinch arrives as Ctrl+wheel, so it zooms at the cursor too. */
 $("#canvas").addEventListener("wheel",e=>{
-  if(!(e.ctrlKey||e.metaKey))return;
-  e.preventDefault();setZoom(userZoom*(e.deltaY<0?1.1:1/1.1),false);
+  e.preventDefault();
+  const r=$("#canvas").getBoundingClientRect();
+  const anchor={x:e.clientX-r.left,y:e.clientY-r.top};
+  if(e.ctrlKey||e.metaKey||e.altKey){
+    const f=Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0022));
+    setZoom(view.zoom*f,anchor,false);
+  }else if(e.shiftKey){panBy(-(e.deltaY+e.deltaX),0)}
+  else{panBy(-e.deltaX,-e.deltaY)}
 },{passive:false});
-/* pinch zoom on canvas */
-const pinchPts=new Map();let pinchDist=0,pinchZoom=1;
-$("#canvas").addEventListener("pointerdown",e=>{pinchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinchPts.size===2){const[a,b]=[...pinchPts.values()];pinchDist=Math.hypot(a.x-b.x,a.y-b.y);pinchZoom=userZoom}});
-$("#canvas").addEventListener("pointermove",e=>{if(!pinchPts.has(e.pointerId))return;pinchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinchPts.size===2&&pinchDist){const[a,b]=[...pinchPts.values()];setZoom(pinchZoom*Math.hypot(a.x-b.x,a.y-b.y)/pinchDist,false)}});
-["pointerup","pointercancel"].forEach(ev=>$("#canvas").addEventListener(ev,e=>pinchPts.delete(e.pointerId)));
+/* Pan drags: hand tool / Space overlay, middle mouse anywhere on canvas,
+   or dragging the empty workspace background. Two pointers = pinch zoom. */
+(function(){
+  const c=$("#canvas"),overlay=$("#panOverlay");
+  const pts=new Map();let pan=null,pinch=null;
+  function startPan(e){
+    pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,id:e.pointerId};
+    c.classList.add("panning");
+  }
+  function onDown(e){
+    if(e.target.closest&&e.target.closest("#minimap"))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){
+      const[a,b]=[...pts.values()],r=c.getBoundingClientRect();
+      pinch={d:Math.hypot(a.x-b.x,a.y-b.y),zoom:view.zoom,cx:(a.x+b.x)/2-r.left,cy:(a.y+b.y)/2-r.top,vx:view.x,vy:view.y};
+      pan=null;c.classList.add("panning");return;
+    }
+    const onOverlay=e.target===overlay;
+    const onBackground=e.target===c||e.target.id==="world";
+    if(onOverlay||onBackground||e.button===1){e.preventDefault();startPan(e);try{c.setPointerCapture(e.pointerId)}catch(err){}}
+  }
+  function onMove(e){
+    if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size===2){
+      const[a,b]=[...pts.values()],r=c.getBoundingClientRect();
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(pinch.d>0){
+        const nz=Math.min(4,Math.max(.1,pinch.zoom*d/pinch.d));
+        const wx=(pinch.cx-pinch.vx)/pinch.zoom,wy=(pinch.cy-pinch.vy)/pinch.zoom;
+        const cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;
+        view.zoom=nz;view.x=cx-wx*nz;view.y=cy-wy*nz;applyView();
+      }
+      return;
+    }
+    if(pan&&e.pointerId===pan.id){view.x=pan.vx+(e.clientX-pan.x);view.y=pan.vy+(e.clientY-pan.y);applyView()}
+  }
+  function onUp(e){
+    pts.delete(e.pointerId);
+    if(pts.size<2)pinch=null;
+    if(pan&&e.pointerId===pan.id)pan=null;
+    if(!pan&&!pinch)c.classList.remove("panning");
+    saveView();
+  }
+  c.addEventListener("pointerdown",onDown);
+  c.addEventListener("pointermove",onMove);
+  c.addEventListener("pointerup",onUp);
+  c.addEventListener("pointercancel",onUp);
+  c.addEventListener("contextmenu",e=>{if(e.target===overlay)e.preventDefault()});
+  /* minimap: click / drag to navigate */
+  const mm=$("#minimap");let mmDrag=false;
+  function mmGo(e){
+    const m=mm._map;if(!m)return;
+    const r=mm.getBoundingClientRect();
+    const wx=m.x1+(e.clientX-r.left-m.ox)/m.k,wy=m.y1+(e.clientY-r.top-m.oy)/m.k;
+    view.x=c.clientWidth/2-wx*view.zoom;view.y=c.clientHeight/2-wy*view.zoom;applyView();
+  }
+  mm.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();mmDrag=true;try{mm.setPointerCapture(e.pointerId)}catch(err){}mmGo(e)});
+  mm.addEventListener("pointermove",e=>{if(mmDrag)mmGo(e)});
+  ["pointerup","pointercancel"].forEach(ev=>mm.addEventListener(ev,()=>{mmDrag=false;saveView()}));
+})();
 $("#guideBtn").onclick=()=>{guidesOn=!guidesOn;localStorage.setItem(LS+"-guides",guidesOn?"1":"0");syncGuideBtn();if(!guidesOn)frames.forEach(clearGuides);toast(guidesOn?"الأدلة والمغناطيس شغالين: اسحب عنصر وهيتلزق في الحواف والمنتصف والمسافات":"الأدلة والمغناطيس مقفولين")};
 syncGuideBtn();
 $("#helpBtn").onclick=()=>$("#helpDlg").showModal();
@@ -1034,14 +1253,6 @@ $("#syncBtn").onclick=()=>{syncOn=!syncOn;save();syncControls();toast(syncOn?"ا
 document.querySelectorAll("#scopeGroup button").forEach(b=>b.onclick=()=>{editScope=b.dataset.scope;save();syncControls();
   toast(editScope==="all"?"التعديل هيتطبق على الموبايل والتابلت والكمبيوتر":"التعديل هيتطبق على المقاس الحالي بس")});
 syncControls();
-/* pan the tri-view canvas by dragging its empty background */
-(function(){const c=$("#canvas");let pan=null;
- c.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest(".orientBtn"))return;if(e.target!==c&&!e.target.classList.contains("frameWrap")&&!(e.target.closest&&e.target.closest(".frameLabel")))return;
-   pan={x:e.clientX,y:e.clientY,l:c.scrollLeft,t:c.scrollTop};c.classList.add("panning");try{c.setPointerCapture(e.pointerId)}catch(err){}});
- c.addEventListener("pointermove",e=>{if(!pan)return;c.scrollLeft=pan.l-(e.clientX-pan.x);c.scrollTop=pan.t-(e.clientY-pan.y)});
- ["pointerup","pointercancel"].forEach(ev=>c.addEventListener(ev,()=>{pan=null;c.classList.remove("panning")}));
- c.addEventListener("wheel",e=>{if(e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();c.scrollLeft+=e.deltaY+e.deltaX}},{passive:false});
-})();
 document.querySelectorAll("#modeGroup button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $("#layersBtn").onclick=()=>{$("#layersPanel").classList.toggle("open");$("#propsPanel").classList.remove("open")};
 $("#propsBtn").onclick=()=>{$("#propsPanel").classList.toggle("open");$("#layersPanel").classList.remove("open")};
@@ -1532,26 +1743,36 @@ function handleShortcut(e){
   const k=code.startsWith("Key")?code.slice(3).toLowerCase():(e.key||"").toLowerCase();
   if(mod&&k==="z"){e.preventDefault();e.stopPropagation();if(e.shiftKey){if(redoStack.length){$("#redoBtn").click();toast("إعادة")}else toast("مفيش حاجة تتعاد")}else{if(undoStack.length){$("#undoBtn").click();toast("تراجع")}else toast("مفيش تعديل يتراجع عنه")}return}
   if(mod&&k==="y"){e.preventDefault();e.stopPropagation();if(redoStack.length){$("#redoBtn").click();toast("إعادة")}return}
-  if(mod&&(k==="+"||k==="=")){e.preventDefault();setZoom(userZoom*1.2);return}
-  if(mod&&(k==="-"||k==="_")){e.preventDefault();setZoom(userZoom/1.2);return}
-  if(mod&&k==="0"){e.preventDefault();zoomFitAll();return}
-  if(mod&&k==="1"){e.preventDefault();setZoom(1);return}
+  if(mod&&(k==="+"||k==="=")){e.preventDefault();e.stopPropagation();setZoom(view.zoom*1.25);return}
+  if(mod&&(k==="-"||k==="_")){e.preventDefault();e.stopPropagation();setZoom(view.zoom/1.25);return}
+  if(mod&&k==="0"){e.preventDefault();e.stopPropagation();setZoom(1);return}
   if(typing)return;
+  if(e.code==="Space"&&!e.repeat){e.preventDefault();e.stopPropagation();spaceDown=true;$("#canvas").classList.add("spacePan");return}
+  if(e.shiftKey&&e.code==="Digit1"){e.preventDefault();e.stopPropagation();zoomFitAll();return}
+  if(e.shiftKey&&e.code==="Digit2"){e.preventDefault();e.stopPropagation();zoomToSelection();return}
+  if(e.key==="+"||e.key==="="){e.preventDefault();e.stopPropagation();setZoom(view.zoom*1.25);return}
+  if(e.key==="-"||e.key==="_"){e.preventDefault();e.stopPropagation();setZoom(view.zoom/1.25);return}
   if(mod&&k==="d"){e.preventDefault();duplicateSelected();return}
   if(mod&&k==="g"){e.preventDefault();e.shiftKey?$("#ungroupBtn").click():$("#groupBtn").click();return}
   if(e.key==="Delete"||e.key==="Backspace"){if(selected&&mode==="edit"){e.preventDefault();setProp(selected.frame,selected.el,"display","none");toast("اتخفى العنصر، تراجع بـ Ctrl+Z")}return}
   if(e.key.startsWith("Arrow")){const step=e.shiftKey?10:1;e.preventDefault();
     nudge(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0,e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);return}
-  if(k==="v"&&!mod){setMode("edit");return}
-  if(k==="h"&&!mod){setMode("browse");return}
-  if(e.key==="Escape"){selected=null;selectionSet=[];frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});setMode("browse");return}
+  if(k==="v"&&!mod){setTool("select");setMode("edit");return}
+  if(k==="h"&&!mod){setTool("hand");return}
+  if(e.key==="Escape"){setTool("select");spaceDown=false;$("#canvas").classList.remove("spacePan");selected=null;selectionSet=[];frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});setMode("browse");return}
   if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
 }
 addEventListener("keydown",handleShortcut,true);
+function handleShortcutUp(e){
+  if(e.code==="Space"){spaceDown=false;$("#canvas").classList.remove("spacePan")}
+}
+window.handleShortcutUp=handleShortcutUp;
+addEventListener("keyup",handleShortcutUp,true);
+addEventListener("blur",()=>{spaceDown=false;$("#canvas").classList.remove("spacePan","panning")});
 $("#kbdBarBtn").onclick=()=>$("#helpDlg").showModal();
 /* self-update: if a newer editor is published, reload past any stale cache */
-(function(){const EDVER=73;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
-buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
+(function(){const EDVER=74;try{fetch("editor.html?fresh="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=/EDVER=(\d+)/.exec(t);if(m&&+m[1]>EDVER&&!sessionStorage.getItem("ed-reloaded-"+m[1])){sessionStorage.setItem("ed-reloaded-"+m[1],"1");location.replace("editor.html?v="+m[1])}}).catch(()=>{})}catch(e){}})();
+buildFrames();renderEdited();renderLayers();syncUndo();applyView();dsApplyLock();
 </script>
 <style>
 /* ===== Easy Mode ===== */
