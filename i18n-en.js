@@ -3621,6 +3621,8 @@ window.HADRO_EN = {
   "شرح ألوان الرسم": "Chart colour legend",
   "حضور عادي": "Regular attendance",
   "حد 75%": "75% threshold",
+  "حد": "Threshold",
+  "أقل من": "Under",
   "رسم الحضور من صفر إلى مئة بالمئة، الأقدم يمينًا والأحدث يسارًا": "Attendance chart from zero to one hundred percent, oldest on the right and newest on the left",
   "الأقدم": "Oldest",
   "الأحدث": "Newest",
