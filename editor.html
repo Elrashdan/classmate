@@ -158,7 +158,7 @@ input:disabled{opacity:.45}
       <div id="dsWarn"></div>
       <hr class="sep">
       <h2>تحويل العنصر لمكوّن تاني</h2>
-      <p class="hint">مثال: قائمة اللغة المنسدلة في الملف الشخصي تتحول لـ Switch عربي/English. المعاينة بتظهر فورًا، والتحويل الوظيفي بيتسجل في التصدير وطلب المراجعة عشان يتطبق في الكود.</p>
+      <p class="hint">أي عنصر اختيارات في الموقع يقدر يتحول بين Dropdown وSwitch وSegmented وChips/Bubbles وRadio وCheckbox ونافذة منبثقة، والعكس. الاختيارات والحالة المختارة بتتحفظ، والمعاينة بتظهر فورًا، والتحويل الوظيفي بيتسجل في التصدير وطلب المراجعة.</p>
       <div class="field"><label>حوّل العنصر المختار إلى</label><select id="convertSel">
         <option value="">اختر مكوّن…</option>
         <option value="switch">Switch عربي / English</option>
@@ -171,7 +171,28 @@ input:disabled{opacity:.45}
         <option value="chip">Chip / Badge</option>
         <option value="checkbox">Checkbox</option>
         <option value="radio">Radio</option>
+        <option value="chips">Chips (شرائح اختيارات)</option>
+        <option value="bubbles">Bubbles (فقاعات اختيارات)</option>
+        <option value="popup-sheet">نافذة سفلية Sheet</option>
+        <option value="popup-dialog">نافذة وسط الشاشة Dialog</option>
+        <option value="popup-bubble">فقاعة منبثقة Bubble</option>
       </select></div>
+      <div class="row2">
+        <div class="field"><label>مقاس النافذة القياسي</label><select id="windowSize">
+          <option value="">حسب نظام التصميم</option>
+          <option value="sheet">Sheet موبايل · عرض كامل / 90% ارتفاع</option>
+          <option value="dialog-sm">Dialog صغير · 420px</option>
+          <option value="dialog-md">Dialog متوسط · 560px</option>
+          <option value="dialog-lg">Dialog كبير · 720px</option>
+          <option value="bubble-sm">Bubble صغيرة · 280px</option>
+          <option value="bubble-md">Bubble متوسطة · 360px</option>
+        </select></div>
+        <div class="field"><label>مكان زر الإغلاق</label><select id="closePlace">
+          <option value="top-end">فوق في الطرف</option><option value="top-start">فوق في البداية</option>
+          <option value="bottom">تحت بعرض النافذة</option><option value="none">من غير زر إغلاق</option>
+        </select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="closeBtnOpt" checked> إضافة زر إغلاق قياسي للنافذة</label>
       <button class="btn primary wide" id="convertBtn">حوّل العنصر</button>
       <div id="convertWarn"></div>
       <hr class="sep">
@@ -290,7 +311,7 @@ function applyRecord(frame,r){
   if(r.text!=null&&el.children.length===0)el.textContent=r.text;
   return el;
 }
-function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>{const el=applyRecord(frame,r);if(el&&r.convert&&typeof convertPreview==="function")convertPreview(frame,el,r.convert.to)})}
+function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>{const el=applyRecord(frame,r);if(el&&r.convert&&typeof convertPreview==="function")convertPreview(frame,el,r.convert.to,r.convert)})}
 function parseTransform(v){
   const t=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(v||"");
   const r=/rotate\((-?[\d.]+)deg\)/.exec(v||"");
@@ -759,25 +780,74 @@ const CONVERT={
  card:{label:"بطاقة",props:{"border-radius":"20px","padding":"16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","box-shadow":"0 10px 28px rgba(0,0,0,.08)"}},
  chip:{label:"Chip / Badge",props:{"border-radius":"999px","min-height":"32px","padding":"4px 12px","background-color":"#f2f9d4","color":"#121614","border":"1.5px solid #e8eae4","font-size":"12px","font-weight":"800"}},
  checkbox:{label:"Checkbox",props:{"border-radius":"8px","width":"24px","height":"24px","min-height":"24px","background-color":"#c8f23a","border":"2px solid #121614"}},
- radio:{label:"Radio",props:{"border-radius":"50%","width":"24px","height":"24px","min-height":"24px","background-color":"#ffffff","border":"2px solid #121614"}}
+ radio:{label:"Radio",props:{"border-radius":"999px","min-height":"44px","padding":"8px 16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","font-size":"14px"}},
+ chips:{label:"Chips",props:{"border-radius":"999px","min-height":"40px","padding":"4px","display":"inline-flex","gap":"8px","font-size":"13px","font-weight":"800"}},
+ bubbles:{label:"Bubbles",props:{"border-radius":"999px","min-height":"48px","padding":"4px","display":"inline-flex","gap":"8px","font-size":"14px","font-weight":"800"}},
+ "popup-sheet":{label:"نافذة سفلية Sheet",props:{"border-radius":"28px 28px 0 0","padding":"20px","background-color":"#ffffff","border":"1.5px solid #e8eae4","box-shadow":"0 -10px 32px rgba(0,0,0,.16)"}},
+ "popup-dialog":{label:"نافذة Dialog",props:{"border-radius":"24px","padding":"20px","background-color":"#ffffff","border":"1.5px solid #e8eae4","box-shadow":"0 18px 48px rgba(0,0,0,.20)"}},
+ "popup-bubble":{label:"فقاعة منبثقة",props:{"border-radius":"20px","padding":"16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","box-shadow":"0 12px 36px rgba(0,0,0,.18)"}}
 };
-function convertPreview(frame,el,type){
+
+const WINDOW_SIZES={sheet:{w:"100%",h:"90dvh",radius:"28px 28px 0 0"},"dialog-sm":{w:"420px",h:"auto",radius:"24px"},"dialog-md":{w:"560px",h:"auto",radius:"24px"},"dialog-lg":{w:"720px",h:"auto",radius:"24px"},"bubble-sm":{w:"280px",h:"auto",radius:"20px"},"bubble-md":{w:"360px",h:"auto",radius:"20px"}};
+function detectOptions(el){
+  if(el.tagName==="SELECT")return{options:[...el.options].map(o=>o.textContent.trim()).filter(Boolean),selected:Math.max(0,el.selectedIndex)};
+  if(el.tagName==="INPUT"&&(el.type==="radio"||el.type==="checkbox")){
+    const group=el.name?[...el.ownerDocument.querySelectorAll(`input[name="${CSS.escape(el.name)}"]`)]:[el];
+    return{options:group.map(i=>{const lab=i.closest("label")||(i.id&&el.ownerDocument.querySelector(`label[for="${CSS.escape(i.id)}"]`));return(lab?lab.textContent:i.value||i.type).trim()}),selected:Math.max(0,group.findIndex(i=>i.checked))};
+  }
+  const kids=[...el.querySelectorAll("button,option,[role=option],[role=radio],[role=checkbox],.chip,.badge")].map(n=>n.textContent.trim()).filter(Boolean);
+  if(kids.length>=2)return{options:[...new Set(kids)].slice(0,8),selected:0};
+  if(el.dataset&&el.dataset.options)return{options:el.dataset.options.split("|").map(x=>x.trim()).filter(Boolean),selected:0};
+  const t=(el.innerText||el.textContent||"").trim();
+  if(/عربي|English|العربية/.test(t))return{options:["عربي","English"],selected:/English/.test(t)&&!/عربي/.test(t)?1:0};
+  return{options:t?[t] :["اختيار 1","اختيار 2"],selected:0};
+}
+function convertPreview(frame,el,type,opts){
   const doc=el.ownerDocument;
   doc.querySelectorAll('[data-editor-converted-for]').forEach(n=>{if(n.dataset.editorConvertedFor===selectorFor(el))n.remove()});
-  if(!["switch","segmented"].includes(type))return null;
-  const opts=el.tagName==="SELECT"?[...el.options].map(o=>o.textContent.trim()).filter(Boolean):[];
-  const labels=opts.length>=2?opts.slice(0,2):["عربي","English"];
-  const active=el.tagName==="SELECT"?el.selectedIndex:0;
+  const choiceTypes=["switch","segmented","chips","bubbles","radio","checkbox","dropdown"];
+  const popupTypes=["popup-sheet","popup-dialog","popup-bubble"];
+  if(!choiceTypes.includes(type)&&!popupTypes.includes(type))return null;
+  const det=opts&&opts.options?opts:detectOptions(el);
+  const labels=det.options.length?det.options:["اختيار 1","اختيار 2"];
+  let active=det.selected||0;
   const wrap=doc.createElement("div");
   wrap.dataset.editorConvertedFor=selectorFor(el);
-  wrap.setAttribute("role","group");wrap.setAttribute("aria-label","مبدّل اللغة");
-  wrap.style.cssText="display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#f3f4f0;border:1.5px solid #e8eae4;min-height:44px;align-items:center;font-size:14px;font-weight:700";
-  labels.forEach((t,i)=>{
-    const b=doc.createElement("button");b.type="button";b.textContent=t;
-    b.style.cssText="border:0;border-radius:999px;padding:8px 16px;min-height:36px;font:inherit;cursor:pointer;"+(i===active?"background:#121614;color:#fff":"background:transparent;color:#121614");
-    b.onclick=ev=>{ev.preventDefault();[...wrap.children].forEach((x,j)=>{x.style.background=j===i?"#121614":"transparent";x.style.color=j===i?"#fff":"#121614"});if(el.tagName==="SELECT"){el.selectedIndex=i;el.dispatchEvent(new el.ownerDocument.defaultView.Event("change",{bubbles:true}))}};
-    wrap.append(b);
-  });
+  wrap.setAttribute("role",popupTypes.includes(type)?"dialog":"group");
+  const title=(el.getAttribute("aria-label")||el.dataset.title||"").trim();
+  function choiceButton(t,i){
+    const b=doc.createElement("button");b.type="button";
+    const mark=type==="radio"?(i===active?"◉ ":"○ "):type==="checkbox"?(i===active?"☑ ":"☐ "):"";
+    b.textContent=mark+t+(type==="dropdown"&&i===active?" ▾":"");
+    const base="border:1.5px solid #e8eae4;cursor:pointer;font:inherit;font-weight:800;";
+    const shape=type==="bubbles"?"border-radius:999px;padding:12px 18px;min-height:48px;":type==="chips"?"border-radius:999px;padding:8px 14px;min-height:40px;":"border-radius:999px;padding:8px 16px;min-height:36px;";
+    b.style.cssText=base+shape+(i===active?"background:#121614;color:#fff":"background:#fff;color:#121614");
+    b.onclick=ev=>{ev.preventDefault();active=i;[...wrap.querySelectorAll("[data-choice]")].forEach((x,j)=>{x.style.background=j===i?"#121614":"#fff";x.style.color=j===i?"#fff":"#121614";if(type==="radio"||type==="checkbox")x.textContent=(type==="radio"?(j===i?"◉ ":"○ "):(j===i?"☑ ":"☐ "))+labels[j]});
+      if(el.tagName==="SELECT"){el.selectedIndex=i;el.dispatchEvent(new el.ownerDocument.defaultView.Event("change",{bubbles:true}))}};
+    b.dataset.choice=i;return b;
+  }
+  if(popupTypes.includes(type)){
+    const sizeKey=(opts&&opts.windowSize)||(type==="popup-sheet"?"sheet":type==="popup-bubble"?"bubble-md":"dialog-md");
+    const size=WINDOW_SIZES[sizeKey]||WINDOW_SIZES["dialog-md"];
+    const place=(opts&&opts.closePlacement)||"top-end";
+    const showClose=!opts||opts.closeButton!==false;
+    wrap.style.cssText=`position:relative;width:min(${size.w},92vw);max-height:${size.h};overflow:auto;border-radius:${size.radius};background:#fff;border:1.5px solid #e8eae4;box-shadow:0 18px 48px rgba(0,0,0,.20);padding:20px;font-size:14px`;
+    if(title){const h=doc.createElement("div");h.textContent=title;h.style.cssText="font-weight:900;font-size:16px;margin-bottom:12px;text-align:center";wrap.append(h)}
+    const body=doc.createElement("div");body.style.cssText="display:flex;flex-wrap:wrap;gap:8px;justify-content:center";
+    labels.forEach((t,i)=>body.append(choiceButton(t,i)));wrap.append(body);
+    if(showClose&&place!=="none"){
+      const x=doc.createElement("button");x.type="button";x.textContent=place==="bottom"?"إغلاق":"×";x.setAttribute("aria-label","إغلاق");
+      x.style.cssText=place==="bottom"?"display:block;width:100%;margin-top:16px;min-height:48px;border-radius:999px;border:1.5px solid #121614;background:#c8f23a;color:#121614;font:inherit;font-weight:900;cursor:pointer":
+        `position:absolute;top:10px;${place==="top-start"?"inset-inline-start:10px":"inset-inline-end:10px"};width:36px;height:36px;border-radius:50%;border:1.5px solid #e8eae4;background:#f3f4f0;color:#121614;font-size:18px;font-weight:900;cursor:pointer`;
+      x.onclick=ev=>{ev.preventDefault();wrap.style.display="none";toast("اتقفلت النافذة في المعاينة")};
+      wrap.append(x);
+    }
+  }else{
+    wrap.style.cssText=type==="dropdown"?"display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1.5px solid #e8eae4;min-height:44px;align-items:center;font-size:14px":
+      "display:inline-flex;flex-wrap:wrap;gap:8px;padding:4px;border-radius:999px;background:#f3f4f0;border:1.5px solid #e8eae4;min-height:44px;align-items:center;font-size:14px";
+    const shown=type==="dropdown"?[labels[active]]:labels;
+    shown.forEach((t,i)=>wrap.append(choiceButton(t,type==="dropdown"?active:i)));
+  }
   el.after(wrap);
   return wrap;
 }
@@ -789,12 +859,13 @@ $("#convertBtn").onclick=()=>{
   const{frame,el}=selected;
   const from=el.tagName==="SELECT"?"dropdown":el.tagName.toLowerCase();
   const r=editRecord(frame,el,true);
-  r.convert={from,to:type,label:CONVERT[type].label,functional:true,note:"تحويل وظيفي: المعاينة في المحرر، والتطبيق النهائي في كود حاضرو ضمن طلب المراجعة"};
+  const det=detectOptions(el);
+  r.convert={from,to:type,label:CONVERT[type].label,functional:true,options:det.options,selectedIndex:det.selected,closeButton:$("#closeBtnOpt").checked,closePlacement:$("#closePlace").value,windowSize:$("#windowSize").value||null,note:"تحويل وظيفي: المعاينة في المحرر، والتطبيق النهائي في كود حاضرو ضمن طلب المراجعة"};
   r.tokens=r.tokens||{};
   Object.entries(CONVERT[type].props).forEach(([k,v])=>{r.props[k]=v});
-  if(["switch","segmented"].includes(type)&&el.tagName==="SELECT")r.props.display="none";
+  if(["switch","segmented","chips","bubbles","radio","checkbox","dropdown","popup-sheet","popup-dialog","popup-bubble"].includes(type))r.props.display="none";
   applyRecord(frame,r);
-  const preview=convertPreview(frame,el,type);
+  const preview=convertPreview(frame,el,type,r.convert);
   save();positionSelBox();fillProps();
   const w=$("#convertWarn");
   w.innerHTML=`اتحوّل العنصر في المعاينة إلى <b>${CONVERT[type].label}</b>. ده تحويل وظيفي مش شكلي بس، فهيتسجل في JSON ومواصفة طلب المراجعة عشان يتطبق في الكود، وملف CSS لوحده مش كفاية.`;
@@ -835,7 +906,7 @@ function genCSS(){
       if(!keys.length&&r.text==null)continue;
       lines.push(`  /* ${r.page} · ${r.label}${r.group?" · "+r.group:""}${r.constraints&&(r.constraints.h||r.constraints.v)?" · constraints h="+(r.constraints.h||"-")+" v="+(r.constraints.v||"-"):""} */`);
       if(r.text!=null)lines.push(`  /* نص جديد (يحتاج تعديل كود، مش CSS): ${r.text} */`);
-      if(r.convert)lines.push(`  /* تحويل وظيفي: ${r.convert.from} -> ${r.convert.to} (${r.convert.label}) — يتطبق في الكود، CSS للشكل بس */`);
+      if(r.convert)lines.push(`  /* تحويل وظيفي: ${r.convert.from} -> ${r.convert.to} (${r.convert.label}) · اختيارات: ${(r.convert.options||[]).join(" | ")} · المختار: ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس نافذة: ${r.convert.windowSize||"قياسي"} — يتطبق في الكود، CSS للشكل بس */`);
       if(r.tokens&&Object.keys(r.tokens).length)lines.push(`  /* design tokens: ${Object.entries(r.tokens).map(([k,v])=>k+"="+v).join(", ")} */`);
       if(keys.length){
         lines.push(`  ${r.selector} {`);
@@ -863,7 +934,7 @@ function specText(){
     if(r.group)lines.push("   المجموعة: "+r.group);
     if(r.constraints&&(r.constraints.h||r.constraints.v))lines.push(`   القيود: أفقي=${r.constraints.h||"-"} رأسي=${r.constraints.v||"-"}`);
     if(r.text!=null)lines.push("   النص الجديد: "+r.text);
-    if(r.convert)lines.push(`   تحويل وظيفي: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) — طبّقه في الكود مش CSS بس`);
+    if(r.convert)lines.push(`   تحويل وظيفي: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) · الاختيارات: ${(r.convert.options||[]).join(" | ")} · المختار رقم ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس النافذة: ${r.convert.windowSize||"قياسي"} — طبّقه في الكود مش CSS بس`);
     if(r.tokens&&Object.keys(r.tokens).length)lines.push("   قيم نظام التصميم: "+Object.entries(r.tokens).map(([k,v])=>k+"="+v).join("، "));
     for(const[k,v]of Object.entries(r.props))lines.push(`   ${k}: ${v}`);
   });
