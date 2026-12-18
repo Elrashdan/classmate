@@ -5005,3 +5005,349 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
 @container app (max-width:599px){
   .screen.screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-mj{display:block;text-align:center;line-height:34px}
 }
+
+/* b399: تصحيح ما قبل عرض PR64 على الموبايل: البحث والفلتر صف واحد
+   مدمج لا صفان مكدسان، عنوان التكليف مجمّع في كبسولة واحدة بخط
+   أصغر فلا يأخذ ثلاثة أسطر عائمة، شريط «تفاصيل التكليف» على قد
+   عنوانه لا بعرض الشاشة فارغًا، كبسولة المجموعة واضحة بلا نقطة
+   مقصوصة، والبونص/المجموع متوازنان بلا فراغ ميت. */
+@container app (max-width:599px){
+  /* البحث + «الكل» صف واحد */
+  .screen.screen.screen #tasksPanel .tk-fbar{
+    flex-wrap:nowrap;gap:8px;align-items:stretch;
+  }
+  .screen.screen.screen #tasksPanel .tk-fbar .fq{
+    flex:1 1 auto;min-width:0;height:46px;margin:0;
+  }
+  .screen.screen.screen #tasksPanel .tk-fbar .fq input{min-width:0}
+  .screen.screen.screen #tasksPanel .tk-fbar .tk-fsel{
+    flex:0 0 138px;min-width:0;margin:0;
+  }
+  .screen.screen.screen #tasksPanel .tk-fbar .tk-fsel select,
+  .screen.screen.screen #tasksPanel .tk-fbar .tk-fsel>button.hsel-f{
+    width:100%;min-width:0;height:46px;min-height:46px;border-radius:999px;
+    padding:0 12px;font-size:calc(13.5px*var(--fs,1));font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  /* عنوان التكليف: كبسولة مجمّعة واحدة (العنوان + المادة) بخط مدمج */
+  .screen.screen.screen .top.tk-on .ttl{
+    flex:1 1 auto;min-width:0;
+  }
+  .screen.screen.screen .top.tk-on .tk-tt{
+    display:grid;gap:1px;min-width:0;padding:7px 12px;border-radius:18px;
+    background:var(--card);box-shadow:inset 0 0 0 1.5px var(--bd);
+  }
+  .screen.screen.screen .top.tk-on .tk-tt b{
+    font-size:calc(14.5px*var(--fs,1));font-weight:700;line-height:1.35;
+    white-space:normal;overflow:visible;overflow-wrap:anywhere;
+  }
+  .screen.screen.screen .top.tk-on .tk-tt small{
+    font-size:calc(11.5px*var(--fs,1));line-height:1.35;color:var(--mute);
+  }
+
+  /* «تفاصيل التكليف وشروطه» على قد عنوانها، وتتمدد عند الفتح فقط */
+  .screen.screen.screen #tasksPanel .tk-info{
+    justify-self:start;width:fit-content;max-width:100%;
+    padding:0;border-radius:999px;
+  }
+  .screen.screen.screen #tasksPanel .tk-info>summary{
+    padding:10px 16px;gap:10px;white-space:nowrap;
+    font-size:calc(13.5px*var(--fs,1));
+  }
+  .screen.screen.screen #tasksPanel .tk-info[open]{
+    width:100%;border-radius:20px;padding:12px 16px;
+  }
+  .screen.screen.screen #tasksPanel .tk-info[open]>summary{padding:0}
+
+  /* كبسولة المجموعة: نص واضح كامل بلا نقطة مقصوصة ولا بهتان */
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-mj{
+    color:var(--ink);font-size:calc(13px*var(--fs,1));font-weight:700;
+    line-height:36px;overflow:visible;white-space:nowrap;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-mj::before{
+    content:"مجموعة ";color:var(--ink);font-weight:700;
+  }
+
+  /* البونص والمجموع: العنوان والقيمة متجاوران في المنتصف، لا فراغ ميت */
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt{
+    display:grid;grid-template-columns:auto minmax(44px,auto);
+    justify-content:center;align-items:center;column-gap:10px;
+    padding:0 14px;min-height:48px;box-sizing:border-box;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn::before,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt::before{
+    content:attr(data-th);color:var(--ink2);
+    font-size:calc(13px*var(--fs,1));font-weight:700;white-space:nowrap;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn .gin{
+    position:static;width:56px;height:42px;min-width:0;padding:0;
+    text-align:center;font-weight:700;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt b{
+    min-width:44px;text-align:center;font-size:calc(17px*var(--fs,1));
+  }
+}
+
+@container app (max-width:599px){
+  .screen.screen.screen .top.tk-on{gap:8px}
+  .screen.screen.screen .top.tk-on .ib{width:40px;height:40px;min-width:40px}
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt b:empty::after{content:"—";color:var(--mute)}
+}
+@container app (max-width:599px){
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn::before,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt::before{
+    max-width:none;overflow:visible;text-overflow:clip;
+  }
+}
+@container app (max-width:380px){
+  .screen.screen.screen .top.tk-on .tk-tt b{font-size:calc(13.5px*var(--fs,1))}
+  .screen.screen.screen #tasksPanel .tk-fbar .tk-fsel{flex-basis:128px}
+}
+
+/* b400: شريط التفاصيل على الموبايل قبل كارت الخطوات وبحدّ واضح،
+   فلا يظهر شريطًا أبيض مقصوصًا تحت العنوان الثابت عند النزول للكشف. */
+@container app (max-width:599px){
+  .screen.screen.screen #tasksPanel .tk-info{
+    order:-1;position:relative;z-index:0;scroll-margin-top:112px;
+    background:var(--soft);border:1.5px solid var(--bd);
+    box-shadow:0 6px 16px -12px rgba(0,0,0,.45);
+  }
+  .screen.screen.screen #tasksPanel .tk-info>summary{
+    min-height:44px;align-items:center;color:var(--ink);
+  }
+  .screen.screen.screen #tasksPanel .tk-info[open]{background:var(--card)}
+}
+
+/* b401: تصحيح ما قبل رفع PR64 — كبسولة عدد الخطوة لا تُقص يسارًا على
+   360، زر «عرض الأعمال» وزر الصوت صف واحد متساوٍ فلا يغطيهما شريط
+   التنقل وزر المحاضرة، وكبسولة «التظلم مفتوح» سطر واحد لا سطران. */
+@container app (max-width:599px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{min-width:0}
+  .screen.screen.screen .tkx-card ol.tk-steps li b{min-width:0;overflow-wrap:anywhere}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{
+    flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;
+    white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding-block:4px;
+  }
+  .screen.screen.screen .tkx-acts:has(>.btn:nth-child(2)){
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  .screen.screen.screen .tkx-acts>.btn{
+    min-height:56px;height:auto;padding:8px 6px;
+    font-size:calc(13.5px*var(--fs,1));line-height:1.35;
+    scroll-margin-bottom:124px;
+  }
+  .screen.screen.screen .main{scroll-padding-bottom:124px}
+  .screen.screen.screen #tasksPanel .tkh{padding-inline:10px}
+  .screen.screen.screen #tasksPanel .tkh>.tk-acts{gap:6px}
+  .screen.screen.screen .tkh .tk-acts>.tk-max{
+    min-height:44px;padding-inline:10px;font-size:calc(13.5px*var(--fs,1));
+    white-space:nowrap;
+  }
+  .screen.screen.screen .tkh .tk-acts>.tk-ap>summary.btn{
+    min-height:44px;height:44px;padding-inline:10px;gap:6px;
+    font-size:calc(13.5px*var(--fs,1));white-space:nowrap;
+  }
+  .screen.screen.screen .tkh .tk-acts>.tk-ap>summary.btn span{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  }
+  .screen.screen.screen .tkh .tk-acts>.tk-ap>summary .dd-chev{flex:none;width:14px;height:14px}
+  .screen.screen.screen .tkh .tk-acts>.tkh-more>summary.btn{
+    width:36px;min-width:36px;min-height:44px;height:44px;
+  }
+}
+@container app (max-width:599px){
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tk-ap>summary.btn{
+    height:44px;min-height:44px;padding-block:0;
+  }
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tk-ap>summary.btn span{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;
+  }
+  .screen.screen.screen #tasksPanel .tk-warns{margin-block:6px}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c{padding:8px 10px;gap:8px}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{padding:8px 18px}
+  .screen.screen.screen #tasksPanel .tk-info>summary{min-height:38px;padding-block:7px}
+  .screen.screen.screen .tkx-card ol.tk-steps li{padding-bottom:5px}
+  .screen.screen.screen .tkx-card .tkx-now{margin-block:5px;padding:7px 10px}
+  .screen.screen.screen .tkx-acts>.btn{min-height:52px}
+}
+@container app (max-width:599px){
+  .screen.screen.screen #tasksPanel .tkh{padding-inline:8px}
+  .screen.screen.screen #tasksPanel .tkh>.tk-acts{gap:4px}
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tk-max{
+    padding-inline:8px;font-size:calc(12.5px*var(--fs,1));
+  }
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tk-ap>summary.btn{
+    padding-inline:8px;gap:4px;font-size:calc(13px*var(--fs,1));
+  }
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tk-ap>summary .dd-chev{width:12px;height:12px}
+  .screen.screen.screen #tasksPanel .tkh .tk-acts>.tkh-more>summary.btn{width:34px;min-width:34px}
+}
+
+/* b402: أخطاء مؤكدة PR64 — تنبيه غائبين مدمج، خطوات على شبكة واحدة،
+   أزرار سطر واحد، تفاصيل بلا فراغ، كارت أقصر، تعليمات فوق التنقل. */
+.screen #tkWrap .tk-work .tk-fn,.screen #tkWrap .tk-work .tk-fl>span{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+@container app (max-width:599px){
+  /* تنبيه الغائبين: أيقونة ونص وزر في صف واحد مدمج */
+  .screen.screen.screen #tasksPanel .tk-warns{margin-block:4px}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c{
+    display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;
+    gap:8px;padding:8px 10px;border-radius:18px;text-align:start;
+  }
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>svg{width:34px;height:34px;padding:7px;box-sizing:border-box}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>span{min-width:0;display:grid;gap:1px}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c b{
+    font-size:calc(13.5px*var(--fs,1));line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c small{
+    font-size:calc(11.5px*var(--fs,1));line-height:1.3;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{
+    flex:none;width:auto;padding:8px 12px;min-height:38px;
+    display:grid;place-items:center;white-space:nowrap;
+    font-size:calc(13px*var(--fs,1));
+  }
+
+  /* الخطوات: عنوان وعدد على شبكة واحدة، سطر واحد لكل خطوة */
+  .screen.screen.screen .tkx-card{padding:12px}
+  .screen.screen.screen .tkx-card ol.tk-steps li{
+    grid-template-columns:30px minmax(0,1fr);gap:8px;padding-bottom:7px;align-items:center;
+  }
+  .screen.screen.screen .tkx-card ol.tk-steps li>i{width:30px;height:30px}
+  .screen.screen.screen .tkx-card ol.tk-steps li:not(:last-child)::after{inset-inline-start:14px;top:34px}
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{
+    display:grid;grid-template-columns:minmax(0,1fr) 122px;align-items:center;gap:8px;padding-top:0;
+  }
+  .screen.screen.screen .tkx-card ol.tk-steps li b{
+    font-size:calc(13.5px*var(--fs,1));line-height:1.3;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .screen.screen.screen .tkx-card ol.tk-steps li small{
+    width:122px;min-width:122px;min-height:28px;padding:3px 6px;
+    font-size:calc(11.5px*var(--fs,1));line-height:1.25;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .screen.screen.screen .tkx-card .tkx-now{font-size:calc(13px*var(--fs,1));line-height:1.45}
+
+  /* عرض الأعمال / رصد الصوت: سطر واحد متوازن */
+  .screen.screen.screen .tkx-acts>.btn{
+    min-height:48px;height:48px;padding:6px 4px;gap:5px;white-space:nowrap;
+    font-size:calc(12.5px*var(--fs,1));font-weight:700;line-height:1.2;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .screen.screen.screen .tkx-acts>.btn svg{width:17px;height:17px;flex:none}
+
+  /* التفاصيل: شريط كامل العرض، العنوان والسهم على الطرفين بلا فراغ */
+  .screen.screen.screen #tasksPanel .tk-info{width:100%;justify-self:stretch;border-radius:999px}
+  .screen.screen.screen #tasksPanel .tk-info>summary{
+    width:100%;justify-content:space-between;box-sizing:border-box;
+  }
+  .screen.screen.screen #tasksPanel .tk-info[open]{border-radius:20px}
+
+  /* كارت الطالب أقصر: صفوف أضيق وملاحظة/بونص/مجموع مدمجة */
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr{
+    row-gap:6px;padding:10px;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-cd,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-mj{
+    height:32px;min-height:32px;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-mj{line-height:30px}
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-more>summary.btn{
+    height:32px;min-height:32px;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-subc{min-height:32px}
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr td.nm .nm-tags .chip{
+    min-height:26px;padding:3px 9px;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work{min-height:44px}
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-work .tk-note{
+    margin-top:4px;padding:3px 9px;font-size:calc(12px*var(--fs,1));
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-tt{
+    min-height:44px;padding-inline:10px;column-gap:8px;
+  }
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl:has(.tk-bn) tbody tr>td.tk-g.tk-bn .gin{height:38px}
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-fb .fbin,
+  .screen.screen.screen.screen.screen.screen.screen #tkWrap .tk-tbl tbody tr>td.tk-fb input{
+    min-height:42px;height:42px;
+  }
+
+  /* التعليمات لا يغطيها التنقل وزر المحاضرة */
+  .screen.screen.screen .tkx-main{margin-bottom:0;padding-bottom:132px}
+  .screen.screen.screen #tkWrap>p.small.muted{
+    margin:10px 2px 0;line-height:1.6;scroll-margin-bottom:132px;
+  }
+  .screen.screen.screen .main{scroll-padding-bottom:132px}
+}
+@container app (max-width:380px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 112px}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{width:112px;min-width:112px;font-size:calc(11px*var(--fs,1))}
+  .screen.screen.screen .tkx-card ol.tk-steps li b{font-size:calc(13px*var(--fs,1))}
+  .screen.screen.screen .tkx-acts>.btn{font-size:calc(12px*var(--fs,1))}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c{grid-template-columns:30px minmax(0,1fr) auto}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{padding-inline:9px}
+}
+@container app (max-width:599px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 146px}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{width:146px;min-width:146px}
+  .screen.screen.screen .tkx-card ol.tk-steps li b{font-size:calc(12.5px*var(--fs,1))}
+}
+@container app (max-width:380px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 138px}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{width:138px;min-width:138px}
+}
+@container app (max-width:380px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 148px;gap:6px}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{width:148px;min-width:148px}
+  .screen.screen.screen .tkx-card ol.tk-steps li b{font-size:calc(12px*var(--fs,1))}
+}
+@container app (max-width:599px){
+  .screen.screen.screen .tkx-card ol.tk-steps li>span{grid-template-columns:minmax(0,1fr) 154px}
+  .screen.screen.screen .tkx-card ol.tk-steps li small{width:154px;min-width:154px;font-size:calc(10.5px*var(--fs,1));padding-inline:4px}
+}
+@container app (min-width:600px) and (max-width:1023px){
+  .screen.screen.screen .tkx-card ol.tk-steps li small{min-width:150px;font-size:calc(11px*var(--fs,1))}
+}
+@container app (max-width:599px){
+  .screen.screen.screen .tkx-card ol.tk-steps li small{font-size:calc(10px*var(--fs,1))}
+}
+.screen #tkWrap .tk-work .tk-fc{height:auto;min-height:44px;max-height:58px;padding-block:6px;overflow:hidden}
+.screen #tkWrap .tk-work .tk-fn{line-height:1.35;max-height:2.7em;min-width:0}
+@container app (max-width:599px){
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{min-width:66px;font-size:calc(12.5px*var(--fs,1))}
+  .screen.screen.screen .tkx-acts>.btn{
+    justify-content:center;font-size:calc(11.5px*var(--fs,1));padding-inline:2px;gap:4px;
+  }
+  .screen.screen.screen .tkx-acts>.btn svg{width:15px;height:15px}
+}
+.screen #tkWrap .tk-work .tk-fc{max-height:52px}
+.screen #tkWrap .tk-work .tk-fn{max-height:2.55em}
+@container app (max-width:599px){
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{
+    display:flex;align-items:center;justify-content:center;gap:3px;min-width:74px;
+  }
+  .screen.screen.screen .tkx-acts>.btn{font-size:calc(11px*var(--fs,1));letter-spacing:-.2px}
+  .screen.screen.screen .tkx-acts>.btn svg{display:none}
+}
+@container app (min-width:600px) and (max-width:1023px){
+  .screen.screen.screen #tasksPanel .tkh-t{flex:1 1 52%;min-width:52%}
+  .screen.screen.screen #tasksPanel .tkh-t b{font-size:calc(19px*var(--fs,1));line-height:1.4}
+}
+@container app (min-width:600px){
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c{
+    display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;
+  }
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>span{display:grid;gap:2px;min-width:0}
+  .screen.screen.screen #tasksPanel .tk-warns .walert-c>em{white-space:nowrap}
+}
+.screen #tkWrap .tk-work .tk-fn{height:2.55em;flex:1 1 auto}
+.screen #tkWrap .tk-work .tk-fc{align-items:center}
+.screen #tkWrap .tk-work .tk-fc{max-height:48px;padding-block:4px}
+.screen #tkWrap .tk-work .tk-fn{height:2.4em;max-height:2.4em}
