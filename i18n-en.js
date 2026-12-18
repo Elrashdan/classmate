@@ -3731,5 +3731,12 @@ window.HADRO_EN = {
   "مشروعان · {0} مرصودة": "2 projects · {0} recorded",
   "لا مشاريع": "No projects",
   "مشروع {0}": "Project {0}",
-  "مرصودة": "Recorded"
+  "مرصودة": "Recorded",
+  "خصم تأخير −10": "Late deduction −10",
+  "خصم تأخير": "Late deduction",
+  "استخدم حساب Google آخر للرفع": "Use another Google account to upload",
+  "تغيير البريد المسجل": "Change registered email",
+  "البريد الجديد": "New email",
+  "كلمة السر الحالية": "Current password",
+  "إرسال تأكيد البريد الجديد": "Send new-email confirmation",
 };
