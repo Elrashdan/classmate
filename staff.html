@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b402">
+<link rel="stylesheet" href="hd-2.css?v=b408">
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -55,8 +55,8 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b381"></script>
-<script src="drive.js?v=b231"></script>
+<script src="common.js?v=b408"></script>
+<script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
@@ -1429,6 +1429,13 @@
       </div>
       <div class="pf-act"><button class="btn primary" id="prSave">حفظ</button><span class="small" id="prMsg"></span></div>
     </section>
+    <section class="pf-card"><h3>تغيير البريد المسجل</h3><p class="pf-sub">البريد الحالي:</p><p class="pf-cur-email" dir="ltr"><bdi>${esc(me.email)}</bdi></p><p class="pf-sub">سنرسل تأكيدًا إلى البريد الجديد، ويظل الدخول بالبريد الحالي حتى تؤكده. جلستك الحالية تظل مفتوحة.</p>
+      <div class="settings">
+        <label class="f"><span>البريد الجديد</span><input type="email" id="emNew" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
+        <label class="f"><span>كلمة السر الحالية</span><input type="password" id="emPw" dir="ltr" autocomplete="current-password"></label>
+      </div>
+      <div class="pf-act"><button class="btn primary" id="emSave">إرسال تأكيد البريد الجديد</button><span class="small" id="emMsg"></span></div>
+    </section>
     <section class="pf-card"><h3>موادي <span class="pf-n">${own.length}</span></h3>
       ${own.length ? `<div class="pf-list">${own.map(x => `<button type="button" class="pf-c" data-opc="${x.id}"><span class="pf-ci" aria-hidden="true">${esc((x.name || "?").trim().charAt(0))}</span><span class="pf-ct"><b>${esc(x.name)}</b><small>${esc(clsLabel(x))}</small></span>${x.archived ? `<span class="chip none">أرشيف</span>` : ""}<span class="chip ${role(x) === "ta" ? "warn" : "ok"}">${rl(x)}</span><svg class="pf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`).join("")}</div>` : `<div class="empty">لا توجد مواد مسجّل فيها بعد.</div>`}
     </section>
@@ -1449,6 +1456,26 @@
       H.scrollTop();
     });
     document.querySelectorAll("[data-opc]").forEach(b => b.onclick = () => { retV = null; curId = b.dataset.opc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; view = "course"; if (sview === "live") sview = "courses"; loadCourse().catch(showErr); });
+    const em = $("#emSave"); if (em) em.onclick = async () => {
+      const m = $("#emMsg"), email = $("#emNew").value.trim().toLowerCase(), pw = $("#emPw").value;
+      const sayEm = (t, ok) => { m.className = "small " + (ok ? "ok-t" : "bad-t"); m.textContent = t; };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sayEm("اكتب بريدًا إلكترونيًا صحيحًا.");
+      if (email === String(me.email || "").toLowerCase()) return sayEm("هذا هو بريدك الحالي.");
+      if (!pw) return sayEm("اكتب كلمة السر الحالية.");
+      em.disabled = true; sayEm("جارٍ التحقق…", 1);
+      try {
+        const chk = await sb.auth.signInWithPassword({ email: me.email, password: pw });
+        if (chk.error) throw { message: "كلمة السر الحالية غير صحيحة." };
+        await rpc("staff_email_change_start", { p_new: email });
+        const r = await sb.auth.updateUser({ email });
+        if (r.error) throw r.error;
+        $("#emPw").value = "";
+        if (r.data && r.data.user && String(r.data.user.email || "").toLowerCase() === email) {
+          await rpc("staff_email_sync"); sayEm("تم تغيير بريدك المسجل.", 1); setTimeout(() => location.reload(), 900);
+        } else sayEm("أرسلنا تأكيدًا إلى البريد الجديد. افتحه وأكّد التغيير، ثم ادخل بالبريد الجديد؛ وستنتقل موادك وصلاحياتك معه.", 1);
+      } catch (e) { sayEm(errText(e)); }
+      em.disabled = false;
+    };
     const ps = $("#prSave"); if (ps) ps.onclick = async () => {
       const m = $("#prMsg"); ps.disabled = true;
       try { await rpc("staff_update_me", { p_name: $("#prName").value, p_title: $("#prTitle").value, p_specialty: $("#prSpec").value, p_phone: $("#prPhone").value });
@@ -3158,10 +3185,26 @@
   const minusOf = (t, code) => t && t.minus && t.minus[code] != null ? Number(t.minus[code]) || 0 : 0;
   const minusOfSub = s => s ? minusOf(D && D.tasks.find(t => t.id === s.task_id), s.student_code) : 0;
   const minusChip = (t, code) => minusOf(t, code) ? ` <span class="chip bad small" title="${esc(t.minus_note || "خصم محدّد لهذا الطالب في التكليف")}">خصم ${gN(minusOf(t, code))}</span>` : "";
+  // خصم التأخير: 10 درجات من الدرجة قبل البونص، للتسليمات بعد وقت التفعيل فقط.
+  // التأخير الزمني فقط؛ الاستثنائي والتعديل اليدوي «في الموعد» يلغيان الخصم، والغياب وحده لا يخصم.
+  const latePenaltyOf = (t, s) => {
+    const from = settings && settings.late_penalty_from;
+    if (!from || !t || !s || !s.submitted_at || !t.due_at) return 0;
+    const sub = new Date(s.submitted_at).getTime();
+    if (!(sub >= new Date(from).getTime() && sub > new Date(t.due_at).getTime())) return 0;
+    if (extnOf(t, s.student_code) || (s.late_by && !s.late)) return 0;
+    return 10;
+  };
+  const latePenaltyOfSub = s => s ? latePenaltyOf(D && D.tasks.find(t => t.id === s.task_id), s) : 0;
+  const latePenaltyChip = (t, s) => latePenaltyOf(t, s) ? ` <span class="chip bad small tk-pen-chip" title="خصم تأخير تلقائي: يُخصم من الدرجة قبل إضافة البونص">خصم تأخير −10</span>` : "";
+  const totalFormula = (grade, bonus, minus, penalty) => Math.max(0, Number(grade) - Number(minus || 0) - Number(penalty || 0)) + Number(bonus || 0);
   // أستاذ المادة: {name, src: manual مكتوب يدويًا | tt من الجدول الدراسي | owner صاحب المادة}
   const profOf = c => (c && profs[c.id]) || (c && c.no_owner ? { name: "", src: "none" } : { name: c ? staffName(c.owner_email) : "", src: "owner" });
   const PROF_SRC = { manual: "مكتوب يدويًا", tt: "من الجدول الدراسي", owner: "صاحب المادة (المادة ليست في جدول منشور)", none: "لم يُحدَّد لها محاضر في الجدول الدراسي بعد" };
-  const totalOf = s => s && s.grade != null ? Math.max(0, Number(s.grade) + Number(s.bonus || 0) - minusOfSub(s)) : null;
+  const totalOf = s => s && s.grade != null ? totalFormula(s.grade, s.bonus, minusOfSub(s), latePenaltyOfSub(s)) : null;
+  const appealTotal = a => { const t = D && D.tasks.find(x => String(x.id) === String(a.task_id)), sb = t && subOf(t, a.student_code);
+    if (sb && sb.grade != null) return totalOf(sb);
+    return a.cur_grade != null ? totalFormula(a.cur_grade, a.cur_bonus, a.minus, a.late_penalty) : null; };
   const isManual = t => t.mode === "manual";
   const canEditTask = (c, t) => canManage(c) || (role(c) === "ta" && t.created_by === me.email);
   const localDT = d => { const x = new Date(d), p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
@@ -3458,7 +3501,7 @@
       <div class="msg bad small" data-err hidden></div>
       <div class="row"><button type="button" class="btn primary" data-save>حفظ</button><button type="button" class="btn ghost" data-x>إلغاء</button></div></div>`;
     const ins = [...ov.querySelectorAll("input[data-pi]")], tot = ov.querySelector("[data-tot]"), er = ov.querySelector("[data-err]");
-    const calc = () => { let sum = 0, any = false; ins.forEach(i => { const v = toNum(i.value); if (v !== "" && !isNaN(Number(v))) { sum += Number(v); any = true; } }); tot.textContent = any ? gN(Math.round((sum + Number(s && s.bonus || 0)) * 100) / 100) : "—"; };
+    const calc = () => { let sum = 0, any = false; ins.forEach(i => { const v = toNum(i.value); if (v !== "" && !isNaN(Number(v))) { sum += Number(v); any = true; } }); tot.textContent = any ? gN(Math.round(totalFormula(sum, Number(s && s.bonus || 0), minusOf(t, code), latePenaltyOf(t, s)) * 100) / 100) : "—"; };
     ins.forEach((i, k) => { i.oninput = () => { i.classList.toggle("bad", badVal(i.value, +P[k].max)); calc(); }; i.onfocus = () => i.select(); i.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); if (ins[k + 1]) ins[k + 1].focus(); else ov.querySelector("[data-save]").click(); } }; });
     calc(); ov.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
     ov.querySelector("[data-save]").onclick = async ev => {
@@ -3623,7 +3666,7 @@
           ${!man && s && s.url ? `<div class="stu-file">${ICO('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fileNm(s))}</a>${s.size ? ` <span class="muted small">${sizeTxt(s.size)}</span>` : ""}${s.file_modified ? ` <span class="muted small">· آخر تعديل للملف ${CM.fmtD(s.file_modified)} ${CM.fmtT(s.file_modified)}</span>` : ""}${s.note ? `<div class="muted small">«${esc(s.note)}»</div>` : ""}</div>` : ""}
           ${tags.length ? `<div class="nm-tags stu-tags">${tags.map(([k, l]) => `<span class="chip ${k}">${esc(l)}</span>`).join("")}</div>` : ""}
           ${s && s.late_note ? `<div class="small muted">سبب تعديل الحالة: «${esc(s.late_note)}»</div>` : ""}
-          <div class="stu-tk-f"><span class="stu-g">${s && s.grade != null ? `الدرجة <b>${gN(totalOf(s))}</b> من ${gN(t.max_grade)}${Number(s.bonus) ? ` <span class="muted small">(+${gN(s.bonus)} بونص)</span>` : ""}${minusOf(t, code) ? ` <span class="muted small">(−${gN(minusOf(t, code))} خصم)</span>` : ""}` : `<span class="muted">لم تُرصد له درجة بعد</span>`}</span>
+          <div class="stu-tk-f"><span class="stu-g">${s && s.grade != null ? `الدرجة <b>${gN(totalOf(s))}</b> من ${gN(t.max_grade)}${Number(s.bonus) ? ` <span class="muted small">(+${gN(s.bonus)} بونص)</span>` : ""}${minusOf(t, code) ? ` <span class="muted small">(−${gN(minusOf(t, code))} خصم)</span>` : ""}${latePenaltyOf(t, s) ? ` <span class="muted small">(خصم تأخير −10)</span>` : ""}` : `<span class="muted">لم تُرصد له درجة بعد</span>`}</span>
             <span class="row" style="gap:6px;flex-wrap:wrap">
               ${!man && s && s.url ? `<button class="btn sm" data-stug="${t.id}">عرض العمل</button>` : ""}
               ${!man && s && s.submitted_at ? `<button class="btn sm ghost" data-stuh="${t.id}" aria-expanded="${!!open}">سجل الرفعات</button>` : ""}
@@ -3847,7 +3890,7 @@
   const badVal = (v, max) => { if (v === "" || v == null) return false; const n = Number(toNum(v)); return isNaN(n) || n < 0 || n > max; };
   function liveTotal(t, code) {
     const s = subOf(t, code), g = toNum(valOf(code, "grade", s)), b = toNum(valOf(code, "bonus", s));
-    return g === "" ? "" : gN(Math.max(0, Number(g) + (Number(b) || 0) - minusOf(t, code)));
+    return g === "" ? "" : gN(totalFormula(g, Number(b) || 0, minusOf(t, code), latePenaltyOf(t, subOf(t, code))));
   }
   // b225: لو الزرار جوه قايمة مقفولة، نكتب التقدّم على زرار القايمة نفسه
   function ddBusy(b, txt) { const sm = b && b.closest("details.dd") && b.closest("details.dd").querySelector("summary"); if (!sm) return; const tn = [...sm.childNodes, ...(sm.querySelector("span") ? sm.querySelector("span").childNodes : [])].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (tn) tn.nodeValue = txt; }
@@ -3888,6 +3931,7 @@
     const rows = taskRows(t), st = taskStats(t), edit = canEditTask(c, t), run = canRun(c), gs = groupsOf(), man = isManual(t);
     const q = normAr(tkQ);
     const pass = e => { const s = subOf(t, e.student_code) || {};
+      if (q && !normAr(e.name).includes(q) && !e.student_code.includes(q)) return false;
       return tkFilter === "all" || (tkFilter === "sub" && s.submitted_at) || (tkFilter === "none" && !s.submitted_at) || (tkFilter === "late" && lateOf(t, e, s))
         || (tkFilter === "subung" && needsGrade(s)) || (tkFilter === "ungraded" && s.grade == null) || (tkFilter === "absdue" && absentOnDue(t, e)) || (tkFilter === "issue" && (s.check_state === "changed" || s.check_state === "missing")); };
     const list = rows.filter(pass), drive = rows.filter(e => (subOf(t, e.student_code) || {}).kind === "drive").length;
@@ -3980,18 +4024,18 @@
       ${tkAddOpen === t.id && extraOut.length ? `<div class="tk-addx no-print small"><span class="muted">طالب من مجموعة أخرى سلّم مع هذه المجموعة؟</span><select id="tkAddX" data-spick="ابحث عن الطالب لإضافته استثناءً…"><option value="">أضفه إلى الكشف استثناءً…</option>${extraOut.map(e => `<option value="${esc(e.student_code)}">${esc(e.name)} · ${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</option>`).join("")}</select><button class="btn sm ghost" id="tkAddX0">إغلاق</button></div>` : ""}
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
-          return `<tr class="${tkEdits[e.student_code] ? "dirty" : ""}" data-q="${esc(normAr(e.name) + " " + e.student_code)}"${q && !normAr(e.name).includes(q) && !e.student_code.includes(q) ? " hidden" : ""}><td class="c muted mono tk-n">${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
-            ${man ? "" : `<td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
-            <td class="small tk-work">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
-            ${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
+          return `<tr class="stu-card${tkEdits[e.student_code] ? " dirty" : ""}${s && s.grade != null ? "" : " ungraded"}"><td class="tk-sec tk-sec1" aria-hidden="true"><span>الطالبة</span></td><td class="c muted mono tk-n"><span class="tk-n-l">مسلسل</span> ${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><span class="stu-av" aria-hidden="true">${esc((e.name || "؟").trim().charAt(0))}</span><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${latePenaltyChip(t, s)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
+            ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
+            <td class="small tk-work${s && s.url ? "" : " tk-empty"}">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
+            <td class="tk-sec tk-sec3" aria-hidden="true"><span>الدرجة</span></td>${latePenaltyOf(t, s) ? `<td class="c tk-pen" data-th="خصم التأخير"><b>−10</b></td>` : ""}${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
             : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : gN(s && s.grade)}</td>`}
             ${full ? `<td class="c tk-g tk-bn" data-th="بونص">${run ? `<input type="text" class="gin bin ${badVal(valOf(e.student_code, "bonus", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-b="${code}" value="${esc(valOf(e.student_code, "bonus", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="—">` : (s && Number(s.bonus) ? "+" + gN(s.bonus) : "")}</td>` : ""}
             <td class="c mono tk-g tk-tt" data-th="المجموع"><b data-tot="${code}">${run ? liveTotal(t, e.student_code) : gN(totalOf(s))}</b></td>
             ${full ? `<td class="tk-fb" data-th="ملاحظة">${run ? `<input type="text" class="fin" data-f="${code}" maxlength="2000" value="${esc(valOf(e.student_code, "feedback", s))}" placeholder="ملاحظة للطالب (اختياري)" aria-label="ملاحظة للطالب ${esc(e.name)}">` : esc((s && s.feedback) || "")}</td>` : ""}
-            ${stampCol ? `<td class="tk-st">${s && s.kind === "drive" && s.grade != null && HD.stampable(s.mime) ? `<button class="btn xs ghost" data-stamp="${code}" title="نسخة PDF من عمل الطالب عليها ختم بالدرجة">نسخة مختومة</button>` : ""}</td>` : ""}</tr>`; }).join("")}
-      </tbody></table></div><div class="empty" id="tkNoRes" ${list.some(e => !q || normAr(e.name).includes(q) || e.student_code.includes(q)) ? "hidden" : ""}>لا يوجد طالب بهذا الاسم أو الكود.</div>` : `<div class="empty">لا يوجد طلبة في هذا التصنيف.</div>`}
+            <td class="tk-sec tk-sec4" aria-hidden="true"><span>الإجراءات</span></td>${stampCol ? `<td class="tk-st">${s && s.kind === "drive" && s.grade != null && HD.stampable(s.mime) ? `<button class="btn xs ghost" data-stamp="${code}" title="نسخة PDF من عمل الطالب عليها ختم بالدرجة">نسخة مختومة</button>` : ""}</td>` : ""}</tr>`; }).join("")}
+      </tbody></table></div>` : `<div class="empty">لا يوجد طلبة في هذا التصنيف.</div>`}
       ${run ? `<div class="savebar" id="tkSave" ${Object.keys(tkEdits).length ? "" : "hidden"}><span id="tkDirty"></span><button class="btn ghost" id="tkUndo">تراجع</button><button class="btn primary" id="tkSaveBtn">حفظ الدرجات</button></div>` : ""}
-      ${run ? `<p class="small muted">اكتب الدرجة ثم اضغط «التالي» (أو Enter) للانتقال إلى الطالب التالي، وفي النهاية اضغط «حفظ الدرجات». لا يرى الطلبة الدرجات حتى تعلنها.${full ? " البونص درجة إضافية تُضاف إلى الدرجة، ولا تتجاوز الأعمال الفصلية في كشف الدرجات نهايتها العظمى." : ""}${man ? "" : " بعد رصد درجة الطالب لا يستطيع تغيير تسليمه."}</p>` : ""}
+      ${run ? `<details class="tk-help no-print"><summary>طريقة رصد الدرجات</summary><p class="small muted">اكتب الدرجة ثم اضغط «التالي» (أو Enter) للانتقال إلى الطالب التالي، وفي النهاية اضغط «حفظ الدرجات». لا يرى الطلبة الدرجات حتى تعلنها.${full ? " البونص درجة إضافية تُضاف إلى الدرجة، ولا تتجاوز الأعمال الفصلية في كشف الدرجات نهايتها العظمى." : ""}${man ? "" : " بعد رصد درجة الطالب لا يستطيع تغيير تسليمه."}</p></details>` : ""}
       </section></div>`;
     const dirtyCount = () => { const n = Object.keys(tkEdits).length, b = $("#tkSave"); if (b) { b.hidden = !n; $("#tkDirty").textContent = n + " تغيير لم يُحفظ"; } };
     dirtyCount();
@@ -4011,7 +4055,7 @@
     el.querySelectorAll("[data-extoff]").forEach(b => b.onclick = () => setExt(t, b.dataset.extoff, null, ""));
     wireExt(t);
     const ax = $("#tkAddX"); if (ax) ax.onchange = () => { if (!ax.value) return; (tkExtra[t.id] = tkExtra[t.id] || new Set()).add(ax.value); tkQ = ""; toast("أُضيف " + nameOf(ax.value) + " إلى كشف هذا التكليف استثناءً. اكتب درجته واحفظ."); renderTasks(); };
-    const qi = $("#tkQ"); if (qi) qi.oninput = () => { tkQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { const qq = normAr(tkQ); let shown = 0; document.querySelectorAll("#tkWrap tbody tr").forEach(tr => { const ok = !qq || (tr.dataset.q || "").includes(qq); tr.hidden = !ok; if (ok) shown++; }); const nr = $("#tkNoRes"); if (nr) nr.hidden = shown > 0; }, 50); };
+    const qi = $("#tkQ"); if (qi) qi.oninput = () => { tkQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderTasks(); const r2 = $("#tkQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } }, 180); };
     const onIn = (i, code, k) => { setEdit(t, code, k, i.value.trim()); if (k !== "feedback") i.classList.toggle("bad", badVal(i.value, +t.max_grade));
       const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
     const gins = [...el.querySelectorAll("[data-g]")];
@@ -4364,7 +4408,7 @@
     const on = $("#grOpenNew"); if (on) { on.hidden = !(s && s.url); if (s && s.url) on.href = s.url; }
     $("#grPrevB").disabled = grader.i <= 0; $("#grNext").disabled = grader.i >= grader.order.length - 1;
     const v = k => s ? origOf(s, k) : "";
-    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}`;
+    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}${latePenaltyChip(t, s)}`;
     const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
     $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
@@ -4412,7 +4456,7 @@
     const PI = [...$("#grSide").querySelectorAll(".grP")];
     if (refusedFor(t, e)) PI.forEach(i => i.disabled = true);
     const pSum = () => { let any = false, sum = 0; PI.forEach(i => { const x = toNum(i.value); if (x !== "") { any = true; sum += Number(x) || 0; } i.classList.toggle("bad", badVal(i.value, +P[+i.dataset.pi].max)); }); G.value = any ? gN(Math.round(sum * 100) / 100) : ""; };
-    const upd = () => { if (PI.length) pSum(); const g = toNum(G.value), b = toNum(B.value); G.classList.toggle("bad", badVal(G.value, +t.max_grade)); B.classList.toggle("bad", badVal(B.value, +t.max_grade)); T.textContent = g === "" || isNaN(+g) ? "—" : gN(Math.max(0, +g + (+b || 0) - minusOf(t, code))); };
+    const upd = () => { if (PI.length) pSum(); const g = toNum(G.value), b = toNum(B.value); G.classList.toggle("bad", badVal(G.value, +t.max_grade)); B.classList.toggle("bad", badVal(B.value, +t.max_grade)); T.textContent = g === "" || isNaN(+g) ? "—" : gN(totalFormula(+g, +b || 0, minusOf(t, code), latePenaltyOf(t, s))); };
     upd(); G.oninput = upd; B.oninput = upd; PI.forEach(i => i.oninput = upd);
     PI.forEach((i, k) => i.onkeydown = ev => { if (ev.key !== "Enter") return; ev.preventDefault(); if (PI[k + 1]) { PI[k + 1].focus(); PI[k + 1].select(); } else graderSave(t, code); });
     $("#grSide").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { G.value = b.dataset.q; upd(); G.focus(); });
@@ -4957,7 +5001,7 @@
   function appealsHtml(c) {
     const all = (D.appeals || []), open = apOpenL().filter(a => !qTask || String(a.task_id || a.task || "") === qTask.id), old = all.filter(a => a.status !== "pending" && (!qTask || String(a.task_id || a.task || "") === qTask.id));
     if (!all.length) return "";
-    const g = a => a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—";
+    const g = a => appealTotal(a) != null ? gN(apTotal(a)) : "—";
     const row = a => { const pend = a.status === "pending", st = pend ? null : a.status === "accepted" ? ["ok", "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade)] : ["bad", "رُفض"];
       return `<button type="button" class="row apl q-r" data-qopen="ap|${a.id}">${qAv(a.name || a.student_code)}<span class="t"><b>${esc(a.name || a.student_code)}</b><small>${esc(a.task || "")}${a.grp ? " · مجموعة " + esc(a.grp) : ""}</small></span><span class="ap-m"><span class="ap-g num" title="الدرجة الحالية من الدرجة العظمى"><b>${g(a)}</b><small>/${gN(a.max)}</small></span><span class="chip s ap-r ${st ? st[0] : a.reason === "not_graded" ? "warn" : ""}">${st ? st[1] : esc(AP_R[a.reason] || "سبب آخر")}</span></span><small class="ap-d">${esc(ago(a.created_at || a.at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; };
     return qBackHtml() + `<section class="card pad0 apls q-list" id="apBox"><div class="row ap-h"><b>${open.length ? CM.n(open.length, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) + " بانتظار قرارك" : "لا تظلمات بانتظار قرارك"}</b>${old.length ? `<button type="button" class="btn sm out" id="apOld">${apShowOld ? "إخفاء" : "عرض"} القرارات السابقة <i class="num">${old.length}</i></button>` : ""}</div>
@@ -4990,7 +5034,7 @@
     return H.sheet("qd", `<div class="qd qd-ap qd-judge">${qHead(a, esc(ago(a.created_at || a.at)))}
       <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
       <div class="qd-bar">
-        <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${a.cur_grade != null ? gN(Number(a.cur_grade) + Number(a.cur_bonus || 0)) : "—"} / ${gN(a.max)}</b> · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
+        <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${appealTotal(a) != null ? gN(appealTotal(a)) : "—"} / ${gN(a.max)}</b>${Number(a.late_penalty) ? ` · خصم تأخير −10` : ""} · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
         <div class="qd-tools">${qPrevHtml(a)}${act}</div>
       </div></div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
   }
@@ -5098,7 +5142,7 @@
       ${g.warn.map(w => `<div class="msg warn small">${esc(w)}</div>`).join("")}
       <p class="small">${g.rows.length ? `سيُرصد <b>${g.rows.length}</b> درجة جديدة أو معدّلة.` : "لا توجد درجات جديدة في الملف."}${g.errs.length ? ` وتوجد <b class="bad-t">${g.errs.length}</b> مشكلة لن تُرصد.` : ""}</p>
       ${g.errs.length ? `<ul class="small bad-t imp-err">${g.errs.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join("")}${g.errs.length > 30 ? `<li>و${g.errs.length - 30} أخرى…</li>` : ""}</ul>` : ""}
-      ${g.rows.length ? `<div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>الكود</th><th>الاسم</th><th class="c">قبل</th><th class="c">بعد</th></tr></thead><tbody>${g.rows.map(r => `<tr><td class="mono">${esc(r.code)}</td><td>${esc(nameOf(r.code))}</td><td class="c muted">${esc(r.old || "—")}</td><td class="c"><b>${r.grade == null ? "—" : gN(Number(r.grade) + Number(r.bonus || 0))}</b>${Number(r.bonus) ? ` <small class="muted">(منها بونص ${gN(r.bonus)})</small>` : ""}</td></tr>`).join("")}</tbody></table></div>
+      ${g.rows.length ? `<div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>الكود</th><th>الاسم</th><th class="c">قبل</th><th class="c">بعد</th></tr></thead><tbody>${g.rows.map(r => `<tr><td class="mono">${esc(r.code)}</td><td>${esc(nameOf(r.code))}</td><td class="c muted">${esc(r.old || "—")}</td><td class="c"><b>${r.grade == null ? "—" : gN(totalFormula(r.grade, r.bonus, minusOf(t, r.code), latePenaltyOf(t, subOf(t, r.code))))}</b>${Number(r.bonus) ? ` <small class="muted">(منها بونص ${gN(r.bonus)})</small>` : ""}</td></tr>`).join("")}</tbody></table></div>
       <div class="row"><button class="btn primary" id="impGo">اعتماد ${g.rows.length} درجة</button></div>` : ""}</div>`;
   }
   function wireImp2(t) {
@@ -5601,7 +5645,7 @@
       ws.mergeCells(4, 1, 4, N);
       ws.getCell(4, 1).value = (MT.length ? "الميدترم ثابت لا يُستبعد أبدًا، ونصيبه " + gN(MP) + "%: درجة الطالب فيه ÷ درجته العظمى × " + gN(Math.round(midSh * 100) / 100) + ". وباقي التكليفات" + (BN ? " (يُحسب لكل طالب " + BNt + " منها بنسبة درجته، والمستبعد رمادي ومشطوب)" : "") + " لها " + gN(100 - MP) + "%: مجموع درجاته فيها ÷ مجموع درجاتها العظمى × " + gN(Math.round(restSh * 100) / 100) + ". " + (hasCw ? "الأعمال الفصلية" : "المتوسط") + " = مجموع الاثنين مقرّبًا إلى أقرب عدد صحيح. "
         : BN ? "يُحسب لكل طالب " + BNt + " من تكليفاته (بنسبة درجته في كل تكليف)، والتكليف المستبعد درجته رمادي ومشطوبة. " + (hasCw ? "الأعمال الفصلية = مجموع درجاته في التكليفات المحسوبة ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح. " : "")
-        : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف تشمل البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم. الخلية الرمادية المشطوبة: درجة محذوفة من المتوسط.";
+        : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف بعد خصم التأخير والخصم الفردي من الدرجة ثم إضافة البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم. الخلية الرمادية المشطوبة: درجة محذوفة من المتوسط.";
       ws.getCell(4, 1).font = { name: "Arial", size: 9, color: { argb: XC.muted } }; ws.getCell(4, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(4).height = MT.length ? 44 : 28;
       const hc = (r, c2, v, sub) => { const cl = ws.getCell(r, c2); cl.value = v; cl.fill = fill(sub ? "FF2C5A4E" : XC.head); cl.font = { name: "Arial", bold: true, size: sub ? 9 : 10, color: { argb: XC.headInk } }; cl.alignment = { horizontal: "center", vertical: "middle", wrapText: true, readingOrder: "rtl" }; cl.border = box; };
       const both = (c2, v) => { hc(6, c2, v); hc(7, c2, ""); ws.mergeCells(6, c2, 7, c2); };
@@ -5656,17 +5700,17 @@
       ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, printTitlesRow: "6:7", margins: { left: 0.4, right: 0.4, top: 0.9, bottom: 0.9, header: 0.3, footer: 0.35 } };
       // تفاصيل التسليم
       const wd = wb.addWorksheet("تفاصيل التسليم", { views: [{ rightToLeft: true, state: "frozen", ySplit: 4 }] });
-      sheetTitle(wd, 12, "تفاصيل التسليم · " + c.name, courseSub(c));
-      headRow(wd, 4, ["التكليف", "الكود", "الاسم", "المجموعة", "وقت التسليم", "متأخر", "النوع", "الملف", "فحص الملف", "الدرجة", "بونص", "ملاحظة المصحح"], false);
+      sheetTitle(wd, 15, "تفاصيل التسليم · " + c.name, courseSub(c));
+      headRow(wd, 4, ["التكليف", "الكود", "الاسم", "المجموعة", "وقت التسليم", "متأخر", "النوع", "الملف", "فحص الملف", "الدرجة", "خصم فردي", "خصم تأخير", "بونص", "المجموع", "ملاحظة المصحح"], false);
       let rr = 5;
       ts.forEach(t => taskRows(t).forEach(e => { const s = subOf(t, e.student_code) || {};
         const row = wd.getRow(rr);
         [t.title, isNaN(+e.student_code) ? e.student_code : +e.student_code, e.name, e.grp || "—", s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "لم يسلّم", s.submitted_at ? (effLate(t, s) ? "نعم" : "لا") : "", s.kind === "drive" ? "ملف على Drive" : s.kind === "link" ? "رابط" : t.mode === "manual" ? "رصد يدوي" : "",
-          s.url ? { text: s.kind === "drive" ? (s.file_name || "فتح الملف") : s.url, hyperlink: s.url } : "", s.kind === "drive" ? (CHECK[s.check_state] || [0, "لم يُفحص"])[1] : "", s.grade != null ? Number(s.grade) : null, Number(s.bonus) || null, s.feedback || ""].forEach((v, j) => { const cl = row.getCell(j + 1); cl.value = v; cl.border = box; cl.font = { name: "Arial", size: 10, ...(j === 7 && s.url ? { color: { argb: "FF1D6B58" }, underline: true } : {}) }; cl.alignment = { horizontal: [0, 2, 7, 11].includes(j) ? "right" : "center", vertical: "middle", readingOrder: "rtl", wrapText: j === 11 }; });
+          s.url ? { text: s.kind === "drive" ? (s.file_name || "فتح الملف") : s.url, hyperlink: s.url } : "", s.kind === "drive" ? (CHECK[s.check_state] || [0, "لم يُفحص"])[1] : "", s.grade != null ? Number(s.grade) : null, minusOf(t, e.student_code) || null, latePenaltyOf(t, s) || null, Number(s.bonus) || null, s.grade != null ? totalOf(s) : null, s.feedback || ""].forEach((v, j) => { const cl = row.getCell(j + 1); cl.value = v; cl.border = box; cl.font = { name: "Arial", size: 10, ...(j === 7 && s.url ? { color: { argb: "FF1D6B58" }, underline: true } : {}) }; cl.alignment = { horizontal: [0, 2, 7, 14].includes(j) ? "right" : "center", vertical: "middle", readingOrder: "rtl", wrapText: j === 14 }; });
         if (s.check_state === "changed" || s.check_state === "missing") row.getCell(9).fill = fill("FFF7E0DD");
         rr++; }));
-      wd.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(rr - 1, 5), column: 12 } };
-      [24, 12, 28, 9, 18, 7, 13, 30, 16, 8, 8, 30].forEach((w2, j) => { wd.getColumn(j + 1).width = w2; });
+      wd.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(rr - 1, 5), column: 15 } };
+      [24, 12, 28, 9, 18, 7, 13, 30, 16, 8, 9, 10, 8, 9, 30].forEach((w2, j) => { wd.getColumn(j + 1).width = w2; });
       const nm = HD.fileName("كشف الكنترول والمراجعة - " + c0.name + (G ? " - مجموعة " + G : "") + " " + new Date().toLocaleDateString("en-CA"));
       if (pdf) await HP.wbToPdf(wb, ["كشف الكنترول", "كشف المراجعة"], nm + ".pdf"); else await saveWb(wb, nm + ".xlsx");
     } catch (e) { showErr(e); }

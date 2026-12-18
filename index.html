@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b402">
+<link rel="stylesheet" href="hd-2.css?v=b408">
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -34,8 +34,8 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b381"></script>
-<script src="drive.js?v=b231"></script>
+<script src="common.js?v=b408"></script>
+<script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
 <script src="hd.js?v=b328"></script>
@@ -1593,7 +1593,7 @@
   }
 
   /* ---------------- التكليفات والتسليم ---------------- */
-  let tasks = null, tasksAt = 0, tkId = null, pickFile = null, linkMode = false, tkMsg = null, up = null, tkOff = 0;
+  let tasks = null, tasksAt = 0, tkId = null, pickFile = null, linkMode = false, tkMsg = null, up = null, tkOff = 0, driveFull = false;
   let appeals = [], apWins = {}, ap = null, petitions = [], pt = null;   // pt: نموذج التماس التسليم { kind, note, file, err }   // ap: نموذج التظلم المفتوح { reason, note, file, mode, url, err }
   const AP_R = { not_graded: "سلّمت المشروع ولم تُرصد درجتي", wrong_grade: "درجتي مرصودة خطأ", other: "سبب آخر" };
   async function loadTasks(force) {
@@ -1616,7 +1616,7 @@
   }
   const dueTxt = t => new Date(t.due_at).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const gNum = n => Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
-  const tot = m => Math.max(0, Number(m.grade) + Number(m.bonus || 0) - Number(m.minus || 0));
+  const tot = m => Math.max(0, Number(m.grade) - Number(m.minus || 0) - Number(m.late_penalty || 0)) + Number(m.bonus || 0);
   const sDL = t => t.present_day ? "يوم طرح المشروع" : t.mode === "manual" ? "يوم الاستلام" : "يوم التسليم";
   const presTxt = t => new Date(t.present_day + "T12:00:00").toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long" });
   // «متأخر» مشتقة من وقت التسليم الفعلي والموعد الحالي، فتعديل الموعد
@@ -1708,7 +1708,7 @@
       <div class="tk-olist">${list.length ? list.map(t => tkRow(t, true)).join("") : (tkF === "todo" ? CM.empty("لا شيء مطلوب منك الآن. استرح قليلًا، وسنخبرك حين يُنشر تكليف جديد.") : `<div class="empty">لا يوجد.</div>`)}</div></section>`;
   }
   function openTask(id) {
-    tkId = id; pickFile = null; linkMode = !HD.ready; tkMsg = null;
+    tkId = id; pickFile = null; linkMode = !HD.ready; tkMsg = null; driveFull = false;
     if (HD.ready) HD.loadGis().catch(() => {});
     $("#tkOv").hidden = false; if (H) H.look(); renderTask(); loadTasks(true);
     try { if (!(history.state && history.state.tk)) history.pushState({ tk: id }, ""); } catch (e) {}
@@ -1734,16 +1734,16 @@
       ${t.ext_until && m.grade == null && new Date(t.due_at).getTime() < nowS() ? `<div class="msg ok"><b>فُتح لك تسليم استثنائي</b> حتى ${esc(extTxt(t))}${t.ext_reason ? ` (${esc(t.ext_reason)})` : ""}. لا يُحسب تسليمك متأخرًا.</div>` : ""}
       ${Number(t.minus) && m.grade == null ? `<div class="msg warn"><b>عليك خصم ${gNum(t.minus)} من درجة هذا التكليف.</b>${t.minus_note ? " السبب: " + esc(t.minus_note) + "." : ""} سيُخصم من درجتك بعد التصحيح.</div>` : ""}
       ${t.refused && m.grade == null ? `<div class="msg bad">لا يُقبل ${t.mode === "manual" ? "مشروعك" : "تسليمك"} في هذا التكليف لأنك غبت في محاضرة ${sDL(t)}. إن كان لك عذر (مرضي أو غيره) فراجِع المحاضر ليقبله.</div>` : ""}
-      ${m.grade != null ? `<div class="result ok tk-grade">${H.ring(Math.round(Math.min(1, tot(m) / (Number(t.max) || 1)) * 100), 64, 7, "var(--lime)", gNum(tot(m)))}<b>درجتك ${gNum(tot(m))} من ${gNum(t.max)}</b>${Number(m.bonus) ? `<span class="small">${gNum(m.grade)} + ${gNum(m.bonus)} درجة إضافية (بونص)</span>` : ""}${Number(t.minus) ? `<span class="small">${gNum(Number(m.grade) + Number(m.bonus || 0))} − ${gNum(t.minus)} خصم${t.minus_note ? " (" + esc(t.minus_note) + ")" : ""}</span>` : ""}${Array.isArray(t.parts) && t.parts.length && Array.isArray(m.parts) ? `<div class="tk-parts">${t.parts.map((p, i) => `<div><span>${esc(p.name)}</span><b>${m.parts[i] == null ? "—" : gNum(m.parts[i])} / ${gNum(p.max)}</b></div>`).join("")}</div>` : ""}${m.feedback ? `<span class="small">ملاحظة المحاضر: ${esc(m.feedback)}</span>` : ""}
+      ${m.grade != null ? `<div class="result ok tk-grade">${H.ring(Math.round(Math.min(1, tot(m) / (Number(t.max) || 1)) * 100), 64, 7, "var(--lime)", gNum(tot(m)))}<b>درجتك ${gNum(tot(m))} من ${gNum(t.max)}</b>${Number(m.bonus) ? `<span class="small">${gNum(m.grade)} + ${gNum(m.bonus)} درجة إضافية (بونص)</span>` : ""}${Number(t.minus) ? `<span class="small">خصم ${gNum(t.minus)}${t.minus_note ? " (" + esc(t.minus_note) + ")" : ""}</span>` : ""}${Number(m.late_penalty) ? `<span class="small">خصم تأخير −10 من الدرجة قبل البونص</span>` : ""}${Array.isArray(t.parts) && t.parts.length && Array.isArray(m.parts) ? `<div class="tk-parts">${t.parts.map((p, i) => `<div><span>${esc(p.name)}</span><b>${m.parts[i] == null ? "—" : gNum(m.parts[i])} / ${gNum(p.max)}</b></div>`).join("")}</div>` : ""}${m.feedback ? `<span class="small">ملاحظة المحاضر: ${esc(m.feedback)}</span>` : ""}
         ${stampOk ? `<button class="btn sm" id="tkStamp" style="justify-self:start;margin-top:6px">نزّل نسختك المختومة بالدرجة (PDF)</button>` : ""}</div>` : ""}
       ${appealHtml(t)}
       ${petitionHtml(t)}
       ${m.fix ? `<div class="msg bad fix-msg"><b>في مشكلة في ملفك:</b> ${esc(m.fix_reason || "الملف لم يُرفع بشكل صحيح")}.<br>يُرجى إعادة رفع صورة المشروع من «استبدال التسليم» بالأسفل. التسليم مفتوح لك حتى لو انتهى الموعد، ويبقى تسليمك محسوبًا في موعده.</div>` : ""}
       ${sub ? `<div class="tk-sub"><div class="eyebrow">تسليمك</div><div id="mineChk"></div>
         <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${CM.fmtD(m.submitted_at)} ${CM.fmtT(m.submitted_at)}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
-        ${effLate(t, m) ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.</span>` : ""}
+        ${effLate(t, m) ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.${Number(m.late_penalty) ? " وسيُخصم 10 درجات تأخير من الدرجة قبل البونص." : ""}</span>` : ""}
         ${m.kind === "drive" ? `<p class="small muted">لا تحذف هذا الملف من Drive ولا تعدّله؛ فالتطبيق يحفظ بصمته، وأي تعديل بعد التسليم يظهر للمحاضر.</p>` : ""}</div>` : ""}
-      ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
+      ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${driveFull && open && HD.ready ? `<button class="btn primary block" id="tkDriveAcct" style="margin-top:10px">استخدم حساب Google آخر للرفع</button><small class="muted" style="display:block;margin-top:6px">سيُرفع ملفك من الحساب الآخر، ولن يتغير حساب Google المرتبط باستعادة كلمة السر.</small>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
       ${up ? `<div class="tk-up"><div class="row between small"><span>${esc(up.phase)}</span><span class="mono" id="upPct">${up.pct != null ? Math.round(up.pct * 100) + "%" : ""}</span></div><div class="qbar"><i id="upBar" style="width:${Math.round((up.pct || 0) * 100)}%"></i></div><p class="small muted">لا تغلق الصفحة حتى يكتمل التسليم.</p></div>`
       : open ? `<div class="tk-form">
         <h3>${sub ? "استبدال التسليم" : "سلّم التكليف"}</h3>
@@ -1752,7 +1752,9 @@
           <label class="filepick"><input type="file" id="tkFile"><span class="fp-b">${pickFile ? `<b>${esc(pickFile.name)}</b><small>${HD.size(pickFile.size)} · اضغط لاختيار ملف آخر</small>` : `<b>اختر الملف</b><small>PDF أو صور أو ملف مضغوط… حتى 1 جيجابايت</small>`}</span></label>
           <label class="f"><span>ملاحظة للمحاضر (اختياري)</span><input type="text" id="tkNote" maxlength="300"></label>
           <button class="btn primary block" id="tkGo" ${pickFile ? "" : "disabled"}>${sub ? "استبدل الملف وسلّم" : "سلّم عبر Google Drive"}</button>
-          <p class="small muted">يُرفع الملف إلى Google Drive في حسابك أنت، داخل مجلد Hadro، ويُتاح لمن معه الرابط ليفتحه المحاضر. في المرة الأولى يطلب Google موافقتك.</p>`
+          <p class="small muted">يُرفع الملف إلى Google Drive في حسابك أنت، داخل مجلد Hadro، ويُتاح لمن معه الرابط ليفتحه المحاضر. في المرة الأولى يطلب Google موافقتك.</p>
+          <button type="button" class="btn out block" id="tkDriveAcct2">استخدم حساب Google آخر للرفع</button>
+          <p class="small muted">لو مساحة حسابك ممتلئة. لن يتغير حساب استعادة كلمة السر.</p>`
         : `
           <label class="f"><span>رابط عملك (Google Drive أو Behance أو غيرهما)</span><input type="url" id="tkUrl" dir="ltr" placeholder="https://" value="${esc(m.kind === "link" ? m.url : "")}"></label>
           <label class="f"><span>ملاحظة للمحاضر (اختياري)</span><input type="text" id="tkNote" maxlength="300"></label>
@@ -1772,6 +1774,12 @@
       } else pickFile = f;
       renderTask(); };
     const go = $("#tkGo"); if (go) go.onclick = () => submitDrive(t, ($("#tkNote") || {}).value || "");
+    const switchDrive = async btn => { btn.disabled = true; try { await HD.authorize({ selectAccount: true }); driveFull = false;
+        if (pickFile) { btn.disabled = false; return submitDrive(t, ($("#tkNote") || {}).value || ""); }
+        tkMsg = { k: "ok", t: "تم اختيار حساب Google آخر للرفع. اختر الملف ثم اضغط «سلّم»." }; }
+      catch (e) { tkMsg = { k: "bad", redir: /drive_closed|drive_denied/.test(String(e && e.message || "")), t: errText(e) }; }
+      renderTask(); };
+    ["#tkDriveAcct", "#tkDriveAcct2"].forEach(sel => { const b = $(sel); if (b) b.onclick = () => switchDrive(b); });
     const al = $("#tkAlt"); if (al) al.onclick = () => { linkMode = true; tkMsg = null; renderTask(); const u = $("#tkUrl"); if (u) u.focus(); };
     const rd = $("#tkRedir"); if (rd) rd.onclick = () => driveRedirect(t, ($("#tkNote") || {}).value || "", rd);
     const gl = $("#tkLink"); if (gl) gl.onclick = () => submitLink(t, $("#tkUrl").value.trim(), ($("#tkNote") || {}).value || "");
@@ -1971,7 +1979,7 @@
     let fileId = null, stage = "auth";
     try {
       const at = await auth;
-      if (at && !limited && !store.get("cm_glink_" + home.code)) pkCall({ action: "google_link", token, access_token: at }).then(() => store.set("cm_glink_" + home.code, "1")).catch(() => {});
+      if (at && !limited && !HD.switchedAccount() && !store.get("cm_glink_" + home.code)) pkCall({ action: "google_link", token, access_token: at }).then(() => store.set("cm_glink_" + home.code, "1")).catch(() => {});
       setUp("جارٍ تجهيز المجلد على Drive…", null); stage = "folder";
       const folder = await HD.folders(t.course, t.title);
       const ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [""])[0];
@@ -1997,6 +2005,7 @@
       if (fileId) HD.trash(fileId);
       const net = /Failed to fetch|NetworkError|network|Load failed/i.test(String(e && e.message || ""));
       const WHERE = { auth: "أثناء الاتصال بحساب Google", folder: "أثناء تجهيز المجلد على Google Drive", upload: "أثناء رفع الملف إلى Google Drive", share: "أثناء إتاحة الملف للمحاضر", submit: "أثناء تسجيل التسليم في حاضرو" };
+      driveFull = String(e && e.message || "") === "drive_full";
       const redir = stage === "auth" && /drive_closed|drive_denied/.test(String(e && e.message || "")) && !!(window.CLASSMATE || {}).GOOGLE_REDIRECT;
       tkMsg = { k: "bad", redir, alt: stage === "auth", t: redir ? "لم تكتمل الموافقة في نافذة Google (أُغلقت النافذة أو لم تظهر). اضغط «سلّم» مرة أخرى، وإن تكرر ذلك فاستخدم الطريقة الأخرى بالأسفل." : net ? "انقطع الاتصال " + WHERE[stage] + ". إن تكرر ذلك: أغلق الصفحة وافتحها من جديد واختر الملف مرة أخرى، أو جرّب متصفحًا آخر، أو سلّم «رابط» لملفك على Drive." : errText(e) };
       logErr("submit_" + stage, e, f, t.id);
@@ -2014,13 +2023,13 @@
     rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
     rq.onerror = () => no(rq.error);
     rq.onsuccess = () => { const db = rq.result, tx = db.transaction("kv", mode), r = fn(tx.objectStore("kv")); tx.oncomplete = () => { db.close(); ok(r && r.result); }; tx.onerror = () => { db.close(); no(tx.error); }; }; });
-  async function driveRedirect(t, note, btn) {
+  async function driveRedirect(t, note, btn, selectAccount) {
     if (!pickFile) { tkMsg = { k: "bad", t: "اختر الملف أولًا." }; return renderTask(); }
     btn.disabled = true; btn.textContent = "جارٍ التحويل إلى Google…";
     let saved = false;
     try { await idb("readwrite", st => st.put({ file: pickFile, name: pickFile.name, type: pickFile.type }, "gdrive_file")); saved = true; } catch (e) {}
-    store.set("cm_gdrive", JSON.stringify({ tid: t.id, note, code: home.code, saved, at: Date.now() }));
-    HD.redirectAuth();
+    store.set("cm_gdrive", JSON.stringify({ tid: t.id, note, code: home.code, saved, at: Date.now(), switched: !!selectAccount }));
+    HD.redirectAuth(null, !!selectAccount);
   }
   async function takePendingDrive() {
     let p = null; try { p = JSON.parse(store.get("cm_gdrive") || "null"); } catch (e) {}
@@ -2052,8 +2061,9 @@
     const auth = HD.authorize(), m = t.mine;
     btn.disabled = true; btn.textContent = "جارٍ التجهيز…";
     try {
-      await auth;
-      const bytes = await HD.myFile(m.file_id);
+      let bytes;
+      try { await auth; bytes = await HD.myFile(m.file_id); }
+      catch (e) { if (!HD.canCheck) throw e; bytes = await HD.publicFile(m.file_id); }
       const out = await HD.stamped(bytes, m.mime, { grade: tot(m), max: t.max, task: t.title, course: t.course,
         student: home.code + " · " + (home.name || ""), prof: t.prof ? "أستاذ المادة: " + t.prof : "", by: "رُصدت في حاضرو",  footer: "Hadro · " + home.code + " · " + t.title + " · " + gNum(tot(m)) + " من " + gNum(t.max) });
       HD.saveBytes(out, HD.fileName(home.code + " - " + t.title + " - مختوم") + ".pdf");

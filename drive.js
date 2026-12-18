@@ -32,11 +32,14 @@
   HD.loadPdfLib = () => load("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", () => window.PDFLib);
 
   /* ---------- إذن Google (يظهر للطالب مرة واحدة تقريبًا) ---------- */
-  let tok = null, tokUntil = 0, client = null, waiting = null;
+  let tok = null, tokUntil = 0, client = null, waiting = null, switched = false;
+  HD.switchedAccount = () => switched;
   HD.hasToken = () => tok && Date.now() < tokUntil - 60000;
   // تُستدعى مباشرة من ضغطة زر (وإلا يمنع المتصفح النافذة المنبثقة)، بعد تحميل مكتبة Google مسبقًا
-  HD.authorize = () => new Promise((resolve, reject) => {
-    if (HD.hasToken()) return resolve(tok);
+  HD.authorize = (opts) => new Promise((resolve, reject) => {
+    const pick = !!(opts && opts.selectAccount);
+    if (pick) { tok = null; tokUntil = 0; switched = true; }
+    if (!pick && HD.hasToken()) return resolve(tok);
     if (!(window.google && google.accounts && google.accounts.oauth2)) {
       // المكتبة لسه بتتحمّل (أو فشلت): نبدأ/نكمل التحميل، ونقول للطالب يستنى ثانيتين بدل رسالة «تعذّر الاتصال»
       const was = HD.gisLoading(); HD.loadGis().catch(() => {});
@@ -51,18 +54,19 @@
       error_callback: e => { const w = waiting; waiting = null; if (w) w.reject({ message: e && e.type === "popup_closed" ? "drive_closed" : "drive_denied" }); }
     });
     waiting = { resolve, reject };
-    client.requestAccessToken({ prompt: "" });
+    client.requestAccessToken({ prompt: pick ? "select_account" : "" });
   });
 
   // بديل النافذة المنبثقة: الانتقال إلى صفحة Google في نفس النافذة ثم الرجوع (بعض الهواتف تغلق النافذة المنبثقة وحدها)
   const RKEY = "hd_gstate";
   HD.redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, "");
-  HD.redirectAuth = (hint) => {
+  HD.redirectAuth = (hint, selectAccount) => {
     const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     try { localStorage.setItem(RKEY, st); } catch (e) {}
     const p = new URLSearchParams({ client_id: HD.clientId, redirect_uri: HD.redirectUri(), response_type: "token",
       scope: "https://www.googleapis.com/auth/drive.file", include_granted_scopes: "true", state: st });
-    if (hint) p.set("login_hint", hint);
+    if (hint && !selectAccount) p.set("login_hint", hint);
+    if (selectAccount) p.set("prompt", "select_account");
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + p);
   };
   // عند الرجوع من Google: #state=…&access_token=…&expires_in=… أو #error=…
