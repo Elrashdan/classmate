@@ -60,6 +60,12 @@ iframe{border:0;display:block;background:#fff;transform-origin:top right}
 #helpDlg{border:2px solid #17201a;border-radius:20px;max-width:min(560px,92vw);padding:20px;line-height:2}
 #helpDlg table{width:100%;border-collapse:collapse}#helpDlg td{border-bottom:1px dotted #b9c4b5;padding:3px 6px}
 #helpDlg td:first-child{direction:ltr;text-align:left;font-weight:900;white-space:nowrap}
+.dsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.swatch{border:1.5px solid #9aa79d;border-radius:12px;padding:6px 2px;font-size:10.5px;font-weight:800;cursor:pointer;text-align:center}
+.swatch small{display:block;font-weight:600;direction:ltr}
+#dsWarn{background:#fff7e0;border:1.5px solid #d9a400;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none}
+#convertWarn{background:#fdecec;border:1.5px solid #c0392b;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none}
+input:disabled{opacity:.45}
 #toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:#17201a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;display:none;z-index:99;box-shadow:0 8px 24px #0004;max-width:92vw;text-align:center}
 @media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:64dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#canvas{justify-content:flex-start;padding:26px 12px 12px}}
 </style>
@@ -136,6 +142,38 @@ iframe{border:0;display:block;background:#fff;transform-origin:top right}
         <div class="field"><label>محاذاة النص</label><select id="pAlign"><option value="">كما هي</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">شمال</option></select></div>
         <div class="field"><label>سمك الخط</label><select id="pWeight"><option value="">كما هو</option><option value="400">عادي</option><option value="700">عريض</option><option value="900">تقيل</option></select></div>
       </div>
+      <hr class="sep">
+      <h2>نظام التصميم (Design System)</h2>
+      <p class="hint">القيم دي مستخرجة من كود حاضرو الحالي، والتعديل ملتزم بيها افتراضيًا. مفيش حرية مطلقة: الاستدارة والمسافات والخط والألوان من القيم المعتمدة بس، والقيم الحرة محتاجة فتح القفل صراحة.</p>
+      <label class="check"><input type="checkbox" id="dsUnlock"> فتح القفل: قيم حرة خارج نظام التصميم</label>
+      <div class="row2">
+        <div class="field"><label>استدارة الحواف (Token)</label><select id="dsRadius"></select></div>
+        <div class="field"><label>حجم الخط (Token)</label><select id="dsFont"></select></div>
+        <div class="field"><label>مسافة داخلية (Token)</label><select id="dsPadding"></select></div>
+        <div class="field"><label>مسافة خارجية (Token)</label><select id="dsMargin"></select></div>
+        <div class="field"><label>ارتفاع العنصر (Token)</label><select id="dsHeight"></select></div>
+        <div class="field"><label>سمك الإطار (Token)</label><select id="dsBorder"></select></div>
+      </div>
+      <div class="field"><label>ألوان نظام التصميم (دوس على لون لتطبيقه خلفية، وShift للون النص)</label><div class="dsGrid" id="dsColors"></div></div>
+      <div id="dsWarn"></div>
+      <hr class="sep">
+      <h2>تحويل العنصر لمكوّن تاني</h2>
+      <p class="hint">مثال: قائمة اللغة المنسدلة في الملف الشخصي تتحول لـ Switch عربي/English. المعاينة بتظهر فورًا، والتحويل الوظيفي بيتسجل في التصدير وطلب المراجعة عشان يتطبق في الكود.</p>
+      <div class="field"><label>حوّل العنصر المختار إلى</label><select id="convertSel">
+        <option value="">اختر مكوّن…</option>
+        <option value="switch">Switch عربي / English</option>
+        <option value="segmented">Segmented (اختيارات مقسمة)</option>
+        <option value="dropdown">قائمة منسدلة Dropdown</option>
+        <option value="button">زر أساسي</option>
+        <option value="capsule">كبسولة</option>
+        <option value="input">حقل إدخال</option>
+        <option value="card">بطاقة</option>
+        <option value="chip">Chip / Badge</option>
+        <option value="checkbox">Checkbox</option>
+        <option value="radio">Radio</option>
+      </select></div>
+      <button class="btn primary wide" id="convertBtn">حوّل العنصر</button>
+      <div id="convertWarn"></div>
       <hr class="sep">
       <h2>القيود (Constraints)</h2>
       <p class="hint">القيود بتقول العنصر يتصرف إزاي لما مقاس الشاشة يتغير: يلزق في جهة، يفضل في النص، يتمدد مع الجهتين، أو يكبر ويصغر بنسبة ثابتة.</p>
@@ -252,7 +290,7 @@ function applyRecord(frame,r){
   if(r.text!=null&&el.children.length===0)el.textContent=r.text;
   return el;
 }
-function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>applyRecord(frame,r))}
+function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>{const el=applyRecord(frame,r);if(el&&r.convert&&typeof convertPreview==="function")convertPreview(frame,el,r.convert.to)})}
 function parseTransform(v){
   const t=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(v||"");
   const r=/rotate\((-?[\d.]+)deg\)/.exec(v||"");
@@ -437,6 +475,10 @@ function fillProps(){
   $("#pWeight").value=["400","700","900"].includes(cs.fontWeight)?cs.fontWeight:"";
   $("#cH").value=(rec&&rec.constraints&&rec.constraints.h)||"";
   $("#cV").value=(rec&&rec.constraints&&rec.constraints.v)||"";
+  $("#convertSel").value=(rec&&rec.convert&&rec.convert.to)||"";
+  const cw=$("#convertWarn");
+  if(rec&&rec.convert){cw.innerHTML="العنصر ده متسجل تحويله إلى <b>"+esc(rec.convert.label)+"</b> (تحويل وظيفي يتطبق في الكود ضمن طلب المراجعة).";cw.style.display="block"}else cw.style.display="none";
+  dsCheck();
 }
 /* ---------- layers ---------- */
 function renderLayers(){
@@ -544,7 +586,7 @@ document.querySelectorAll("#deviceGroup button").forEach(b=>{
 document.querySelectorAll("#modeGroup button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $("#layersBtn").onclick=()=>{$("#layersPanel").classList.toggle("open");$("#propsPanel").classList.remove("open")};
 $("#propsBtn").onclick=()=>{$("#propsPanel").classList.toggle("open");$("#layersPanel").classList.remove("open")};
-function clearApplied(){
+function clearApplied(){frames.forEach(f=>{const d=f.iframe.contentDocument;if(d)d.querySelectorAll("[data-editor-converted-for]").forEach(n=>n.remove())});
   frames.forEach(f=>{
     const doc=f.iframe.contentDocument;if(!doc)return;
     edits.filter(e=>e.page===page&&e.device===f.device).forEach(r=>{
@@ -589,7 +631,7 @@ $("#hideBtn").onclick=()=>{if(!selected)return;const cur=selected.el.ownerDocume
 $("#resetElBtn").onclick=()=>{
   if(!selected)return;snapshot();
   const r=editRecord(selected.frame,selected.el,false);
-  if(r){Object.keys(r.props).forEach(k=>selected.el.style.removeProperty(k));edits=edits.filter(x=>x!==r)}
+  if(r){Object.keys(r.props).forEach(k=>selected.el.style.removeProperty(k));selected.el.ownerDocument.querySelectorAll("[data-editor-converted-for]").forEach(n=>{if(n.dataset.editorConvertedFor===r.selector)n.remove()});edits=edits.filter(x=>x!==r)}
   save();fillProps();positionSelBox();toast("رجع العنصر لأصله");
 };
 $("#clearBtn").onclick=()=>{if(!edits.length)return;snapshot();clearApplied();edits=[];save();toast("اتمسحت كل التعديلات")};
@@ -658,6 +700,108 @@ $("#ungroupBtn").onclick=()=>{
   if(r&&r.group)edits.forEach(x=>{if(x.group===r.group)delete x.group});
   save();fillProps();toast("اتفك التجميع");
 };
+
+/* ---------- design system tokens (extracted from Hadro hd-2.css) ---------- */
+const DS={
+ radius:[["radius-xs","8px"],["radius-sm","12px"],["radius-md","14px"],["radius-lg","16px"],["radius-xl","18px"],["radius-card","20px"],["radius-card-lg","24px"],["radius-sheet","28px"],["radius-capsule","999px"],["radius-circle","50%"]],
+ font:[["font-caption","11px"],["font-small","12px"],["font-body-sm","13px"],["font-body","14px"],["font-body-lg","15px"],["font-title-sm","16px"],["font-title","18px"],["font-heading","20px"],["font-heading-lg","22px"],["font-display","24px"]],
+ space:[["space-0","0px"],["space-xs","4px"],["space-sm","8px"],["space-md","12px"],["space-lg","16px"],["space-xl","20px"],["space-2xl","24px"],["space-3xl","28px"]],
+ height:[["height-chip","32px"],["height-control-sm","40px"],["height-control","44px"],["height-control-lg","48px"],["height-bar","56px"]],
+ border:[["border-hairline","1px"],["border-control","1.5px"],["border-strong","2px"]],
+ colors:[["lime","#c8f23a"],["lime-soft","#f2f9d4"],["ink","#121614"],["ink-dark","#eef1ec"],["muted","#626965"],["muted-dark","#9aa39e"],["line","#e8eae4"],["line-dark","#333c41"],["soft","#f3f4f0"],["soft-dark","#252b2f"],["card","#ffffff"],["card-dark","#161a18"],["bg-dark","#0e1110"],["focus","#2f5bea"],["warning","#f59e0b"],["danger","#c0392b"]]
+};
+function dsFill(id,items){const el=$(id);el.innerHTML='<option value="">من نظام التصميم…</option>'+items.map(([n,v])=>`<option value="${v}" data-token="${n}">${n} · ${v}</option>`).join("")}
+dsFill("#dsRadius",DS.radius);dsFill("#dsFont",DS.font);dsFill("#dsPadding",DS.space);dsFill("#dsMargin",DS.space);dsFill("#dsHeight",DS.height);dsFill("#dsBorder",DS.border);
+$("#dsColors").innerHTML=DS.colors.map(([n,v])=>`<button type="button" class="swatch" data-name="${n}" data-value="${v}" title="${n} ${v}" style="background:${v};color:${["ink","bg-dark","card-dark","soft-dark","line-dark","focus","danger"].includes(n)?"#fff":"#121614"}">${n}<small>${v}</small></button>`).join("");
+function dsLocked(){return !$("#dsUnlock").checked}
+function dsApplyLock(){
+  const locked=dsLocked();
+  ["#pPadding","#pMargin","#pFontSize","#pRadius","#pBorderWidth","#pColor","#pColorText","#pBg","#pBgText","#pBorderColor","#pBorderColorText"].forEach(id=>{$(id).disabled=locked});
+  toast(locked?"نظام التصميم مقفول: القيم المعتمدة بس":"اتفتح القفل: قيم حرة خارج نظام التصميم");
+}
+$("#dsUnlock").addEventListener("change",dsApplyLock);
+function dsSet(selectId,prop){
+  $(selectId).addEventListener("change",e=>{
+    if(!selected||!e.target.value)return;
+    const token=e.target.selectedOptions[0].dataset.token;
+    const r=setProp(selected.frame,selected.el,prop,e.target.value);
+    r.tokens=r.tokens||{};r.tokens[prop]=token;save();dsCheck();toast("اتطبق "+token+" · "+e.target.value);
+  });
+}
+dsSet("#dsRadius","border-radius");dsSet("#dsFont","font-size");dsSet("#dsPadding","padding");dsSet("#dsMargin","margin");dsSet("#dsHeight","min-height");dsSet("#dsBorder","border-width");
+$("#dsColors").addEventListener("click",e=>{
+  const b=e.target.closest(".swatch");if(!b||!selected)return;
+  const prop=e.shiftKey?"color":"background-color";
+  const r=setProp(selected.frame,selected.el,prop,b.dataset.value);
+  r.tokens=r.tokens||{};r.tokens[prop]=b.dataset.name;save();fillProps();dsCheck();toast("اتطبق لون "+b.dataset.name+" · "+b.dataset.value);
+});
+function nearestToken(items,px){let best=null;items.forEach(([n,v])=>{const d=Math.abs(parseFloat(v)-px);if(!best||d<best.d)best={n,v,d}});return best}
+function dsCheck(){
+  const box=$("#dsWarn");if(!selected){box.style.display="none";return}
+  const cs=selected.el.ownerDocument.defaultView.getComputedStyle(selected.el);
+  const warns=[];
+  const rad=parseFloat(cs.borderTopLeftRadius),font=parseFloat(cs.fontSize),pad=parseFloat(cs.paddingTop);
+  if(rad<100){const n=nearestToken(DS.radius.filter(x=>x[1].endsWith("px")&&parseFloat(x[1])<100),rad);if(n&&n.d>0.5)warns.push(`الاستدارة الحالية ${Math.round(rad)}px مش من نظام التصميم، الأقرب ${n.n} (${n.v}).`)}
+  const nf=nearestToken(DS.font,font);if(nf&&nf.d>0.5)warns.push(`حجم الخط الحالي ${font}px مش من نظام التصميم، الأقرب ${nf.n} (${nf.v}).`);
+  const np=nearestToken(DS.space,pad);if(np&&np.d>0.5)warns.push(`المسافة الداخلية الحالية ${Math.round(pad)}px مش من نظام التصميم، الأقرب ${np.n} (${np.v}).`);
+  const rec=editRecord(selected.frame,selected.el,false);
+  if(rec&&rec.tokens&&Object.keys(rec.tokens).length)warns.unshift("قيم معتمدة مطبقة: "+Object.entries(rec.tokens).map(([k,v])=>k+"="+v).join("، "));
+  box.innerHTML=warns.join("<br>");box.style.display=warns.length?"block":"none";
+}
+/* ---------- component conversion ---------- */
+const CONVERT={
+ switch:{label:"Switch عربي / English",props:{"border-radius":"999px","min-height":"44px","padding":"4px","background-color":"#f3f4f0","border":"1.5px solid #e8eae4","display":"inline-flex","gap":"4px","font-size":"14px","font-weight":"700"}},
+ segmented:{label:"Segmented",props:{"border-radius":"999px","min-height":"44px","padding":"4px","background-color":"#f3f4f0","border":"1.5px solid #e8eae4","display":"inline-flex","gap":"4px","font-size":"14px","font-weight":"700"}},
+ dropdown:{label:"قائمة منسدلة",props:{"border-radius":"999px","min-height":"44px","padding":"8px 16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","font-size":"14px"}},
+ button:{label:"زر أساسي",props:{"border-radius":"999px","min-height":"48px","padding":"12px 20px","background-color":"#c8f23a","color":"#121614","border":"1.5px solid #121614","font-size":"14px","font-weight":"900"}},
+ capsule:{label:"كبسولة",props:{"border-radius":"999px","min-height":"40px","padding":"8px 16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","font-size":"13px","font-weight":"700"}},
+ input:{label:"حقل إدخال",props:{"border-radius":"16px","min-height":"48px","padding":"12px 16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","font-size":"14px"}},
+ card:{label:"بطاقة",props:{"border-radius":"20px","padding":"16px","background-color":"#ffffff","border":"1.5px solid #e8eae4","box-shadow":"0 10px 28px rgba(0,0,0,.08)"}},
+ chip:{label:"Chip / Badge",props:{"border-radius":"999px","min-height":"32px","padding":"4px 12px","background-color":"#f2f9d4","color":"#121614","border":"1.5px solid #e8eae4","font-size":"12px","font-weight":"800"}},
+ checkbox:{label:"Checkbox",props:{"border-radius":"8px","width":"24px","height":"24px","min-height":"24px","background-color":"#c8f23a","border":"2px solid #121614"}},
+ radio:{label:"Radio",props:{"border-radius":"50%","width":"24px","height":"24px","min-height":"24px","background-color":"#ffffff","border":"2px solid #121614"}}
+};
+function convertPreview(frame,el,type){
+  const doc=el.ownerDocument;
+  doc.querySelectorAll('[data-editor-converted-for]').forEach(n=>{if(n.dataset.editorConvertedFor===selectorFor(el))n.remove()});
+  if(!["switch","segmented"].includes(type))return null;
+  const opts=el.tagName==="SELECT"?[...el.options].map(o=>o.textContent.trim()).filter(Boolean):[];
+  const labels=opts.length>=2?opts.slice(0,2):["عربي","English"];
+  const active=el.tagName==="SELECT"?el.selectedIndex:0;
+  const wrap=doc.createElement("div");
+  wrap.dataset.editorConvertedFor=selectorFor(el);
+  wrap.setAttribute("role","group");wrap.setAttribute("aria-label","مبدّل اللغة");
+  wrap.style.cssText="display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#f3f4f0;border:1.5px solid #e8eae4;min-height:44px;align-items:center;font-size:14px;font-weight:700";
+  labels.forEach((t,i)=>{
+    const b=doc.createElement("button");b.type="button";b.textContent=t;
+    b.style.cssText="border:0;border-radius:999px;padding:8px 16px;min-height:36px;font:inherit;cursor:pointer;"+(i===active?"background:#121614;color:#fff":"background:transparent;color:#121614");
+    b.onclick=ev=>{ev.preventDefault();[...wrap.children].forEach((x,j)=>{x.style.background=j===i?"#121614":"transparent";x.style.color=j===i?"#fff":"#121614"});if(el.tagName==="SELECT"){el.selectedIndex=i;el.dispatchEvent(new el.ownerDocument.defaultView.Event("change",{bubbles:true}))}};
+    wrap.append(b);
+  });
+  el.after(wrap);
+  return wrap;
+}
+$("#convertBtn").onclick=()=>{
+  if(!selected){toast("اختار عنصر الأول");return}
+  const type=$("#convertSel").value;
+  if(!type){toast("اختر المكوّن اللي عايز تحوّل ليه");return}
+  snapshot();
+  const{frame,el}=selected;
+  const from=el.tagName==="SELECT"?"dropdown":el.tagName.toLowerCase();
+  const r=editRecord(frame,el,true);
+  r.convert={from,to:type,label:CONVERT[type].label,functional:true,note:"تحويل وظيفي: المعاينة في المحرر، والتطبيق النهائي في كود حاضرو ضمن طلب المراجعة"};
+  r.tokens=r.tokens||{};
+  Object.entries(CONVERT[type].props).forEach(([k,v])=>{r.props[k]=v});
+  if(["switch","segmented"].includes(type)&&el.tagName==="SELECT")r.props.display="none";
+  applyRecord(frame,r);
+  const preview=convertPreview(frame,el,type);
+  save();positionSelBox();fillProps();
+  const w=$("#convertWarn");
+  w.innerHTML=`اتحوّل العنصر في المعاينة إلى <b>${CONVERT[type].label}</b>. ده تحويل وظيفي مش شكلي بس، فهيتسجل في JSON ومواصفة طلب المراجعة عشان يتطبق في الكود، وملف CSS لوحده مش كفاية.`;
+  w.style.display="block";
+  toast("اتحوّل العنصر إلى "+CONVERT[type].label);
+  if(preview)preview.scrollIntoView({block:"center"});
+};
 </script>
 <script>
 /* ---------- deterministic CSS overrides ---------- */
@@ -691,6 +835,8 @@ function genCSS(){
       if(!keys.length&&r.text==null)continue;
       lines.push(`  /* ${r.page} · ${r.label}${r.group?" · "+r.group:""}${r.constraints&&(r.constraints.h||r.constraints.v)?" · constraints h="+(r.constraints.h||"-")+" v="+(r.constraints.v||"-"):""} */`);
       if(r.text!=null)lines.push(`  /* نص جديد (يحتاج تعديل كود، مش CSS): ${r.text} */`);
+      if(r.convert)lines.push(`  /* تحويل وظيفي: ${r.convert.from} -> ${r.convert.to} (${r.convert.label}) — يتطبق في الكود، CSS للشكل بس */`);
+      if(r.tokens&&Object.keys(r.tokens).length)lines.push(`  /* design tokens: ${Object.entries(r.tokens).map(([k,v])=>k+"="+v).join(", ")} */`);
       if(keys.length){
         lines.push(`  ${r.selector} {`);
         keys.forEach(k=>lines.push(`    ${k}: ${props[k]} !important;`));
@@ -717,6 +863,8 @@ function specText(){
     if(r.group)lines.push("   المجموعة: "+r.group);
     if(r.constraints&&(r.constraints.h||r.constraints.v))lines.push(`   القيود: أفقي=${r.constraints.h||"-"} رأسي=${r.constraints.v||"-"}`);
     if(r.text!=null)lines.push("   النص الجديد: "+r.text);
+    if(r.convert)lines.push(`   تحويل وظيفي: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) — طبّقه في الكود مش CSS بس`);
+    if(r.tokens&&Object.keys(r.tokens).length)lines.push("   قيم نظام التصميم: "+Object.entries(r.tokens).map(([k,v])=>k+"="+v).join("، "));
     for(const[k,v]of Object.entries(r.props))lines.push(`   ${k}: ${v}`);
   });
   lines.push("","طبّق التعديلات دي في كود حاضرو وافتح طلب مراجعة، من غير دمج إلا بعد موافقتي.");
@@ -833,7 +981,7 @@ function handleShortcut(e){
   if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
 }
 addEventListener("keydown",handleShortcut);
-buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);
+buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);dsApplyLock();
 </script>
 </body>
 </html>
