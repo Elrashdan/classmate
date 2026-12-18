@@ -4,7 +4,7 @@
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
 const VER = "b231";
-const CACHE = "hadro-v216";
+const CACHE = "hadro-v217";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة
 const V = u => u + "?v=" + VER;
@@ -12,7 +12,7 @@ const LOCAL = ["./", "index.html", V("ui.css"), V("ui-staff.css"), V("ui-tools.c
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([...LOCAL, ...CDN].map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([...LOCAL, ...CDN].map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   // الخطوط والمكتبات الخارجية مبتتغيرش: بننقلها للنسخة الجديدة بدل ما نحمّلها تاني
@@ -43,11 +43,13 @@ self.addEventListener("fetch", e => {
       if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone()).catch(() => {});
       return res;
     }
+    // الصفحات: نتحقق من الخادم (no-cache) عشان التحديث يوصل فورًا، ولو الشبكة بطيئة
+    // نفتح النسخة المحفوظة، لكن طلب الشبكة يكمل في الخلفية ويحدّث المحفوظة للفتحة التالية.
+    const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
+      .then(async res => { if (res && res.ok) await cache.put(req, res.clone()).catch(() => {}); return res; });
+    e.waitUntil(net.then(() => {}, () => {}));
     try {
-      // الصفحات: نتحقق من الخادم (no-cache) عشان التحديث يوصل فورًا، ولو الشبكة بطيئة نفتح النسخة المحفوظة
-      const res = await Promise.race([fetch(req.url, { cache: "no-cache", credentials: "same-origin" }), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 4000))]);
-      if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-      return res;
+      return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 4000))]);
     } catch (err) {
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;

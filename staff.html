@@ -56,7 +56,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b408"></script>
+<script src="common.js?v=b410"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -1238,7 +1238,7 @@
     petition: { t: "التماس تسليم", ic: '<path d="M4 4h16v12H8l-4 4z"/><path d="M9 9h6M9 12h4"/>', tab: "tasks", u: "طالب" },
     grade: { t: "تصحيح", ic: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', tab: "tasks", u: "تسليم" }
   };
-  const ago = ts => { if (!ts) return ""; const m = Math.max(0, (Date.now() - new Date(ts).getTime()) / 6e4); if (m < 1) return "الآن"; if (m < 60) return "منذ " + CM.n(Math.round(m), CM.W.minute) + "";
+  const ago = ts => { if (!ts) return ""; const at = new Date(ts).getTime(); if (!isFinite(at)) return ""; const m = Math.max(0, (Date.now() - at) / 6e4); if (m < 1) return "الآن"; if (m < 60) return "منذ " + CM.n(Math.round(m), CM.W.minute) + "";
     const h = m / 60; if (h < 24) return "منذ " + (Math.round(h) === 1 ? "ساعة" : Math.round(h) === 2 ? "ساعتين" : CM.n(Math.round(h), CM.W.hour) + ""); const d = Math.floor(h / 24); return "منذ " + (d === 1 ? "يوم" : d === 2 ? "يومين" : d <= 10 ? CM.n(d, CM.W.day) + "" : d + " يومًا"); };
   const ageDays = ts => ts ? (Date.now() - new Date(ts).getTime()) / 864e5 : 0;
   const lateCls = it => it.kind === "att" && it.live ? "" : ageDays(it.since) >= 3 ? " late" : ageDays(it.since) >= 1 ? " old" : "";
@@ -3112,9 +3112,9 @@
   }
 
   /* ======================= التكليفات والدرجات ======================= */
-  const gN = n => n == null || n === "" ? "" : Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
+  const gN = n => n == null || n === "" || !isFinite(Number(n)) ? "" : Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
   const dueStr = t => new Date(t).toLocaleString(CM.LOC, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  const subOf = (t, code) => (D.subs[t.id] || {})[code] || null;
+  const subOf = (t, code) => t && D && D.subs ? (D.subs[t.id] || {})[code] || null : null;
   // الطالب في مجموعة التكليف؟ وإلا يظهر استثناءً لو سلّم أو رُصدت له درجة (مثلًا نُقل من مجموعة لأخرى، أو سلّم مع مجموعة غير مجموعته)
   const inTaskGrp = (t, e) => !t.grp || e.grp === t.grp;
   const hasWork = (t, code) => { const s = subOf(t, code); return !!(s && (s.submitted_at || s.url || s.grade != null)); };
@@ -3203,9 +3203,9 @@
   const profOf = c => (c && profs[c.id]) || (c && c.no_owner ? { name: "", src: "none" } : { name: c ? staffName(c.owner_email) : "", src: "owner" });
   const PROF_SRC = { manual: "مكتوب يدويًا", tt: "من الجدول الدراسي", owner: "صاحب المادة (المادة ليست في جدول منشور)", none: "لم يُحدَّد لها محاضر في الجدول الدراسي بعد" };
   const totalOf = s => s && s.grade != null ? totalFormula(s.grade, s.bonus, minusOfSub(s), latePenaltyOfSub(s)) : null;
-  const appealTotal = a => { const t = D && D.tasks.find(x => String(x.id) === String(a.task_id)), sb = t && subOf(t, a.student_code);
-    if (sb && sb.grade != null) return totalOf(sb);
-    return a.cur_grade != null ? totalFormula(a.cur_grade, a.cur_bonus, a.minus, a.late_penalty) : null; };
+  const appealTotal = a => { try { const t = D && (D.tasks || []).find(x => String(x.id) === String(a && a.task_id)), sb = t && subOf(t, a.student_code);
+    const v = sb && sb.grade != null ? totalOf(sb) : a && a.cur_grade != null ? totalFormula(a.cur_grade, a.cur_bonus, a.minus, a.late_penalty) : null;
+    return v != null && isFinite(v) ? v : null; } catch (e) { return null; } };
   const isManual = t => t.mode === "manual";
   const canEditTask = (c, t) => canManage(c) || (role(c) === "ta" && t.created_by === me.email);
   const localDT = d => { const x = new Date(d), p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
@@ -5002,9 +5002,10 @@
   function appealsHtml(c) {
     const all = (D.appeals || []), open = apOpenL().filter(a => !qTask || String(a.task_id || a.task || "") === qTask.id), old = all.filter(a => a.status !== "pending" && (!qTask || String(a.task_id || a.task || "") === qTask.id));
     if (!all.length) return "";
-    const g = a => appealTotal(a) != null ? gN(appealTotal(a)) : "—";
-    const row = a => { const pend = a.status === "pending", st = pend ? null : a.status === "accepted" ? ["ok", "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade)] : ["bad", "رُفض"];
-      return `<button type="button" class="row apl q-r" data-qopen="ap|${a.id}">${qAv(a.name || a.student_code)}<span class="t"><b>${esc(a.name || a.student_code)}</b><small>${esc(a.task || "")}${a.grp ? " · مجموعة " + esc(a.grp) : ""}</small></span><span class="ap-m"><span class="ap-g num" title="الدرجة الحالية من الدرجة العظمى"><b>${g(a)}</b><small>/${gN(a.max)}</small></span><span class="chip s ap-r ${st ? st[0] : a.reason === "not_graded" ? "warn" : ""}">${st ? st[1] : esc(AP_R[a.reason] || "سبب آخر")}</span></span><small class="ap-d">${esc(ago(a.created_at || a.at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; };
+    const g = a => { const v = appealTotal(a); return v != null ? gN(v) : "—"; };
+    const row = a => { try { const pend = a.status === "pending", st = pend ? null : a.status === "accepted" ? ["ok", "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade)] : ["bad", "رُفض"];
+      return `<button type="button" class="row apl q-r" data-qopen="ap|${esc(a.id)}">${qAv(a.name || a.student_code)}<span class="t"><b>${esc(a.name || a.student_code || "طالب")}</b><small>${esc(a.task || "")}${a.grp ? " · مجموعة " + esc(a.grp) : ""}</small></span><span class="ap-m"><span class="ap-g num" title="الدرجة الحالية من الدرجة العظمى"><b>${g(a)}</b>${Number.isFinite(Number(a.max))&&a.max!=null?`<small>/${gN(a.max)}</small>`:""}</span><span class="chip s ap-r ${st ? st[0] : a.reason === "not_graded" ? "warn" : ""}">${st ? st[1] : esc(AP_R[a.reason] || "سبب آخر")}</span></span><small class="ap-d">${esc(ago(a.created_at || a.at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`;
+      } catch (e) { return `<button type="button" class="row apl q-r" data-qopen="ap|${esc(a && a.id)}">${qAv(a && (a.name || a.student_code))}<span class="t"><b>${esc((a && (a.name || a.student_code)) || "طالب")}</b><small>${esc((a && a.task) || "")}</small></span><span class="ap-m"><span class="ap-g num"><b>—</b></span><span class="chip s ap-r warn">بيانات ناقصة</span></span><small class="ap-d"></small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; } };
     return qBackHtml() + `<section class="card pad0 apls q-list" id="apBox"><div class="row ap-h"><b>${open.length ? CM.n(open.length, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) + " بانتظار قرارك" : "لا تظلمات بانتظار قرارك"}</b>${old.length ? `<button type="button" class="btn sm out" id="apOld">${apShowOld ? "إخفاء" : "عرض"} القرارات السابقة <i class="num">${old.length}</i></button>` : ""}</div>
       <div class="row ap-cols" aria-hidden="true"><span></span><span>الطالب والتكليف</span><span>الدرجة الحالية</span><span>السبب</span><span>التاريخ</span><span></span></div>
       ${open.map(row).join("")}${apShowOld ? old.map(row).join("") : ""}${!open.length && !apShowOld ? `<div class="q-none mut">${H.I("check")} لا يوجد ما ينتظر قرارك. ${old.length ? "اضغط «عرض القرارات السابقة» لترى ما قررته من قبل." : ""}</div>` : ""}</section>
@@ -5026,24 +5027,26 @@
       ${rows.length ? `<div class="qd-bubs">${rows.join("")}</div><div class="qd-bub-d" data-qbubd>${curT ? `<b>${esc(curT.title)}</b><span>الدرجة <b class="num" dir="ltr">${curG != null ? gN(curG) : "—"}</b> من ${gN(curT.max_grade)} · المشروع الحالي</span>` : "اضغط أي فقاعة لعرض تفاصيل مشروعها."}</div>` : `<p class="mut small">لا مشاريع سابقة لهذا الطالب في هذه المادة.</p>`}</div></details>`;
   }
   function apSheet(c, a) {
-    const can = canRun(c), pend = a.status === "pending";
+    const can = canRun(c), pend = a.status === "pending", tot = appealTotal(a);
+    let prevHtml = ""; try { prevHtml = qPrevHtml(a); } catch (e) { prevHtml = ""; }
     const imgOf = a.file_id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(a.file_id)}&sz=w1400` : "";
     const act = !pend ? `<div class="qd-st ${a.status === "accepted" ? "ok" : "bad"}">${a.status === "accepted" ? "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade) : "رُفض · " + esc(a.reply || "")}${a.decided_by ? " · " + esc(a.decided_by) : ""}</div>`
       : !can ? `<p class="mut small">القرار لصاحب المادة أو المعيد.</p>`
-      : `<div class="qd-dec"><label class="f qd-gf"><span>الدرجة الجديدة (من ${gN(a.max)})</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button>
+      : `<div class="qd-dec"><label class="f qd-gf"><span>الدرجة الجديدة${Number.isFinite(Number(a.max))&&a.max!=null?` (من ${gN(a.max)})`:""}</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button>
           <details class="qd-rej"><summary class="btn dng">رفض التظلم</summary><div class="qd-rejpop"><label class="f"><span>سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">تأكيد الرفض</button></div></details></div>`;
     return H.sheet("qd", `<div class="qd qd-ap qd-judge">${qHead(a, esc(ago(a.created_at || a.at)))}
       <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
       <div class="qd-bar">
-        <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${appealTotal(a) != null ? gN(appealTotal(a)) : "—"} / ${gN(a.max)}</b>${Number(a.late_penalty) ? ` · خصم تأخير −10` : ""} · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
-        <div class="qd-tools">${qPrevHtml(a)}${act}</div>
+        <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${tot != null ? gN(tot) : "—"}${Number.isFinite(Number(a.max))&&a.max!=null?` / ${gN(a.max)}`:""}</b>${Number(a.late_penalty) ? ` · خصم تأخير −10` : ""} · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
+        <div class="qd-tools">${prevHtml}${act}</div>
       </div></div>`, { cls: "stf q-sh", label: "تفاصيل التظلم" });
   }
   function tkQSheet(c) {
     if (!qSel) return "";
     const x = qSel.k === "pt" ? (D.petitions || []).find(p => p.id === qSel.id) : (D.appeals || []).find(a => a.id === qSel.id);
     if (!x) { qSel = null; return ""; }
-    return qSel.k === "pt" ? ptSheet(c, x) : apSheet(c, x);
+    try { return qSel.k === "pt" ? ptSheet(c, x) : apSheet(c, x); }
+    catch (e) { return H.sheet("qd", `<div class="qd">${qHead(x, "")}<div class="qd-main"><p class="mut">تعذّر عرض تفاصيل هذا الطلب لأن بعض بياناته ناقصة. أغلق النافذة وحاول مرة أخرى، وباقي الطلبات تعمل عادي.</p></div></div>`, { cls: "stf q-sh", label: "تفاصيل الطلب" }); }
   }
   function tkQSync(el) {
     el.querySelectorAll("[data-tkq]").forEach(b => b.onclick = () => { tkQ2 = b.dataset.tkq; qTask = null; qSel = null; ptDec = null; renderTasks(); });
