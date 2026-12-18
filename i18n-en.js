@@ -1322,6 +1322,8 @@ window.HADRO_EN = {
 "طلبة عليهم إنذار": "Students with a warning",
 "منهم في الإنذار النهائي أو الانسحاب": "of them at final warning or withdrawal",
 "لا أحد في الإنذار النهائي": "No one at final warning",
+"في آخر محاضرة": "in the last lecture",
+"في الإنذار النهائي أو الانسحاب": "at final warning or withdrawal",
 "كل الطلبة منتظمين": "All students are regular",
 "تظلمات مستنية رد": "Appeals awaiting a reply",
 "أقدمها": "Oldest",
