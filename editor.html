@@ -150,7 +150,7 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v79</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v80</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -669,15 +669,12 @@ function guideCandidates(frame,exclude){
   const els=doc.querySelectorAll("body *");
   let n=0;
   for(const el of els){
-    if(n>=320)break;
+    if(n>=700)break;
     if(exclude.some(x=>x===el||x.contains(el)))continue; // ancestors stay: snap to parent edges/centre
     const r=el.getBoundingClientRect();
     if(r.width<8||r.height<8||r.bottom<0||r.top>win.innerHeight||r.right<0||r.left>win.innerWidth)continue;
     const cs=win.getComputedStyle(el);
     if(cs.display==="none"||cs.visibility==="hidden"||+cs.opacity===0)continue;
-    // Prefer meaningful boxes over every text node wrapper.
-    if(!el.id&&!/^(BUTTON|A|INPUT|SELECT|TEXTAREA|NAV|HEADER|MAIN|ASIDE|SECTION|ARTICLE|FORM|UL|OL|TABLE|DIALOG)$/.test(el.tagName)&&
-       !/(card|btn|button|capsule|chip|bar|panel|sheet|dialog|menu|nav|side|header|row|item)/i.test(el.className||""))continue;
     add(r,labelFor(el));n++;
   }
   return out;
@@ -1544,7 +1541,7 @@ function renderBreadcrumb(){
     const b=document.createElement("button");b.type="button";
     b.className="crumb"+(node===selected.el?" on":"");
     b.textContent=(node.children.length?"📦 ":"")+labelFor(node).slice(0,30);
-    b.title=(node===selected.el?"العنصر المختار":"اختيار الحاوية دي كمجموعة: تحريكها يحرك كل اللي جواها، وتكبيرها يظبط أولادها")+" · "+selectorFor(node);
+    b.title=(node===selected.el?"العنصر المختار":"اختيار الحاوية دي كمجموعة: تحريكها يحرك كل اللي جواها، وتغيير مقاسها للحاوية بس")+" · "+selectorFor(node);
     b.onclick=()=>select(selected.frame,node,false);
     bar.append(b);
   });
@@ -1584,6 +1581,40 @@ function positionSelBox(){
       if(pad){const inset=Math.max(5,18/Math.max(.25,view.zoom));pad.style.inset=(-inset)+"px"}
     }
   });
+}
+
+function resizeSnap(frame,prop,h,cands){
+  const lines=[],labels=[];let dx=0,dy=0;
+  if(!guidesOn)return{dx,dy,lines,labels};
+  const threshold=Math.min(36,18/Math.max(.2,frame.scale*view.zoom));
+  let bestX=null,bestY=null;
+  const considerX=(d,at,kind,label,gap)=>{if(Math.abs(d)<=threshold&&(!bestX||Math.abs(d)<Math.abs(bestX.d)))bestX={d,at,kind,label,gap}};
+  const considerY=(d,at,kind,label,gap)=>{if(Math.abs(d)<=threshold&&(!bestY||Math.abs(d)<Math.abs(bestY.d)))bestY={d,at,kind,label,gap}};
+  for(const c of cands){
+    if(h.includes("e")||h.includes("w")){
+      const edge=h.includes("e")?prop.right:prop.left;
+      for(const[tn,tv]of[["left",c.left],["center",c.cx],["right",c.right]])
+        considerX(tv-edge,tv,tn==="center"?"center":"edge",c.label);
+      for(const gap of[0,8,12,16,24]){
+        if(h.includes("e"))considerX((c.left-gap)-edge,c.left-gap,"spacing",c.label,gap);
+        if(h.includes("w"))considerX((c.right+gap)-edge,c.right+gap,"spacing",c.label,gap);
+      }
+    }
+    if(h.includes("s")||h.includes("n")){
+      const edge=h.includes("s")?prop.bottom:prop.top;
+      for(const[tn,tv]of[["top",c.top],["center",c.cy],["bottom",c.bottom]])
+        considerY(tv-edge,tv,tn==="center"?"center":"edge",c.label);
+      for(const gap of[0,8,12,16,24]){
+        if(h.includes("s"))considerY((c.top-gap)-edge,c.top-gap,"spacing",c.label,gap);
+        if(h.includes("n"))considerY((c.bottom+gap)-edge,c.bottom+gap,"spacing",c.label,gap);
+      }
+    }
+  }
+  if(bestX){dx=bestX.d;lines.push({axis:"v",at:bestX.at,kind:bestX.kind});
+    labels.push({x:bestX.at,y:Math.max(14,prop.top-14),text:"🧲 "+(bestX.kind==="spacing"&&bestX.gap?"مسافة "+bestX.gap+"px من ":"محاذاة مع ")+(bestX.label||"عنصر جنبه").slice(0,28)})}
+  if(bestY){dy=bestY.d;lines.push({axis:"h",at:bestY.at,kind:bestY.kind});
+    labels.push({x:Math.max(40,prop.left),y:bestY.at,text:"🧲 "+(bestY.kind==="spacing"&&bestY.gap?"مسافة "+bestY.gap+"px من ":"محاذاة مع ")+(bestY.label||"عنصر جنبه").slice(0,28)})}
+  return{dx,dy,lines,labels};
 }
 function startHandleDrag(e,frame,h){
   if(!selected||selected.frame!==frame||mode!=="edit")return;
@@ -1628,7 +1659,7 @@ function startHandleDrag(e,frame,h){
       if(guidesOn&&!ev.altKey){
         const prop={left:h.includes("w")?start.right-w:start.left,right:h.includes("e")?start.left+w:start.right,
           top:h.includes("n")?start.bottom-hh:start.top,bottom:h.includes("s")?start.top+hh:start.bottom};
-        const snap=snapRect(frame,prop,resizeCands,null,el);
+        const snap=resizeSnap(frame,prop,h,resizeCands);
         if(h.includes("e"))w+=snap.dx;if(h.includes("w"))w-=snap.dx;
         if(h.includes("s"))hh+=snap.dy;if(h.includes("n"))hh-=snap.dy;
         guideLines=snap.lines;guideLabels=snap.labels;
@@ -1669,30 +1700,13 @@ function startHandleDrag(e,frame,h){
         const eff=siblingEffectLabel(el,beforeSizes);
         if(eff)guideLabels.push(eff);
       }
-      // Children follow the parent: proportional sizes, flow-aware.
-      if(childSnap.length&&(Math.abs(w-start.w)>1||Math.abs(hh-start.h)>1)){
-        const rw=w/Math.max(1,start.w),rh=hh/Math.max(1,start.h);
-        for(const c of childSnap){
-          const props={};
-          const flowW=c.grow>0&&c.parentKind==="flex-row";
-          const flowH=c.grow>0&&c.parentKind==="flex-column";
-          if(h.includes("e")||h.includes("w")){if(!flowW)props.width=Math.max(8,Math.round(c.w*rw))+"px"}
-          if(h.includes("s")||h.includes("n")){if(!flowH)props.height=Math.max(8,Math.round(c.h*rh))+"px"}
-          if(c.font&&((h.includes("s")||h.includes("n"))&&Math.abs(rh-1)>.02))
-            props["font-size"]=Math.max(9,Math.round(c.font*rh*10)/10)+"px";
-          if(!Object.keys(props).length)continue;
-          for(const f of targetFrames(frame)){
-            const t=f===frame?c.el:corresponding(f,c.el,selectorFor(c.el));
-            if(t)setPropsOne(f,t,props);
-          }
-        }
-        guideLabels.push({x:start.left+start.w/2,y:Math.max(14,start.top-16),
-          text:"الحاوية وأولادها ("+childSnap.length+") بيتحركوا مع بعض"});
-        autosaveSoon();
-      }
+      // Container resize changes ONLY the container. Children keep their
+      // natural size/font/icons and reflow per layout/constraints.
+      if(childSnap.length)guideLabels.push({x:start.left+start.w/2,y:Math.max(14,start.top-16),
+        text:"المقاس بيتغير للحاوية بس — اللي جواها بمقاسه الطبيعي"});
       drawGuides(frame,guideLines,guideLabels);
       if(window.showIntent)showIntent(frame,el,childSnap.length>2?
-        ["group","فاهم إنك بتكبّر المجموعة — كل اللي جواها هيتظبط بنسبته"]:
+        ["group","فاهم إنك بتغيّر مقاس الحاوية بس — اللي جواها ثابت بمقاسه الطبيعي"]:
         guideLines.length?["align","فاهم إنك بتحاذي مقاسه — لزق في المقاس المظبوط"]:
         ["room","المقاس بيتغير واللي جنبه بيوسع أو يتزنق لحظيًا"]);
       // Anchor the opposite edge by measuring the real reflowed box. In RTL
@@ -1735,7 +1749,7 @@ function fillProps(){
   else{$("#pX").value=t.x;$("#pY").value=t.y}
   $("#pRotate").value=t.rot;
   const lay=parentLayout(el);
-  if(el.children.length)$("#selInfo").textContent+="\n📦 حاوية فيها "+el.children.length+" عنصر: تحريكها يحرك الكل مع بعض، وتكبيرها يظبط أولادها بنسبهم. دوسة مزدوجة على عنصر جواها للدخول ليه.";
+  if(el.children.length)$("#selInfo").textContent+="\n📦 حاوية فيها "+el.children.length+" عنصر: تحريكها يحرك الكل مع بعض، وتغيير مقاسها ما يغيّرش مقاس اللي جواها. دوسة مزدوجة على عنصر جواها للدخول ليه.";
   $("#selInfo").textContent+="\nالجهاز: "+selected.frame.device+" · النطاق: "+(editScope==="all"?"الكل (اختياري)":"الجهاز الحالي بس")+
     "\nالتحريك: "+(layoutMode==="flow"?"داخل التخطيط ("+lay.kind+") — اللي جنبه يتوسع ويتزنق لحظيًا":"حر فوق الصفحة");
   $("#pZ").value=cs.zIndex==="auto"?"":cs.zIndex;
