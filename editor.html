@@ -72,6 +72,7 @@ iframe{border:0;display:block;background:#fff;transform-origin:top left;border-r
 .field input[type=text],.field input[type=number],.field input[type=password],.field select,.field textarea{width:100%;border:1.5px solid #9aa79d;border-radius:12px;padding:7px 9px;background:#fff}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .colorRow{display:flex;gap:6px;align-items:center}.colorRow input[type=color]{width:44px;height:36px;border:1.5px solid #9aa79d;border-radius:10px;padding:2px;background:#fff}
+#crumbBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 8px}.crumb{border:1.5px solid #9aa79d;background:#f4f7f1;border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crumb.on{background:#17201a;color:#c8f23a;border-color:#17201a}.crumbSep{color:#9aa79d;font-weight:900}
 #selInfo{direction:ltr;text-align:left;font-size:11.5px;word-break:break-all;background:#17201a;color:#d9f99d;border-radius:12px;padding:9px;margin-bottom:12px;line-height:1.6}
 .sep{border:0;border-top:2px dotted #b9c4b5;margin:14px 0}
 .wide{width:100%;margin:4px 0}
@@ -100,7 +101,7 @@ input:disabled{opacity:.45}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v75</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v76</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -144,7 +145,7 @@ input:disabled{opacity:.45}
   <button class="btn" id="helpBtn" title="اختصارات لوحة المفاتيح">؟ اختصارات</button>
   <button class="btn" id="layersBtn">الطبقات</button>
   <button class="btn" id="propsBtn">الخصائص</button>
-  <span id="saveState">محفوظ على جهازك</span>
+  <span id="saveState" title="كل تعديل بيتحفظ تلقائيًا على جهازك فورًا، وبيفضل بعد تبديل المادة أو الصفحة أو إعادة التحميل">💾 الحفظ التلقائي شغال</span>
 </header>
 <div id="kbdBar" style="background:#17201a;color:#fff;padding:5px 12px;font-size:12.5px;font-weight:700;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>⌨ الاختصارات:</span><span dir="ltr">Ctrl+Z تراجع</span><span dir="ltr">Ctrl+Shift+Z إعادة</span><span dir="ltr">Space + سحب = Pan</span><span dir="ltr">H يد · V تحديد</span><span dir="ltr">+ / − زوم</span><span dir="ltr">Shift+1 ملاءمة الكل</span><span dir="ltr">Shift+2 زوم على المختار</span><span dir="ltr">Ctrl+0 ‏100%</span><span>اسحب عنوان أي شاشة لتحريكها بحرية</span><span dir="ltr">Shift + سحب عنصر = أفقي أو رأسي فقط</span><span>التعديل للجهاز الحالي بس افتراضيًا</span><span>امسك ⠿ اسحب لتحريك العنصر، واللي جنبه هيتوسع أو يتزنق لحظيًا</span><span dir="ltr">Alt + سحب = تحريك حر</span><button id="kbdBarBtn" style="background:#c8f169;border:0;border-radius:999px;padding:2px 12px;font-weight:900">؟ كل الاختصارات</button></div>
 <main>
@@ -165,6 +166,7 @@ input:disabled{opacity:.45}
   </section>
   <aside class="props" id="propsPanel">
     <h2>خصائص العنصر</h2>
+    <div id="crumbBar" aria-label="مسار العنصر المختار"></div>
     <div id="selInfo">لسه ما اخترتش عنصر.<br>فعّل «تعديل» ودوس على أي زر أو كبسولة أو قائمة.</div>
     <div id="propForm" hidden>
       <label class="check"><input type="checkbox" id="aspectLock"> قفل نسبة العرض للارتفاع</label>
@@ -376,7 +378,31 @@ function saveView(){localStorage.setItem(LS+"-view",JSON.stringify(view));localS
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
-function save(){localStorage.setItem(LS+"-edits",JSON.stringify(edits));localStorage.setItem(LS+"-page",page);localStorage.setItem(LS+"-device",device);localStorage.setItem(LS+"-sync",syncOn?"1":"0");localStorage.setItem(LS+"-scope",editScope);localStorage.setItem(LS+"-layout",layoutMode);$("#saveState").textContent="اتحفظت على جهازك "+new Date().toLocaleTimeString("ar-EG");renderEdited()}
+let lastSavedAt=localStorage.getItem(LS+"-saved-at")||"";
+function persistEdits(){
+  try{
+    localStorage.setItem(LS+"-edits",JSON.stringify(edits));
+    localStorage.setItem(LS+"-page",page);localStorage.setItem(LS+"-device",device);
+    localStorage.setItem(LS+"-sync",syncOn?"1":"0");localStorage.setItem(LS+"-scope",editScope);
+    localStorage.setItem(LS+"-layout",layoutMode);
+    lastSavedAt=new Date().toISOString();localStorage.setItem(LS+"-saved-at",lastSavedAt);
+    const el=$("#saveState");if(el)el.textContent="✓ اتحفظ تلقائيًا "+new Date(lastSavedAt).toLocaleTimeString("ar-EG")+" · "+edits.length+" تعديل";
+    return true;
+  }catch(err){
+    const el=$("#saveState");if(el)el.textContent="⚠ الحفظ التلقائي فشل — مساحة المتصفح ممتلئة أو الحفظ مقفول";
+    return false;
+  }
+}
+let renderEditedTimer=null;
+function save(){persistEdits();renderEdited()}
+/* Immediate persist on every edit (drag/resize included); only the edited
+   list repaint is throttled, so switching course/page/reload loses nothing. */
+function autosave(){persistEdits();clearTimeout(renderEditedTimer);renderEditedTimer=setTimeout(renderEdited,250)}
+let autosaveTimer=null;
+function autosaveSoon(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosave,120)}
+addEventListener("beforeunload",persistEdits);
+addEventListener("pagehide",persistEdits);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistEdits()});
 function snapshot(){undoStack.push(JSON.stringify(edits));if(undoStack.length>80)undoStack.shift();redoStack=[];syncUndo()}
 function syncUndo(){$("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length}
 function selectorFor(el){
@@ -418,8 +444,22 @@ function editRecord(frame,el,create){
   if(!r&&create){r={page,device:frame.device,selector:sel,label:labelFor(el),props:{},origStyle:el.getAttribute("style")||"",origText:el.children.length===0?el.textContent:null};edits.push(r)}
   return r;
 }
+function findRecordEl(frame,r){
+  const doc=frame.iframe.contentDocument;if(!doc)return null;
+  let el=null;try{el=doc.querySelector(r.selector)}catch(e){}
+  if(el)return el;
+  // Course/page switch re-renders the DOM and nth-of-type paths can shift.
+  // Fall back to a unique element with the same tag + exact visible text.
+  const m=/^([a-z0-9]+) · (.+)$/.exec(r.label||"");
+  if(m){
+    const cands=[...doc.querySelectorAll(m[1])].filter(x=>(x.innerText||x.value||"").trim().replace(/\s+/g," ")===m[2]);
+    if(cands.length===1)return cands[0];
+  }
+  return null;
+}
+let applyingEdits=false;
 function applyRecord(frame,r){
-  let el;try{el=frame.iframe.contentDocument.querySelector(r.selector)}catch(e){}
+  const el=findRecordEl(frame,r);
   if(!el)return null;
   // Reset to the element's original inline style first: deleted props (e.g.
   // an old transform during handle drag) otherwise linger inline and make
@@ -431,7 +471,22 @@ function applyRecord(frame,r){
   if(r.flow&&typeof applyFlowRecord==="function")applyFlowRecord(frame,r,el);
   return el;
 }
-function applyAll(frame){edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>{const el=applyRecord(frame,r);if(el&&r.convert&&typeof convertPreview==="function")convertPreview(frame,el,r.convert.to,r.convert)})}
+function applyAll(frame){
+  const wasApplying=applyingEdits;applyingEdits=true;
+  try{edits.filter(e=>e.page===page&&e.device===frame.device).forEach(r=>{const el=applyRecord(frame,r);if(el&&r.convert&&typeof convertPreview==="function")convertPreview(frame,el,r.convert.to,r.convert)})}
+  finally{applyingEdits=wasApplying}
+}
+/* The app re-renders its DOM in place when switching course/tab/page, which
+   used to wipe every applied edit visually (they were saved, just never
+   re-applied). Watch for that and re-apply this device's edits at once. */
+function scheduleReapply(frame){
+  if(applyingEdits||!edits.some(e=>e.page===page&&e.device===frame.device))return;
+  clearTimeout(frame._reapplyTimer);
+  frame._reapplyTimer=setTimeout(()=>{
+    if(!frame.iframe.contentDocument)return;
+    applyAll(frame);positionSelBox();
+  },90);
+}
 function parseTransform(v){
   const t=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(v||"");
   const r=/rotate\((-?[\d.]+)deg\)/.exec(v||"");
@@ -494,7 +549,7 @@ function setProps(frame,el,props,record=true){
     const target=f===frame?el:corresponding(f,el,sel);
     if(target){const r=setPropsOne(f,target,props);if(f===frame)out=r}
   }
-  save();positionSelBox();
+  autosave();positionSelBox();
   return out;
 }
 function setProp(frame,el,prop,value,record=true){
@@ -512,11 +567,17 @@ function guideCandidates(frame,exclude){
   const doc=frame.iframe.contentDocument,win=doc.defaultView,out=[];
   const add=(r,label)=>{if(r&&r.width>0&&r.height>0)out.push({left:r.left,right:r.right,top:r.top,bottom:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,label})};
   add({left:0,right:win.innerWidth,top:0,bottom:win.innerHeight},"الشاشة");
+  // Parent chain + siblings first: these are the boxes a drag must snap to.
+  for(const x of exclude){
+    let anc=x.parentElement;
+    while(anc&&anc!==doc.body){add(anc.getBoundingClientRect(),"الحاوية الأب · "+labelFor(anc));anc=anc.parentElement}
+    if(x.parentElement)[...x.parentElement.children].forEach(sib=>{if(sib!==x)add(sib.getBoundingClientRect(),labelFor(sib))});
+  }
   const els=doc.querySelectorAll("body *");
   let n=0;
   for(const el of els){
     if(n>=320)break;
-    if(exclude.some(x=>x===el||x.contains(el)||el.contains(x)))continue;
+    if(exclude.some(x=>x===el||x.contains(el)))continue; // ancestors stay: snap to parent edges/centre
     const r=el.getBoundingClientRect();
     if(r.width<8||r.height<8||r.bottom<0||r.top>win.innerHeight||r.right<0||r.left>win.innerWidth)continue;
     const cs=win.getComputedStyle(el);
@@ -544,10 +605,11 @@ function drawGuides(frame,lines,labels){
   }
 }
 /* Snap a proposed rect. Returns adjusted dx,dy plus guide drawing data. */
-function snapRect(frame,rect,cands,axisLock){
+function snapRect(frame,rect,cands,axisLock,el){
   const lines=[],labels=[];let dx=0,dy=0;
   if(!guidesOn)return{dx,dy,lines,labels};
-  const threshold=8/Math.max(.35,frame.scale);
+  // ~14 screen px of magnetism whatever the workspace zoom is.
+  const threshold=Math.min(30,14/Math.max(.2,frame.scale*view.zoom));
   const xFeats=[["left",rect.left],["center",(rect.left+rect.right)/2],["right",rect.right]];
   const yFeats=[["top",rect.top],["center",(rect.top+rect.bottom)/2],["bottom",rect.bottom]];
   let bestX=null,bestY=null;
@@ -568,13 +630,32 @@ function snapRect(frame,rect,cands,axisLock){
       if(Math.abs(dT)<=threshold&&(!bestY||Math.abs(dT)<Math.abs(bestY.d)))bestY={d:dT,at:c.top-gap,kind:"spacing",gap,label:c.label};
     }
   }
+  // Pinned constraints are strong anchors: dragging near the pinned
+  // position snaps exactly onto it, with a visible 📌 label.
+  if(el){
+    const rec=editRecord(frame,el,false),c=rec&&rec.constraints;
+    const parent=el.parentElement?el.parentElement.getBoundingClientRect():null;
+    if(c&&parent){
+      const strong=threshold*1.9;
+      const wantX=c.h==="left"?parent.left+(c.gapLeft||0)-rect.left
+        :c.h==="right"?(parent.right-(c.gapRight||0))-rect.right
+        :c.h==="center"?(parent.left+parent.right)/2-(rect.left+rect.right)/2:null;
+      const wantY=c.v==="top"?parent.top+(c.gapTop||0)-rect.top
+        :c.v==="bottom"?(parent.bottom-(c.gapBottom||0))-rect.bottom
+        :c.v==="center"?(parent.top+parent.bottom)/2-(rect.top+rect.bottom)/2:null;
+      if(wantX!=null&&Math.abs(wantX)<=strong)
+        bestX={d:wantX,at:rect.left+wantX,kind:"constraint",label:"📌 قيد: "+(CONSTRAINT_LABELS[c.h]||c.h)};
+      if(wantY!=null&&Math.abs(wantY)<=strong)
+        bestY={d:wantY,at:rect.top+wantY,kind:"constraint",label:"📌 قيد: "+(CONSTRAINT_LABELS[c.v]||c.v)};
+    }
+  }
   // 8px design grid fallback
   if(!bestX){const g=Math.round(rect.left/8)*8,d=g-rect.left;if(Math.abs(d)<=3)bestX={d,at:g,kind:"grid",label:"شبكة 8"}}
   if(!bestY){const g=Math.round(rect.top/8)*8,d=g-rect.top;if(Math.abs(d)<=3)bestY={d,at:g,kind:"grid",label:"شبكة 8"}}
   if(bestX&&axisLock!=="v"){dx=bestX.d;lines.push({axis:"v",at:bestX.at,kind:bestX.kind});
-    labels.push({x:bestX.at,y:Math.max(14,rect.top-12),text:bestX.kind==="spacing"?"مسافة "+bestX.gap+"px":bestX.kind==="center"?"منتصف":"محاذاة"})}
+    labels.push({x:bestX.at,y:Math.max(14,rect.top-12),text:bestX.kind==="constraint"?bestX.label:bestX.kind==="spacing"?"مسافة "+bestX.gap+"px":bestX.kind==="center"?"منتصف":"محاذاة"})}
   if(bestY&&axisLock!=="h"){dy=bestY.d;lines.push({axis:"h",at:bestY.at,kind:bestY.kind});
-    labels.push({x:Math.max(34,rect.left-8),y:bestY.at,text:bestY.kind==="spacing"?"مسافة "+bestY.gap+"px":bestY.kind==="center"?"منتصف":"محاذاة"})}
+    labels.push({x:Math.max(34,rect.left-8),y:bestY.at,text:bestY.kind==="constraint"?bestY.label:bestY.kind==="spacing"?"مسافة "+bestY.gap+"px":bestY.kind==="center"?"منتصف":"محاذاة"})}
   // Live measurements to nearest neighbours / screen edges.
   const r2={left:rect.left+dx,right:rect.right+dx,top:rect.top+dy,bottom:rect.bottom+dy};
   let nearL=null,nearR=null,nearT=null,nearB=null;
@@ -615,6 +696,18 @@ function buildFrames(){
     iframe.addEventListener("load",()=>{wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true)});
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
     selBox.querySelectorAll(".grabHandle,.hitPad").forEach(g=>g.addEventListener("pointerdown",e=>startGrabDrag(e,frame)));
+    // The hit pad covers the selected container, so double-click-to-enter
+    // must be handled here: pick the real child under the pointer.
+    selBox.addEventListener("dblclick",e=>{
+      if(mode!=="edit"||!selected||selected.frame!==frame)return;
+      e.preventDefault();e.stopPropagation();
+      const br=frame.box.getBoundingClientRect(),k=frame.scale*view.zoom;
+      const doc=frame.iframe.contentDocument;if(!doc)return;
+      const el=doc.elementFromPoint((e.clientX-br.left)/k,(e.clientY-br.top)/k);
+      if(el&&el!==selected.el&&selected.el.contains(el)){
+        select(frame,el,false);toast("دخلت للعنصر: "+labelFor(el));
+      }
+    });
   }
   layoutFrames(false);
   syncDeviceUI(false);
@@ -799,17 +892,37 @@ function startElementDrag(frame,el,origin,attach,forceFree){
     origParent:el.parentElement,
     origParentRect:el.parentElement?el.parentElement.getBoundingClientRect():null};
   if(!free){
-    // Calibrate margin direction (RTL flex rows move opposite to LTR).
-    const keepL=el.style.marginLeft,keepT=el.style.marginTop,r0=el.getBoundingClientRect();
-    el.style.setProperty("margin-left",(state.baseML+12)+"px","important");
-    const dxp=el.getBoundingClientRect().left-r0.left;
-    el.style.setProperty("margin-top",(state.baseMT+12)+"px","important");
-    const dyp=el.getBoundingClientRect().top-r0.top;
-    if(keepL)el.style.marginLeft=keepL;else el.style.removeProperty("margin-left");
-    if(keepT)el.style.marginTop=keepT;else el.style.removeProperty("margin-top");
-    const rec=editRecord(frame,el,false);
-    if(rec){if(rec.props["margin-left"])el.style.setProperty("margin-left",rec.props["margin-left"],"important");
-            if(rec.props["margin-top"])el.style.setProperty("margin-top",rec.props["margin-top"],"important")}
+    // Calibrate which margin actually moves the box. RTL flex rows move
+    // opposite to LTR, and a fixed-width block card ignores margin-left
+    // entirely (over-constrained) — margin-right is the one that works.
+    const rec0=editRecord(frame,el,false);
+    const restoreMargins=()=>{
+      ["margin-left","margin-right","margin-top","margin-bottom"].forEach(k=>{
+        if(rec0&&rec0.props[k])el.style.setProperty(k,rec0.props[k],"important");
+        else el.style.removeProperty(k);
+      });
+    };
+    const probe=(prop,base,axis)=>{
+      restoreMargins();
+      const r0=el.getBoundingClientRect();
+      el.style.setProperty(prop,(base+14)+"px","important");
+      const r1=el.getBoundingClientRect();
+      restoreMargins();
+      return axis==="x"?r1.left-r0.left:r1.top-r0.top;
+    };
+    const cs0=win.getComputedStyle(el);
+    let dxp=probe("margin-left",parseFloat(cs0.marginLeft)||0,"x");
+    state.propX="margin-left";state.baseX=parseFloat(cs0.marginLeft)||0;
+    if(Math.abs(dxp)<=1){
+      const d2=probe("margin-right",parseFloat(cs0.marginRight)||0,"x");
+      if(Math.abs(d2)>1){dxp=d2;state.propX="margin-right";state.baseX=parseFloat(cs0.marginRight)||0}
+    }
+    let dyp=probe("margin-top",parseFloat(cs0.marginTop)||0,"y");
+    state.propY="margin-top";state.baseY=parseFloat(cs0.marginTop)||0;
+    if(Math.abs(dyp)<=1){
+      const d2=probe("margin-bottom",parseFloat(cs0.marginBottom)||0,"y");
+      if(Math.abs(d2)>1){dyp=d2;state.propY="margin-bottom";state.baseY=parseFloat(cs0.marginBottom)||0}
+    }
     state.signX=dxp>1?1:dxp<-1?-1:0;
     state.signY=dyp>1?1:dyp<-1?-1:0;
     el.style.outline="2.5px solid #65a30d";el.style.outlineOffset="2px";
@@ -826,10 +939,13 @@ function startElementDrag(frame,el,origin,attach,forceFree){
     const useFree=free||ev.altKey;
     const r0=starts[0].r;
     const proposed={left:r0.left+dx,right:r0.right+dx,top:r0.top+dy,bottom:r0.bottom+dy};
-    const snap=snapRect(frame,proposed,cands,state.axisLock);
+    const snap=snapRect(frame,proposed,cands,state.axisLock,el);
     const lines=[...snap.lines],labels=[...snap.labels];
+    // Snap applies in BOTH modes. v75 computed it in flow mode and threw
+    // it away, so guides showed but nothing ever constrained the drag.
+    dx+=snap.dx;dy+=snap.dy;
+    if(state.axisLock==="h")dy=0;if(state.axisLock==="v")dx=0;
     if(useFree){
-      dx+=snap.dx;dy+=snap.dy;
       if(state.axisLock==="h")dy=0;if(state.axisLock==="v")dx=0;
       starts.forEach(st=>setTransform(frame,st.el,st.t.x+dx,st.t.y+dy,st.t.rot,false));
     }else{
@@ -887,14 +1003,15 @@ function startElementDrag(frame,el,origin,attach,forceFree){
         }
       }
       // 3) Continuous margin move: siblings grow/shrink as you drag.
-      const ml=state.baseML+(state.signX?dx*state.signX:0);
-      const mt=state.baseMT+(state.signY?dy*state.signY:0);
+      const ml=(state.baseX??state.baseML)+(state.signX?dx*state.signX:0);
+      const mt=(state.baseY??state.baseMT)+(state.signY?dy*state.signY:0);
+      const propX=state.propX||"margin-left",propY=state.propY||"margin-top";
       const r=editRecord(frame,el,true);
-      r.props["margin-left"]=Math.round(ml)+"px";
-      r.props["margin-top"]=Math.round(mt)+"px";
+      r.props[propX]=Math.round(ml)+"px";
+      r.props[propY]=Math.round(mt)+"px";
       delete r.props.transform;
-      el.style.setProperty("margin-left",r.props["margin-left"],"important");
-      el.style.setProperty("margin-top",r.props["margin-top"],"important");
+      el.style.setProperty(propX,r.props[propX],"important");
+      el.style.setProperty(propY,r.props[propY],"important");
       el.style.removeProperty("transform");
       recordFlow(frame,el,state.orig);
       mirrorFlow(frame,el,state.orig,ml,mt);
@@ -903,6 +1020,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       if(state.axisLock)labels.push({x:ev.x,y:ev.y-34,text:state.axisLock==="h"?"↔ أفقي فقط":"↕ رأسي فقط"});
     }
     drawGuides(frame,lines,labels);
+    autosaveSoon();
     positionSelBox();fillProps();
   };
   const up=()=>{
@@ -951,7 +1069,22 @@ function wireFrame(frame){
     if(doc._suppressClickUntil&&Date.now()<doc._suppressClickUntil){e.preventDefault();e.stopPropagation();return}
     if(mode!=="edit")return;
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    // A selected container is a group: clicking a child inside it keeps
+    // the whole container selected (drag moves everything together).
+    // Double-click enters the child; the breadcrumb jumps to any parent.
+    if(!e.shiftKey&&selected&&selected.frame===frame&&selected.el!==e.target&&
+       selected.el.children.length&&selected.el.contains(e.target)){
+      positionSelBox();fillProps();
+      toast("الحاوية مختارة كمجموعة — اسحبها لتحريك الكل، ودوسة مزدوجة للدخول لعنصر جواها");
+      return;
+    }
     select(frame,e.target,e.shiftKey);
+  },true);
+  doc.addEventListener("dblclick",e=>{
+    if(mode!=="edit")return;
+    e.preventDefault();e.stopPropagation();
+    select(frame,e.target,false);
+    toast("دخلت للعنصر: "+labelFor(e.target));
   },true);
   doc.addEventListener("submit",e=>{if(mode==="edit")e.preventDefault()},true);
   // drag to move: flow-aware by default, free with Alt or free mode
@@ -967,6 +1100,18 @@ function wireFrame(frame){
     },e.altKey);
   },true);
   wireSync(frame,doc);
+  try{
+    const reapplyObs=new MutationObserver(muts=>{
+      if(applyingEdits)return;
+      const relevant=muts.some(m=>{
+        if(m.type==="attributes")return m.attributeName==="class"||m.attributeName==="hidden";
+        return [...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&
+          !n.hasAttribute("data-editor-added")&&!n.hasAttribute("data-editor-converted-for")&&n.id!=="hadro-editor-style");
+      });
+      if(relevant)scheduleReapply(frame);
+    });
+    reapplyObs.observe(doc.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]});
+  }catch(e){}
   doc.addEventListener("scroll",positionSelBox,true);
   const kd=e=>{if(window.handleShortcut)window.handleShortcut(e)};
   doc.addEventListener("keydown",kd,true);
@@ -996,22 +1141,102 @@ function markEcho(el,kind){if(!el)return;let m=syncEcho.get(el);if(!m){m={};sync
 function isEcho(el,kind){const m=el&&syncEcho.get(el);return !!(m&&Date.now()<(m[kind]||0))}
 function dangerousAction(el){
   if(!el)return true;
-  if(el.type==="submit"||el.getAttribute("type")==="submit")return true;
+  // A plain <button> defaults to type=submit in the DOM even outside any
+  // form; treating that as dangerous blocked ordinary browsing sync
+  // (course picks, tabs). Only a real form submit is dangerous.
+  if(el.type==="submit"&&el.form)return true;
   const href=el.getAttribute&&el.getAttribute("href");
   if(href&&(/^(javascript:|mailto:|tel:)/i.test(href)||/^https?:\/\//i.test(href)&&!href.includes(location.host)))return true;
   if(el.hasAttribute&&el.hasAttribute("download"))return true;
   const txt=((el.innerText||el.value||"")+" "+(el.getAttribute("aria-label")||"")+" "+(el.title||"")+" "+[...el.attributes].map(a=>a.name+"="+a.value).join(" ")).trim();
   return /حفظ|إرسال|ارسال|حذف|تأكيد|تاكيد|اعتماد|موافقة|رفض|تسجيل الدخول|دخول|خروج|رفع|نشر|دفع|شراء|إلغاء الاشتراك|save|submit|delete|confirm|approve|reject|login|logout|upload|publish|pay/i.test(txt);
 }
+/* State-based sync: never replay a toggle click blindly. v75 mirrored the
+   click AND the class change, so opening a dropdown on desktop closed it
+   on the other two screens. Now the source state is read after the app
+   handled the click, and each target is driven to that same state once. */
+function popupFor(el){
+  const doc=el.ownerDocument;
+  const controls=el.getAttribute&&el.getAttribute("aria-controls");
+  if(controls){const n=doc.getElementById(controls);if(n)return n}
+  const key=el.dataset&&(el.dataset.open||el.dataset.pop||el.dataset.target);
+  if(key){const n=doc.querySelector('[data-pop="'+CSS.escape(key)+'"]')||doc.getElementById(key);if(n)return n}
+  if(el.tagName==="SUMMARY"&&el.parentElement&&el.parentElement.tagName==="DETAILS")return el.parentElement;
+  const near=el.parentElement?el.parentElement.querySelector(':scope > .pop,:scope > .sht,:scope > [data-pop],:scope > [role="menu"],:scope > .menu,:scope > .dropdown-menu'):null;
+  if(near&&near!==el)return near;
+  const sib=el.nextElementSibling;
+  if(sib&&sib.matches&&sib.matches('.pop,.sht,[data-pop],[role="menu"],.menu,.dropdown-menu,.popover'))return sib;
+  return null;
+}
+function isToggleLike(el){
+  return el.tagName==="SUMMARY"||el.hasAttribute("aria-haspopup")||el.hasAttribute("aria-expanded")||
+    el.hasAttribute("aria-controls")||el.hasAttribute("aria-pressed")||el.hasAttribute("aria-selected")||
+    el.hasAttribute("aria-checked")||!!(el.dataset&&(el.dataset.open||el.dataset.pop))||
+    /(^|\s)(dd|dropdown|tab|chip|toggle|switch)(\s|$)/.test(el.className||"")||!!popupFor(el);
+}
+function openState(el){
+  if(!el)return null;
+  if(el.tagName==="DETAILS")return !!el.open;
+  const pop=popupFor(el);
+  if(pop){
+    if(pop.tagName==="DETAILS")return !!pop.open;
+    const cs=pop.ownerDocument.defaultView.getComputedStyle(pop);
+    const r=pop.getBoundingClientRect();
+    return !pop.hidden&&cs.display!=="none"&&cs.visibility!=="hidden"&&+cs.opacity!==0&&r.width>0&&r.height>0;
+  }
+  const exp=el.getAttribute("aria-expanded");
+  if(exp!=null)return exp==="true";
+  return null;
+}
+function stateSignature(el){
+  const open=openState(el);
+  return JSON.stringify({
+    open,
+    expanded:el.getAttribute("aria-expanded"),selected:el.getAttribute("aria-selected"),
+    pressed:el.getAttribute("aria-pressed"),checked:el.getAttribute("aria-checked"),
+    cls:["on","active","selected","open","show"].filter(c=>el.classList.contains(c)).join(",")
+  });
+}
+function driveToState(frame,target,desiredOpen,desiredSig){
+  const nowOpen=openState(target);
+  if(desiredOpen!=null&&nowOpen===desiredOpen&&stateSignature(target)===desiredSig)return;
+  if(desiredOpen==null&&stateSignature(target)===desiredSig)return;
+  markEcho(target,"click");
+  try{target.click()}catch(e){}
+  // Verify once; if the app still disagrees, set the state directly
+  // (idempotent) instead of clicking again and toggling it back.
+  setTimeout(()=>{
+    if(desiredOpen!=null&&openState(target)===desiredOpen)return;
+    if(desiredOpen==null)return;
+    const pop=popupFor(target);
+    if(target.tagName==="DETAILS")target.open=desiredOpen;
+    if(pop){
+      if(pop.tagName==="DETAILS")pop.open=desiredOpen;
+      pop.hidden=!desiredOpen;
+      pop.classList.toggle("on",desiredOpen);
+      pop.classList.toggle("open",desiredOpen);
+      pop.classList.toggle("show",desiredOpen);
+    }
+    if(target.hasAttribute("aria-expanded"))target.setAttribute("aria-expanded",String(desiredOpen));
+    markEcho(target,"class");if(pop)markEcho(pop,"class");
+  },90);
+}
 function mirrorClick(sourceFrame,el){
   if(!syncOn||mode==="edit"||dangerousAction(el))return;
   const sel=selectorFor(el);
-  frames.filter(f=>f!==sourceFrame).forEach(f=>{
-    const target=corresponding(f,el,sel);
-    if(!target)return;
-    markEcho(target,"click");
-    setTimeout(()=>{try{target.click()}catch(e){}},40);
-  });
+  const toggle=isToggleLike(el);
+  // Wait for the app's own handler, then read the resulting state.
+  setTimeout(()=>{
+    if(!syncOn||mode==="edit")return;
+    const desiredOpen=toggle?openState(el):null;
+    const desiredSig=stateSignature(el);
+    frames.filter(f=>f!==sourceFrame).forEach(f=>{
+      const target=corresponding(f,el,sel);
+      if(!target||dangerousAction(target))return;
+      if(toggle)driveToState(f,target,desiredOpen,desiredSig);
+      else{markEcho(target,"click");try{target.click()}catch(e){}}
+    });
+  },toggle?90:40);
 }
 function wireSync(frame,doc){
   if(doc._syncWired)return;doc._syncWired=true;
@@ -1044,7 +1269,7 @@ function wireSync(frame,doc){
   };
   doc.addEventListener("change",mirrorValue,true);
   let inputTimer=null;
-  doc.addEventListener("input",e=>{clearTimeout(inputTimer);inputTimer=setTimeout(()=>mirrorValue(e),280)},true);
+  doc.addEventListener("input",e=>{clearTimeout(inputTimer);inputTimer=setTimeout(()=>mirrorValue(e),120)},true);
   doc.addEventListener("scroll",e=>{
     positionSelBox();
     if(!syncOn)return;
@@ -1075,12 +1300,16 @@ function wireSync(frame,doc){
             markEcho(d.body,"class");d.body.className=el.className;d.body.classList.toggle("hadro-editor-frozen",frozen)});
           return;
         }
-        if(!el.matches||!el.matches('dialog,details,[role=dialog],[aria-expanded],[aria-selected],.sheet,.modal,.popup,.popover,[class*="sheet"],[class*="modal"],[class*="dialog"],[class*="popup"],[class*="menu"]'))return;
+        if(!el.matches||!el.matches('dialog,details,[role=dialog],[aria-expanded],[aria-selected],[aria-pressed],[aria-checked],.sheet,.modal,.popup,.popover,.pop,.sht,[data-pop],[class*="sheet"],[class*="modal"],[class*="dialog"],[class*="popup"],[class*="menu"]'))return;
         const sel=selectorFor(el);
         frames.filter(f=>f!==frame).forEach(f=>{
           const t=corresponding(f,el,sel);if(!t)return;
           markEcho(t,m.attributeName);
-          if(m.attributeName==="class")t.className=el.className;
+          if(m.attributeName==="class"){
+            // State classes only: wholesale className copies wipe
+            // device-specific classes and can invert responsive state.
+            ["on","open","show","visible","active","selected"].forEach(c=>t.classList.toggle(c,el.classList.contains(c)));
+          }
           else if(m.attributeName==="hidden")t.hidden=el.hidden;
           else if(m.attributeName==="open")t.open=el.open;
           else t.setAttribute(m.attributeName,el.getAttribute(m.attributeName));
@@ -1126,9 +1355,33 @@ function select(frame,el,add=false){
     if(!selectionSet.length)selectionSet=[{frame,el}];
   }else selectionSet=[{frame,el}];
   selected={frame,el,selector:selectorFor(el)};
-  frame.selBox.querySelector(".tag").textContent=labelFor(el)+(selectionSet.length>1?` (+${selectionSet.length-1})`:"");
+  const kidCount=el.children.length;
+  frame.selBox.querySelector(".tag").textContent=(kidCount?"📦 حاوية · "+kidCount+" عنصر جواها · ":"")+labelFor(el)+(selectionSet.length>1?` (+${selectionSet.length-1})`:"");
+  renderBreadcrumb();
   positionSelBox();fillProps();renderLayers();
   if(innerWidth<=900)$("#propsPanel").classList.add("open");
+}
+function renderBreadcrumb(){
+  const bar=$("#crumbBar");if(!bar)return;bar.innerHTML="";
+  if(!selected){bar.innerHTML='<span class="hint" style="padding:4px 10px">دوس على عنصر، أو اختر الحاوية الأب من هنا لتحريك الكل مع بعض</span>';return}
+  const chain=[];let n=selected.el;
+  while(n&&n.tagName!=="BODY"&&chain.length<7){chain.unshift(n);n=n.parentElement}
+  chain.forEach((node,i)=>{
+    if(i){const sep=document.createElement("span");sep.className="crumbSep";sep.textContent="›";bar.append(sep)}
+    const b=document.createElement("button");b.type="button";
+    b.className="crumb"+(node===selected.el?" on":"");
+    b.textContent=(node.children.length?"📦 ":"")+labelFor(node).slice(0,30);
+    b.title=(node===selected.el?"العنصر المختار":"اختيار الحاوية دي كمجموعة: تحريكها يحرك كل اللي جواها، وتكبيرها يظبط أولادها")+" · "+selectorFor(node);
+    b.onclick=()=>select(selected.frame,node,false);
+    bar.append(b);
+  });
+  const parent=selected.el.parentElement;
+  if(parent&&parent.tagName!=="BODY"){
+    const up=document.createElement("button");up.type="button";up.className="crumb";
+    up.textContent="⬆ اختيار الأب كمجموعة";
+    up.onclick=()=>select(selected.frame,parent,false);
+    bar.append(up);
+  }
 }
 function positionSelBox(){
   if(!selected){frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});return}
@@ -1171,6 +1424,16 @@ function startHandleDrag(e,frame,h){
   let snapped=false;
   const resizeCands=guideCandidates(frame,[el]);
   const beforeSizes=siblingSizes(el);
+  // Direct children snapshot: resizing a parent container adjusts its
+  // children proportionally (flow children with flex-grow reflow instead).
+  // All descendants, not just direct children: a card's buttons usually
+  // sit inside a row div, and they must scale with the card too.
+  const childSnap=[...el.querySelectorAll("*")].map(c=>{
+    const r=c.getBoundingClientRect(),cs=c.ownerDocument.defaultView.getComputedStyle(c);
+    return{el:c,w:r.width,h:r.height,font:parseFloat(cs.fontSize)||0,
+      grow:parseFloat(cs.flexGrow)||0,parentKind:parentLayout(c).kind,
+      visible:r.width>0&&r.height>0&&cs.display!=="none"&&!c.hasAttribute("data-editor-added")};
+  }).filter(c=>c.visible);
   frame.iframe.style.pointerEvents="none"; // keep pointermove in parent while dragging over iframe
   const move=ev=>{
     if(!snapped){snapshot();snapped=true}
@@ -1187,14 +1450,26 @@ function startHandleDrag(e,frame,h){
       if($("#aspectLock").checked||ev.shiftKey){
         if(h==="n"||h==="s")w=hh*ratio;else hh=w/ratio;
       }
-      // Snap the moving edge(s) to smart guides / grid.
+      // Snap the moving edge(s) to smart guides / grid / pinned constraints.
+      let guideLines=[],guideLabels=[];
       if(guidesOn&&!ev.altKey){
         const prop={left:h.includes("w")?start.right-w:start.left,right:h.includes("e")?start.left+w:start.right,
           top:h.includes("n")?start.bottom-hh:start.top,bottom:h.includes("s")?start.top+hh:start.bottom};
-        const snap=snapRect(frame,prop,resizeCands,null);
+        const snap=snapRect(frame,prop,resizeCands,null,el);
         if(h.includes("e"))w+=snap.dx;if(h.includes("w"))w-=snap.dx;
         if(h.includes("s"))hh+=snap.dy;if(h.includes("n"))hh-=snap.dy;
-        drawGuides(frame,snap.lines,snap.labels);
+        guideLines=snap.lines;guideLabels=snap.labels;
+      }
+      // Pinned size constraints win during the handle drag itself.
+      const crec=editRecord(frame,el,false),cc=crec&&crec.constraints;
+      const par=el.parentElement?el.parentElement.getBoundingClientRect():null;
+      if(cc&&par){
+        if(cc.h==="scale"&&cc.pctW)w=par.width*cc.pctW/100;
+        if(cc.h==="both")w=Math.max(8,par.width-(cc.gapLeft||0)-(cc.gapRight||0));
+        if(cc.v==="scale"&&cc.pctH)hh=par.height*cc.pctH/100;
+        if(cc.v==="both")hh=Math.max(8,par.height-(cc.gapTop||0)-(cc.gapBottom||0));
+        if(cc.h||cc.v)guideLabels.push({x:start.left,y:Math.max(14,start.top-16),
+          text:"📌 قيد شغال: "+[cc.h&&CONSTRAINT_LABELS[cc.h],cc.v&&CONSTRAINT_LABELS[cc.v]].filter(Boolean).join(" · ")});
       }
       w=Math.max(8,Math.round(w));hh=Math.max(8,Math.round(hh));
       const flowResize=layoutMode==="flow"&&parentLayout(el).kind!=="none";
@@ -1214,8 +1489,30 @@ function startHandleDrag(e,frame,h){
             setProps(frame,parent,{"min-width":needW+"px"},false);
         }
         const eff=siblingEffectLabel(el,beforeSizes);
-        if(eff)drawGuides(frame,[],[eff]);
+        if(eff)guideLabels.push(eff);
       }
+      // Children follow the parent: proportional sizes, flow-aware.
+      if(childSnap.length&&(Math.abs(w-start.w)>1||Math.abs(hh-start.h)>1)){
+        const rw=w/Math.max(1,start.w),rh=hh/Math.max(1,start.h);
+        for(const c of childSnap){
+          const props={};
+          const flowW=c.grow>0&&c.parentKind==="flex-row";
+          const flowH=c.grow>0&&c.parentKind==="flex-column";
+          if(h.includes("e")||h.includes("w")){if(!flowW)props.width=Math.max(8,Math.round(c.w*rw))+"px"}
+          if(h.includes("s")||h.includes("n")){if(!flowH)props.height=Math.max(8,Math.round(c.h*rh))+"px"}
+          if(c.font&&((h.includes("s")||h.includes("n"))&&Math.abs(rh-1)>.02))
+            props["font-size"]=Math.max(9,Math.round(c.font*rh*10)/10)+"px";
+          if(!Object.keys(props).length)continue;
+          for(const f of targetFrames(frame)){
+            const t=f===frame?c.el:corresponding(f,c.el,selectorFor(c.el));
+            if(t)setPropsOne(f,t,props);
+          }
+        }
+        guideLabels.push({x:start.left+start.w/2,y:Math.max(14,start.top-16),
+          text:"الحاوية وأولادها ("+childSnap.length+") بيتحركوا مع بعض"});
+        autosaveSoon();
+      }
+      drawGuides(frame,guideLines,guideLabels);
       // Anchor the opposite edge by measuring the real reflowed box. In RTL
       // a wider box often grows leftwards by itself, so precomputed translate
       // compensation double-moved it and the resize looked fake.
@@ -1256,6 +1553,7 @@ function fillProps(){
   else{$("#pX").value=t.x;$("#pY").value=t.y}
   $("#pRotate").value=t.rot;
   const lay=parentLayout(el);
+  if(el.children.length)$("#selInfo").textContent+="\n📦 حاوية فيها "+el.children.length+" عنصر: تحريكها يحرك الكل مع بعض، وتكبيرها يظبط أولادها بنسبهم. دوسة مزدوجة على عنصر جواها للدخول ليه.";
   $("#selInfo").textContent+="\nالجهاز: "+selected.frame.device+" · النطاق: "+(editScope==="all"?"الكل (اختياري)":"الجهاز الحالي بس")+
     "\nالتحريك: "+(layoutMode==="flow"?"داخل التخطيط ("+lay.kind+") — اللي جنبه يتوسع ويتزنق لحظيًا":"حر فوق الصفحة");
   $("#pZ").value=cs.zIndex==="auto"?"":cs.zIndex;
