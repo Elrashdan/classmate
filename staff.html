@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b412"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b413"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b412">
+<link rel="stylesheet" href="hd-2.css?v=b413">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b412"></script>
+<script src="common.js?v=b413"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b412"></script>
+<script src="timetable.js?v=b413"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b412"></script>
+<script src="hd.js?v=b413"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -830,6 +830,17 @@
   // تكليف «تسليم» اتعمل لجمع الملفات بس: مفيش ولا درجة فيه، والدرجات رُصدت في تكليف تاني بعده في نفس المادة
   const collectOnly = t => !Object.values(D.subs[t.id] || {}).some(x => x.grade != null)
     && D.tasks.some(m => m.id !== t.id && m.mode !== "submit" && m.due_at && t.due_at && new Date(m.due_at) >= new Date(t.due_at) && Object.values(D.subs[m.id] || {}).some(x => x.grade != null));
+  // تعريف واحد لعدّاد «تسليمات بحاجة إلى تصحيح»: تسليم فعلي من طالب مسجل في
+  // كشف التكليف، بلا درجة، وغير مرفوض، في تكليف تسليم غير تجميعي فقط.
+  // لا يدخل الرصد اليدوي ولا التسليم اليتيم ولا المرفوض في هذا العدد.
+  function exactUngradedTasks() {
+    if (!D || !D.tasks || !D.enroll) return null;
+    return D.tasks.filter(t => t.mode === "submit" && !collectOnly(t)).map(t => {
+      const rows = taskRows(t).filter(e => { const x = subOf(t, e.student_code); return x && x.submitted_at && x.grade == null && !x.rejected_at; });
+      return { t, n: rows.length, codes: rows.slice(0, 5).map(e => e.student_code), since: rows.map(e => subOf(t, e.student_code).submitted_at).sort()[0] || null };
+    }).filter(x => x.n);
+  }
+  const exactUngradedCount = () => { const l = exactUngradedTasks(); return l ? l.reduce((a, x) => a + x.n, 0) : null; };
   // تقويم 3 أسابيع (من السبت) بمواعيد التسليم
   const AR_D = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
   function calHtml(tasks) {
@@ -908,7 +919,7 @@
     if (k === "tasks") {
       if (!D.tasks.length) return "";
       const now = Date.now(), nx = D.tasks.filter(t => t.due_at && new Date(t.due_at) > now).sort((a, b) => new Date(a.due_at) - new Date(b.due_at))[0];
-      const ung = D.tasks.filter(t => t.mode === "submit" && !collectOnly(t)).reduce((s, t) => s + Object.values(D.subs[t.id] || {}).filter(x => x.submitted_at && x.grade == null).length, 0);
+      const ung = exactUngradedCount() || 0;
       const ap = (D.appeals || []).filter(a => a.status === "pending").length;
       const days = nx ? Math.ceil((new Date(nx.due_at) - now) / 864e5) : 0;
       return w(`${calHtml(D.tasks)}<span class="mw-row">${nx ? `<span class="mw-next"><b>${days <= 0 ? "اليوم" : days === 1 ? "غدًا" : "بعد " + CM.n(days, CM.W.day) + ""}</b><span>${esc(nx.title)}</span></span>` : `<span class="mw-m">لا يوجد تكليف مفتوح الآن</span>`}<span class="mw-row">${ung ? `<em class="mw-chip">${ung} بدون درجة</em>` : ""}${ap ? `<em class="mw-chip warn">${ap} تظلم</em>` : ""}</span></span>`);
@@ -1048,8 +1059,8 @@
     if (done.length > 1) { const k = Math.max(1, Math.ceil(done.length / 8)); for (let i = k; i < done.length + k; i += k) { const ss = done.slice(0, Math.min(i, done.length)); wS.push(D.enroll.filter(e => CM.lvl(dhAbsUpTo(e, ss)) > 0).length); } }
     const aps = (D.appeals || []).filter(a => a.status === "pending"), oldA = aps.reduce((m, a) => Math.max(m, ageDays(a.created_at)), 0);
     const wk = n => { const a = Array(n).fill(0); (D.appeals || []).forEach(x => { const w = Math.floor(ageDays(x.created_at) / 7); if (w < n) a[n - 1 - w]++; }); return a; };
-    const ung = D.tasks.filter(t => t.mode === "submit" && !collectOnly(t)).map(t => [t, taskRows(t).filter(e => { const x = subOf(t, e.student_code); return x && x.submitted_at && x.grade == null && !x.rejected_at; }).length]).filter(x => x[1]);
-    const ungN = ung.reduce((s, x) => s + x[1], 0);
+    const ung = exactUngradedTasks() || [];
+    const ungN = ung.reduce((s, x) => s + x.n, 0);
     const daily = n => { const a = Array(n).fill(0); D.tasks.forEach(t => Object.values(D.subs[t.id] || {}).forEach(x => { if (x.submitted_at) { const d = Math.floor(ageDays(x.submitted_at)); if (d < n) a[n - 1 - d]++; } })); return a; };
     const last = st.length > 1 ? st[st.length - 1].pct - st[st.length - 2].pct : null;
     const K = [
@@ -1061,14 +1072,19 @@
     return `<div class="g4" id="dhKpis">${K.map(k => `<button type="button" class="kpi" data-tile="${k.t}"><small>${k.l}</small><b data-count="${k.v == null ? "" : k.v}" data-u="${k.v != null && k.u ? k.u : ""}">${k.v == null ? "—" : k.v}${k.v != null && k.u ? k.u : ""}</b><em class="${k.c}">${k.e}</em>${H.spark(k.sp, k.bad ? "var(--red)" : "var(--limeink)")}</button>`).join("")}</div>`;
   }
   function dhChart(c) {
-    const head = `<div class="ch"><h4>الحضور في كل محاضرة</h4><small class="mut">الأقدم يمينًا والأحدث يسارًا · المحور من <bdi class="num" dir="ltr">0%</bdi> إلى <bdi class="num" dir="ltr">100%</bdi></small></div>`;
+    const head = `<div class="ch att-ch"><h4>الحضور في كل محاضرة</h4><small class="mut">آخر 12 محاضرة مغلقة</small></div>`;
     if (!D || D.cid !== c.id) return `<div class="card" id="dhChart">${head}${H.loading("جارٍ تحميل المحاضرات…")}</div>`;
     const gs = groupsOf(); if (dhGrp !== "all" && !gs.includes(dhGrp)) dhGrp = "all";
     const rows = dhGrp === "all" ? D.enroll : D.enroll.filter(e => e.grp === dhGrp);
     const st = lectureStats(D.sessions, rows).filter(x => x.own).slice(-12);
     const grp = gs.length > 1 ? `<div class="chips-r">${["all", ...gs].map(g => `<button type="button" class="chip${dhGrp === g ? " on" : ""}" data-dhg="${esc(g)}" aria-pressed="${dhGrp === g}">${g === "all" ? "كل المجموعات" : "المجموعة " + esc(g)}</button>`).join("")}</div>` : "";
-    return `<div class="card" id="dhChart">${head}${grp}${st.length ? `<div class="bars-k"><span><i class="k-n"></i>نسبة الحضور في كل محاضرة</span><span><i class="k-c"></i>آخر محاضرة</span><span><i class="k-l"></i>أقل من <bdi class="num" dir="ltr">80%</bdi></span><span><i class="k-t"></i>خط <bdi class="num" dir="ltr">75%</bdi></span></div>
-      <div class="bars">${st.map((x, i) => `<div role="button" tabindex="0" data-tile="reg" title="${esc(`المحاضرة ${x.s.n}: ${x.pct}% · ${x.pres} من ${x.own} حضروا${x.mk ? " · " + x.mk + " تعويضي" : ""} · ${CM.fmtD(x.s.started_at)}`)}"><i style="height:${Math.max(3, x.pct)}%" data-v="${x.pct}%" class="${x.pct < 80 ? "lo" : ""}${i === st.length - 1 ? " cur" : ""}"></i><small><bdi dir="${CM.lang === "en" ? "ltr" : "rtl"}">${CM.lang === "en" ? "L" : "م"}${x.s.n}</bdi></small></div>`).join("")}<span class="ln75"><bdi class="num" dir="ltr">75%</bdi></span></div>` : H.empty("لا محاضرات مغلقة بعد", "think", "بعد إغلاق أول محاضرة تظهر هنا نسبة الحضور في كل محاضرة.")}</div>`;
+    return `<div class="card att-card" id="dhChart">${head}${grp}${st.length ? `<div class="bars-k" aria-label="شرح ألوان الرسم"><span><i class="k-n"></i>حضور عادي</span><span><i class="k-c"></i>آخر محاضرة</span><span><i class="k-l"></i><span class="att-legend-txt"><span>أقل من</span><bdi class="num" dir="ltr">80%</bdi></span></span><span><i class="k-t"></i><span class="att-legend-txt"><span>حد</span><bdi class="num" dir="ltr">75%</bdi></span></span></div>
+      <div class="att-plot" role="group" aria-label="رسم الحضور من صفر إلى مئة بالمئة، الأقدم يمينًا والأحدث يسارًا">
+        <div class="att-y" aria-hidden="true">${[100,75,50,25,0].map(v=>`<span style="bottom:${v}%"><bdi class="num" dir="ltr">${v}%</bdi></span>`).join("")}</div>
+        <div class="att-grid" aria-hidden="true">${[0,25,50,75,100].map(v=>`<span class="${v===75?"att-threshold":""}" style="bottom:${v}%"></span>`).join("")}</div>
+        <div class="bars">${st.map((x, i) => `<div role="button" tabindex="0" data-tile="reg" aria-label="${esc(`المحاضرة ${x.s.n}: ${x.pct}%`)}" title="${esc(`المحاضرة ${x.s.n}: ${x.pct}% · ${x.pres} من ${x.own} حضروا${x.mk ? " · " + x.mk + " تعويضي" : ""} · ${CM.fmtD(x.s.started_at)}`)}"><i style="height:${Math.max(3, x.pct)}%" class="${x.pct < 80 ? "lo" : ""}${i === st.length - 1 ? " cur" : ""}${x.pct < 28 ? " low-v" : ""}"><b class="att-val"><bdi class="num" dir="ltr">${x.pct}%</bdi></b></i><small class="att-lec">${CM.lang === "en" ? `<span>L</span><bdi class="num" dir="ltr">${x.s.n}</bdi>` : `<span>م</span><bdi class="num" dir="ltr">${x.s.n}</bdi>`}</small></div>`).join("")}</div>
+      </div>
+      <div class="att-dir" aria-hidden="true"><span>الأقدم</span><span class="att-dir-line"></span><span>الأحدث</span></div>` : H.empty("لا محاضرات مغلقة بعد", "think", "بعد إغلاق أول محاضرة تظهر هنا نسبة الحضور في كل محاضرة.")}</div>`;
   }
   // المادة → المجموعة الأولى في الكشف بلون ثابت
   const KC = { appeal: "r", petition: "b", att: "l", warn: "a", grade: "r" };
@@ -1511,7 +1527,7 @@
     if (view === "profile") return { title: "ملفي الشخصي", sub: ROLE[me.role] || "" };
     return { title: VTT[view] || "", sub: "" };
   }
-  function sUngraded() { const it = feed && feed.mine ? gOf(bVis(feed.mine)).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
+  function sUngraded() { if (D && String(D.cid) === String(curCid())) return exactUngradedCount() || 0; const it = feed && feed.mine ? gOf(bVis(feed.mine)).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
   function sTop(c) {
     const t = sTitle(c);
     const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s sq-x" id="topQX" aria-label="مسح البحث" hidden>${H.I("x")}</button><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
@@ -1692,7 +1708,8 @@
     const every = feed && feed.mine ? bVis(feed.mine) : null, all = every && gOf(every);
     if (all == null) return H.loading("جارٍ تحميل التسليمات…");
     const of = k => all.filter(x => x.kind === k), sum = l => l.reduce((s, x) => s + (Number(x.n) || 1), 0);
-    const gl = of("grade"), al = of("appeal");
+    const exactGl = D && String(D.cid) === String(gCid()) ? (exactUngradedTasks() || []).map(x => ({ kind: "grade", course_id: D.cid, ref: x.t.id, title: x.t.title, course: (course() || {}).name || "", n: x.n, since: x.since, codes: x.codes })) : null;
+    const gl = exactGl || of("grade"), al = of("appeal");
     if (!["grade", "appeal", "pt", "ready", "done"].includes(gradeSeg)) gradeSeg = "grade";
     const l = gradeSeg === "appeal" ? al : gl;
     const tTitle = it => { const m = String(it.title || "").match(/«(.+)»\s*$/); return m ? m[1] : it.title || ""; };
@@ -3229,9 +3246,9 @@
     const subsRef = D.subs[t.id], excRef = (D.excuses || {})[t.id];
     const hit = D._stats && D._stats[t.id];
     if (hit && hit.subs === subsRef && hit.att === D.att && hit.enroll === D.enroll && hit.exc === excRef && hit.minus === t.minus) return hit.v;
-    const rows = taskRows(t); let sub = 0, late = 0, graded = 0, sum = 0, issues = 0, need = 0;
-    let avgN = 0; rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; if (s.grade == null && !s.rejected_at) need++; } if (s.grade != null) { graded++; if (!s.rejected_at) { sum += totalOf(s); avgN++; } } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
-    const v = { n: rows.length, sub, late, graded, issues, need, avg: avgN ? sum / avgN : null };
+    const rows = taskRows(t); let sub = 0, late = 0, graded = 0, sum = 0, issues = 0, need = 0, subGraded = 0, rejected = 0;
+    let avgN = 0; rows.forEach(e => { const s = subOf(t, e.student_code); if (!s) return; if (s.submitted_at) { sub++; if (lateOf(t, e, s)) late++; if (s.rejected_at) rejected++; else if (s.grade == null) need++; else subGraded++; } if (s.grade != null) { graded++; if (!s.rejected_at) { sum += totalOf(s); avgN++; } } if (s.check_state === "changed" || s.check_state === "missing") issues++; });
+    const v = { n: rows.length, sub, late, graded, issues, need, subGraded, rejected, avg: avgN ? sum / avgN : null };
     (D._stats = D._stats || {})[t.id] = { subs: subsRef, att: D.att, enroll: D.enroll, exc: excRef, minus: t.minus, v };
     return v;
   }
@@ -3783,10 +3800,10 @@
     const apN = {}, ptN = {};
     apOpenL().forEach(a => { const k = String(a.task_id || a.task || ""); apN[k] = (apN[k] || 0) + 1; });
     ptOpenL().forEach(a => { const k = String(a.task_id || a.task || ""); ptN[k] = (ptN[k] || 0) + 1; });
-    const gl = rows.filter(r => r.g.k === "grade" && !collectOnly(r.x)), rd = rows.filter(r => r.g.k === "rel"), dn = rows.filter(r => r.x.released);
+    const gl = rows.filter(r => r.x.mode === "submit" && !collectOnly(r.x) && r.s.need > 0), rd = rows.filter(r => r.g.k === "rel"), dn = rows.filter(r => r.x.released);
     if (!["all", "grade", "ready", "done"].includes(gradeSeg)) gradeSeg = "all";
     const sb = (k, label, cnt, unit) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" title="${label}: ${cnt} ${unit}">${label}<i>${cnt}</i></button>`;
-    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "كل التكليفات", rows.length, "تكليف")}${sb("grade", "تسليمات بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.g.left, 0), "تسليم")}${sb("ready", "جاهز للإعلان", rd.length, "تكليف")}${sb("done", "أُعلن", dn.length, "تكليف")}</div>`;
+    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "كل التكليفات", rows.length, "تكليف")}${sb("grade", "تسليمات بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.s.need, 0), "تسليم")}${sb("ready", "جاهز للإعلان", rd.length, "تكليف")}${sb("done", "أُعلن", dn.length, "تكليف")}</div>`;
     const ctx = gradeSeg === "grade" ? `<div class="msg info small tk-ctx" role="note" data-grading-ctx="1"><b>التصحيح في «${esc(c.name)}»:</b> المعروض الآن ${gradeSeg === "grade" ? "التكليفات التي فيها تسليمات بلا درجة فقط" : "حسب الاختيار أسفل هذا السطر"}، وكل المجموعات. لعرض كل التكليفات اضغط «كل التكليفات».</div>` : "";
     const gs = courseGroups(), gNow = tkGrpNow();
     const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
@@ -3809,7 +3826,7 @@
       const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح الكشف</button>`
         : r.g.k === "rel" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">راجع وأعلن</button>`
         : `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح</button>`;
-      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + r.g.left : ""}</span><small>${avg(r)}</small>${act}</div></div>`; };
+      return `<div class="card tk tk-link">${head(r, ["a", "l", "b"][i % 3])}${bars(r)}<div class="tk-f"><span class="chip ${st[0]}">${st[1]}${r.g.k === "grade" ? " · " + (r.man ? r.g.left : r.s.need) : ""}</span><small>${avg(r)}</small>${act}</div></div>`; };
     const q = normAr(tkFind);
     let list = gradeSeg === "grade" ? gl : gradeSeg === "ready" ? rd : gradeSeg === "done" ? dn : rows;
     list = tkOrdered(list.map(r => r.x)).map(x => rows.find(r => r.x === x))
@@ -3928,7 +3945,7 @@
   function tkStepsHtml(t, st, man, g) {
     const rel = ["إعلان الدرجات", t.released ? "معلنة للطلبة" : "لم تُعلن بعد"];
     const S = man ? [["رصد الدرجات", `رُصدت ${st.graded} من ${st.n}`], rel]
-      : [["استلام التسليمات", `سلّم ${st.sub} من ${st.n}${st.late ? " · متأخر " + st.late : ""}`], ["التصحيح", `صُحّح ${st.sub - g.left} من ${st.sub}`], rel];
+      : [["استلام التسليمات", `سلّم ${st.sub} من ${st.n}${st.late ? " · متأخر " + st.late : ""}`], ["التصحيح", `صُحّح ${st.subGraded || 0} من ${Math.max(0, st.sub - (st.rejected || 0))}`], rel];
     const at = g.k === "empty" ? 0 : (man ? { grade: 1, rel: 2, done: 3 } : { wait: 1, grade: 2, rel: 3, done: 4 })[g.k] || 0;
     return `<ol class="bd-steps tk-steps no-print${man ? " two" : ""}">${S.map(([l, s], i) => { const n = i + 1; const dn = n < at || (n === S.length && t.released); return `<li class="${dn ? "done" : n === at ? "on" : ""}"${n === at ? ' aria-current="step"' : ""}><i>${dn ? "✓" : n}</i><span><b>${l}</b><small>${s}</small></span></li>`; }).join("")}</ol>`;
   }
@@ -4340,7 +4357,7 @@
   const needsGrade = s => !!(s && s.submitted_at && s.grade == null && !s.rejected_at);
   // الترتيب: اللي سلّم ولسه بلا درجة الأول، وبعدهم الباقي بترتيب الكشف
   function graderOrder(t, f) {
-    const l = taskRows(t).filter(e => { const s = subOf(t, e.student_code) || {}; return f === "all" || (f === "sub" && (s.submitted_at || s.url)) || (f === "ungraded" && (s.submitted_at || s.url) && s.grade == null); });
+    const l = taskRows(t).filter(e => { const s = subOf(t, e.student_code) || {}; return f === "all" || (f === "sub" && (s.submitted_at || s.url)) || (f === "ungraded" && needsGrade(s)); });
     const pr = e => { const s = subOf(t, e.student_code); return s && (s.submitted_at || s.url) && s.grade == null && !s.rejected_at ? 0 : 1; };
     return l.map((e, i) => [e, i]).sort((a, b) => pr(a[0]) - pr(b[0]) || a[1] - b[1]).map(x => x[0].student_code);
   }
