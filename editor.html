@@ -2445,6 +2445,16 @@ body.easy aside.props{width:auto}
 #easyWarn{background:#fff7e0;border:1.5px solid #d9a400;border-radius:12px;padding:8px;font-size:12px;line-height:1.7;display:none;margin-top:8px}
 #easyCurrent{background:#0e1113;color:#fff;border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.8;margin:0 0 12px}
 #easyCurrent b{color:#c8f23a}
+.smartBox{margin-top:10px;border:1.5px solid var(--line);border-radius:16px;padding:10px;background:var(--card)}
+.smartBox h4{margin:0 0 6px;font-size:14px}
+.smartChips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;align-items:flex-start}
+.smartChip{font-size:11px;font-weight:800;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--bg)}
+.smartSug{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--line);padding:8px 0}
+.smartSug .tx{flex:1;font-size:12.5px;line-height:1.55}
+.smartSug .tx small{display:block;color:var(--mute)}
+.smartFix{flex:none;border:0;border-radius:99px;background:var(--ink);color:var(--bg);font:inherit;font-size:12px;font-weight:900;padding:7px 13px;cursor:pointer}
+.smartOk{font-size:12.5px;font-weight:800;color:#3f6212}
+#smartStatus{font-size:11.5px;color:var(--mute);margin-top:6px}
 .easyQ{display:block;font-weight:900;font-size:16px;margin:12px 0 6px}
 .easyQ small{display:block;font-weight:600;font-size:12px;color:#526155;margin-top:2px}
 #easyFunction,#easyFunctionText{width:100%;border:2px solid #17201a;border-radius:14px;padding:10px;background:#fff;font-weight:800}
@@ -2473,6 +2483,7 @@ const panel=document.createElement("div");panel.id="easyPanel";
 panel.innerHTML=`
 <div class="easyStep"><h3>١) العنصر اللي دوست عليه 👆</h3>
 <div id="easyCurrent">لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.</div>
+<div class="smartBox" id="smartBox"><h4>🧠 المساعد الذكي</h4><div id="smartBody">اختر عنصرًا وهحلله لك: نوعه ووظيفته وتخطيطه، وأقترح إصلاحات جاهزة بضغطة واحدة.</div><div id="smartStatus"></div></div>
 <label class="easyQ" for="easyFunction">وظيفته إيه؟
 <small>دي الوظيفة اللي فهمتها من العنصر، وتقدر تغيّرها لو فهمي غلط.</small></label>
 <select id="easyFunction">
@@ -2634,17 +2645,116 @@ function detectType(el,rec){
   if(el.tagName==="SUMMARY")return{kind:"dropdown",label:"عنوان قائمة قابلة للفتح"};
   return{kind:"card",label:"عنصر / بطاقة"};
 }
+
+/* ---- smart assistant: detect + suggest + one-click fix ---- */
+function parseRGB(c){const m=String(c).match(/rgba?\(([^)]+)\)/);if(!m)return null;const v=m[1].split(",").map(x=>parseFloat(x));if(v.length>3&&v[3]===0)return null;return v.slice(0,3)}
+function lum(rgb){const f=x=>{x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)};return 0.2126*f(rgb[0])+0.7152*f(rgb[1])+0.0722*f(rgb[2])}
+function contrast(a,b){const l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)}
+function effBg(el){let n=el;while(n&&n.nodeType===1){const c=parseRGB(n.ownerDocument.defaultView.getComputedStyle(n).backgroundColor);if(c)return c;n=n.parentElement}return[255,255,255]}
+function nearestToken(v,tokens){return tokens.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,tokens[0])}
+let smartSugs=[];
+function analyzeSmart(el){
+  const doc=el.ownerDocument,cs=doc.defaultView.getComputedStyle(el),r=el.getBoundingClientRect();
+  const parent=el.parentElement,pcs=parent?doc.defaultView.getComputedStyle(parent):null;
+  const kids=[...el.children].filter(c=>c.getBoundingClientRect().width>0);
+  const interactive=/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)||el.getAttribute("role")==="button"||el.hasAttribute("onclick");
+  const layout=pcs?(pcs.display.includes("flex")?("صف/عمود مرن "+(pcs.flexDirection.includes("column")?"رأسي":"أفقي")):pcs.display.includes("grid")?"شبكة Grid":"تكديس عادي"):"—";
+  const sugs=[];
+  const fg=parseRGB(cs.color),bg=effBg(el),ratio=fg?contrast(fg,bg):99;
+  const fs=parseFloat(cs.fontSize)||16,bold=parseInt(cs.fontWeight)>=700;
+  const need=(fs>=24||(fs>=18.66&&bold))?3:4.5;
+  if((el.innerText||"").trim()&&ratio<need){
+    const dark=contrast([18,21,23],bg),light=contrast([255,255,255],bg);
+    sugs.push({sev:3,icon:"👁",title:"التباين ضعيف ("+ratio.toFixed(1)+":1)",why:"النص صعب يقرأ على الخلفية دي. هخلي لون النص "+(dark>=light?"غامق":"أبيض")+" بتباين واضح.",props:{color:dark>=light?"#121517":"#ffffff"}});
+  }
+  if(interactive&&(r.height<44||r.width<40))
+    sugs.push({sev:3,icon:"👆",title:"هدف اللمس صغير ("+Math.round(r.width)+"×"+Math.round(r.height)+")",why:"على الموبايل هيبقى صعب يتداس. هكبّره لارتفاع 48 على الأقل من نظام التصميم.",props:{"min-height":"48px","min-width":"44px"}});
+  if(el.scrollWidth>el.clientWidth+2||(cs.overflowY==="hidden"&&el.scrollHeight>el.clientHeight+2))
+    sugs.push({sev:3,icon:"✂️",title:"في محتوى مقصوص أو فايض",why:"النص أو المحتوى أكبر من مساحة العنصر. هخلي الارتفاع يتمدد مع المحتوى والنص يلف بدل ما يتقص.",props:{height:"auto","min-height":Math.max(38,Math.round(r.height))+"px","white-space":"normal","overflow":"visible"}});
+  const radii=String(cs.borderRadius).split(" ").map(x=>parseFloat(x)).filter(x=>!isNaN(x));
+  const rad=radii.length?Math.max(...radii):0;
+  if(rad>0&&![6,8,10,12,14,16,18,20,22,26,28,99].some(t=>Math.abs(t-rad)<=1)&&rad<r.height/2-2){
+    const t=rad>28?99:nearestToken(rad,[6,8,10,12,14,16,18,20,22,26,28]);
+    sugs.push({sev:1,icon:"🎨",title:"استدارة الحواف "+Math.round(rad)+"px بره نظام التصميم",why:"أقرب قيمة رسمية هي "+t+"px، هظبطها عليها عشان الشكل يبقى متناسق مع باقي الموقع.",props:{"border-radius":t+"px"}});
+  }
+  if((el.innerText||"").trim()&&![12,14,15,16,20,24,32].some(t=>Math.abs(t-fs)<0.6)){
+    const t=nearestToken(fs,[12,14,15,16,20,24,32]);
+    sugs.push({sev:1,icon:"🔤",title:"حجم الخط "+Math.round(fs)+"px بره نظام التصميم",why:"أقرب حجم رسمي "+t+"px.",props:{"font-size":t+"px"}});
+  }
+  if(parent&&(pcs.display.includes("flex")||pcs.display.includes("grid"))){
+    const gap=parseFloat(pcs.columnGap)||parseFloat(pcs.gap)||0;
+    if(gap>0&&![8,12,16,24].some(t=>Math.abs(t-gap)<=1)){
+      const t=nearestToken(gap,[8,12,16,24]);
+      sugs.push({sev:1,icon:"📏",title:"المسافة بين العناصر "+Math.round(gap)+"px مش قياسية",why:"هخليها "+t+"px من مسافات نظام التصميم (8/12/16/24) على الحاوية الأم.",props:{gap:t+"px"},target:"parent"});
+    }
+    if(pcs.display.includes("flex")&&pcs.flexDirection.includes("column")&&parent.clientWidth>0){
+      const pr=parent.getBoundingClientRect(),offC=Math.abs((r.left+r.width/2)-(pr.left+pr.width/2));
+      if(offC>4&&offC<40&&r.width<pr.width-16)
+        sugs.push({sev:2,icon:"🎯",title:"العنصر مش متوسّط تمامًا (فرق "+Math.round(offC)+"px)",why:"شكله قريب من النص بس مش عليه. هوسّطه في الحاوية.",props:{"align-self":"center"}});
+    }
+  }
+  if(interactive&&!(el.getAttribute("aria-label")||"").trim()&&!(el.innerText||"").trim()&&!el.title)
+    sugs.push({sev:2,icon:"🏷",title:"زر من غير اسم واضح",why:"قارئ الشاشة مش هيعرف وظيفته. اكتب وظيفته في «وظيفته إيه؟» تحت، أو ضيف نصًا ظاهرًا.",props:null});
+  if(kids.length&&r.height>0&&kids.every(k=>k.getBoundingClientRect().height===0))
+    sugs.push({sev:2,icon:"📦",title:"حاوية فاضية الشكل",why:"جواها عناصر بس مش ظاهرة. جرّب وضع التصفح أو افتح القائمة الأول.",props:null});
+  /* responsive check on the other two screens */
+  const devNotes=[];
+  for(const f of frames){if(!f||f===selected.frame)continue;
+    const t=corresponding(f,el,selected.selector);
+    if(!t){devNotes.push(deviceLabel(f)+": مش ظاهر");continue}
+    const tr=t.getBoundingClientRect();
+    devNotes.push(deviceLabel(f)+": "+(t.scrollWidth>t.clientWidth+2?"⚠ محتوى فايض":interactive&&tr.height<40?"⚠ صغير للمس":"✓ سليم"));
+  }
+  sugs.sort((a,b)=>b.sev-a.sev);
+  return{sugs:sugs.slice(0,5),kids:kids.length,layout,ratio,devNotes,interactive};
+}
+function deviceLabel(f){return f.device==="mobile"?"موبايل":f.device==="tablet"?"تابلت":"كمبيوتر"}
+function applySmartSug(i,all){
+  if(!needSel())return;
+  const list=all?smartSugs.filter(s=>s.props):[smartSugs[i]].filter(Boolean);
+  if(!list.length)return;
+  snapshot();
+  for(const s of list){
+    const tgt=s.target==="parent"?selected.el.parentElement:selected.el;
+    if(!tgt)continue;
+    for(const[k,v]of Object.entries(s.props))setProp(selected.frame,tgt,k,v,false);
+  }
+  save();positionSelBox();fillProps();easySelSig="";refreshEasySelected(true);
+  toast(all?"اتصلحت "+list.length+" ملاحظات مرة واحدة ✨ (Ctrl+Z للتراجع)":"اتطبق الإصلاح ✨ (Ctrl+Z للتراجع)");
+}
+function renderSmart(el,rec){
+  const body=$("#smartBody"),status=$("#smartStatus");if(!body)return;
+  const a=analyzeSmart(el);smartSugs=a.sugs;
+  const type=detectType(el,rec),fn=(rec&&rec.function)||detectFunction(el);
+  const chips=["النوع: "+type.label,"الوظيفة: "+(fn.label||fn.kind),
+    a.kids?("حاوية فيها "+a.kids+" عنصر"):("عنصر مفرد"),
+    "التخطيط حوله: "+a.layout,
+    "تباين النص: "+a.ratio.toFixed(1)+":1",
+    ...a.devNotes];
+  let html='<div class="smartChips">'+chips.map(c=>'<span class="smartChip">'+esc(c)+'</span>').join("")+"</div>";
+  if(!a.sugs.length)html+='<div class="smartOk">✓ شكله سليم: تباين واضح، مقاس لمس مريح، وقيمه جوه نظام التصميم.</div>';
+  else{
+    html+=a.sugs.map((s,i)=>'<div class="smartSug"><span>'+s.icon+'</span><div class="tx"><b>'+esc(s.title)+'</b><small>'+esc(s.why)+'</small></div>'+(s.props?'<button type="button" class="smartFix" data-smart="'+i+'">صلّحها</button>':"")+"</div>").join("");
+    if(a.sugs.filter(s=>s.props).length>1)html+='<button type="button" class="smartFix" data-smart="all" style="margin-top:8px">✨ صلّح الكل الآمن مرة واحدة</button>';
+  }
+  body.innerHTML=html;
+  body.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>applySmartSug(b.dataset.smart==="all"?0:+b.dataset.smart,b.dataset.smart==="all"));
+  const n=edits.length;
+  status.textContent="💾 الحفظ التلقائي شغال · تعديلات محفوظة: "+n+" · التراجع Ctrl+Z · الإعادة Ctrl+Shift+Z · التعديل على "+(editScope==="all"?"كل الأجهزة (اختيارك)":"الجهاز الحالي بس");
+}
 let easySelSig="";
 function refreshEasySelected(force){
   const box=$("#easyCurrent");if(!box)return;
   if(!selected){
     if(easySelSig!=="none"||force){easySelSig="none";
       box.innerHTML="لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.";
+      const sb=$("#smartBody");if(sb)sb.textContent="اختر عنصرًا وهحلله لك: نوعه ووظيفته وتخطيطه، وأقترح إصلاحات جاهزة بضغطة واحدة.";
       document.querySelectorAll(".convertCard").forEach(x=>x.classList.remove("on"));}
     return;
   }
   const el=selected.el,rec=editRecord(selected.frame,el,false);
-  const sig=selected.selector+"|"+(rec&&rec.convert?rec.convert.to:"")+"|"+(rec&&rec.function?rec.function.kind+rec.function.text:"")+"|"+(rec&&rec.tokens?rec.tokens["easy-style"]||"":"")+"|"+(rec&&rec.constraints?(rec.constraints.h||"")+"/"+(rec.constraints.v||""):"");
+  const _r=el.getBoundingClientRect(),_cs=el.ownerDocument.defaultView.getComputedStyle(el);
+  const sig=selected.selector+"|"+Math.round(_r.width)+"x"+Math.round(_r.height)+"|"+_cs.color+"|"+_cs.fontSize+"|"+_cs.borderRadius+"|"+Object.keys(edits).length+"|"+(rec&&rec.convert?rec.convert.to:"")+"|"+(rec&&rec.function?rec.function.kind+rec.function.text:"")+"|"+(rec&&rec.tokens?rec.tokens["easy-style"]||"":"")+"|"+(rec&&rec.constraints?(rec.constraints.h||"")+"/"+(rec.constraints.v||""):"");
   if(sig===easySelSig&&!force)return;easySelSig=sig;
   const fn=(rec&&rec.function)||detectFunction(el);
   const type=detectType(el,rec);
@@ -2659,6 +2769,7 @@ function refreshEasySelected(force){
   $("#easyFunctionText").value=(rec&&rec.function&&rec.function.text)||"";
   document.querySelectorAll(".convertCard").forEach(x=>x.classList.toggle("on",x.dataset.convert===type.kind));
   if(typeof syncConstraintUI==="function")syncConstraintUI(rec);
+  renderSmart(el,rec);
   const h=$("#easySelHint");
   if(h)h.textContent="العنصر المختار: "+labelFor(el)+" — اختر شكله من تحت.";
 }
