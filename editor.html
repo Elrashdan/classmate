@@ -183,7 +183,7 @@ body.advanced aside.layers{display:block}
 @media(max-width:900px){body.simple main{grid-template-columns:1fr}body.simple aside.props{display:none}
  body.simple aside.props.open{display:block}body.simple #saveState{display:none}}
 
-/* v83 AI UX Studio */
+/* v84: no iframe CSS zoom; AI Studio executes */
 #studioBtn{background:#17201a;color:#c8f23a;border-color:#17201a}
 #studio{position:fixed;inset:54px auto 0 0;width:min(430px,96vw);background:#fbfcf9;z-index:9998;box-shadow:8px 0 30px #0003;overflow:auto;padding:16px;transform:translateX(-105%);transition:.25s}
 #studio.open{transform:none}.stCard.collapsed>*:not(h3){display:none}#studio h2{margin:0}#studio .sub{color:#5f696e;font-size:13px}
@@ -202,7 +202,7 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v83</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v84</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -410,14 +410,14 @@ body.advanced aside.layers{display:block}
 
 <aside id="studio" aria-label="استوديو الذكاء الاصطناعي لتجربة الاستخدام">
 <button class="stBtn" id="stClose">✕ إغلاق</button>
-<h2>🧠 AI UX Studio</h2><p class="sub">يفهم الصفحة الحالية ومكوناتها ونظام تصميمها، ويقترح ويطبق ويتحقق. المحرك المحلي حتمي ويعمل فورًا؛ مزود AI الخارجي اختياري.</p>
+<h2>🧠 AI UX Studio</h2><p class="sub">يفهم الصفحة الحالية ومكوناتها ونظام تصميمها، وينفّذ فعليًا على الصفحة ثم يتحقق ويتراجع لو النتيجة ساءت. المحرك المحلي حتمي ويعمل فورًا؛ مزود AI الخارجي اختياري.</p>
 <div class="stModes" id="stModes"></div>
 <div class="stCard"><h3>خريطة المنتج الدلالية</h3><div id="stMap">جارٍ الفحص…</div><div class="stRow"><button class="stBtn" id="stScan">↻ إعادة الفحص</button></div></div>
-<div class="stCard"><h3>خطة التحسين المرتبة</h3><div id="stIssues"></div></div>
+<div class="stCard"><h3>خطة التحسين المرتبة — تنفيذ فعلي</h3><div class="stRow"><button class="stBtn" id="stExecAll">▶ نفّذ الخطة كلها</button></div><div id="stExecOut" class="sub" aria-live="polite"></div><div id="stIssues"></div></div>
 <div class="stCard"><h3>اطلب تعديلًا بلغة طبيعية</h3>
 <p class="sub" id="stTarget">اختر عنصرًا في وضع التعديل، أو سيُستخدم أول عنوان ظاهر.</p>
 <textarea id="stPrompt" placeholder="مثال: خلي الكارت أحدث وأوضح، مسافات أريح، وحافظ على هوية حاضرو"></textarea>
-<div class="stRow"><button class="stBtn" id="stPlan">✨ اعمل 3 بدائل</button><button class="stBtn" id="stValidate">✓ تحقق شامل</button></div>
+<div class="stRow"><button class="stBtn" id="stExecNL">▶ نفّذ فورًا</button><button class="stBtn" id="stPlan">✨ اعمل 3 بدائل</button><button class="stBtn" id="stValidate">✓ تحقق شامل</button></div>
 <div id="stAlts"></div><div id="stValid"></div></div>
 <div class="stCard"><h3>قبل / بعد</h3><div id="stCompare"><div class="stLayer before">قبل: طبّق بديلًا أولًا</div><div class="stLayer after" id="stAfter">بعد</div></div>
 <input type="range" id="stSlider" min="0" max="100" value="50" style="width:100%"><div class="stRow"><button class="stBtn" data-cmp="side">جنبًا لجنب</button><button class="stBtn" data-cmp="slider">منزلق</button><button class="stBtn" data-cmp="overlay">تراكب</button><button class="stBtn" id="stRevert">↩ رفض / تراجع</button></div></div>
@@ -536,10 +536,10 @@ try{const v=JSON.parse(localStorage.getItem(LS+"-view")||"null");if(v&&isFinite(
 let userZoom=view.zoom;
 let framePos={};try{framePos=JSON.parse(localStorage.getItem(LS+"-frame-pos")||"{}")}catch(e){}
 let frameZ=10,activeFrameDevice="mobile",tool="select",spaceDown=false;
-/* Crisp zoom: CSS zoom re-rasterizes iframe content at the displayed size,
-   while transform scale upscales a raster layer and blurs text at 200-300%.
-   The iframe viewport stays at the device size, so breakpoints do not move. */
-const ZOOM_PROP=(()=>{try{const d=document.createElement("div");d.style.zoom="2";return d.style.zoom==="2"}catch(e){return false}})();
+/* v84: never CSS-zoom an iframe. On Ahmed's device, zoom>1 inside the
+   transformed RTL canvas shifted the tablet-landscape student page to the
+   right edge. Transform scale with a fixed top-left origin is deterministic
+   in every browser; the iframe viewport stays at the device size. */
 function saveView(){localStorage.setItem(LS+"-view",JSON.stringify(view));localStorage.setItem(LS+"-frame-pos",JSON.stringify(framePos))}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
@@ -633,6 +633,7 @@ function applyRecord(frame,r){
   if(r.origStyle)el.setAttribute("style",r.origStyle);else el.removeAttribute("style");
   const allProps={...r.props,...(typeof constraintCSS==="function"?constraintCSS(r):{})};
   for(const[k,v]of Object.entries(allProps)){if(v===""||v==null)el.style.removeProperty(k);else el.style.setProperty(k,v,"important")}
+  if(r.attrs)for(const[k,v]of Object.entries(r.attrs)){if(v==null)el.removeAttribute(k);else el.setAttribute(k,v)}
   if(r.text!=null&&el.children.length===0)el.textContent=r.text;
   if(r.flow&&typeof applyFlowRecord==="function")applyFlowRecord(frame,r,el);
   return el;
@@ -873,7 +874,7 @@ function buildFrames(){
           return;
         }
       }catch(e){}
-      wireFrame(frame);applyAll(frame);fitFrame(frame);if(mode==="edit")setFrozen(frame,true);
+      wireFrame(frame);applyAll(frame);fitFrame(frame);verifyFrameAlignment(frame,true);setTimeout(()=>verifyFrameAlignment(frame,true),250);if(mode==="edit")setFrozen(frame,true);
     });
     selBox.querySelectorAll(".handle").forEach(h=>h.addEventListener("pointerdown",e=>startHandleDrag(e,frame,h.dataset.h)));
     selBox.querySelectorAll(".grabHandle,.hitPad").forEach(g=>g.addEventListener("pointerdown",e=>startGrabDrag(e,frame)));
@@ -903,7 +904,7 @@ function syncDeviceUI(announce=true){
   if(window.resetAlertScope)resetAlertScope();
   frames.forEach(f=>f.wrap.classList.toggle("hiddenFrame",device!=="all"&&f.device!==device));
   document.querySelectorAll("#deviceGroup button").forEach(x=>x.classList.toggle("on",x.dataset.device===device));
-  fitAll();positionSelBox();
+  fitAll();positionSelBox();verifyAllFrames(true);
   if(announce){const f=frames.find(x=>x.device===device);if(f)zoomToFrame(f,false);else zoomFitAll(false)}
   if(announce)toast(device==="all"?"الثلاثة ظاهرين معًا ومتزامنين":"مقاس واحد ظاهر، والباقي محفوظ بحالته");
 }
@@ -917,32 +918,58 @@ function toggleOrientation(d){
   frame.iframe.title="حاضرو "+spec.label;
   frame.wrap.querySelector(".frameName").innerHTML=spec.labelHtml;
   frame.wrap.querySelector(".orientBtn").textContent="↻ "+(orientations[d]==="landscape"?"بورتريه":"لاندسكيب");
-  fitAll();updateMinimap();
+  fitAll();updateMinimap();verifyAllFrames(true);
   if(device===d)zoomToFrame(frame,false);
   setTimeout(positionSelBox,120);setTimeout(positionSelBox,420);
   toast(spec.label+" — نفس الحالة والمزامنة محفوظة");
 }
 function applyFrameScale(frame){
   if(!frame||!frame.iframe||!frame.scale)return;
-  const effective=frame.scale*(view?view.zoom:1);
-  /* CSS zoom >1 on an RTL iframe inside the zoomed canvas shifted the
-     tablet/desktop student page to the right edge on Ahmed's device.
-     Use transform scaling whenever the displayed size is not enlarged
-     (no sharpness loss), and keep CSS zoom only for true enlargement. */
-  if(ZOOM_PROP&&effective>1.001&&!frame._forceTransform){
-    frame.iframe.style.transform="";frame.iframe.style.zoom=String(frame.scale);frame._scaleMode="zoom";
-  }else{
-    frame.iframe.style.zoom="";frame.iframe.style.transform=`scale(${frame.scale})`;frame._scaleMode="transform";
-  }
-  requestAnimationFrame(()=>verifyFrameAlignment(frame));
+  const st=frame.iframe.style;
+  st.left="0px";st.top="0px";st.direction="ltr";
+  st.transformOrigin="top left";
+  st.transform=`scale(${frame.scale})`;
+  frame._scaleMode="transform";
+  requestAnimationFrame(()=>verifyFrameAlignment(frame,false));
 }
-function verifyFrameAlignment(frame){
-  if(!frame||frame._scaleMode!=="zoom"||!frame.box.isConnected)return;
+function verifyFrameAlignment(frame,resetScroll){
+  if(!frame||!frame.box||!frame.box.isConnected)return null;
+  const spec=frameSpec(frame),zoom=view?view.zoom:1;
   const br=frame.box.getBoundingClientRect(),ir=frame.iframe.getBoundingClientRect();
-  const expectedLeft=br.left+2*(view?view.zoom:1),expectedTop=br.top+2*(view?view.zoom:1);
-  if(Math.abs(ir.left-expectedLeft)>3||Math.abs(ir.top-expectedTop)>3){
-    frame._forceTransform=true;applyFrameScale(frame);
+  const exp={left:br.left+2*zoom,top:br.top+2*zoom,width:spec.w*frame.scale*zoom,height:spec.h*frame.scale*zoom};
+  let inner=null,scrollX=null,overflowX=null;
+  try{
+    const win=frame.iframe.contentWindow,doc=frame.iframe.contentDocument;
+    if(win&&doc){
+      inner={w:win.innerWidth,h:win.innerHeight};
+      scrollX=win.scrollX||doc.documentElement.scrollLeft||0;
+      overflowX=Math.max(doc.documentElement.scrollWidth,doc.body?doc.body.scrollWidth:0);
+      // A stray horizontal scroll in an RTL page shifts all content to one
+      // edge while the outer iframe still looks aligned. Reset it when the
+      // page itself does not legitimately overflow horizontally.
+      if(resetScroll&&Math.abs(scrollX)>1&&overflowX<=win.innerWidth+2){
+        win.scrollTo(0,win.scrollY||0);scrollX=win.scrollX||0;
+      }
+    }
+  }catch(e){}
+  const outerOk=Math.abs(ir.left-exp.left)<=3&&Math.abs(ir.top-exp.top)<=3&&
+    Math.abs(ir.width-exp.width)<=4&&Math.abs(ir.height-exp.height)<=4;
+  const innerOk=!inner||(Math.abs(inner.w-spec.w)<=2&&Math.abs(inner.h-spec.h)<=2);
+  const result={outerOk,innerOk,inner,spec:{w:spec.w,h:spec.h},scrollX,overflowX,
+    rect:{left:ir.left,top:ir.top,width:ir.width,height:ir.height},expected:exp,mode:frame._scaleMode};
+  frame._align=result;
+  if(!outerOk||!innerOk){
+    // Re-assert the deterministic transform once; never fall back to zoom.
+    const st=frame.iframe.style;
+    st.left="0px";st.top="0px";st.direction="ltr";st.transformOrigin="top left";
+    st.transform=`scale(${frame.scale})`;
   }
+  return result;
+}
+function verifyAllFrames(resetScroll){
+  frames.forEach(f=>{verifyFrameAlignment(f,resetScroll);
+    setTimeout(()=>verifyFrameAlignment(f,resetScroll),180);
+    setTimeout(()=>verifyFrameAlignment(f,resetScroll),520);});
 }
 function fitFrame(frame){
   const spec=frameSpec(frame);
@@ -958,7 +985,7 @@ function fitFrame(frame){
   positionSelBox();
 }
 function fitAll(){frames.forEach(fitFrame)}
-addEventListener("resize",()=>{fitAll();updateMinimap()});
+addEventListener("resize",()=>{fitAll();updateMinimap();verifyAllFrames(false)});
 function setFrozen(frame,on){
   const doc=frame.iframe.contentDocument;
   if(doc&&doc.body)doc.body.classList.toggle("hadro-editor-frozen",on);
@@ -2184,7 +2211,7 @@ function jumpTo(r){
 function applyView(){
   view.zoom=Math.min(4,Math.max(.1,view.zoom));userZoom=view.zoom;
   const world=$("#world");
-  world.style.zoom="";world.style.left="0px";world.style.top="0px";
+  world.style.left="0px";world.style.top="0px";
   world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
   frames.forEach(applyFrameScale);
   const c=$("#canvas");
@@ -2463,6 +2490,7 @@ function clearApplied(){
       const el=doc.querySelector(r.selector);if(!el)return;
       if(r.origStyle!=null){if(r.origStyle)el.setAttribute("style",r.origStyle);else el.removeAttribute("style")}
       else Object.keys(r.props).forEach(k=>el.style.removeProperty(k));
+      if(r.origAttrs)for(const[k,v]of Object.entries(r.origAttrs)){if(v==null)el.removeAttribute(k);else el.setAttribute(k,v)}
       if(r.origText!=null&&el.children.length===0)el.textContent=r.origText;
       el.style.removeProperty("display");
     });
@@ -2815,9 +2843,11 @@ function genCSS(){
     for(const r of recs){
       const props={...r.props,...constraintCSS(r)}; // constraints win over fixed size
       const keys=Object.keys(props).sort();
-      if(!keys.length&&r.text==null&&!r.convert&&!r.function)continue;
+      if(!keys.length&&r.text==null&&!r.convert&&!r.function&&!r.attrs&&!r.studio)continue;
       lines.push(`  /* ${r.page} · ${r.label}${r.group?" · "+r.group:""}${r.constraints&&(r.constraints.h||r.constraints.v)?" · constraints h="+(r.constraints.h||"-")+" v="+(r.constraints.v||"-"):""} */`);
       if(r.text!=null)lines.push(`  /* نص جديد (يحتاج تعديل كود، مش CSS): ${r.text} */`);
+      if(r.attrs)lines.push(`  /* سمات DOM من AI Studio (تتطبق في الكود): ${Object.entries(r.attrs).map(([k,v])=>k+"="+JSON.stringify(v)).join(", ")} */`);
+      if(r.studio)lines.push(`  /* AI Studio نفّذ: ${r.studio.action||r.studio.alternative||""} · ${r.studio.prompt||r.studio.issue||""} */`);
       if(r.function)lines.push(`  /* وظيفة العنصر: ${r.function.label} (${r.function.kind}) */`);
       if(r.convert)lines.push(`  /* تحويل وظيفي: ${r.convert.from} -> ${r.convert.to} (${r.convert.label}) · اختيارات: ${(r.convert.options||[]).join(" | ")} · المختار: ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس نافذة: ${r.convert.windowSize||"قياسي"} — يتطبق في الكود، CSS للشكل بس */`);
       if(r.flow)lines.push(`  /* تحريك داخل التخطيط (${r.flow.layout}): الحاوية ${r.flow.parentSelector} · الترتيب ${r.flow.index} — الترتيب والهوامش في القاعدة تحت، ونقل الحاوية إن وجد يتطبق في الكود */`);
@@ -2849,6 +2879,8 @@ function specText(){
     if(r.constraints&&(r.constraints.h||r.constraints.v))lines.push(`   القيود: أفقي=${r.constraints.h||"-"} رأسي=${r.constraints.v||"-"}`);
     if(r.flow)lines.push(`   التحريك داخل التخطيط (${r.flow.layout}): الحاوية ${r.flow.parentSelector} · الترتيب ${r.flow.index} · الجهاز ده بس ما لم يكن النطاق الكل`);
     if(r.text!=null)lines.push("   النص الجديد: "+r.text);
+    if(r.attrs)lines.push("   سمات DOM: "+Object.entries(r.attrs).map(([k,v])=>k+"="+JSON.stringify(v)).join(", "));
+    if(r.studio)lines.push("   تنفيذ AI Studio: "+(r.studio.action||r.studio.alternative||"")+" · "+(r.studio.prompt||r.studio.issue||""));
     if(r.function)lines.push(`   وظيفته: ${r.function.label} (${r.function.kind})`);
     if(r.convert)lines.push(`   يبقى: من ${r.convert.from} إلى ${r.convert.to} (${r.convert.label}) · الاختيارات: ${(r.convert.options||[]).join(" | ")} · المختار رقم ${r.convert.selectedIndex} · زر إغلاق: ${r.convert.closeButton?r.convert.closePlacement:"لا"} · مقاس النافذة: ${r.convert.windowSize||"قياسي"} — طبّقه في الكود مش CSS بس`);
     if(r.tokens&&Object.keys(r.tokens).length)lines.push("   قيم نظام التصميم: "+Object.entries(r.tokens).map(([k,v])=>k+"="+v).join("، "));
@@ -3935,10 +3967,10 @@ window.__easy={insertItem,libById,setEasy};
   }
 })();
 
-/* ===== v83 AI UX Studio: semantic map, grounded analysis, NL alternatives, compare, validation ===== */
+/* ===== v84 AI UX Studio (executes for real): semantic map, grounded analysis, NL alternatives, compare, validation ===== */
 (function(){
 const MODES=[["analyze","تحليل"],["improve","تحسين"],["redesign","إعادة تصميم"],["responsive","استجابة"],["system","نظام التصميم"],["a11y","إمكانية الوصول"],["nl","لغة طبيعية"],["compare","مقارنة"]];
-let mode="analyze",lastIssues=[],beforeHTML="",beforeCSS="";
+let mode="analyze",lastIssues=[],lastFiltered=[],beforeHTML="",beforeCSS="";
 const btn=document.createElement("button");btn.className="btn";btn.id="studioBtn";btn.textContent="🧠 AI Studio";
 document.querySelector("header").insertBefore(btn,document.querySelector("#alertsBtn")||document.querySelector("#undoBtn"));
 const studio=document.querySelector("#studio");
@@ -3966,6 +3998,7 @@ function scan(){
  <b>ألوان مستخدمة:</b> ${top(colors)}<br><b>استدارات:</b> ${top(radii)}<br><b>خطوط:</b> ${top(fonts)}</p>`;
  document.querySelector("#stTarget").textContent=selected?("الهدف المختار: "+labelFor(selected.el)+" · "+selected.selector):"لا عنصر مختار؛ اختر عنصرًا أو سيُستخدم أول عنوان ظاهر.";
  analyze(f,els);
+ return lastIssues;
 }
 function issue(sev,title,why,fix,el,complexity){return{sev,title,why,fix,selector:el?selectorFor(el):"",file:page,complexity,impact:sev==="crit"?"عالٍ":sev==="major"?"متوسط":"تحسين"}}
 function analyze(f,els){
@@ -3982,8 +4015,130 @@ function analyze(f,els){
  parents.forEach(p=>{const kids=[...p.children].filter(c=>c.getBoundingClientRect().width>0);for(let i=0;i<kids.length-1;i++){const a=kids[i].getBoundingClientRect(),b=kids[i+1].getBoundingClientRect();const gap=Math.max(b.left-a.right,b.top-a.bottom);if(gap>=0&&gap<4&&a.width>30&&b.width>30)out.push(issue("major","عناصر مزنوقة داخل "+labelFor(p),"المسافة أقل من 4px فتضعف القراءة واللمس.","مسافة 12–16px أو لفّ العناصر على سطر جديد.",p,"متوسطة"))}});
  const rank={crit:0,major:1,minor:2};lastIssues=out.sort((a,b)=>rank[a.sev]-rank[b.sev]).slice(0,30);
  const filtered=mode==="a11y"?lastIssues.filter(i=>/لمس|بديل|اسم/.test(i.title)):mode==="responsive"?lastIssues.filter(i=>/خارج|مز|لمس/.test(i.title)):mode==="system"?lastIssues.filter(i=>/استدارة/.test(i.title)):lastIssues;
- document.querySelector("#stIssues").innerHTML=filtered.length?filtered.slice(0,12).map((i,n)=>`<div class="stIssue ${i.sev}"><b>${i.sev==="crit"?"🔴":i.sev==="major"?"🟠":"⚪"} ${esc(i.title)}</b><br>${esc(i.why)}<br><b>الحل:</b> ${esc(i.fix)}<br><small>الأثر ${i.impact} · التعقيد ${i.complexity} · ${i.file} · <span dir="ltr">${esc(i.selector)}</span></small></div>`).join(""):"✓ لا مشاكل مطابقة لهذا الوضع في الشاشة الحالية.";
+ lastFiltered=filtered;
+ document.querySelector("#stIssues").innerHTML=filtered.length?filtered.slice(0,12).map((i,n)=>`<div class="stIssue ${i.sev}"><b>${i.sev==="crit"?"🔴":i.sev==="major"?"🟠":"⚪"} ${esc(i.title)}</b><br>${esc(i.why)}<br><b>الحل:</b> ${esc(i.fix)}<br><small>الأثر ${i.impact} · التعقيد ${i.complexity} · ${i.file} · <span dir="ltr">${esc(i.selector)}</span></small><div class="stRow"><button class="stBtn" data-exec-issue="${n}">▶ نفّذ دي فعليًا</button></div></div>`).join(""):"✓ لا مشاكل مطابقة لهذا الوضع في الشاشة الحالية.";
 }
+
+function issueScore(list){return (list||[]).reduce((a,i)=>a+(i.sev==="crit"?10:i.sev==="major"?4:1),0)}
+function lineDiff(before,after){
+ const a=String(before||"").split("\n"),b=String(after||"").split("\n");
+ const dp=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+ const out=["--- editor-overrides.css (قبل)","+++ editor-overrides.css (بعد تنفيذ AI Studio)"];
+ let i=0,j=0;
+ while(i<a.length&&j<b.length){
+   if(a[i]===b[j]){out.push("  "+a[i]);i++;j++}
+   else if(dp[i+1][j]>=dp[i][j+1])out.push("- "+a[i++]);
+   else out.push("+ "+b[j++]);
+ }
+ while(i<a.length)out.push("- "+a[i++]);
+ while(j<b.length)out.push("+ "+b[j++]);
+ return out.join("\n");
+}
+function markStudio(frame,el,info){
+ const rec=editRecord(frame,el,true);
+ rec.studio={mode,file:page,selector:selectorFor(el),...info};
+ return rec;
+}
+function studioProps(frame,el,props,info){
+ const rec=setProps(frame,el,props,false);
+ markStudio(frame,el,info);
+ return rec;
+}
+function studioAttr(frame,el,name,value,info){
+ const rec=markStudio(frame,el,info);
+ rec.origAttrs=rec.origAttrs||{};
+ if(!(name in rec.origAttrs))rec.origAttrs[name]=el.getAttribute(name);
+ rec.attrs={...(rec.attrs||{}),[name]:value};
+ el.setAttribute(name,value);
+ return rec;
+}
+function executeStudio(label,mutator,targetEl){
+ const f=curFrame();
+ scan();
+ const beforeScore=issueScore(lastIssues),beforeCount=lastIssues.length;
+ const beforeEdits=JSON.stringify(edits);
+ beforeCSS=genCSS();
+ beforeHTML=targetEl?targetEl.outerHTML:"";
+ snapshot();
+ let applied=0;
+ try{applied=mutator()||0}catch(e){
+   clearApplied();edits=JSON.parse(beforeEdits);frames.forEach(applyAll);save();scan();
+   document.querySelector("#stExecOut").textContent="⚠ فشل التنفيذ واتلغى بالكامل: "+(e.message||e);
+   return false;
+ }
+ save();scan();
+ let afterScore=issueScore(lastIssues);
+ let corrected=false;
+ if(afterScore>beforeScore&&targetEl&&targetEl.isConnected){
+   // One safe correction pass before giving up: contain the target.
+   try{
+     studioProps(f,targetEl,{"max-width":"100%","box-sizing":"border-box","min-width":"0px"},
+       {action:label+" · تصحيح احتواء"});
+     save();scan();afterScore=issueScore(lastIssues);corrected=true;
+   }catch(e){}
+ }
+ if(afterScore>beforeScore){
+   clearApplied();edits=JSON.parse(beforeEdits);frames.forEach(applyAll);save();scan();
+   document.querySelector("#stExecOut").innerHTML=
+     "↩ <b>اتنفذ ثم اتراجع تلقائيًا</b> لأن النتيجة ساءت: درجة المشاكل "+beforeScore+" ← "+afterScore+
+     ". الصفحة رجعت زي ما كانت، ومفيش تعديل اتسجل من المحاولة دي.";
+   showDiff();toast("AI Studio تراجع لأن النتيجة ساءت");
+   return false;
+ }
+ document.querySelector("#stExecOut").innerHTML=
+   "✅ <b>اتنفذ فعليًا:</b> "+esc(label)+" · "+applied+" تعديل على الصفحة الحية · درجة المشاكل "+
+   beforeScore+" ← "+afterScore+" ("+beforeCount+" ← "+lastIssues.length+" ملاحظة)"+
+   (corrected?" · بعد تصحيح احتواء آمن":"")+" · اتسجل في CSS والمواصفة، والتراجع Ctrl+Z متاح.";
+ if(targetEl&&targetEl.isConnected)showCompare({frame:f,el:targetEl,selector:selectorFor(targetEl)});
+ showDiff();validate();
+ toast("AI Studio نفّذ فعليًا: "+label);
+ return true;
+}
+function fixIssue(i){
+ const f=curFrame();if(!f||!i.selector)return 0;
+ const el=f.iframe.contentDocument.querySelector(i.selector);if(!el)return 0;
+ const info={action:"تنفيذ مشكلة",issue:i.title};
+ if(/هدف لمس/.test(i.title)){
+   studioProps(f,el,{"min-height":"48px","min-width":"48px","box-sizing":"border-box"},info);return 1;
+ }
+ if(/استدارة/.test(i.title)){
+   const cur=parseFloat(f.iframe.contentDocument.defaultView.getComputedStyle(el).borderRadius)||0;
+   const tokens=[6,8,10,12,14,16,18,20,22,26,28,99];
+   const near=tokens.reduce((a,b)=>Math.abs(b-cur)<Math.abs(a-cur)?b:a,22);
+   studioProps(f,el,{"border-radius":near+"px"},info);return 1;
+ }
+ if(/خارج عرض الشاشة/.test(i.title)){
+   studioProps(f,el,{"max-width":"100%","box-sizing":"border-box","min-width":"0px","overflow-wrap":"anywhere"},info);return 1;
+ }
+ if(/مز|مزنوقة/.test(i.title)){
+   const cs=f.iframe.contentDocument.defaultView.getComputedStyle(el);
+   const props={"gap":"16px"};
+   if(cs.display.includes("flex"))props["flex-wrap"]="wrap";
+   studioProps(f,el,props,info);return 1;
+ }
+ if(/صورة بلا نص بديل/.test(i.title)){
+   studioAttr(f,el,"alt",el.title||el.getAttribute("aria-label")||"صورة توضيحية في حاضرو",info);return 1;
+ }
+ if(/زر بلا اسم/.test(i.title)){
+   studioAttr(f,el,"aria-label",el.title||el.getAttribute("data-label")||"زر إجراء",info);return 1;
+ }
+ return 0;
+}
+document.querySelector("#stIssues").addEventListener("click",e=>{
+ const b=e.target.closest("[data-exec-issue]");if(!b)return;
+ const i=lastFiltered[+b.dataset.execIssue];if(!i)return;
+ const f=curFrame(),el=i.selector?f.iframe.contentDocument.querySelector(i.selector):null;
+ executeStudio(i.title,()=>fixIssue(i),el);
+});
+document.querySelector("#stExecAll").onclick=()=>{
+ scan();
+ const plan=[...lastIssues];
+ if(!plan.length){document.querySelector("#stExecOut").textContent="✓ مفيش مشاكل في الخطة الحالية تنفذها.";return}
+ executeStudio("تنفيذ الخطة كلها ("+plan.length+" مشكلة)",()=>{
+   let n=0;plan.forEach(i=>{n+=fixIssue(i)});return n;
+ },null);
+};
 function target(){if(selected)return selected;const f=curFrame();const el=f&&f.iframe.contentDocument.querySelector("h1,h2,button,.card");return el?{frame:f,el,selector:selectorFor(el)}:null}
 function alternatives(prompt){
  const p=prompt.toLowerCase();const compact=/مدمج|compact|أصغر|ضيق/.test(p),spacious=/مسافات|أريح|spacious|واسع/.test(p),premium=/فخم|premium|أنيق|modern|أحدث/.test(p),a11y=/وصول|تباين|accessible|أوضح/.test(p);
@@ -4003,16 +4158,26 @@ document.querySelector("#stPlan").onclick=async()=>{
  const t=target();if(!t){toast("افتح صفحة واختر عنصرًا أولًا");return}
  const prompt=document.querySelector("#stPrompt").value.trim()||"حسّن الوضوح والحداثة مع الحفاظ على الهوية";
  const extra=await providerPlan(prompt);const alts=alternatives(prompt);
- document.querySelector("#stAlts").innerHTML=(extra?`<div class="stAlt"><b>رأي المزود</b><p>${esc(extra)}</p></div>`:"")+alts.map((a,i)=>`<div class="stAlt"><b>${a.name}</b><p>${a.why}</p><small dir="ltr">${esc(Object.entries(a.props).map(x=>x.join(": ")).join("; "))}</small><div class="stRow"><button class="stBtn" data-preview="${i}">👻 معاينة</button><button class="stBtn" data-apply="${i}">✓ تطبيق</button></div></div>`).join("");
+ document.querySelector("#stAlts").innerHTML=(extra?`<div class="stAlt"><b>رأي المزود</b><p>${esc(extra)}</p></div>`:"")+alts.map((a,i)=>`<div class="stAlt"><b>${a.name}</b><p>${a.why}</p><small dir="ltr">${esc(Object.entries(a.props).map(x=>x.join(": ")).join("; "))}</small><div class="stRow"><button class="stBtn" data-preview="${i}">👻 معاينة</button><button class="stBtn" data-apply="${i}">▶ نفّذ البديل ده</button></div></div>`).join("");
  document.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>ghost(t,alts[+b.dataset.preview]));
  document.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>applyAlt(t,alts[+b.dataset.apply],prompt));
 };
+document.querySelector("#stExecNL").onclick=async()=>{
+ const t=target();if(!t){toast("افتح صفحة واختر عنصرًا أولًا");return}
+ const prompt=document.querySelector("#stPrompt").value.trim()||"حسّن الوضوح والحداثة مع الحفاظ على الهوية";
+ await providerPlan(prompt);
+ const alts=alternatives(prompt);
+ document.querySelector("#stAlts").innerHTML=alts.map((a,i)=>`<div class="stAlt"><b>${a.name}${i===1?" · الموصى به واتنفذ":""}</b><p>${a.why}</p><small dir="ltr">${esc(Object.entries(a.props).map(x=>x.join(": ")).join("; "))}</small><div class="stRow"><button class="stBtn" data-preview="${i}">👻 معاينة</button><button class="stBtn" data-apply="${i}">▶ نفّذ البديل ده</button></div></div>`).join("");
+ document.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>ghost(t,alts[+b.dataset.preview]));
+ document.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>applyAlt(t,alts[+b.dataset.apply],prompt));
+ applyAlt(t,alts[1],prompt);
+};
 function ghost(t,a){const f=t.frame,r=t.el.getBoundingClientRect(),sc=f.scale||1;const g=document.createElement("div");g.className="intentGhost";Object.assign(g.style,{left:r.left*sc+"px",top:r.top*sc+"px",width:r.width*sc+"px",height:r.height*sc+"px"});g.innerHTML='<span class="tag">معاينة '+a.name+'</span>';f.guideLayer.append(g);setTimeout(()=>g.remove(),3500);toast("معاينة شبحية: "+a.name)}
 function applyAlt(t,a,prompt){
- beforeHTML=t.el.outerHTML;beforeCSS=genCSS();snapshot();
- Object.entries(a.props).forEach(([k,v])=>setProp(t.frame,t.el,k,v,false));
- const rec=editRecord(t.frame,t.el,true);rec.studio={mode,prompt,alternative:a.name,why:a.why,file:page,selector:t.selector};
- save();positionSelBox();showCompare(t);showDiff();validate();toast("اتطبق بديل "+a.name+" — قابل للتراجع");
+ return executeStudio("بديل "+a.name+" — "+prompt,()=>{
+   studioProps(t.frame,t.el,a.props,{action:"تنفيذ بديل",prompt,alternative:a.name,why:a.why});
+   return 1;
+ },t.el);
 }
 function showCompare(t){document.querySelector("#stCompare .before").innerHTML="<b>قبل</b>"+beforeHTML;document.querySelector("#stAfter").innerHTML="<b>بعد</b>"+t.el.outerHTML;setCompare("slider")}
 function setCompare(kind){const after=document.querySelector("#stAfter"),slider=document.querySelector("#stSlider");
@@ -4022,13 +4187,18 @@ function setCompare(kind){const after=document.querySelector("#stAfter"),slider=
 document.querySelector("#stSlider").oninput=()=>setCompare("slider");
 document.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>setCompare(b.dataset.cmp));
 document.querySelector("#stRevert").onclick=()=>document.querySelector("#undoBtn").click();
-function showDiff(){const css=genCSS();document.querySelector("#stDiff").textContent=(beforeCSS?"--- before\n+++ after\n":"")+css+"\n\n"+specText()}
+function showDiff(){const css=genCSS();document.querySelector("#stDiff").textContent=lineDiff(beforeCSS||"",css)+"\n\n"+specText()}
 document.querySelector("#stDiffBtn").onclick=showDiff;
 function validate(){scan();const crit=lastIssues.filter(i=>i.sev==="crit").length,maj=lastIssues.filter(i=>i.sev==="major").length;
  document.querySelector("#stValid").innerHTML=`<div class="stAlt"><b>التحقق بعد التعديل</b><p>الشاشة الحالية: ${crit} عاجل · ${maj} مهم · ${lastIssues.length} إجمالي ملاحظة. الفحص يشمل الخروج عن الشاشة، اللمس، الأسماء، النص البديل، الزحمة، وTokens. لا يدّعي اختبار كل الروابط أو البيانات الحقيقية.</p></div>`}
 document.querySelector("#stValidate").onclick=validate;
 document.querySelector("#stScan").onclick=scan;
-document.querySelector("#stPublish").onclick=()=>{studio.classList.remove("open");document.querySelector("#ghPublishBtn")?.scrollIntoView();toast("راجع فرع التجربة ثم دوس النشر وفتح طلب المراجعة")};
+document.querySelector("#stPublish").onclick=()=>{
+ showDiff();
+ studio.classList.remove("open");
+ const pub=document.querySelector("#ghPublishBtn");
+ if(pub){pub.scrollIntoView({block:"center"});pub.click();toast("AI Studio بدأ النشر على فرع التجربة وفتح طلب المراجعة")}
+};
 
 /* --- literal mission completion: repo, states, autonomous, responsive, DS, conversation, workspace --- */
 const extra=document.createElement("div");
@@ -4038,7 +4208,7 @@ extra.innerHTML=`
 <div class="stRow"><button class="stBtn" id="stConnect">اتصال وجلب الفروع</button><select id="stBranch" class="stInput" style="width:auto"></select><button class="stBtn" id="stSyncRepo">مزامنة الخريطة</button></div>
 <div id="stRepoMap" class="sub">لم تتم المزامنة بعد.</div></div>
 <div class="stCard"><h3>فحص حالات العنصر</h3><div class="stRow">${["hover","focus","active","disabled","loading","error"].map(x=>`<button class="stBtn" data-state="${x}">${x}</button>`).join("")}</div><p class="sub">تُطبق مؤقتًا على العنصر المختار للفحص البصري.</p></div>
-<div class="stCard"><h3>التنفيذ الذاتي الآمن</h3><p class="sub">يطبق إصلاحات حتمية منخفضة المخاطر من الخطة (لمس/استدارة)، ثم يتحقق، والتراجع متاح.</p><div class="stRow"><button class="stBtn" id="stAuto">▶ نفّذ الآمن وتحقق</button><button class="stBtn" id="stAutoRevert">↩ تراجع</button></div><div id="stAutoOut"></div></div>
+<div class="stCard"><h3>التنفيذ الذاتي الآمن</h3><p class="sub">ينفّذ خطة المشاكل كلها فعليًا على الصفحة، ثم يتحقق، ويتراجع تلقائيًا لو النتيجة ساءت.</p><div class="stRow"><button class="stBtn" id="stAuto">▶ نفّذ الآمن وتحقق</button><button class="stBtn" id="stAutoRevert">↩ تراجع</button></div><div id="stAutoOut"></div></div>
 <div class="stCard"><h3>مقاسات الاستجابة</h3><div class="stRow">${[[320,640,"صغير"],[390,844,"موبايل"],[430,932,"كبير"],[768,1024,"تابلت"],[1024,768,"تابلت أفقي"],[1366,768,"لابتوب"],[1440,900,"كمبيوتر"],[1920,1080,"كبير"]].map(x=>`<button class="stBtn" data-vp="${x[0]}x${x[1]}">${x[2]} ${x[0]}×${x[1]}</button>`).join("")}</div>
 <div class="stRow"><input class="stInput" id="stVpW" type="number" placeholder="عرض مخصص" style="width:110px"><input class="stInput" id="stVpH" type="number" placeholder="ارتفاع" style="width:110px"><button class="stBtn" id="stVpApply">تطبيق</button></div></div>
 <div class="stCard"><h3>لوحة نظام التصميم</h3><div id="stDS"></div></div>
@@ -4064,11 +4234,7 @@ document.querySelectorAll("[data-state]").forEach(b=>b.onclick=()=>{const t=targ
  el.dataset.studioState=st;if(st==="disabled")el.disabled=true;if(st==="focus")el.focus&&el.focus();
  el.style.outline=st==="error"?"3px solid #c62a32":st==="loading"?"3px dashed #2f5bea":"3px solid #c8f23a";
  if(st==="loading")el.setAttribute("aria-busy","true");toast("حالة فحص: "+st);setTimeout(()=>{el.style.outline="";el.disabled=false;el.removeAttribute("aria-busy")},4000)});
-document.querySelector("#stAuto").onclick=()=>{const f=curFrame();scan();snapshot();let n=0;
- lastIssues.slice(0,20).forEach(i=>{if(!i.selector)return;const el=f.iframe.contentDocument.querySelector(i.selector);if(!el)return;
-  if(/هدف لمس/.test(i.title)){setProp(f,el,"min-height","48px",false);n++}
-  if(/استدارة/.test(i.title)){setProp(f,el,"border-radius","22px",false);n++}});
- save();validate();document.querySelector("#stAutoOut").textContent="طُبق "+n+" إصلاحًا آمنًا وتم التحقق. التراجع متاح.";showDiff()};
+document.querySelector("#stAuto").onclick=()=>document.querySelector("#stExecAll").click();
 document.querySelector("#stAutoRevert").onclick=()=>document.querySelector("#undoBtn").click();
 function setViewport(w,h){const f=curFrame();if(!f)return;f.iframe.width=w;f.iframe.height=h;f.iframe.style.width=w+"px";f.iframe.style.height=h+"px";fitFrame(f);setTimeout(()=>{scan();positionSelBox()},350);toast("مقاس فحص "+w+"×"+h)}
 document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{const[w,h]=b.dataset.vp.split("x").map(Number);setViewport(w,h)});
