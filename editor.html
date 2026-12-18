@@ -143,6 +143,20 @@ body.advanced aside.layers{display:block}
 #contextBar button:hover{background:#eef9d8}
 .intentGhost{position:absolute;border:2.5px dashed #65a30d;background:#c8f23a33;border-radius:14px;pointer-events:none;z-index:58}
 .intentGhost .tag{position:absolute;top:-24px;right:-2px;background:#65a30d;color:#fff;font-size:11px;font-weight:900;border-radius:8px;padding:2px 8px;white-space:nowrap;direction:rtl}
+.marqueeBox{position:absolute;border:2px solid #2563eb;background:#2563eb22;z-index:70;display:none;pointer-events:none;border-radius:6px}
+.marqueeBox .tag{position:absolute;top:-26px;right:-2px;background:#2563eb;color:#fff;font-size:11.5px;font-weight:900;border-radius:8px;padding:2px 9px;white-space:nowrap;direction:rtl}
+#canvasMarquee{position:absolute;border:2px solid #2563eb;background:#2563eb22;z-index:96;display:none;pointer-events:none;border-radius:6px}
+.selBox.groupBox{border:2.5px dashed #65a30d;outline:1.5px solid #fff;border-radius:10px}
+.selBox.groupBox .tag{background:#65a30d;direction:rtl;border-radius:8px}
+.selBox.groupBox .grabHandle{background:#65a30d}
+.selBox.groupBox .h-rot{display:none}
+.selBox.groupBox .hitPad{pointer-events:none}
+#alertsBtn{position:relative;white-space:nowrap}
+#alertsBtn .alertBadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#65a30d;color:#fff;font-size:12px;font-weight:900;margin-inline-start:5px}
+#alertsBtn.hasWarn .alertBadge{background:#d9a400;color:#17201a}
+#alertsBtn.hasCritical .alertBadge{background:#c62a32;color:#fff}
+#alertsBtn.pulse{animation:alertPulse .7s ease 2}
+@keyframes alertPulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px #c62a3233}}
 @media(max-width:900px){body.simple main{grid-template-columns:1fr}body.simple aside.props{display:none}
  body.simple aside.props.open{display:block}body.simple #saveState{display:none}}
 </style>
@@ -150,7 +164,7 @@ body.advanced aside.layers{display:block}
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v80</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v81</small></div>
   <div class="group" id="pageGroup" role="group" aria-label="الصفحة">
     <button type="button" data-page="staff.html">هيئة التدريس</button>
     <button type="button" data-page="index.html">الطلاب</button>
@@ -487,10 +501,10 @@ function persistEdits(){
   }
 }
 let renderEditedTimer=null;
-function save(){persistEdits();renderEdited()}
+function save(){persistEdits();renderEdited();if(window.refreshAlerts)refreshAlerts()}
 /* Immediate persist on every edit (drag/resize included); only the edited
    list repaint is throttled, so switching course/page/reload loses nothing. */
-function autosave(){persistEdits();clearTimeout(renderEditedTimer);renderEditedTimer=setTimeout(renderEdited,250)}
+function autosave(){persistEdits();clearTimeout(renderEditedTimer);renderEditedTimer=setTimeout(renderEdited,250);if(window.refreshAlerts)refreshAlerts()}
 let autosaveTimer=null;
 function autosaveSoon(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosave,120)}
 addEventListener("beforeunload",persistEdits);
@@ -779,8 +793,9 @@ function buildFrames(){
     selBox.innerHTML=`<span class="hitPad" title="امسك واسحب لتحريك العنصر"></span><span class="tag"></span><span class="grabHandle" title="امسك واسحب لتحريك العنصر — اللي جنبه هيتوسع أو يتزنق لحظيًا">⠿<span class="gl">اسحب</span></span>`+["nw","n","ne","e","se","s","sw","w"].map(h=>`<span class="handle h-${h}" data-h="${h}"></span>`).join("")+`<span class="handle h-rot" data-h="rot" title="تدوير"></span>`;
     const guideLayer=document.createElement("div");guideLayer.className="guideLayer";
     const mirrorBox=document.createElement("div");mirrorBox.className="mirrorBox";mirrorBox.innerHTML=`<span class="tag">نفس العنصر</span>`;
-    box.append(iframe,guideLayer,mirrorBox,selBox);wrap.append(box);c.append(wrap);
-    const frame={device:d,iframe,wrap,box,selBox,mirrorBox,statusEl:wrap.querySelector(".frameStatus"),guideLayer,scale:1};
+    const marqueeBox=document.createElement("div");marqueeBox.className="marqueeBox";marqueeBox.innerHTML=`<span class="tag"></span>`;
+    box.append(iframe,guideLayer,mirrorBox,selBox,marqueeBox);wrap.append(box);c.append(wrap);
+    const frame={device:d,iframe,wrap,box,selBox,mirrorBox,marqueeBox,statusEl:wrap.querySelector(".frameStatus"),guideLayer,scale:1};
     frames.push(frame);
     wrap.querySelector(".orientBtn").onclick=()=>toggleOrientation(d);
     wireFrameHeaderDrag(frame);
@@ -1078,7 +1093,8 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       if(state.axisLock==="h")dy=0;else if(state.axisLock==="v")dx=0;
     }else state.axisLock=null;
     const useFree=free||ev.altKey;
-    const r0=starts[0].r;
+    const r0=movers.length>1?{left:Math.min(...starts.map(s=>s.r.left)),right:Math.max(...starts.map(s=>s.r.right)),
+      top:Math.min(...starts.map(s=>s.r.top)),bottom:Math.max(...starts.map(s=>s.r.bottom))}:starts[0].r;
     const proposed={left:r0.left+dx,right:r0.right+dx,top:r0.top+dy,bottom:r0.bottom+dy};
     const snap=snapRect(frame,proposed,cands,state.axisLock,el);
     const lines=[...snap.lines],labels=[...snap.labels];
@@ -1179,7 +1195,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       if(state.axisLock)labels.push({x:ev.x,y:ev.y-34,text:state.axisLock==="h"?"↔ أفقي فقط":"↕ رأسي فقط"});
     }
     drawGuides(frame,lines,labels);
-    if(window.showIntent)showIntent(frame,el,state.intent||["move","بيتحرك — اللي جنبه هيتظبط لوحده"]);
+    if(window.showIntent)showIntent(frame,el,movers.length>1?["group","المجموعة كلها بتتحرك مع بعض ("+movers.length+" عناصر) — أحجامهم ثابتة"]:state.intent||["move","بيتحرك — اللي جنبه هيتظبط لوحده"]);
     autosaveSoon();
     positionSelBox();fillProps();
   };
@@ -1219,7 +1235,7 @@ function wireFrame(frame){
   const st=doc.createElement("style");st.id="hadro-editor-style";
   // animation:none (not paused): entrance animations such as the sidebar's
   // navIn start at opacity:0, so pausing froze newly rendered parts invisible.
-  st.textContent=".hadro-editor-hover{outline:2.5px dashed #2563eb!important;outline-offset:1px}.hadro-editor-frozen *{animation:none!important;transition:none!important}";
+  st.textContent=".hadro-editor-hover{outline:2.5px dashed #2563eb!important;outline-offset:1px}.hadro-editor-multi{outline:2.5px solid #65a30d!important;outline-offset:1px}.hadro-editor-frozen *{animation:none!important;transition:none!important}";
   doc.head.append(st);
   doc.addEventListener("mouseover",e=>{
     if(mode!=="edit")return;
@@ -1250,15 +1266,42 @@ function wireFrame(frame){
   doc.addEventListener("submit",e=>{if(mode==="edit")e.preventDefault()},true);
   // drag to move: flow-aware by default, free with Alt or free mode
   doc.addEventListener("mousedown",e=>{
-    if(mode!=="edit"||!selected||selected.frame!==frame)return;
-    const inSet=selectionSet.some(s=>s.el===e.target);
-    if(e.target!==selected.el&&!inSet&&!selected.el.contains(e.target))return;
-    e.preventDefault();
-    startElementDrag(frame,selected.el,{x:e.clientX,y:e.clientY},(move,up)=>{
-      const mv=ev=>move({x:ev.clientX,y:ev.clientY,shiftKey:ev.shiftKey,altKey:ev.altKey});
-      const done=()=>{doc.removeEventListener("mousemove",mv,true);doc.removeEventListener("mouseup",done,true);up()};
-      doc.addEventListener("mousemove",mv,true);doc.addEventListener("mouseup",done,true);
-    },e.altKey);
+    if(mode!=="edit"||e.button!==0||spaceDown||tool==="hand")return;
+    const inSet=selected&&selected.frame===frame&&selectionSet.some(s=>s.el===e.target||s.el.contains(e.target));
+    if(selected&&selected.frame===frame&&(e.target===selected.el||inSet||selected.el.contains(e.target))){
+      e.preventDefault();
+      startElementDrag(frame,selected.el,{x:e.clientX,y:e.clientY},(move,up)=>{
+        const mv=ev=>move({x:ev.clientX,y:ev.clientY,shiftKey:ev.shiftKey,altKey:ev.altKey});
+        const done=()=>{doc.removeEventListener("mousemove",mv,true);doc.removeEventListener("mouseup",done,true);up()};
+        doc.addEventListener("mousemove",mv,true);doc.addEventListener("mouseup",done,true);
+      },e.altKey);
+      return;
+    }
+    /* Selection box: drag anywhere on the page (Figma-style). A plain
+       click still selects one element; Shift adds to the group. */
+    const start={x:e.clientX,y:e.clientY};let moved=false,lastEls=[];
+    const draw=ev=>{
+      const rect={left:Math.min(start.x,ev.clientX),right:Math.max(start.x,ev.clientX),
+        top:Math.min(start.y,ev.clientY),bottom:Math.max(start.y,ev.clientY)};
+      const box=frame.marqueeBox,sc=frame.scale;
+      Object.assign(box.style,{display:"block",left:(rect.left*sc)+"px",top:(rect.top*sc)+"px",
+        width:((rect.right-rect.left)*sc)+"px",height:((rect.bottom-rect.top)*sc)+"px"});
+      lastEls=elementsInRect(frame,rect);
+      box.querySelector(".tag").textContent="▦ "+lastEls.length+" عنصر"+(ev.shiftKey?" · هيتضافوا للمجموعة":"");
+      return rect;
+    };
+    const mv=ev=>{
+      if(!moved&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)<6)return;
+      moved=true;e.preventDefault();draw(ev);
+    };
+    const done=ev=>{
+      doc.removeEventListener("mousemove",mv,true);doc.removeEventListener("mouseup",done,true);
+      frame.marqueeBox.style.display="none";
+      if(!moved)return; // click handler selects the single element
+      doc._suppressClickUntil=Date.now()+400;
+      selectGroup(frame,lastEls,ev.shiftKey);
+    };
+    doc.addEventListener("mousemove",mv,true);doc.addEventListener("mouseup",done,true);
   },true);
   wireSync(frame,doc);
   try{
@@ -1517,6 +1560,86 @@ function moversFor(frame,el){
   return[el];
 }
 /* ---------- selection + handles ---------- */
+function pruneNested(els){
+  const uniq=[...new Set(els)].filter(el=>el&&el.tagName!=="BODY"&&el.tagName!=="HTML");
+  return uniq.filter(el=>!uniq.some(other=>other!==el&&other.contains(el)));
+}
+function commonContainer(els){
+  if(!els.length)return null;
+  let n=els[0].parentElement;
+  while(n&&n.tagName!=="BODY"&&!els.every(el=>n.contains(el)))n=n.parentElement;
+  return n&&n.tagName!=="BODY"?n:null;
+}
+function refreshMultiOutlines(){
+  frames.forEach(f=>{try{f.iframe.contentDocument.querySelectorAll(".hadro-editor-multi").forEach(x=>x.classList.remove("hadro-editor-multi"))}catch(e){}});
+  if(selectionSet.length>1)selectionSet.forEach(s=>s.el.classList.add("hadro-editor-multi"));
+}
+function clearSelection(announce=false){
+  selected=null;selectionSet=[];refreshMultiOutlines();
+  frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none";if(f.marqueeBox)f.marqueeBox.style.display="none"});
+  renderBreadcrumb();fillProps();renderLayers();
+  if(announce)toast("اتلغى التحديد");
+}
+function selectGroup(frame,els,add=false){
+  let list=pruneNested(els);
+  if(add&&selected&&selected.frame===frame)list=pruneNested([...selectionSet.map(s=>s.el),...list]);
+  if(!list.length){if(!add)clearSelection(true);return[]}
+  if(list.length===1){select(frame,list[0],false);return list}
+  selectionSet=list.map(el=>({frame,el}));
+  selected={frame,el:list[0],selector:selectorFor(list[0])};
+  refreshMultiOutlines();renderBreadcrumb();positionSelBox();fillProps();renderLayers();
+  const cont=commonContainer(list);
+  toast("اتحددت مجموعة "+list.length+" عناصر"+(cont?" جوه «"+labelFor(cont).slice(0,28)+"»":"")+" — اسحبها مع بعض، والمقابض تغيّر حدود الحاوية بس");
+  if(window.refreshAlerts)refreshAlerts(true);
+  if(innerWidth<=900)$("#propsPanel").classList.add("open");
+  return list;
+}
+/* Elements a marquee means: mostly-inside boxes, ancestors win over their
+   children (boxing a card selects the card), page-size wrappers excluded. */
+function elementsInRect(frame,rect){
+  const doc=frame.iframe.contentDocument,win=doc.defaultView;
+  const area=Math.max(1,(rect.right-rect.left)*(rect.bottom-rect.top));
+  const cands=[];
+  for(const el of doc.querySelectorAll("body *")){
+    if(el.hasAttribute("data-editor-converted-for"))continue;
+    const r=el.getBoundingClientRect();
+    if(r.width<10||r.height<10)continue;
+    if(r.width>win.innerWidth*.96&&r.height>win.innerHeight*.9)continue;
+    const ix=Math.max(0,Math.min(r.right,rect.right)-Math.max(r.left,rect.left));
+    const iy=Math.max(0,Math.min(r.bottom,rect.bottom)-Math.max(r.top,rect.top));
+    if(!ix||!iy)continue;
+    const inside=(ix*iy)/Math.max(1,r.width*r.height);
+    const centerIn=r.left+r.width/2>=rect.left&&r.left+r.width/2<=rect.right&&r.top+r.height/2>=rect.top&&r.top+r.height/2<=rect.bottom;
+    if(inside>=.72||(centerIn&&inside>=.45&&r.width*r.height<=area*1.35))
+      cands.push({el,r,inside,depth:(()=>{let d=0,n=el;while(n.parentElement){d++;n=n.parentElement}return d})()});
+  }
+  cands.sort((a,b)=>a.depth-b.depth||b.r.width*b.r.height-a.r.width*a.r.height);
+  const picked=[];
+  for(const c of cands){
+    if(picked.some(x=>x.el.contains(c.el)))continue;
+    // A wrapper that is nearly the whole marquee and contains other picks
+    // is the page section, not a chosen element — keep its children.
+    picked.push(c);
+  }
+  /* Boxing the cards inside a section means the cards, not the section:
+     expand a container into a sibling group of similar boxes inside it.
+     A single card stays whole (its heading/text/button are not siblings
+     of one kind), so boxing one card still selects that card. */
+  const expand=el=>{
+    const kids=cands.filter(c=>c.el.parentElement===el&&c.inside>=.72);
+    const groups={};
+    kids.forEach(c=>{const key=c.el.tagName+"."+[...c.el.classList].join(".");(groups[key]=groups[key]||[]).push(c)});
+    const group=Object.values(groups).find(g=>g.length>=2&&
+      g.reduce((sum,c)=>sum+c.r.width*c.r.height,0)>=el.getBoundingClientRect().width*el.getBoundingClientRect().height*.3);
+    return group?group.flatMap(c=>expand(c.el)):[el];
+  };
+  let list=picked.flatMap(x=>expand(x.el));
+  if(list.length>1){
+    const cont=commonContainer(list);
+    list=list.filter(el=>el!==cont||list.length===1);
+  }
+  return pruneNested(list).slice(0,40);
+}
 function select(frame,el,add=false){
   if(!el||el===frame.iframe.contentDocument.body)return;
   if(add&&selected&&selected.frame===frame){
@@ -1525,8 +1648,11 @@ function select(frame,el,add=false){
     if(!selectionSet.length)selectionSet=[{frame,el}];
   }else selectionSet=[{frame,el}];
   selected={frame,el,selector:selectorFor(el)};
+  refreshMultiOutlines();
   const kidCount=el.children.length;
-  frame.selBox.querySelector(".tag").textContent=(kidCount?"📦 حاوية · "+kidCount+" عنصر جواها · ":"")+labelFor(el)+(selectionSet.length>1?` (+${selectionSet.length-1})`:"");
+  frame.selBox.querySelector(".tag").textContent=selectionSet.length>1?
+    "▦ مجموعة "+selectionSet.length+" عناصر":
+    (kidCount?"📦 حاوية · "+kidCount+" عنصر جواها · ":"")+labelFor(el);
   renderBreadcrumb();
   positionSelBox();fillProps();renderLayers();
   if(innerWidth<=900)$("#propsPanel").classList.add("open");
@@ -1565,7 +1691,16 @@ function positionSelBox(){
     if(mode!=="edit"||!target){box.style.display="none";
       if(f.statusEl){f.statusEl.textContent=target?"● متزامن":"○ العنصر مش ظاهر في المقاس ده";f.statusEl.classList.toggle("missing",!target)}
       return}
-    const r=target.getBoundingClientRect(),s=f.scale;
+    let r=target.getBoundingClientRect();const s=f.scale;
+    const isGroup=isPrimary&&selectionSet.length>1;
+    if(isGroup){
+      const rs=selectionSet.map(x=>x.el.getBoundingClientRect()).filter(x=>x.width>0&&x.height>0);
+      if(rs.length)r={left:Math.min(...rs.map(x=>x.left)),top:Math.min(...rs.map(x=>x.top)),
+        right:Math.max(...rs.map(x=>x.right)),bottom:Math.max(...rs.map(x=>x.bottom))};
+      r.width=r.right-r.left;r.height=r.bottom-r.top;
+      box.classList.add("groupBox");
+      box.querySelector(".tag").textContent="▦ مجموعة "+selectionSet.length+" عناصر";
+    }else if(isPrimary)box.classList.remove("groupBox");
     if(r.width<1||r.height<1){box.style.display="none";
       if(f.statusEl){f.statusEl.textContent="○ العنصر مش ظاهر في المقاس ده";f.statusEl.classList.add("missing")}return}
     if(f.statusEl){f.statusEl.textContent=isPrimary?"● العنصر المختار":"● نفس العنصر هنا";f.statusEl.classList.remove("missing")}
@@ -1616,10 +1751,70 @@ function resizeSnap(frame,prop,h,cands){
     labels.push({x:Math.max(40,prop.left),y:bestY.at,text:"🧲 "+(bestY.kind==="spacing"&&bestY.gap?"مسافة "+bestY.gap+"px من ":"محاذاة مع ")+(bestY.label||"عنصر جنبه").slice(0,28)})}
   return{dx,dy,lines,labels};
 }
+/* Resize the group's container bounds only: every child keeps its exact
+   width/height/font; positions/spacing redistribute inside the new bounds,
+   clamped so nothing is pushed outside or crushed into its neighbour. */
+function startGroupHandleDrag(e,frame,h){
+  const items=selectionSet.map(s=>({el:s.el,r:s.el.getBoundingClientRect(),t:curTransform(frame,s.el)}));
+  const b0={left:Math.min(...items.map(i=>i.r.left)),right:Math.max(...items.map(i=>i.r.right)),
+    top:Math.min(...items.map(i=>i.r.top)),bottom:Math.max(...items.map(i=>i.r.bottom))};
+  b0.w=b0.right-b0.left;b0.h=b0.bottom-b0.top;
+  const start={x:e.clientX,y:e.clientY};
+  const cands=guideCandidates(frame,items.map(i=>i.el));
+  // Minimum bounds that keep same-row/column neighbours from overlapping.
+  const minW=Math.max(...items.map(i=>i.r.width),
+    ...items.map(a=>items.filter(b=>Math.abs((b.r.top+b.r.height/2)-(a.r.top+a.r.height/2))<Math.min(a.r.height,b.r.height))
+      .reduce((sum,b)=>sum+b.r.width+4,-4)));
+  const minH=Math.max(...items.map(i=>i.r.height),
+    ...items.map(a=>items.filter(b=>Math.abs((b.r.left+b.r.width/2)-(a.r.left+a.r.width/2))<Math.min(a.r.width,b.r.width))
+      .reduce((sum,b)=>sum+b.r.height+4,-4)));
+  let snapped=false;
+  frame.iframe.style.pointerEvents="none";
+  const move=ev=>{
+    if(!snapped){snapshot();snapped=true}
+    let dx=(ev.clientX-start.x)/(frame.scale*view.zoom),dy=(ev.clientY-start.y)/(frame.scale*view.zoom);
+    let w=b0.w,hh=b0.h;
+    if(h.includes("e"))w=b0.w+dx;if(h.includes("w"))w=b0.w-dx;
+    if(h.includes("s"))hh=b0.h+dy;if(h.includes("n"))hh=b0.h-dy;
+    if(ev.shiftKey&&(h.length===2)){if(Math.abs(dx)>=Math.abs(dy))hh=w*b0.h/Math.max(1,b0.w);else w=hh*b0.w/Math.max(1,b0.h)}
+    let lines=[],labels=[];
+    if(guidesOn&&!ev.altKey){
+      const prop={left:h.includes("w")?b0.right-w:b0.left,right:h.includes("e")?b0.left+w:b0.right,
+        top:h.includes("n")?b0.bottom-hh:b0.top,bottom:h.includes("s")?b0.top+hh:b0.bottom};
+      const snap=resizeSnap(frame,prop,h,cands);
+      if(h.includes("e"))w+=snap.dx;if(h.includes("w"))w-=snap.dx;
+      if(h.includes("s"))hh+=snap.dy;if(h.includes("n"))hh-=snap.dy;
+      lines=snap.lines;labels=snap.labels;
+    }
+    if(w<minW){w=minW;labels.push({x:b0.left+b0.w/2,y:Math.max(14,b0.top-16),text:"🛡 حد آمن: أصغر من كده العناصر هتتزنق على بعض"})}
+    if(hh<minH){hh=minH;labels.push({x:b0.left+b0.w/2,y:Math.max(14,b0.top-16),text:"🛡 حد آمن: أصغر من كده العناصر هتتزنق على بعض"})}
+    const left=h.includes("w")?b0.right-w:b0.left;
+    const top=h.includes("n")?b0.bottom-hh:b0.top;
+    for(const it of items){
+      const cx0=it.r.left+it.r.width/2,cy0=it.r.top+it.r.height/2;
+      let cx=left+(cx0-b0.left)*(w/Math.max(1,b0.w));
+      let cy=top+(cy0-b0.top)*(hh/Math.max(1,b0.h));
+      cx=Math.min(Math.max(cx,left+it.r.width/2),left+w-it.r.width/2);
+      cy=Math.min(Math.max(cy,top+it.r.height/2),top+hh-it.r.height/2);
+      setTransform(frame,it.el,it.t.x+(cx-cx0),it.t.y+(cy-cy0),it.t.rot,false);
+    }
+    labels.push({x:left+w/2,y:Math.max(14,top-16),text:"حدود الحاوية "+Math.round(w)+"×"+Math.round(hh)+" — أحجام العناصر ثابتة"});
+    drawGuides(frame,lines,labels);
+    if(window.showIntent)showIntent(frame,items[0].el,["group","بتغيّر مقاس حاوية المجموعة بس — "+items.length+" عناصر بأحجامها الطبيعية، والمسافات بتتوزع"]);
+    autosaveSoon();positionSelBox();
+  };
+  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);
+    frame.iframe.style.pointerEvents="";clearGuides(frame);if(window.hideIntent)hideIntent(true);
+    save();positionSelBox();if(window.refreshAlerts)refreshAlerts(true);
+    toast("اتغيّر مقاس حدود المجموعة — أحجام العناصر ثابتة · Ctrl+Z للتراجع")};
+  addEventListener("pointermove",move);addEventListener("pointerup",up);
+}
 function startHandleDrag(e,frame,h){
   if(!selected||selected.frame!==frame||mode!=="edit")return;
   e.preventDefault();e.stopPropagation();
-  const el=selected.el,rect=el.getBoundingClientRect(),t0=curTransform(frame,el);
+  const el=selected.el;
+  if(selectionSet.length>1&&h!=="rot"){startGroupHandleDrag(e,frame,h);return}
+  const rect=el.getBoundingClientRect(),t0=curTransform(frame,el);
   const start={x:e.clientX,y:e.clientY,w:rect.width,h:rect.height,tx:t0.x,ty:t0.y,rot:t0.rot,
     left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
   const ratio=start.w/Math.max(1,start.h);
@@ -1977,7 +2172,8 @@ $("#canvas").addEventListener("wheel",e=>{
    or dragging the empty workspace background. Two pointers = pinch zoom. */
 (function(){
   const c=$("#canvas"),overlay=$("#panOverlay");
-  const pts=new Map();let pan=null,pinch=null;
+  const pts=new Map();let pan=null,pinch=null,marquee=null;
+  const mq=document.createElement("div");mq.id="canvasMarquee";c.append(mq);
   function startPan(e){
     pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,id:e.pointerId};
     c.classList.add("panning");
@@ -1992,6 +2188,11 @@ $("#canvas").addEventListener("wheel",e=>{
     }
     const onOverlay=e.target===overlay;
     const onBackground=e.target===c||e.target.id==="world";
+    if(onBackground&&mode==="edit"&&tool==="select"&&!spaceDown&&e.button===0){
+      e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(err){}
+      marquee={id:e.pointerId,x:e.clientX,y:e.clientY,shift:e.shiftKey,moved:false};
+      return;
+    }
     if(onOverlay||onBackground||e.button===1){e.preventDefault();startPan(e);try{c.setPointerCapture(e.pointerId)}catch(err){}}
   }
   function onMove(e){
@@ -2007,9 +2208,37 @@ $("#canvas").addEventListener("wheel",e=>{
       }
       return;
     }
+    if(marquee&&e.pointerId===marquee.id){
+      if(Math.hypot(e.clientX-marquee.x,e.clientY-marquee.y)>6)marquee.moved=true;
+      if(marquee.moved){
+        const cr=c.getBoundingClientRect();
+        Object.assign(mq.style,{display:"block",
+          left:(Math.min(marquee.x,e.clientX)-cr.left)+"px",top:(Math.min(marquee.y,e.clientY)-cr.top)+"px",
+          width:Math.abs(e.clientX-marquee.x)+"px",height:Math.abs(e.clientY-marquee.y)+"px"});
+      }
+      return;
+    }
     if(pan&&e.pointerId===pan.id){view.x=pan.vx+(e.clientX-pan.x);view.y=pan.vy+(e.clientY-pan.y);applyView()}
   }
   function onUp(e){
+    if(marquee&&e.pointerId===marquee.id){
+      const m=marquee;marquee=null;mq.style.display="none";
+      if(m.moved){
+        // Map the canvas box into each frame; select from the frame with
+        // the most hits (a group lives in one device frame).
+        let best=null;
+        for(const f of visibleFrames()){
+          const br=f.box.getBoundingClientRect(),k=f.scale*view.zoom;
+          const rect={left:(Math.min(m.x,e.clientX)-br.left)/k,right:(Math.max(m.x,e.clientX)-br.left)/k,
+            top:(Math.min(m.y,e.clientY)-br.top)/k,bottom:(Math.max(m.y,e.clientY)-br.top)/k};
+          if(rect.right<0||rect.bottom<0)continue;
+          const els=elementsInRect(f,rect);
+          if(els.length&&(!best||els.length>best.els.length))best={f,els};
+        }
+        if(best)selectGroup(best.f,best.els,m.shift||e.shiftKey);
+        else if(!(m.shift||e.shiftKey))clearSelection(true);
+      }
+    }
     pts.delete(e.pointerId);
     if(pts.size<2)pinch=null;
     if(pan&&e.pointerId===pan.id)pan=null;
@@ -2594,7 +2823,9 @@ function handleShortcut(e){
     nudge(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0,e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);return}
   if(k==="v"&&!mod){setTool("select");setMode("edit");return}
   if(k==="h"&&!mod){setTool("hand");return}
-  if(e.key==="Escape"){setTool("select");spaceDown=false;$("#canvas").classList.remove("spacePan");selected=null;selectionSet=[];frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});setMode("browse");return}
+  if(e.key==="Escape"){setTool("select");spaceDown=false;$("#canvas").classList.remove("spacePan");
+    if(selected&&mode==="edit"){clearSelection(true);return}
+    selected=null;selectionSet=[];frames.forEach(f=>{f.selBox.style.display="none";if(f.mirrorBox)f.mirrorBox.style.display="none"});setMode("browse");return}
   if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
 }
 addEventListener("keydown",handleShortcut,true);
@@ -2651,6 +2882,22 @@ body.easy aside.props{width:auto}
 .smartFix{flex:none;border:0;border-radius:99px;background:var(--ink);color:var(--bg);font:inherit;font-size:12px;font-weight:900;padding:7px 13px;cursor:pointer}
 .smartOk{font-size:12.5px;font-weight:800;color:#3f6212}
 #smartStatus{font-size:11.5px;color:var(--mute);margin-top:6px}
+.alertHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.alertHead h4{flex:1}
+.alertCount{border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:900;background:#eef9d8;border:1.5px solid #65a30d}
+.alertCount.crit{background:#ffe9ea;border-color:#c62a32;color:#8f1d24}
+.alertCount.warn{background:#fff3e0;border-color:#d9a400}
+.alertGroup{border:1.5px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden;background:#fff}
+.alertGroup>summary{cursor:pointer;font-weight:900;padding:8px 10px;list-style:none;display:flex;justify-content:space-between}
+.alertGroup>summary::-webkit-details-marker{display:none}
+.alertGroup.sev3>summary{background:#ffe9ea}.alertGroup.sev2>summary{background:#fff3e0}.alertGroup.sev1>summary{background:#eef1ed}
+.alertItem{padding:8px 10px;border-top:1px dashed var(--line)}
+.alertItem .tx{font-size:12.5px;line-height:1.55}.alertItem .tx small{display:block;color:var(--mute)}
+.alertItem .where{font-size:11px;font-weight:900;color:#526155;background:#f4f7f1;border-radius:99px;padding:1px 7px;display:inline-block;margin-top:3px}
+.alertActions{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.alertActions button{border:1.5px solid #17201a;background:#fff;border-radius:99px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+.alertActions button.fix{background:#17201a;color:#c8f23a}
+.alertActions button.ignore{border-color:#9aa79d;color:#526155}
 .easyQ{display:block;font-weight:900;font-size:16px;margin:12px 0 6px}
 .easyQ small{display:block;font-weight:600;font-size:12px;color:#526155;margin-top:2px}
 #easyFunction,#easyFunctionText{width:100%;border:2px solid #17201a;border-radius:14px;padding:10px;background:#fff;font-weight:800}
@@ -2674,12 +2921,24 @@ function setEasy(on,enterEdit=true){easy=on;document.body.classList.toggle("easy
   localStorage.setItem(LS+"-easy",on?"1":"0");
   if(on&&enterEdit){setMode("edit");toast("الوضع السهل: دوس على عنصر وشكّله، أو اسحب عنصر من المكتبة وحطه في مكانه")}}
 easyBtn.onclick=()=>setEasy(!easy);
+const alertsBtn=document.createElement("button");
+alertsBtn.className="btn";alertsBtn.id="alertsBtn";alertsBtn.innerHTML='🔔 التنبيهات<span class="alertBadge">✓</span>';
+document.querySelector("header").insertBefore(alertsBtn,document.querySelector("#undoBtn"));
+alertsBtn.onclick=()=>{
+  if(!easy)setEasy(true);
+  const step=document.querySelector(".easyStep");if(step)step.classList.remove("collapsed");
+  const panelEl=document.querySelector("#propsPanel");if(panelEl)panelEl.classList.add("open");
+  const box=document.querySelector("#smartBox");
+  if(box){box.scrollIntoView({behavior:"smooth",block:"start"});
+    box.style.outline="3px solid #c8f23a";setTimeout(()=>box.style.outline="",1200)}
+  refreshAlerts(true);
+};
 /* ---- panel ---- */
 const panel=document.createElement("div");panel.id="easyPanel";
 panel.innerHTML=`
 <div class="easyStep"><h3>١) العنصر اللي دوست عليه 👆</h3>
 <div id="easyCurrent">لسه ما اخترتش عنصر.<br>دوس على أي زر أو قائمة أو نافذة في الصفحة.</div>
-<div class="smartBox" id="smartBox"><h4>🧠 المساعد الذكي</h4><div id="smartBody">اختر عنصرًا وهحلله لك: نوعه ووظيفته وتخطيطه، وأقترح إصلاحات جاهزة بضغطة واحدة.</div><div id="smartStatus"></div></div>
+<div class="smartBox" id="smartBox"><div class="alertHead"><h4>🔔 مركز التنبيهات</h4><span class="alertCount" id="alertCount">✓ مفيش تنبيهات</span></div><div id="smartBody">اختر عنصرًا أو مجموعة، وأي خطأ في التباين أو اللمس أو القص أو المحاذاة أو نظام التصميم هيظهر هنا فورًا.</div><div id="smartStatus"></div></div>
 <label class="easyQ" for="easyFunction">وظيفته إيه؟
 <small>دي الوظيفة اللي فهمتها من العنصر، وتقدر تغيّرها لو فهمي غلط.</small></label>
 <select id="easyFunction">
@@ -2849,7 +3108,7 @@ function contrast(a,b){const l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(
 function effBg(el){let n=el;while(n&&n.nodeType===1){const c=parseRGB(n.ownerDocument.defaultView.getComputedStyle(n).backgroundColor);if(c)return c;n=n.parentElement}return[255,255,255]}
 function nearestToken(v,tokens){return tokens.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,tokens[0])}
 let smartSugs=[];
-function analyzeSmart(el){
+function analyzeSmart(el,frameArg){
   const doc=el.ownerDocument,cs=doc.defaultView.getComputedStyle(el),r=el.getBoundingClientRect();
   const parent=el.parentElement,pcs=parent?doc.defaultView.getComputedStyle(parent):null;
   const kids=[...el.children].filter(c=>c.getBoundingClientRect().width>0);
@@ -2861,48 +3120,62 @@ function analyzeSmart(el){
   const need=(fs>=24||(fs>=18.66&&bold))?3:4.5;
   if((el.innerText||"").trim()&&ratio<need){
     const dark=contrast([18,21,23],bg),light=contrast([255,255,255],bg);
-    sugs.push({sev:3,icon:"👁",title:"التباين ضعيف ("+ratio.toFixed(1)+":1)",why:"النص صعب يقرأ على الخلفية دي. هخلي لون النص "+(dark>=light?"غامق":"أبيض")+" بتباين واضح.",props:{color:dark>=light?"#121517":"#ffffff"}});
+    sugs.push({code:"contrast",sev:3,icon:"👁",title:"التباين ضعيف ("+ratio.toFixed(1)+":1)",why:"النص صعب يقرأ على الخلفية دي. هخلي لون النص "+(dark>=light?"غامق":"أبيض")+" بتباين واضح.",props:{color:dark>=light?"#121517":"#ffffff"}});
   }
   if(interactive&&(r.height<44||r.width<40))
-    sugs.push({sev:3,icon:"👆",title:"هدف اللمس صغير ("+Math.round(r.width)+"×"+Math.round(r.height)+")",why:"على الموبايل هيبقى صعب يتداس. هكبّره لارتفاع 48 على الأقل من نظام التصميم.",props:{"min-height":"48px","min-width":"44px"}});
+    sugs.push({code:"touch",sev:3,icon:"👆",title:"هدف اللمس صغير ("+Math.round(r.width)+"×"+Math.round(r.height)+")",why:"على الموبايل هيبقى صعب يتداس. هكبّره لارتفاع 48 على الأقل من نظام التصميم.",props:{"min-height":"48px","min-width":"44px"}});
   if(el.scrollWidth>el.clientWidth+2||(cs.overflowY==="hidden"&&el.scrollHeight>el.clientHeight+2))
-    sugs.push({sev:3,icon:"✂️",title:"في محتوى مقصوص أو فايض",why:"النص أو المحتوى أكبر من مساحة العنصر. هخلي الارتفاع يتمدد مع المحتوى والنص يلف بدل ما يتقص.",props:{height:"auto","min-height":Math.max(38,Math.round(r.height))+"px","white-space":"normal","overflow":"visible"}});
+    sugs.push({code:"overflow",sev:3,icon:"✂️",title:"في محتوى مقصوص أو فايض",why:"النص أو المحتوى أكبر من مساحة العنصر. هخلي الارتفاع يتمدد مع المحتوى والنص يلف بدل ما يتقص.",props:{height:"auto","min-height":Math.max(38,Math.round(r.height))+"px","white-space":"normal","overflow":"visible"}});
   const radii=String(cs.borderRadius).split(" ").map(x=>parseFloat(x)).filter(x=>!isNaN(x));
   const rad=radii.length?Math.max(...radii):0;
   if(rad>0&&![6,8,10,12,14,16,18,20,22,26,28,99].some(t=>Math.abs(t-rad)<=1)&&rad<r.height/2-2){
     const t=rad>28?99:nearestToken(rad,[6,8,10,12,14,16,18,20,22,26,28]);
-    sugs.push({sev:1,icon:"🎨",title:"استدارة الحواف "+Math.round(rad)+"px بره نظام التصميم",why:"أقرب قيمة رسمية هي "+t+"px، هظبطها عليها عشان الشكل يبقى متناسق مع باقي الموقع.",props:{"border-radius":t+"px"}});
+    sugs.push({code:"radius",sev:1,icon:"🎨",title:"استدارة الحواف "+Math.round(rad)+"px بره نظام التصميم",why:"أقرب قيمة رسمية هي "+t+"px، هظبطها عليها عشان الشكل يبقى متناسق مع باقي الموقع.",props:{"border-radius":t+"px"}});
   }
   if((el.innerText||"").trim()&&![12,14,15,16,20,24,32].some(t=>Math.abs(t-fs)<0.6)){
     const t=nearestToken(fs,[12,14,15,16,20,24,32]);
-    sugs.push({sev:1,icon:"🔤",title:"حجم الخط "+Math.round(fs)+"px بره نظام التصميم",why:"أقرب حجم رسمي "+t+"px.",props:{"font-size":t+"px"}});
+    sugs.push({code:"font",sev:1,icon:"🔤",title:"حجم الخط "+Math.round(fs)+"px بره نظام التصميم",why:"أقرب حجم رسمي "+t+"px.",props:{"font-size":t+"px"}});
   }
   if(parent&&(pcs.display.includes("flex")||pcs.display.includes("grid"))){
     const gap=parseFloat(pcs.columnGap)||parseFloat(pcs.gap)||0;
     if(gap>0&&![8,12,16,24].some(t=>Math.abs(t-gap)<=1)){
       const t=nearestToken(gap,[8,12,16,24]);
-      sugs.push({sev:1,icon:"📏",title:"المسافة بين العناصر "+Math.round(gap)+"px مش قياسية",why:"هخليها "+t+"px من مسافات نظام التصميم (8/12/16/24) على الحاوية الأم.",props:{gap:t+"px"},target:"parent"});
+      sugs.push({code:"gap",sev:1,icon:"📏",title:"المسافة بين العناصر "+Math.round(gap)+"px مش قياسية",why:"هخليها "+t+"px من مسافات نظام التصميم (8/12/16/24) على الحاوية الأم.",props:{gap:t+"px"},target:"parent"});
     }
     if(pcs.display.includes("flex")&&pcs.flexDirection.includes("column")&&parent.clientWidth>0){
       const pr=parent.getBoundingClientRect(),offC=Math.abs((r.left+r.width/2)-(pr.left+pr.width/2));
       if(offC>4&&offC<40&&r.width<pr.width-16)
-        sugs.push({sev:2,icon:"🎯",title:"العنصر مش متوسّط تمامًا (فرق "+Math.round(offC)+"px)",why:"شكله قريب من النص بس مش عليه. هوسّطه في الحاوية.",props:{"align-self":"center"}});
+        sugs.push({code:"misalign",sev:2,icon:"🎯",title:"العنصر مش متوسّط تمامًا (فرق "+Math.round(offC)+"px)",why:"شكله قريب من النص بس مش عليه. هوسّطه في الحاوية.",props:{"align-self":"center"}});
     }
   }
   if(interactive&&!(el.getAttribute("aria-label")||"").trim()&&!(el.innerText||"").trim()&&!el.title)
-    sugs.push({sev:2,icon:"🏷",title:"زر من غير اسم واضح",why:"قارئ الشاشة مش هيعرف وظيفته. اكتب وظيفته في «وظيفته إيه؟» تحت، أو ضيف نصًا ظاهرًا.",props:null});
+    sugs.push({code:"label",sev:2,icon:"🏷",title:"زر من غير اسم واضح",why:"قارئ الشاشة مش هيعرف وظيفته. اكتب وظيفته في «وظيفته إيه؟» تحت، أو ضيف نصًا ظاهرًا.",props:null});
   if(kids.length&&r.height>0&&kids.every(k=>k.getBoundingClientRect().height===0))
-    sugs.push({sev:2,icon:"📦",title:"حاوية فاضية الشكل",why:"جواها عناصر بس مش ظاهرة. جرّب وضع التصفح أو افتح القائمة الأول.",props:null});
+    sugs.push({code:"empty-container",sev:2,icon:"📦",title:"حاوية فاضية الشكل",why:"جواها عناصر بس مش ظاهرة. جرّب وضع التصفح أو افتح القائمة الأول.",props:null});
+  /* container break: element escapes its parent or the screen */
+  if(parent&&parent!==doc.body){
+    const pr=parent.getBoundingClientRect();
+    const escX=Math.max(pr.left-r.left,r.right-pr.right),escY=Math.max(pr.top-r.top,r.bottom-pr.bottom);
+    if((escX>6||escY>6)&&cs.position!=="fixed"&&!el.closest("[class*=pop],[class*=menu],[class*=sheet],[role=dialog]")){
+      const t0=curTransform(frameArg||selected.frame,el);
+      const cdx=r.left<pr.left?pr.left-r.left:r.right>pr.right?pr.right-r.right:0;
+      const cdy=r.top<pr.top?pr.top-r.top:r.bottom>pr.bottom?pr.bottom-r.bottom:0;
+      sugs.push({code:"container-break",sev:3,icon:"🧱",title:"العنصر طالع بره حاويته",why:"جزء منه خارج حدود الحاوية الأم وهيبان مقصوص أو مزاحم اللي جنبه. هرجّعه جوه الحدود من غير تغيير مقاسه.",props:{transform:transformValue(t0.x+cdx,t0.y+cdy,t0.rot),"max-width":"100%","box-sizing":"border-box"}});}
+  }
+  if(r.left<-4||r.right>doc.defaultView.innerWidth+4){
+    const t1=curTransform(frameArg||selected.frame,el);
+    const odx=r.left<0?-r.left:doc.defaultView.innerWidth-r.right;
+    sugs.push({code:"offscreen",sev:3,icon:"↔️",title:"العنصر طالع بره الشاشة",why:"جزء منه بره عرض الشاشة وهيتقص على الجهاز ده. هرجّعه جوه الشاشة من غير تغيير مقاسه.",props:{transform:transformValue(t1.x+odx,t1.y,t1.rot),"max-width":"100vw","box-sizing":"border-box"}});}
   /* responsive check on the other two screens */
-  const devNotes=[];
-  for(const f of frames){if(!f||f===selected.frame)continue;
-    const t=corresponding(f,el,selected.selector);
+  const devNotes=[];const srcFrame=frameArg||(selected&&selected.frame);
+  for(const f of frames){if(!f||f===srcFrame)continue;
+    const t=corresponding(f,el,selectorFor(el));
     if(!t){devNotes.push(deviceLabel(f)+": مش ظاهر");continue}
     const tr=t.getBoundingClientRect();
     devNotes.push(deviceLabel(f)+": "+(t.scrollWidth>t.clientWidth+2?"⚠ محتوى فايض":interactive&&tr.height<40?"⚠ صغير للمس":"✓ سليم"));
   }
   sugs.sort((a,b)=>b.sev-a.sev);
-  return{sugs:sugs.slice(0,5),kids:kids.length,layout,ratio,devNotes,interactive};
+  return{sugs:sugs.slice(0,8),kids:kids.length,layout,ratio,devNotes,interactive};
 }
 function deviceLabel(f){return f.device==="mobile"?"موبايل":f.device==="tablet"?"تابلت":"كمبيوتر"}
 function applySmartSug(i,all){
@@ -2918,26 +3191,113 @@ function applySmartSug(i,all){
   save();positionSelBox();fillProps();easySelSig="";refreshEasySelected(true);
   toast(all?"اتصلحت "+list.length+" ملاحظات مرة واحدة ✨ (Ctrl+Z للتراجع)":"اتطبق الإصلاح ✨ (Ctrl+Z للتراجع)");
 }
-function renderSmart(el,rec){
-  const body=$("#smartBody"),status=$("#smartStatus");if(!body)return;
-  const a=analyzeSmart(el);smartSugs=a.sugs;
-  const type=detectType(el,rec),fn=(rec&&rec.function)||detectFunction(el);
-  const chips=["النوع: "+type.label,"الوظيفة: "+(fn.label||fn.kind),
-    a.kids?("حاوية فيها "+a.kids+" عنصر"):("عنصر مفرد"),
-    "التخطيط حوله: "+a.layout,
-    "تباين النص: "+a.ratio.toFixed(1)+":1",
-    ...a.devNotes];
-  let html='<div class="smartChips">'+chips.map(c=>'<span class="smartChip">'+esc(c)+'</span>').join("")+"</div>";
-  if(!a.sugs.length)html+='<div class="smartOk">✓ شكله سليم: تباين واضح، مقاس لمس مريح، وقيمه جوه نظام التصميم.</div>';
-  else{
-    html+=a.sugs.map((s,i)=>'<div class="smartSug"><span>'+s.icon+'</span><div class="tx"><b>'+esc(s.title)+'</b><small>'+esc(s.why)+'</small></div>'+(s.props?'<button type="button" class="smartFix" data-smart="'+i+'">صلّحها</button>':"")+"</div>").join("");
-    if(a.sugs.filter(s=>s.props).length>1)html+='<button type="button" class="smartFix" data-smart="all" style="margin-top:8px">✨ صلّح الكل الآمن مرة واحدة</button>';
+let alertItems=[],alertKnown=new Set(),alertsPrimed=false;
+let ignoredAlerts=new Set();try{ignoredAlerts=new Set(JSON.parse(localStorage.getItem(LS+"-ignored-alerts")||"[]"))}catch(e){}
+function alertKey(a){return page+"|"+a.frame.device+"|"+a.selector+"|"+a.code}
+function collectAlerts(){
+  const targets=new Map();
+  const add=(frame,el)=>{if(frame&&el)targets.set(frame.device+"|"+selectorFor(el),{frame,el})};
+  selectionSet.forEach(s=>add(s.frame,s.el));
+  if(selected)add(selected.frame,selected.el);
+  // Proactive: everything Ahmed already edited on this page/device.
+  for(const r of edits){
+    if(r.page!==page)continue;
+    const f=frames.find(x=>x.device===r.device);if(!f)continue;
+    const el=findRecordEl(f,r);if(el)add(f,el);
   }
-  body.innerHTML=html;
-  body.querySelectorAll("[data-smart]").forEach(b=>b.onclick=()=>applySmartSug(b.dataset.smart==="all"?0:+b.dataset.smart,b.dataset.smart==="all"));
-  const n=edits.length;
-  status.textContent="💾 الحفظ التلقائي شغال · تعديلات محفوظة: "+n+" · التراجع Ctrl+Z · الإعادة Ctrl+Shift+Z · التعديل على "+(editScope==="all"?"كل الأجهزة (اختيارك)":"الجهاز الحالي بس");
+  const out=[];
+  for(const{frame,el}of[...targets.values()].slice(0,40)){
+    const a=analyzeSmart(el,frame);
+    for(const sug of a.sugs){
+      const item={...sug,frame,el,selector:selectorFor(el),where:labelFor(el)+" · "+deviceLabel(frame)};
+      item.key=alertKey(item);
+      if(!ignoredAlerts.has(item.key))out.push(item);
+    }
+  }
+  out.sort((a,b)=>b.sev-a.sev||a.where.localeCompare(b.where));
+  return out.slice(0,30);
 }
+function updateAlertBadge(){
+  const btn=document.querySelector("#alertsBtn");if(!btn)return;
+  const crit=alertItems.filter(a=>a.sev===3).length,warn=alertItems.filter(a=>a.sev===2).length;
+  btn.classList.toggle("hasCritical",crit>0);
+  btn.classList.toggle("hasWarn",!crit&&warn>0);
+  btn.innerHTML="🔔 التنبيهات<span class=\"alertBadge\">"+(alertItems.length||"✓")+"</span>";
+  btn.title=alertItems.length?("في "+alertItems.length+" تنبيه"+(crit?"، منهم "+crit+" عاجل":"")+" — دوس لفتح مركز التنبيهات"):"مفيش تنبيهات — الشكل سليم";
+  const chip=$("#alertCount");
+  if(chip){
+    chip.className="alertCount"+(crit?" crit":warn?" warn":"");
+    chip.textContent=alertItems.length?(alertItems.length+" تنبيه"+(crit?" · "+crit+" عاجل":"")+(warn?" · "+warn+" مهم":"")):"✓ مفيش تنبيهات";
+  }
+}
+function locateAlert(a){
+  select(a.frame,a.el,false);
+  a.el.scrollIntoView({block:"center",inline:"center"});
+  const old=a.el.style.outline;a.el.style.outline="4px solid #c62a32";a.el.style.outlineOffset="3px";
+  setTimeout(()=>{a.el.style.outline=old;a.el.style.outlineOffset="";positionSelBox()},1400);
+  setTimeout(()=>{positionSelBox();if(typeof zoomToSelection==="function")zoomToSelection()},80);
+  toast("ده مكان التنبيه: "+a.title);
+}
+function fixAlert(a){
+  if(!a.props)return;
+  snapshot();
+  const tgt=a.target==="parent"?a.el.parentElement:a.el;
+  if(tgt)for(const[k,v]of Object.entries(a.props))setProp(a.frame,tgt,k,v,false);
+  save();positionSelBox();easySelSig="";refreshAlerts(true);refreshEasySelected(true);
+  toast("اتصلح: "+a.title+" ✨ (Ctrl+Z للتراجع)");
+}
+function renderAlerts(){
+  const body=$("#smartBody"),status=$("#smartStatus");if(!body)return;
+  alertItems=collectAlerts();
+  updateAlertBadge();
+  // Proactive warning only for a NEW critical alert while editing.
+  const fresh=alertItems.filter(a=>a.sev===3&&!alertKnown.has(a.key));
+  if(alertsPrimed&&fresh.length&&mode==="edit"){
+    toast("⚠ تنبيه عاجل جديد: "+fresh[0].title+" — افتح 🔔 التنبيهات للإصلاح");
+    const btn=document.querySelector("#alertsBtn");
+    if(btn){btn.classList.remove("pulse");void btn.offsetWidth;btn.classList.add("pulse")}
+  }
+  alertKnown=new Set(alertItems.map(a=>a.key));alertsPrimed=true;
+  if(!alertItems.length){
+    body.innerHTML='<div class="smartOk">✓ مفيش تنبيهات على العنصر/المجموعة والتعديلات الحالية: تباين واضح، لمس مريح، مفيش قص، والقيم جوه نظام التصميم.</div>';
+  }else{
+    const groups=[[3,"🔴 عاجل — لازم يتصلح"],[2,"🟠 مهم — محتاج مراجعة"],[1,"⚪ تحسين — نظام التصميم"]];
+    body.innerHTML=groups.map(([sev,name])=>{
+      const list=alertItems.filter(a=>a.sev===sev);if(!list.length)return"";
+      return '<details class="alertGroup sev'+sev+'"'+(sev===3?" open":"")+'><summary><span>'+name+'</span><span>'+list.length+'</span></summary>'+
+        list.map(a=>{const i=alertItems.indexOf(a);
+          return '<div class="alertItem"><div class="tx">'+a.icon+' <b>'+esc(a.title)+'</b><small>'+esc(a.why)+'</small><span class="where">'+esc(a.where)+'</span></div>'+
+          '<div class="alertActions"><button type="button" data-alert-locate="'+i+'">📍 حدّد مكانه</button>'+
+          (a.props?'<button type="button" class="fix" data-alert-fix="'+i+'">✨ صلّحها</button>':"")+
+          '<button type="button" class="ignore" data-alert-ignore="'+i+'">تجاهل</button></div></div>'}).join("")+"</details>";
+    }).join("")+
+    (alertItems.filter(a=>a.props).length>1?'<button type="button" class="smartFix" data-alert-fixall="1" style="margin-top:8px">✨ صلّح كل الآمن مرة واحدة</button>':"");
+  }
+  if(ignoredAlerts.size)body.innerHTML+='<div style="margin-top:8px"><button type="button" class="smartFix" data-alert-unignore="1" style="background:#eef1ed;color:#17201a">إظهار المتجاهل ('+ignoredAlerts.size+')</button></div>';
+  body.querySelectorAll("[data-alert-locate]").forEach(b=>b.onclick=()=>locateAlert(alertItems[+b.dataset.alertLocate]));
+  body.querySelectorAll("[data-alert-fix]").forEach(b=>b.onclick=()=>fixAlert(alertItems[+b.dataset.alertFix]));
+  body.querySelectorAll("[data-alert-ignore]").forEach(b=>b.onclick=()=>{
+    ignoredAlerts.add(alertItems[+b.dataset.alertIgnore].key);
+    localStorage.setItem(LS+"-ignored-alerts",JSON.stringify([...ignoredAlerts]));
+    renderAlerts();toast("اتجاهل التنبيه ده — تقدر ترجّعه من «إظهار المتجاهل»");
+  });
+  const un=body.querySelector("[data-alert-unignore]");
+  if(un)un.onclick=()=>{ignoredAlerts.clear();localStorage.removeItem(LS+"-ignored-alerts");renderAlerts()};
+  const all=body.querySelector("[data-alert-fixall]");
+  if(all)all.onclick=()=>{snapshot();alertItems.filter(a=>a.props).forEach(a=>{
+    const tgt=a.target==="parent"?a.el.parentElement:a.el;
+    if(tgt)for(const[k,v]of Object.entries(a.props))setProp(a.frame,tgt,k,v,false)});
+    save();easySelSig="";renderAlerts();refreshEasySelected(true);toast("اتصلح كل الآمن ✨ (Ctrl+Z للتراجع)")};
+  status.textContent="💾 الحفظ التلقائي شغال · تعديلات محفوظة: "+edits.length+" · التراجع Ctrl+Z · التعديل على "+(editScope==="all"?"كل الأجهزة (اختيارك)":"الجهاز الحالي بس");
+}
+let alertTimer=null;
+function refreshAlerts(now){
+  clearTimeout(alertTimer);
+  if(now){renderAlerts();return}
+  alertTimer=setTimeout(renderAlerts,350);
+}
+window.refreshAlerts=refreshAlerts;
+function renderSmart(el,rec){renderAlerts()}
 let easySelSig="";
 function refreshEasySelected(force){
   const box=$("#easyCurrent");if(!box)return;
@@ -3213,6 +3573,7 @@ setInterval(()=>{
 },600);
 /* keep وظيفته إيه؟ / يبقى إيه؟ in sync with selection */
 setInterval(()=>refreshEasySelected(false),400);
+setTimeout(()=>refreshAlerts(true),1600);
 refreshEasySelected(true);
 setEasy(easy,false);
 window.__easy={insertItem,libById,setEasy};
@@ -3245,7 +3606,7 @@ window.__easy={insertItem,libById,setEasy};
   }
   const h2=props.querySelector("h2");if(h2)h2.textContent="العنصر";
   const composer=document.createElement("div");composer.id="intentComposer";
-  composer.innerHTML="<b>✨ عايز توصل لإيه؟</b><span>امسك أي عنصر وحرّكه أو كبّره. الأداة هتفهم قصدك، تعمل مكان للي جنبه، وتحفظ لوحدها.</span>";
+  composer.innerHTML="<b>✨ عايز توصل لإيه؟</b><span>امسك أي عنصر وحرّكه أو كبّره، أو اسحب صندوق تحديد حوالين مجموعة لتحريكها وتغيير حدود حاويتها. أي خطأ هيظهر في 🔔 التنبيهات فورًا.</span>";
   props.insertBefore(composer,props.querySelector("#crumbBar"));
   // Intent pill + contextual bar on canvas
   const canvas=document.querySelector("#canvas");
