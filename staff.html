@@ -5002,7 +5002,7 @@
   function appealsHtml(c) {
     const all = (D.appeals || []), open = apOpenL().filter(a => !qTask || String(a.task_id || a.task || "") === qTask.id), old = all.filter(a => a.status !== "pending" && (!qTask || String(a.task_id || a.task || "") === qTask.id));
     if (!all.length) return "";
-    const g = a => appealTotal(a) != null ? gN(apTotal(a)) : "—";
+    const g = a => appealTotal(a) != null ? gN(appealTotal(a)) : "—";
     const row = a => { const pend = a.status === "pending", st = pend ? null : a.status === "accepted" ? ["ok", "قُبل · " + gN(a.old_grade ?? 0) + " ← " + gN(a.new_grade)] : ["bad", "رُفض"];
       return `<button type="button" class="row apl q-r" data-qopen="ap|${a.id}">${qAv(a.name || a.student_code)}<span class="t"><b>${esc(a.name || a.student_code)}</b><small>${esc(a.task || "")}${a.grp ? " · مجموعة " + esc(a.grp) : ""}</small></span><span class="ap-m"><span class="ap-g num" title="الدرجة الحالية من الدرجة العظمى"><b>${g(a)}</b><small>/${gN(a.max)}</small></span><span class="chip s ap-r ${st ? st[0] : a.reason === "not_graded" ? "warn" : ""}">${st ? st[1] : esc(AP_R[a.reason] || "سبب آخر")}</span></span><small class="ap-d">${esc(ago(a.created_at || a.at))}</small><span class="ap-x">${H.I("chev", "chev")}</span></button>`; };
     return qBackHtml() + `<section class="card pad0 apls q-list" id="apBox"><div class="row ap-h"><b>${open.length ? CM.n(open.length, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]) + " بانتظار قرارك" : "لا تظلمات بانتظار قرارك"}</b>${old.length ? `<button type="button" class="btn sm out" id="apOld">${apShowOld ? "إخفاء" : "عرض"} القرارات السابقة <i class="num">${old.length}</i></button>` : ""}</div>
