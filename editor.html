@@ -35,12 +35,12 @@ aside h2{font-size:14px;margin:4px 0 10px}
 iframe{border:0;display:block;background:#fff;transform-origin:top right}
 .selBox{position:absolute;border:2.5px solid #2563eb;pointer-events:none;z-index:5;display:none}
 .selBox .tag{position:absolute;top:-26px;left:-2px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;border-radius:8px 8px 0 0;padding:2px 8px;white-space:nowrap;direction:ltr}
-.handle{position:absolute;width:15px;height:15px;background:#fff;border:2.5px solid #2563eb;border-radius:4px;pointer-events:auto;transform:translate(-50%,-50%);z-index:6;touch-action:none}
+.handle{position:absolute;width:9px;height:9px;background:#fff;border:2px solid #2563eb;border-radius:3px;pointer-events:auto;transform:translate(-50%,-50%);z-index:6;touch-action:none}.handle::before{content:"";position:absolute;inset:-9px}
 .h-nw{left:0;top:0;cursor:nwse-resize}.h-n{left:50%;top:0;cursor:ns-resize}.h-ne{left:100%;top:0;cursor:nesw-resize}
 .h-e{left:100%;top:50%;cursor:ew-resize}.h-se{left:100%;top:100%;cursor:nwse-resize}.h-s{left:50%;top:100%;cursor:ns-resize}
 .h-sw{left:0;top:100%;cursor:nesw-resize}.h-w{left:0;top:50%;cursor:ew-resize}
-.h-rot{left:50%;top:-34px;border-radius:50%;cursor:grab;background:#c8f169}
-.h-rot::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:20px;background:#2563eb;transform:translateX(-50%)}
+.h-rot{left:50%;top:-26px;border-radius:50%;cursor:grab;background:#c8f169}
+.h-rot::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:14px;background:#2563eb;transform:translateX(-50%)}
 .field{margin:0 0 10px}.field label{display:block;font-size:12px;font-weight:800;color:#526155;margin-bottom:4px}
 .field input[type=text],.field input[type=number],.field input[type=password],.field select,.field textarea{width:100%;border:1.5px solid #9aa79d;border-radius:12px;padding:7px 9px;background:#fff}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -53,6 +53,13 @@ iframe{border:0;display:block;background:#fff;transform-origin:top right}
 .check{display:flex;gap:8px;align-items:center;font-weight:800;font-size:13px;margin:8px 0}
 .check input{width:19px;height:19px;accent-color:#17201a}
 #ghStatus{font-size:12.5px;line-height:1.8;word-break:break-all}
+#zoomCtl{display:flex;gap:4px;align-items:center;background:#f1f4ee;border:1.5px solid #9aa79d;border-radius:999px;padding:3px}
+#zoomCtl button{border:0;background:transparent;border-radius:999px;padding:5px 9px;font-weight:900}
+#zoomPct{min-width:52px;text-align:center;font-weight:900;direction:ltr}
+#zoomRange{width:90px;accent-color:#17201a}
+#helpDlg{border:2px solid #17201a;border-radius:20px;max-width:min(560px,92vw);padding:20px;line-height:2}
+#helpDlg table{width:100%;border-collapse:collapse}#helpDlg td{border-bottom:1px dotted #b9c4b5;padding:3px 6px}
+#helpDlg td:first-child{direction:ltr;text-align:left;font-weight:900;white-space:nowrap}
 #toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:#17201a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;display:none;z-index:99;box-shadow:0 8px 24px #0004;max-width:92vw;text-align:center}
 @media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:64dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#canvas{justify-content:flex-start;padding:26px 12px 12px}}
 </style>
@@ -78,6 +85,15 @@ iframe{border:0;display:block;background:#fff;transform-origin:top right}
   </div>
   <button class="btn" id="undoBtn">تراجع</button>
   <button class="btn" id="redoBtn">إعادة</button>
+  <div id="zoomCtl" title="تكبير الصفحة">
+    <button id="zoomOut" aria-label="تصغير">−</button>
+    <span id="zoomPct">100%</span>
+    <button id="zoomIn" aria-label="تكبير">+</button>
+    <input id="zoomRange" type="range" min="25" max="300" value="100" aria-label="مستوى التكبير">
+    <button id="zoomFit">ملاءمة</button>
+    <button id="zoom100">100%</button>
+  </div>
+  <button class="btn" id="helpBtn" title="اختصارات لوحة المفاتيح">؟ اختصارات</button>
   <button class="btn" id="layersBtn">الطبقات</button>
   <button class="btn" id="propsBtn">الخصائص</button>
   <span id="saveState">محفوظ على جهازك</span>
@@ -167,6 +183,26 @@ iframe{border:0;display:block;background:#fff;transform-origin:top right}
   </aside>
 </main>
 </div>
+<dialog id="helpDlg">
+<h2>اختصارات لوحة المفاتيح</h2>
+<table>
+<tr><td>Ctrl/Cmd + Z</td><td>تراجع</td></tr>
+<tr><td>Ctrl/Cmd + Shift + Z / Ctrl + Y</td><td>إعادة</td></tr>
+<tr><td>Ctrl/Cmd + + / −</td><td>تكبير / تصغير الصفحة</td></tr>
+<tr><td>Ctrl/Cmd + 0</td><td>ملاءمة الصفحة</td></tr>
+<tr><td>Ctrl/Cmd + 1</td><td>الحجم الحقيقي 100%</td></tr>
+<tr><td>Delete / Backspace</td><td>إخفاء العنصر المختار</td></tr>
+<tr><td>الأسهم</td><td>تحريك العنصر 1px، ومع Shift ‏10px</td></tr>
+<tr><td>Ctrl/Cmd + D</td><td>تكرار العنصر</td></tr>
+<tr><td>Ctrl/Cmd + G</td><td>تجميع، ومع Shift فك التجميع</td></tr>
+<tr><td>V</td><td>أداة التحديد / وضع التعديل</td></tr>
+<tr><td>H</td><td>أداة اليد / وضع التصفح</td></tr>
+<tr><td>Esc</td><td>إلغاء التحديد والرجوع للتصفح</td></tr>
+<tr><td>؟</td><td>فتح مساعدة الاختصارات</td></tr>
+</table>
+<p>كمان تقدر تكبّر بعجلة الفأرة مع Ctrl، أو بالقرص بإصبعين على الشاشة اللمسية.</p>
+<button class="btn primary wide" id="helpClose">تمام</button>
+</dialog>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -180,7 +216,8 @@ let undoStack=[],redoStack=[];
 let frames=[];
 let selected=null;           // {frame,el,selector}
 let selectionSet=[];         // [{frame,el}]
-let ghTokenMem="";           // memory only, never stored
+let ghTokenMem="";
+let userZoom=+(localStorage.getItem(LS+"-zoom")||1); if(!(userZoom>=.25&&userZoom<=3))userZoom=1;           // memory only, never stored
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
@@ -257,7 +294,7 @@ function buildFrames(){
 function fitFrame(frame){
   const spec=DEVICES[frame.device];
   const avail=device==="all"?Math.min(430,innerWidth-40):Math.min(innerWidth-(innerWidth>900?600:30),spec.w);
-  frame.scale=Math.min(1,Math.max(.2,avail/spec.w));
+  frame.fitScale=Math.min(1,Math.max(.2,avail/spec.w));frame.scale=frame.fitScale*userZoom;
   frame.iframe.style.transform=`scale(${frame.scale})`;
   frame.box.style.width=(spec.w*frame.scale)+"px";frame.box.style.height=(spec.h*frame.scale)+"px";
   positionSelBox();
@@ -305,6 +342,7 @@ function wireFrame(frame){
     doc.addEventListener("mousemove",move,true);doc.addEventListener("mouseup",up,true);
   },true);
   doc.addEventListener("scroll",positionSelBox,true);
+  doc.addEventListener("keydown",e=>{if(window.handleShortcut)window.handleShortcut(e)});
 }
 function moversFor(frame,el){
   const r=editRecord(frame,el,false);
@@ -461,6 +499,33 @@ function jumpTo(r){
   if(el){setMode("edit");el.scrollIntoView({block:"center"});select(frame,el)}
   else toast("العنصر مش ظاهر في الحالة الحالية، افتح نفس الشاشة الأول");
 }
+/* ---------- zoom ---------- */
+function setZoom(z,announce=true){
+  userZoom=Math.min(3,Math.max(.25,z));
+  localStorage.setItem(LS+"-zoom",String(userZoom));
+  $("#zoomPct").textContent=Math.round(userZoom*100)+"%";
+  $("#zoomRange").value=Math.round(userZoom*100);
+  fitAll();
+  if(announce)toast("التكبير "+Math.round(userZoom*100)+"%");
+}
+$("#zoomIn").onclick=()=>setZoom(userZoom*1.2);
+$("#zoomOut").onclick=()=>setZoom(userZoom/1.2);
+$("#zoom100").onclick=()=>setZoom(1/((frames[0]&&frames[0].fitScale)||1));
+$("#zoomFit").onclick=()=>setZoom(1);
+$("#zoomRange").addEventListener("input",e=>setZoom(+e.target.value/100,false));
+$("#canvas").addEventListener("wheel",e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  e.preventDefault();setZoom(userZoom*(e.deltaY<0?1.1:1/1.1),false);
+},{passive:false});
+/* pinch zoom on canvas */
+const pinchPts=new Map();let pinchDist=0,pinchZoom=1;
+$("#canvas").addEventListener("pointerdown",e=>{pinchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinchPts.size===2){const[a,b]=[...pinchPts.values()];pinchDist=Math.hypot(a.x-b.x,a.y-b.y);pinchZoom=userZoom}});
+$("#canvas").addEventListener("pointermove",e=>{if(!pinchPts.has(e.pointerId))return;pinchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinchPts.size===2&&pinchDist){const[a,b]=[...pinchPts.values()];setZoom(pinchZoom*Math.hypot(a.x-b.x,a.y-b.y)/pinchDist,false)}});
+["pointerup","pointercancel"].forEach(ev=>$("#canvas").addEventListener(ev,e=>pinchPts.delete(e.pointerId)));
+$("#helpBtn").onclick=()=>$("#helpDlg").showModal();
+$("#helpClose").onclick=()=>$("#helpDlg").close();
 /* ---------- modes / controls ---------- */
 function setMode(m){
   mode=m;
@@ -731,10 +796,44 @@ $("#ghPublishBtn").onclick=async()=>{
     ghStatus("حصلت مشكلة: "+esc(err.message||err));
   }finally{btn.disabled=false}
 };
-addEventListener("keydown",e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?$("#redoBtn").click():$("#undoBtn").click()}
-});
-buildFrames();renderEdited();renderLayers();syncUndo();
+function duplicateSelected(){
+  if(!selected)return;snapshot();
+  const{frame,el}=selected;const clone=el.cloneNode(true);
+  clone.removeAttribute("id");clone.dataset.editorCopy="1";
+  el.after(clone);
+  const r=editRecord(frame,el,true),t=curTransform(frame,el);
+  const copy={...JSON.parse(JSON.stringify(r)),label:r.label+" (نسخة)"};
+  copy.props={...copy.props,transform:transformValue(t.x+16,t.y+16,t.rot)};
+  edits.push(copy);applyRecord(frame,copy);save();select(frame,clone);toast("اتكرر العنصر");
+}
+function nudge(dx,dy){
+  if(!selected||mode!=="edit")return;snapshot();
+  moversFor(selected.frame,selected.el).forEach(el=>{const t=curTransform(selected.frame,el);setTransform(selected.frame,el,t.x+dx,t.y+dy,t.rot,false)});
+  save();positionSelBox();fillProps();
+}
+function handleShortcut(e){
+  const tag=(e.target.tagName||"").toLowerCase();
+  const typing=tag==="input"||tag==="textarea"||tag==="select"||e.target.isContentEditable;
+  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(mod&&k==="z"){e.preventDefault();e.shiftKey?$("#redoBtn").click():$("#undoBtn").click();return}
+  if(mod&&k==="y"){e.preventDefault();$("#redoBtn").click();return}
+  if(mod&&(k==="+"||k==="=")){e.preventDefault();setZoom(userZoom*1.2);return}
+  if(mod&&(k==="-"||k==="_")){e.preventDefault();setZoom(userZoom/1.2);return}
+  if(mod&&k==="0"){e.preventDefault();setZoom(1);return}
+  if(mod&&k==="1"){e.preventDefault();setZoom(1/((frames[0]&&frames[0].fitScale)||1));return}
+  if(typing)return;
+  if(mod&&k==="d"){e.preventDefault();duplicateSelected();return}
+  if(mod&&k==="g"){e.preventDefault();e.shiftKey?$("#ungroupBtn").click():$("#groupBtn").click();return}
+  if(e.key==="Delete"||e.key==="Backspace"){if(selected&&mode==="edit"){e.preventDefault();setProp(selected.frame,selected.el,"display","none");toast("اتخفى العنصر، تراجع بـ Ctrl+Z")}return}
+  if(e.key.startsWith("Arrow")){const step=e.shiftKey?10:1;e.preventDefault();
+    nudge(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0,e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);return}
+  if(k==="v"&&!mod){setMode("edit");return}
+  if(k==="h"&&!mod){setMode("browse");return}
+  if(e.key==="Escape"){selected=null;selectionSet=[];frames.forEach(f=>f.selBox.style.display="none");setMode("browse");return}
+  if(e.key==="?"||(e.shiftKey&&k==="/")){$("#helpDlg").showModal()}
+}
+addEventListener("keydown",handleShortcut);
+buildFrames();renderEdited();renderLayers();syncUndo();setZoom(userZoom,false);
 </script>
 </body>
 </html>
