@@ -96,12 +96,61 @@ iframe{border:0;display:block;background:#fff;transform-origin:top left;border-r
 input:disabled{opacity:.45}
 #toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:#17201a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;display:none;z-index:99;box-shadow:0 8px 24px #0004;max-width:92vw;text-align:center}
 @media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open{display:block;position:fixed;inset:auto 0 0 0;max-height:64dvh;z-index:40;border-top:2px solid #17201a;border-radius:22px 22px 0 0}#minimap{width:128px;height:92px}#navHint{display:none}}
+
+/* ===== v77 simple foolproof shell: progressive disclosure ===== */
+body.simple main{grid-template-columns:1fr 340px}
+body.simple aside.layers{display:none}
+body.simple #kbdBar,body.simple #navHint{display:none!important}
+body.simple header{flex-wrap:nowrap;overflow:hidden;padding:7px 10px;gap:6px}
+body.simple header .logo{font-size:15px;padding:5px 11px;white-space:nowrap}
+body.simple #deviceGroup,body.simple #scopeGroup,body.simple #layoutGroup,body.simple #toolGroup,
+body.simple #syncBtn,body.simple #resetLayoutBtn,body.simple #guideBtn,body.simple #helpBtn,
+body.simple #layersBtn,body.simple #propsBtn,body.simple #easyBtn,body.simple #redoBtn,
+body.simple #zoomRange,body.simple #zoom100{display:none!important}
+body.simple #saveState{margin-inline-start:auto;white-space:nowrap;font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+body.simple #toast{bottom:142px}
+body.simple .convertGrid{display:none}
+body.simple.showConvert .convertGrid{display:grid}
+body.simple #minimap{width:118px;height:80px;opacity:.55;transition:opacity .2s}
+body.simple #minimap:hover{opacity:1}
+body.simple aside.props{padding:14px;background:#fbfcf9}
+body.simple #canvas{background-color:#eef1ea;background-image:radial-gradient(#ccd6c8 1px,transparent 1px);background-size:26px 26px}
+#intentComposer{background:#fff;border:2px solid #17201a;border-radius:20px;padding:11px 13px;margin:0 0 12px;box-shadow:0 8px 24px #0001}
+#intentComposer b{display:block;font-size:14px;margin-bottom:3px}
+#intentComposer span{font-size:12.5px;line-height:1.7;color:#526155}
+body.simple aside.props>h2:first-child{font-size:17px;margin:0 0 8px}
+body.simple #selInfo{display:none}
+body.simple #advancedBlock{display:none}
+body.advanced #advancedBlock{display:block}
+body.advanced main{grid-template-columns:270px 1fr 340px}
+body.advanced aside.layers{display:block}
+#moreBtn{background:#17201a;color:#c8f23a;border-color:#17201a;white-space:nowrap}
+.easyStep{border-width:1.5px;border-color:#c9d2c7;box-shadow:none}
+.easyStep>h3{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.easyStep>h3::after{content:"⌄";font-size:18px;color:#526155}
+.easyStep.collapsed>*:not(h3){display:none!important}
+.easyStep.collapsed>h3::after{content:"›"}
+.easyStep.collapsed{padding:10px 12px;background:#fff}
+#intentPill{position:absolute;left:50%;bottom:76px;transform:translateX(-50%) translateY(16px);z-index:95;
+ background:#17201a;color:#fff;border:2px solid #c8f23a;border-radius:999px;padding:9px 16px;font-weight:900;
+ font-size:13.5px;direction:rtl;box-shadow:0 12px 32px #0005;opacity:0;pointer-events:none;transition:.18s;max-width:92%;text-align:center}
+#intentPill.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#intentPill small{display:block;font-weight:700;color:#c8f23a;font-size:11.5px}
+#contextBar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:94;display:none;gap:5px;
+ background:#fffffff5;border:2px solid #17201a;border-radius:999px;padding:5px;direction:rtl;box-shadow:0 12px 32px #0004}
+#contextBar.show{display:flex}
+#contextBar button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:900}
+#contextBar button:hover{background:#eef9d8}
+.intentGhost{position:absolute;border:2.5px dashed #65a30d;background:#c8f23a33;border-radius:14px;pointer-events:none;z-index:58}
+.intentGhost .tag{position:absolute;top:-24px;right:-2px;background:#65a30d;color:#fff;font-size:11px;font-weight:900;border-radius:8px;padding:2px 8px;white-space:nowrap;direction:rtl}
+@media(max-width:900px){body.simple main{grid-template-columns:1fr}body.simple aside.props{display:none}
+ body.simple aside.props.open{display:block}body.simple #saveState{display:none}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v76</small></div>
+  <div class="logo">منصة تعديل حاضرو <small id="edVer" style="font-size:11px">v77</small></div>
   <select id="pageSel" class="btn" aria-label="الصفحة">
     <option value="staff.html">هيئة التدريس</option>
     <option value="index.html">الطلاب</option>
@@ -961,7 +1010,11 @@ function startElementDrag(frame,el,origin,attach,forceFree){
           lay0==="flex-column"?(ev.x<pr.left-34||ev.x>pr.right+34):
           (ev.x<pr.left-28||ev.x>pr.right+28||ev.y<pr.top-28||ev.y>pr.bottom+28);
         const target=dropContainer(doc,el,ev.x,ev.y);
-        if(outside&&target&&target!==parent&&!el.contains(target)){
+        const tr=target&&target!==doc.body?target.getBoundingClientRect():null;
+        const er0=el.getBoundingClientRect();
+        const tooSmall=tr&&(tr.width<er0.width*.72||tr.height<er0.height*.72);
+        if(outside&&tooSmall)state.intent=["guard","المكان ده ضيّق عليه — مش هنقله عشان ما يبوظش. Alt+سحب لو قصدك تحريك حر"];
+        if(outside&&target&&target!==parent&&!el.contains(target)&&!tooSmall){
           const idx=insertIndexIn(target,el,ev.x,ev.y);
           target.insertBefore(el,target.children[idx]||null);
           state.lastSwitch=now;state.origin={x:ev.x,y:ev.y};
@@ -977,7 +1030,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
           el.style.setProperty("margin-left",Math.round(ml0)+"px","important");
           el.style.setProperty("margin-top",Math.round(mt0)+"px","important");
           state.baseML=ml0;state.baseMT=mt0;
-          labels.push({x:ev.x,y:ev.y-18,text:"اتحط هنا — اللي وراه وسع"});
+          labels.push({x:ev.x,y:ev.y-18,text:"اتحط هنا — اللي وراه وسع"});state.intent=["container","فاهم إنك بتنقله لحاوية تانية — اللي وراه هيوسع واللي قدامه هيعمل له مكان"];
           dx=0;dy=0;
         }
       }
@@ -997,7 +1050,7 @@ function startElementDrag(frame,el,origin,attach,forceFree){
             const shift=(row?sr.width+lay.gap:sr.height+lay.rowGap);
             if(row)state.origin.x+=dx>0?shift:-shift;else state.origin.y+=dy>0?shift:-shift;
             dx=ev.x-state.origin.x;dy=ev.y-state.origin.y;
-            labels.push({x:ev.x,y:ev.y-18,text:"اتبدل ترتيبه مع اللي جنبه"});
+            labels.push({x:ev.x,y:ev.y-18,text:"اتبدل ترتيبه مع اللي جنبه"});state.intent=["swap","فاهم إنك عايز تبدّل ترتيبه مع اللي جنبه"];
             break;
           }
         }
@@ -1016,15 +1069,18 @@ function startElementDrag(frame,el,origin,attach,forceFree){
       recordFlow(frame,el,state.orig);
       mirrorFlow(frame,el,state.orig,ml,mt);
       const eff=siblingEffectLabel(el,state.before);
-      if(eff)labels.push(eff);
+      if(eff){labels.push(eff);state.intent=["room","فاهم إنك بتوسّع للي جنبه — "+eff.text]}
+      else if(snap.lines.length)state.intent=["align","فاهم إنك بتحاذيه — لزق في مكانه المظبوط"];
+      else if(!state.intent||state.intent[0]==="move")state.intent=["move","بيتحرك جوه تخطيطه — اللي جنبه هيتظبط لوحده"];
       if(state.axisLock)labels.push({x:ev.x,y:ev.y-34,text:state.axisLock==="h"?"↔ أفقي فقط":"↕ رأسي فقط"});
     }
     drawGuides(frame,lines,labels);
+    if(window.showIntent)showIntent(frame,el,state.intent||["move","بيتحرك — اللي جنبه هيتظبط لوحده"]);
     autosaveSoon();
     positionSelBox();fillProps();
   };
   const up=()=>{
-    clearGuides(frame);
+    clearGuides(frame);if(window.hideIntent)hideIntent(true);
     el.style.outline="";el.style.outlineOffset="";
     if(state.moved){
       doc._suppressClickUntil=Date.now()+350;save();
@@ -1472,6 +1528,11 @@ function startHandleDrag(e,frame,h){
           text:"📌 قيد شغال: "+[cc.h&&CONSTRAINT_LABELS[cc.h],cc.v&&CONSTRAINT_LABELS[cc.v]].filter(Boolean).join(" · ")});
       }
       w=Math.max(8,Math.round(w));hh=Math.max(8,Math.round(hh));
+      const interactive=/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)||el.getAttribute("role")==="button";
+      if(interactive&&!ev.altKey){
+        if(w<44){w=44;guideLabels.push({x:start.left,y:Math.max(14,start.top-16),text:"🛡 حماية: أقل عرض مريح للمس 44"})}
+        if(hh<40){hh=40;guideLabels.push({x:start.left,y:Math.max(14,start.top-16),text:"🛡 حماية: أقل ارتفاع مريح للمس 40"})}
+      }
       const flowResize=layoutMode==="flow"&&parentLayout(el).kind!=="none";
       setProps(frame,el,{width:w+"px",height:hh+"px",
         transform:flowResize?(start.rot?transformValue(0,0,start.rot):""):
@@ -1513,6 +1574,10 @@ function startHandleDrag(e,frame,h){
         autosaveSoon();
       }
       drawGuides(frame,guideLines,guideLabels);
+      if(window.showIntent)showIntent(frame,el,childSnap.length>2?
+        ["group","فاهم إنك بتكبّر المجموعة — كل اللي جواها هيتظبط بنسبته"]:
+        guideLines.length?["align","فاهم إنك بتحاذي مقاسه — لزق في المقاس المظبوط"]:
+        ["room","المقاس بيتغير واللي جنبه بيوسع أو يتزنق لحظيًا"]);
       // Anchor the opposite edge by measuring the real reflowed box. In RTL
       // a wider box often grows leftwards by itself, so precomputed translate
       // compensation double-moved it and the resize looked fake.
@@ -1531,7 +1596,7 @@ function startHandleDrag(e,frame,h){
     }
     positionSelBox();fillProps();
   };
-  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);frame.iframe.style.pointerEvents="";clearGuides(frame);save()};
+  const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);frame.iframe.style.pointerEvents="";clearGuides(frame);if(window.hideIntent)hideIntent(true);save()};
   addEventListener("pointermove",move);addEventListener("pointerup",up);
 }
 </script>
@@ -3020,6 +3085,101 @@ setInterval(()=>refreshEasySelected(false),400);
 refreshEasySelected(true);
 setEasy(easy,false);
 window.__easy={insertItem,libById,setEasy};
+})();
+</script>
+
+<script>
+/* ===== v77: simple shell + intent engine UI ===== */
+(function(){
+  document.body.classList.add("simple","easy");
+  const header=document.querySelector("header");
+  const more=document.createElement("button");
+  more.className="btn";more.id="moreBtn";more.textContent="⋯ المزيد";
+  more.title="كل الأدوات المتقدمة: الطبقات، القيود، النشر، الاختصارات";
+  header.append(more);
+  more.onclick=()=>{
+    const on=document.body.classList.toggle("advanced");
+    document.body.classList.toggle("simple",!on);
+    more.textContent=on?"✕ اقفل المتقدم":"⋯ المزيد";
+    if(on)toast("الأدوات المتقدمة ظهرت — كل حاجة زي ما هي، بس كانت مستخبية");
+  };
+  // Wrap GitHub/export block as advanced-only.
+  const props=document.querySelector("aside.props");
+  const gh=[...props.querySelectorAll("h2")].find(h=>h.textContent.includes("GitHub"));
+  if(gh){
+    const wrap=document.createElement("div");wrap.id="advancedBlock";
+    let n=gh.previousElementSibling&&gh.previousElementSibling.tagName==="HR"?gh.previousElementSibling:gh;
+    const nodes=[];while(n){const nx=n.nextSibling;nodes.push(n);n=nx}
+    props.append(wrap);nodes.forEach(x=>wrap.append(x));
+  }
+  const h2=props.querySelector("h2");if(h2)h2.textContent="العنصر";
+  const composer=document.createElement("div");composer.id="intentComposer";
+  composer.innerHTML="<b>✨ عايز توصل لإيه؟</b><span>امسك أي عنصر وحرّكه أو كبّره. الأداة هتفهم قصدك، تعمل مكان للي جنبه، وتحفظ لوحدها.</span>";
+  props.insertBefore(composer,props.querySelector("#crumbBar"));
+  // Intent pill + contextual bar on canvas
+  const canvas=document.querySelector("#canvas");
+  const pill=document.createElement("div");pill.id="intentPill";canvas.append(pill);
+  const bar=document.createElement("div");bar.id="contextBar";
+  bar.innerHTML='<button data-act="style">🎨 الشكل</button><button data-act="fn">🧭 وظيفته ويبقى إيه</button><button data-act="lib">🧩 ضيف عنصر</button><button data-act="undo">↩ تراجع</button>';
+  canvas.append(bar);
+  let pillTimer=null;
+  window.showIntent=function(frame,el,intent){
+    if(!intent)return;
+    pill.innerHTML="🧠 "+intent[1]+"<small>سيب وانت مطمّن — الحفظ تلقائي والتراجع Ctrl+Z</small>";
+    pill.classList.add("show");pill.dataset.until=Date.now()+2500;
+    clearTimeout(pillTimer);
+    // ghost preview of where it lands / room it makes
+    if(frame&&el&&frame.guideLayer){
+      frame.guideLayer.querySelectorAll(".intentGhost").forEach(g=>g.remove());
+      const r=el.getBoundingClientRect(),sc=frame.scale;
+      const g=document.createElement("div");g.className="intentGhost";
+      Object.assign(g.style,{left:(r.left*sc)+"px",top:(r.top*sc)+"px",width:(r.width*sc)+"px",height:(r.height*sc)+"px"});
+      g.innerHTML='<span class="tag">'+({swap:"هيتبدل هنا",container:"هيتحط هنا",room:"هيعمل مكان",align:"محاذاة مظبوطة",group:"المجموعة كلها",guard:"محمي من البوظان",move:"هيتحط هنا"}[intent[0]]||"هيتحط هنا")+"</span>";
+      frame.guideLayer.append(g);
+    }
+  };
+  window.hideIntent=function(done){
+    clearTimeout(pillTimer);
+    pillTimer=setTimeout(()=>{pill.classList.remove("show");refreshContextBar()},done?900:0);
+    if(done)pill.innerHTML="✓ تمام — اتحفظ تلقائيًا<small>Ctrl+Z لو عايز ترجع</small>";
+  };
+  function openStep(i){
+    const steps=[...document.querySelectorAll(".easyStep")];
+    steps.forEach((st,j)=>st.classList.toggle("collapsed",j!==i));
+    if(steps[i])steps[i].scrollIntoView({behavior:"smooth",block:"start"});
+    props.classList.add("open");
+  }
+  bar.addEventListener("click",e=>{
+    const act=e.target.dataset&&e.target.dataset.act;if(!act)return;
+    if(act==="style")openStep(1);
+    else if(act==="fn"){openStep(0);document.body.classList.add("showConvert")}
+    else if(act==="lib")openStep(3);
+    else if(act==="undo")document.querySelector("#undoBtn").click();
+  });
+  function refreshContextBar(){
+    const edit=document.querySelector('#modeGroup button[data-mode="edit"]')?.classList.contains("on");
+    bar.classList.toggle("show",!!edit);
+  }
+  document.querySelector("#modeGroup").addEventListener("click",()=>setTimeout(refreshContextBar,60));
+  document.addEventListener("pointerup",()=>setTimeout(refreshContextBar,1000));
+  setInterval(()=>{if(pill.classList.contains("show")&&Date.now()>+(pill.dataset.until||0)){pill.classList.remove("show");refreshContextBar()}},400);
+  document.addEventListener("keyup",()=>setTimeout(refreshContextBar,300));
+  // Progressive disclosure: only first easy step open; headers toggle.
+  function foldSteps(){
+    const steps=[...document.querySelectorAll(".easyStep")];
+    steps.forEach((st,i)=>{
+      if(i>0)st.classList.add("collapsed");
+      const h=st.querySelector("h3");
+      if(h&&!h._foldWired){h._foldWired=true;h.title="دوس للفتح أو القفل";
+        h.addEventListener("click",()=>st.classList.toggle("collapsed"));}
+    });
+  }
+  foldSteps();setTimeout(foldSteps,800);
+  // First-run one-line guidance, foolproof.
+  if(!localStorage.getItem("hadro-editor-v77-seen")){
+    localStorage.setItem("hadro-editor-v77-seen","1");
+    setTimeout(()=>toast("ببساطة: اتصفح عادي، دوس «تعديل»، وامسك أي عنصر وحرّكه — اللي جنبه هيتظبط لوحده وكل حاجة بتتحفظ"),600);
+  }
 })();
 </script>
 </body>
