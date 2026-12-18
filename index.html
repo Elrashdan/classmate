@@ -1814,18 +1814,23 @@
         <label class="ap-r"><input type="radio" name="ptK" value="other" ${pt.kind === "other" ? "checked" : ""}><span><b>سبب آخر</b> · اكتب السبب</span></label></div>
       <label class="f"><span>${pt.kind === "other" ? "اكتب السبب" : "توضيح (اختياري)"}</span><textarea id="ptNote" rows="2" maxlength="1000">${esc(pt.note || "")}</textarea></label>
       ${pt.kind === "sick" ? `<div class="ap-ph"><b>الشهادة الطبية (إلزامية)</b><span class="small muted">صورة واضحة أو PDF، يظهر فيها اسمك والتاريخ.</span>
-        ${HD.ready ? `<label class="filepick"><input type="file" id="ptFile" accept="image/*,application/pdf"><span class="fp-b">${pt.file ? `<b>${esc(pt.file.name)}</b><small>${HD.size(pt.file.size)} · اضغط لاختيار ملف آخر</small>` : `<b>صوّر الشهادة أو اختر ملف</b><small>تُرفع على Google Drive الخاص بك</small>`}</span></label>`
-          : `<label class="f"><span>رابط الشهادة (مفتوح لمن معه الرابط)</span><input type="url" id="ptUrl" dir="ltr" placeholder="https://" value="${esc(pt.url || "")}"></label>`}</div>` : ""}
+        ${HD.ready && pt.mode !== "link" ? `<label class="filepick"><input type="file" id="ptFile" accept="image/*,application/pdf"><span class="fp-b">${pt.file ? `<b>${esc(pt.file.name)}</b><small>${HD.size(pt.file.size)} · اضغط لاختيار ملف آخر</small>` : `<b>صوّر الشهادة أو اختر ملف</b><small>تُرفع على Google Drive الخاص بك</small>`}</span></label>
+          <span class="small muted">عند فتح Google اختر حساب Gmail الشخصي الذي تعرف كلمة سره، ولا تكتب كود الطالب ولا البريد الجامعي إلا إذا كان حساب Google فعليًّا. إن ظهرت رسالة «لم يتم العثور على أي حساب» فالحساب المكتوب ليس حساب Google؛ ارجع واختر حسابًا آخر أو الصق رابط الشهادة.</span>
+          <div class="row"><button type="button" class="btn sm ghost" id="ptDriveAcct">استخدم حساب Google آخر</button><button type="button" class="linkish small" id="ptLink">لا أستطيع الرفع؟ الصق رابط الشهادة</button></div>`
+          : `<label class="f"><span>رابط الشهادة (مفتوح لمن معه الرابط)</span><input type="url" id="ptUrl" dir="ltr" placeholder="https://" value="${esc(pt.url || "")}"></label>${HD.ready ? `<button type="button" class="linkish small" id="ptFileMode">ارفع الشهادة بدلًا من الرابط</button>` : ""}`}</div>` : ""}
       ${pt.err ? `<div class="msg bad">${esc(pt.err)}</div>` : ""}
       <div class="row"><button class="btn primary" id="ptGo">إرسال الالتماس</button><button class="btn ghost" id="ptX">إلغاء</button></div></div>`;
   }
   function wirePetition(t) {
-    const o = $("#ptOpen"); if (o) o.onclick = () => { pt = { tid: t.id, kind: "sick", note: "", file: null }; renderTask(); const f = $("#ptForm"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    const o = $("#ptOpen"); if (o) o.onclick = () => { pt = { tid: t.id, kind: "sick", note: "", file: null, mode: "file", url: "" }; renderTask(); const f = $("#ptForm"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); };
     const wd = $("#ptWd"); if (wd) wd.onclick = async () => { if (!confirm("سحب الالتماس؟")) return; try { const p = petitions.find(x => x.task_id === t.id && x.status === "pending"); await rpc("student_petition_withdraw", { p_token: token, pid: p.id }); petitions = await rpc("student_petitions", { p_token: token }) || []; } catch (e) { tkMsg = { k: "bad", t: errText(e) }; } renderTask(); };
     if (!$("#ptForm")) return;
     const keep = () => { const n = $("#ptNote"); if (n) pt.note = n.value; const u = $("#ptUrl"); if (u) pt.url = u.value.trim(); };
     document.querySelectorAll('input[name="ptK"]').forEach(r => r.onchange = () => { keep(); pt.kind = r.value; pt.err = ""; renderTask(); });
     $("#ptX").onclick = () => { pt = null; renderTask(); };
+    const pl = $("#ptLink"); if (pl) pl.onclick = () => { keep(); pt.mode = "link"; pt.err = ""; renderTask(); const u = $("#ptUrl"); if (u) u.focus(); };
+    const pf = $("#ptFileMode"); if (pf) pf.onclick = () => { keep(); pt.mode = "file"; pt.err = ""; renderTask(); };
+    const pa = $("#ptDriveAcct"); if (pa) pa.onclick = async () => { keep(); pa.disabled = true; try { await HD.authorize({ selectAccount: true }); pt.err = ""; tkMsg = { k: "ok", t: "تم اختيار حساب Google. اختر الشهادة ثم اضغط «إرسال الالتماس»." }; } catch (e) { pt.err = errText(e) + " تأكد أنك تختار حساب Gmail شخصيًّا، أو الصق رابط الشهادة بدلًا من الرفع."; } renderTask(); };
     const fi = $("#ptFile"); if (fi) fi.onchange = async () => { const f = fi.files[0]; if (!f) return; keep();
       if (f.size > 50 * 1048576) { pt.err = "حجم الملف كبير جدًّا (أكثر من 50 م.ب)."; return renderTask(); }
       try { const buf = await f.arrayBuffer(); pt.file = new File([buf], f.name, { type: f.type || "image/jpeg" }); pt.err = ""; } catch (e) { pt.err = "تعذّرت قراءة الملف من هاتفك. احفظه في الهاتف أولًا ثم اختره."; }
@@ -1835,7 +1840,7 @@
   async function sendPetition(t) {
     if (up) return;
     if (pt.kind === "other" && (pt.note || "").trim().length < 5) { pt.err = "اكتب سبب الالتماس."; return renderTask(); }
-    const viaFile = pt.kind === "sick" && HD.ready;
+    const viaFile = pt.kind === "sick" && HD.ready && pt.mode !== "link";
     if (pt.kind === "sick" && viaFile && !pt.file) { pt.err = "ارفع الشهادة الطبية، فلن يُقبل الالتماس بدونها."; return renderTask(); }
     if (pt.kind === "sick" && !viaFile && !/^https:\/\//.test(pt.url || "")) { pt.err = "الصق رابط الشهادة الطبية (يبدأ بـ https://)."; return renderTask(); }
     let fileId = null, meta = null;
@@ -1857,7 +1862,7 @@
       petitions = await rpc("student_petitions", { p_token: token }).catch(() => petitions) || petitions;
     } catch (e) {
       if (fileId) HD.trash(fileId);
-      if (pt) pt.err = errText(e);
+      if (pt) pt.err = errText(e) + (viaFile ? " إن ظهرت رسالة «لم يتم العثور على أي حساب» فاختر حساب Gmail شخصيًّا من زر «استخدم حساب Google آخر»، أو الصق رابط الشهادة بدلًا من الرفع." : "");
       logErr("petition", e, pt && pt.file);
     }
     up = null; renderTask();
