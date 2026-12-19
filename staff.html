@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b419"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b422"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b419">
+<link rel="stylesheet" href="hd-2.css?v=b422">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,17 +56,28 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b419"></script>
+<script src="common.js?v=b422"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b419"></script>
-<script src="timetable.js?v=b419"></script>
+<script src="voice.js?v=b422"></script>
+<script src="timetable.js?v=b422"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b419"></script>
+<script src="hd.js?v=b422"></script>
 <script>
 (function () {
-  const { $, esc, rpc, errText, store, sb } = CM;
+  const { esc, rpc, errText, store, sb } = CM;
+  // b422: الشاشات المحفوظة مخفية (الرئيسية/التكليفات) فيها عناصر بنفس الـ id؛
+  // البحث بالـ id لازم يروح للشاشة الظاهرة أولًا، وإلا الرسم بيروح للمخفية
+  // وتبقى الظاهرة فاضية (صفحة المحاضرة بعد التصحيح) ويضيع شغل التحديث الدوري.
+  const $ = sel => {
+    if (typeof sel === "string" && sel.startsWith("#")) {
+      const pg = document.querySelector(".app .pg:not([data-kept])");
+      const el = pg && pg.querySelector(sel);
+      if (el) return el;
+    }
+    return CM.$(sel);
+  };
   const H = window.HDS;
   const app = $("#app");
   if (!CM.configured) { app.innerHTML = CM.setupNotice(); return; }
@@ -496,9 +507,10 @@
   // أعمدة خفيفة عند فتح المادة: ما تحتاجه القوائم وكشف الدرجات والعدّادات فقط.
   // تفاصيل الملف (الرابط والاسم والحجم والبصمة وملاحظة الطالب وسجل الإصلاح)
   // تنزل عند فتح التكليف أو الطالب أو التصدير أو الفحص، وتندمج في D.subs.
-  // feedback تبقى في الخفيفة عمدًا: حفظ أي درجة يرسلها كما هي، فحذفها كان سيمسحها.
-  const SUB_LIGHT = "task_id,student_code,kind,file_id,submitted_at,late,late_by,version,grade,bonus,parts,feedback,check_state,rejected_at,fix_at,fix_done_at,fix_match";
-  const SUB_DETAIL = "url,file_name,mime,size,md5,file_modified,note,graded_by,graded_at,checked_at,rejected_by,fix_reason,fix_by,fix_prev,late_by,late_at,late_note";
+  // b422: feedback انتقلت للتفاصيل (نص طويل × آلاف التسليمات عند فتح المادة)؛
+  // كل مسار حفظ درجة يمر على ensureSubDetails قبل الإرسال فلا تُمسح ملاحظة.
+  const SUB_LIGHT = "task_id,student_code,kind,file_id,submitted_at,late,late_by,version,grade,bonus,parts,check_state,rejected_at,fix_at,fix_done_at,fix_match";
+  const SUB_DETAIL = "url,file_name,mime,size,md5,file_modified,note,feedback,graded_by,graded_at,checked_at,rejected_by,fix_reason,fix_by,fix_prev,late_at,late_note";
   const ATT_LIGHT = "session_id,student_code,status,makeup,reason,dist,via,at";
   // يجلب تفاصيل تسليمات تكليفات بعينها مرة واحدة لكل تكليف، ويدمجها في D.subs
   async function ensureSubDetails(tids) {
@@ -528,17 +540,24 @@
     const [en, se, ta, au, tk] = await Promise.all([
       CM.fetchAll(() => sb.from("enrollments").select("course_id,student_code,name,grp,source,added_at").eq("course_id", c.id).order("student_code")),
       sb.from("sessions").select("*").eq("course_id", c.id).order("n"),
-      sb.from("course_tas").select("*").eq("course_id", c.id),
-      sb.from("audit").select("*").eq("course_id", c.id).order("at", { ascending: false }).limit(60),
+      sb.from("course_tas").select("course_id,email,kind").eq("course_id", c.id),
+      sb.from("audit").select("id,course_id,actor,action,at").eq("course_id", c.id).order("at", { ascending: false }).limit(60),
       sb.from("tasks").select("*").eq("course_id", c.id).order("due_at")
     ]);
     for (const r of [se, ta, au]) if (r.error) throw r.error;
     const sessions = se.data, ids = sessions.map(s => s.id);
     const focus = sessions.find(s => !s.ended) || sessions[sessions.length - 1];
     const tasks = tk.error ? [] : tk.data, subs = {}, excuses = {}, exts = {}, tids = tasks.map(t => t.id);
+    // b422: تفاصيل الحضور (مسافة/سبب/وقت) لازمة للمحاضرة الجارية/الأخيرة فقط؛
+    // باقي المحاضرات يكفيها الحالة للكشف والنسب، فتنزل بأعمدة أقل بكتير.
+    const oldIds = ids.filter(id => !focus || id !== focus.id);
+    const attP = Promise.all([
+      focus ? CM.fetchPages(() => sb.from("attendance").select(ATT_LIGHT, { count: "exact" }).eq("session_id", focus.id).order("student_code"), en.length) : [],
+      oldIds.length ? CM.fetchPages(() => sb.from("attendance").select("session_id,student_code,status,makeup", { count: "exact" }).in("session_id", oldIds).order("session_id").order("student_code"), oldIds.length * en.length) : []
+    ]).then(([a, b]) => a.concat(b));
     const [rows, atq, bnd, nr, rsq, apq, anq, psq, ptq, lkq, sr, xr, er, ufq] = await Promise.all([
-      ids.length ? CM.fetchPages(() => sb.from("attendance").select(ATT_LIGHT, { count: "exact" }).in("session_id", ids).order("session_id").order("student_code"), ids.length * en.length) : [],
-      focus ? sb.from("attempts").select("*").eq("session_id", focus.id).order("at", { ascending: false }).limit(300) : null,
+      attP,
+      focus ? sb.from("attempts").select("id,session_id,student_code,reason,at").eq("session_id", focus.id).order("at", { ascending: false }).limit(300) : null,
       safe(rpc("course_bindings2", { cid: c.id }).catch(() => rpc("course_bindings", { cid: c.id }))),
       safe(sb.from("warning_notices").select("student_code,level,seen_at").eq("course_id", c.id)),
       canRun(c) ? safe(rpc("course_reset_requests", { cid: c.id })) : null,
@@ -567,6 +586,7 @@
     D = { cid: c.id, enroll: en, sessions, tas: ta.data, audit: au.data, att, attempts, bindings, notices, announced, push: new Set(psq || []), tasks, subs, excuses, resets, exts, appeals, petitions: ptq || [], upfails: ufq || [], locked: new Set((lkq || []).map(x => typeof x === "string" ? x : x.course_locked_students)) };
     clearInterval(rsPollT); if (canRun(c)) rsPollT = setInterval(pollResets, 10000);
     if (scan && !sessions.some(x => x.id === scan.sid && !x.ended)) closeScanner();
+    lvSig = "";
     render();
     startLoops();
     // سرعة: تسخين حسابات كروت التكليفات في وقت الخمول، حتى تكون أول ضغطة «التصحيح» جاهزة
@@ -596,27 +616,45 @@
       catch (e) { b.disabled = false; showErr(e); }
     });
   }
-  async function refreshLive() {
+  // b422: التحديث الدوري كان بيجمّد الصفحة كل 5 ثوانٍ: بيجيب كل الأعمدة
+  // ويرسم الحضور والكشف والطلبة كلهم حتى لو مخفيين وحتى لو مفيش أي تغيير.
+  // دلوقتي: أعمدة خفيفة، منع تراكب الطلبات، مقارنة بصمة قبل أي رسم،
+  // ورسم القسم الظاهر فقط (التبديل بين الأقسام بيرسم القسم أصلًا عند فتحه).
+  let lvRefP = null, lvPollN = 0, lvSig = "";
+  function refreshLive() {
+    if (lvRefP) return lvRefP.then(() => refreshLive());
+    lvRefP = refreshLive0().finally(() => { lvRefP = null; });
+    return lvRefP;
+  }
+  async function refreshLive0() {
     const s = D && running(); if (!s) return;
+    const wantAudit = (view === "course" && (ctab === "log" || ctab === "team")) || (++lvPollN % 4 === 0);
     const [a, t, ss, au] = await Promise.all([
-      sb.from("attendance").select("*").eq("session_id", s.id),
-      sb.from("attempts").select("*").eq("session_id", s.id).order("at", { ascending: false }).limit(300),
+      sb.from("attendance").select(ATT_LIGHT).eq("session_id", s.id),
+      sb.from("attempts").select("id,session_id,student_code,reason,at").eq("session_id", s.id).order("at", { ascending: false }).limit(300),
       sb.from("sessions").select("*").eq("id", s.id).single(),
-      sb.from("audit").select("*").eq("course_id", s.course_id).order("at", { ascending: false }).limit(60)
+      wantAudit ? sb.from("audit").select("id,course_id,actor,action,at").eq("course_id", s.course_id).order("at", { ascending: false }).limit(60) : null
     ]);
     if (a.error || t.error || ss.error || !D || D.cid !== s.course_id) return;
+    const sig = s.id + "|" + a.data.map(r => r.student_code + ":" + r.status + ":" + (r.at || "")).join(",")
+      + "|" + t.data.length + ":" + ((t.data[0] || {}).id || "") + "|" + ss.data.ended + ":" + (ss.data.closed_at || "") + ":" + ss.data.ends_at + ":" + (ss.data.grp || "");
+    const changed = sig !== lvSig; lvSig = sig;
     D.att[s.id] = {}; a.data.forEach(r => D.att[s.id][r.student_code] = r);
     D.attempts = t.data;
-    if (!au.error && (au.data[0] || {}).id !== (D.audit[0] || {}).id) { D.audit = au.data; renderAudit(); }
+    let auditChanged = false;
+    if (au && !au.error && (au.data[0] || {}).id !== (D.audit[0] || {}).id) { D.audit = au.data; auditChanged = true; }
     const i = D.sessions.findIndex(x => x.id === s.id), wasOpen = isOpen(s);
     if (i >= 0) D.sessions[i] = ss.data;
-    if (!manFor) renderLive();
-    renderRegister();
-    if (ctab === "report" && !(document.activeElement && document.activeElement.id === "rpQ")) keepScroll("#reportPanel", renderReport);
-    tabBadges();
-    if (!rosterMan && !fpopCol && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#rsTbl"))) keepScroll("#rosterPanel", renderRosterTable);
-    scanCount();
-    if (wasOpen !== isOpen(ss.data)) renderSession();
+    if (!changed && !auditChanged) return;
+    tabBadges(); scanCount();
+    if (view === "home") { if ($("#dhTodo")) dhRefresh(); return; }
+    if (view !== "course") return;
+    if (ctab === "live") { if (!manFor) renderLive(); if (wasOpen !== isOpen(ss.data)) renderSession(); }
+    else if (ctab === "reg") renderRegister();
+    else if (ctab === "report" && !(document.activeElement && document.activeElement.id === "rpQ")) keepScroll("#reportPanel", renderReport);
+    else if (ctab === "students" && !rosterMan && !fpopCol && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#rsTbl"))) keepScroll("#rosterPanel", renderRosterTable);
+    else if (ctab === "log" && auditChanged) renderAudit();
+    else if (ctab === "team" && auditChanged) renderTeam();
   }
 
   /* ======================= loops (code + live list) ======================= */
@@ -769,12 +807,14 @@
     if (ctab !== k) { const ob = document.querySelector(`.ctabs [data-ct="${ctab}"]`); if (!ob || !ob.classList.contains("dk-hid")) prevTab = ctab; }
     ctab = k; store.set("cm_tab", k); closeFpop(); navMark(); unlockScroll();
     const cb = $("#cband"), c0 = course(); if (cb && c0) { cb.outerHTML = courseBand(c0); const nb = $("#cband"); if (nb) { nb.classList.add("swap"); } }
-    document.querySelectorAll("[data-ct]").forEach(b => { b.setAttribute("aria-selected", b.dataset.ct === k); b.classList.toggle("on", b.dataset.ct === k); });
-    document.querySelectorAll(".tabpane").forEach(p => p.hidden = p.id !== "pane-" + k);
+    const curPg = document.querySelector(".app .pg:not([data-kept])") || document;
+    curPg.querySelectorAll("[data-ct]").forEach(b => { b.setAttribute("aria-selected", b.dataset.ct === k); b.classList.toggle("on", b.dataset.ct === k); });
+    curPg.querySelectorAll(".tabpane").forEach(p => p.hidden = p.id !== "pane-" + k);
     ctbShow();
   }
   function ctbShow() {
-    const tb = $(".tabs.ctb"), on = tb && tb.querySelector("[data-ct].on");
+    const curPg = document.querySelector(".app .pg:not([data-kept])");
+    const tb = curPg && curPg.querySelector(".tabs.ctb"), on = tb && tb.querySelector("[data-ct].on");
     if (!tb || !on || tb.scrollWidth <= tb.clientWidth + 2) return;
     const r = on.getBoundingClientRect(), t = tb.getBoundingClientRect();
     if (r.left < t.left + 40 || r.right > t.right - 8) tb.scrollBy({ left: (r.left + r.width / 2) - (t.left + t.width / 2), behavior: "smooth" });
@@ -1962,7 +2002,13 @@
   function renderTail(c) {
     if (view === "admin") return renderAdmin();
     if (!c || view !== "course") return;
-    drawResets(); if (!pgRestored) renderPane(ctab); else if (ctab === "tasks") tkWireMore($("#tasksPanel")); tabIntro(ctab);
+    drawResets();
+    // b422: شاشة مستعادة من الذاكرة ممكن يكون قسمها فاضيًا (اتحفظ قبل رسمه)؛
+    // الفاضي يترسم فورًا بدل ما يفضل صفحة بيضاء لحد التحديث الدوري.
+    const paneEl = $("#pane-" + ctab);
+    if (!pgRestored || !paneEl || !paneEl.textContent.trim() || (ctab === "live" && !($("#livePanel") || {}).textContent?.trim())) renderPane(ctab);
+    else if (ctab === "tasks") tkWireMore($("#tasksPanel"));
+    tabIntro(ctab);
   }
   const MAN_REASONS = ["لا يوجد إنترنت ولا GPS", "نفدت بطارية هاتفه", "هاتفه ليس معه", "مشكلة في حسابه", "حاضر وأراه بنفسي"];
   let kindPick = "hall";
@@ -2215,7 +2261,7 @@
   /* ---------- live attendance ---------- */
   function renderLive() { keepScroll("#livePanel", _renderLive); }
   /* live attendance as an Excel-style table: search, sort & filter per column, select rows, bulk actions */
-  let lv = { q: "", sort: null, f: { st: null, grp: null } }, lvSel = new Set(), lvRm = new Set(), lvBusy = new Map(), lvBulkBusy = false;
+  let lv = { q: "", sort: null, f: { st: null, grp: null }, cap: 60 }, lvSel = new Set(), lvRm = new Set(), lvBusy = new Map(), lvBulkBusy = false;
   const LCOLS = {
     st: { t: "الحالة", v: it => it.chip, list: true, lab: x => x, up: "أ ← ي", down: "ي ← أ" },
     code: { t: "الكود", v: it => it.e.student_code, num: true, up: "من الأصغر للأكبر", down: "من الأكبر للأصغر" },
@@ -2227,9 +2273,12 @@
   let lvItems = [];
   const LG = { cols: LCOLS, st: () => lv, all: () => lvItems, redraw: () => renderLive(), defSort: () => LDEF[liveTab] };
   function sortRows(rows, cols, sort) {
+    // b422: مفتاح الفرز يتحسب مرة لكل صف، مش مع كل مقارنة (كان بيبني Date
+    // وينادي localeCompare آلاف المرات في قائمة من مئات الطلبة).
     const col = cols[sort.col], d = sort.dir;
-    const cmp = (a, b) => col.key ? col.key(a) - col.key(b) : String(col.v(a)).localeCompare(String(col.v(b)), col.num ? "en" : "ar", { numeric: true, sensitivity: "base" });
-    return rows.sort((a, b) => d * cmp(a, b) || String(a.e ? a.e.student_code : a.student_code).localeCompare(String(b.e ? b.e.student_code : b.student_code), "en", { numeric: true }));
+    const dec = rows.map(r => ({ r, k: col.key ? col.key(r) : String(col.v(r)), c: String(r.e ? r.e.student_code : r.student_code) }));
+    dec.sort((a, b) => d * (col.key ? a.k - b.k : a.k.localeCompare(b.k, col.num ? "en" : "ar", { numeric: true, sensitivity: "base" })) || a.c.localeCompare(b.c, "en", { numeric: true }));
+    return dec.map(x => x.r);
   }
   function manBoxHtml(codes, ids) {
     const names = codes.map(nameOf);
@@ -2257,7 +2306,7 @@
     const ae = document.activeElement, keepQ = ae && ae.id === "lvQ", selA = keepQ ? ae.selectionStart : 0, selB = keepQ ? ae.selectionEnd : 0;
     const c = course(), s = running() || D.sessions[D.sessions.length - 1];
     if (!s) { el.innerHTML = `<div class="card lv-first">${H.R("wave", "", 1)}<div class="t"><b>لم تبدأ أي محاضرة بعد</b><small>ابدأ أول محاضرة، وسيظهر هنا كل طالب فور تسجيله.</small></div></div>`; return; }
-    if (lv.sid !== s.id) { lv = { sid: s.id, q: lv.q, sort: null, f: { st: null, grp: null } }; lvSel.clear(); }
+    if (lv.sid !== s.id) { lv = { sid: s.id, q: lv.q, sort: null, f: { st: null, grp: null }, cap: 60 }; lvSel.clear(); }
     const recs = D.att[s.id] || {};
     const pres = D.enroll.filter(e => counted(recs[e.student_code]));
     const pend = D.enroll.filter(e => recs[e.student_code] && recs[e.student_code].status === "pending");
@@ -2273,7 +2322,7 @@
     const selectable = new Map(); items.forEach(it => { if (editable && it.sel) selectable.set(it.e.student_code, it.sel); });
     [...lvSel].forEach(k => { if (!selectable.has(k)) lvSel.delete(k); });
     const q = normAr(lv.q), sort = lv.sort || LDEF[liveTab];
-    const shown = sortRows(items.filter(it => !(it.sel !== "pend" && it.sel !== "abs" && lvRm.has(it.e.student_code)) && (!q || normAr(it.e.name).includes(q) || String(it.e.student_code).toLowerCase().includes(q))
+    const shown = sortRows(items.filter(it => !(it.sel !== "pend" && it.sel !== "abs" && lvRm.has(it.e.student_code)) && (!q || (it.e._nn || (it.e._nn = normAr(it.e.name))).includes(q) || String(it.e.student_code).toLowerCase().includes(q))
       && (!lv.f.st || lv.f.st.has(LCOLS.st.v(it))) && (!lv.f.grp || lv.f.grp.has(LCOLS.grp.v(it)))), LCOLS, sort);
     const shownSel = [...new Set(shown.filter(it => editable && it.sel).map(it => it.e.student_code))];
     const selPend = [...lvSel].filter(k => selectable.get(k) === "pend"), selAbs = [...lvSel].filter(k => selectable.get(k) === "abs");
@@ -2301,7 +2350,7 @@
         </div>` : ""}
         ${manCodes ? `<div class="lv-man">${manBoxHtml(manCodes, "lvm")}</div>` : ""}
       ${shown.length ? `<div class="lvl" id="lvWrap">
-        ${shown.map(it => { const code = it.e.student_code, can = editable && it.sel, busy = lvBusy.get(code), det = [it.r ? CM.fmtT(it.r.at) : "", it.r && it.r.dist != null ? "على بعد " + CM.dist(it.r.dist) : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
+        ${shown.slice(0, lv.cap || 60).map(it => { const code = it.e.student_code, can = editable && it.sel, busy = lvBusy.get(code), det = [it.r ? CM.fmtT(it.r.at) : "", it.r && it.r.dist != null ? "على بعد " + CM.dist(it.r.dist) : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
           const detPh = [it.r && it.r.dist != null ? "على بعد <bdi class=\"num\" dir=\"ltr\">" + esc(CM.dist(it.r.dist)) + "</bdi>" : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
           return `<div class="row lv-r${lvSel.has(code) && can ? " sel" : ""}">
           ${editable ? `<span class="lv-cb">${can ? `<input type="checkbox" data-sel="${esc(code)}" ${lvSel.has(code) ? "checked" : ""} aria-label="تحديد ${esc(it.e.name)}">` : ""}</span>` : ""}
@@ -2310,6 +2359,7 @@
           <div class="ra">${det ? `<small class="mut hide-ph lv-det">${det}</small>` : ""}<span class="chip ${it.k === "man" ? "info" : it.k}">${esc(it.chip)}</span>
             ${!editable ? "" : it.sel === "pend" ? `<button class="btn sm pri" data-ap="${esc(code)}" ${busy ? "disabled aria-busy=\"true\"" : ""}>${busy === "ap" ? "جارٍ الموافقة…" : "موافقة"}</button><button class="btn sm dng" data-rj="${esc(code)}" ${busy ? "disabled aria-busy=\"true\"" : ""} aria-label="رفض ${esc(it.e.name)}" title="رفض">${busy === "rj" ? "جارٍ الرفض…" : H.I("x") + " رفض"}</button>` : it.sel === "abs" ? `<button class="btn sm out" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="btn sm ghost" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}" title="إلغاء الحضور">${H.I("undo")} إلغاء</button>`}</div>
         </div>`; }).join("")}
+      ${shown.length > (lv.cap || 60) ? `<button type="button" class="btn sm out lv-more" id="lvMore">عرض المزيد <i class="lv-nb">${shown.length - (lv.cap || 60)}</i></button>` : ""}
       </div>` : `<div class="lv-empty">${q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}</div>`}
       </div>`;
     // b418: ارتفاع قائمة الموبايل على قد آخر ثلاثة صفوف كاملة، فعند التمرير
@@ -2319,11 +2369,12 @@
     if (lw0 && innerWidth < 600) { const lrows = [...lw0.querySelectorAll(".lv-r")];
       if (lrows.length > 3) lw0.style.maxHeight = Math.min(lrows.slice(-3).reduce((a, r) => a + r.offsetHeight, 0) + 16, Math.round(innerHeight * 0.56)) + "px"; }
     const after = async () => { if (running()) await refreshLive(); else await loadCourse(); };
-    el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lvSel.clear(); confirmKey = null; renderLive(); });
-    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; renderLive(); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
-    const lc = $("#lvClear"); if (lc) lc.onclick = () => { lv.q = ""; lv.sort = null; lv.f = { st: null, grp: null }; closeFpop(); renderLive(); };
+    el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; lvSel.clear(); confirmKey = null; renderLive(); });
+    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; lv.cap = 60; if (!lv._qraf) lv._qraf = requestAnimationFrame(() => { lv._qraf = null; renderLive(); }); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const lvm = $("#lvMore"); if (lvm) lvm.onclick = () => { lv.cap = (lv.cap || 60) + 60; renderLive(); };
+    const lc = $("#lvClear"); if (lc) lc.onclick = () => { lv.q = ""; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; closeFpop(); renderLive(); };
     el.querySelectorAll("[data-lcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "l:" + b.dataset.lcol ? closeFpop() : openFpop(b, LG, "l:"); });
-    const lw = $("#lvWrap"); if (lw) lw.onscroll = scrollClose;
+    const lw = $("#lvWrap"); if (lw) lw.onscroll = () => { scrollClose(); if (shown.length > (lv.cap || 60) && lw.scrollTop + lw.clientHeight > lw.scrollHeight - 240 && !lv._moreRaf) lv._moreRaf = requestAnimationFrame(() => { lv._moreRaf = null; lv.cap = (lv.cap || 60) + 60; renderLive(); }); };
     const la = $("#lvAll"); if (la) la.onchange = () => { shownSel.forEach(k => la.checked ? lvSel.add(k) : lvSel.delete(k)); renderLive(); };
     el.querySelectorAll("[data-sel]").forEach(cb => cb.onchange = () => { cb.checked ? lvSel.add(cb.dataset.sel) : lvSel.delete(cb.dataset.sel); renderLive(); });
     const sn = $("#lvSelNone"); if (sn) sn.onclick = () => { lvSel.clear(); confirmKey = null; renderLive(); };
@@ -2336,16 +2387,32 @@
       rpc(name, { sid: s.id, codes }),
       new Promise((_, rej) => setTimeout(() => rej({ message: "lv_timeout" }), 15000))
     ]);
+    // b422: حالة «جارٍ» تتحدث في زر الطالب نفسه فورًا بلا إعادة رسم القائمة،
+    // وبعد رد الخادم نحدّث البيانات محليًا ونرسم مرة واحدة، والتأكيد من
+    // الخادم ييجي في الخلفية بدل ما الضغطة تستنى تحديثًا كاملًا.
+    const lvApply = (codes, ok) => {
+      const recs = D.att[s.id] = D.att[s.id] || {};
+      codes.forEach(code => {
+        if (ok) { if (recs[code]) { recs[code].status = "present"; recs[code].reason = null; } }
+        else if (recs[code]) { delete recs[code]; D.attempts.unshift({ id: "local-" + code, session_id: s.id, student_code: code, reason: "rejected_by_staff", at: new Date().toISOString() }); }
+      });
+      lvSig = ""; tabBadges(); scanCount();
+    };
     const lvDecide = async (code, ok) => {
       if (lvBusy.has(code) || lvBulkBusy) return;
-      lvBusy.set(code, ok ? "ap" : "rj"); renderLive();
+      lvBusy.set(code, ok ? "ap" : "rj");
+      el.querySelectorAll(`[data-ap="${CSS.escape(code)}"],[data-rj="${CSS.escape(code)}"]`).forEach(b => {
+        b.disabled = true; b.setAttribute("aria-busy", "true");
+        if ((b.hasAttribute("data-ap")) === ok) b.textContent = ok ? "جارٍ الموافقة…" : "جارٍ الرفض…";
+      });
       let err = null;
       try {
         const n = await lvCall(ok ? "approve_many" : "reject_many", [code]);
         if (n === 0) err = { message: "تم البت في هذا الطلب بالفعل أو لم يعد معلّقًا. حدّثنا القائمة." };
       } catch (e) { err = e; }
       lvBusy.delete(code);
-      try { await after(); } catch (e) { if (!err) err = e; renderLive(); }
+      if (!err) { lvApply([code], ok); renderLive(); after().catch(() => {}); }
+      else { try { await after(); } catch (e) { renderLive(); } }
       if (err) showErr({ message: err.message === "lv_timeout"
         ? "تعذّر تأكيد القرار في وقته. حدّثنا القائمة؛ إن بقي الطلب معلّقًا اضغط «موافقة» مرة أخرى."
         : err.message && /[\u0600-\u06FF]/.test(err.message) ? err.message
@@ -2355,12 +2422,14 @@
     };
     const lvBulk = async (name, codes, clearSel) => {
       if (lvBulkBusy || lvBusy.size) return;
-      lvBulkBusy = true; renderLive();
+      lvBulkBusy = true;
+      el.querySelectorAll("#lvApAll,#lvApSel,#lvRjSel").forEach(b => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
       let err = null;
       try { await lvCall(name, codes); if (clearSel) codes.forEach(k => lvSel.delete(k)); }
       catch (e) { err = e; }
       lvBulkBusy = false;
-      try { await after(); } catch (e) { if (!err) err = e; renderLive(); }
+      if (!err) { lvApply(codes, name === "approve_many"); renderLive(); after().catch(() => {}); }
+      else { try { await after(); } catch (e) { renderLive(); } }
       if (err) showErr({ message: err.message === "lv_timeout"
         ? "تعذّر تأكيد القرار في وقته. حدّثنا القائمة؛ إن بقيت طلبات معلّقة حاول مرة أخرى."
         : err.message && /[\u0600-\u06FF]/.test(err.message) ? err.message
@@ -3594,7 +3663,7 @@
     ov.querySelector("[data-save]").onclick = async ev => {
       const parts = []; for (const [k, i] of ins.entries()) { const v = toNum(i.value); if (v === "") { parts.push(null); continue; } const n = Number(v); if (isNaN(n) || n < 0 || n > Number(P[k].max)) { er.textContent = "درجة «" + P[k].name + "» يجب أن تكون من 0 إلى " + gN(P[k].max) + "."; er.hidden = false; i.focus(); return; } parts.push(n); }
       const b = ev.currentTarget; b.disabled = true; b.textContent = "جارٍ الحفظ…";
-      try { await rpc("grade_many", { tid, rows: [{ code, parts, bonus: Number(s && s.bonus || 0), feedback: s ? s.feedback || "" : "" }], p_source: "من كشف الدرجات" }); await refreshSubs(t); close(); toast("حُفظت درجات " + e.name + " في «" + t.title + "»."); keepScroll("#tasksPanel", renderTasks); }
+      try { await ensureSubDetails([tid]); const s2 = subOf(t, code); await rpc("grade_many", { tid, rows: [{ code, parts, bonus: Number(s2 && s2.bonus || 0), feedback: s2 ? s2.feedback || "" : "" }], p_source: "من كشف الدرجات" }); await refreshSubs(t); close(); toast("حُفظت درجات " + e.name + " في «" + t.title + "»."); keepScroll("#tasksPanel", renderTasks); }
       catch (x) { b.disabled = false; b.textContent = "حفظ"; er.textContent = errText(x); er.hidden = false; }
     };
     setTimeout(() => { const f = ins.find(i => !i.value) || ins[0]; if (f) f.focus(); }, 60);
@@ -5425,6 +5494,7 @@
   const vcValid = (t, e) => e.code && e.sure && e.reject ? true : e.code && e.sure && !(D.enroll.find(x => x.student_code === e.code) && refusedFor(t, D.enroll.find(x => x.student_code === e.code))) && !vcWhy(t, e);
   function drawVoice() {
     const t = D.tasks.find(x => x.id === voice.tid), ov = $("#vcOv"), sup = HV.supported(), P = partsOf(t);
+    const exG = P ? P.map((x, i) => Math.min([60, 50, 60, 40, 50, 45][i % 6], +x.max || 60)) : null, exW = { 40: "أربعين", 45: "خمسة وأربعين", 50: "خمسين", 60: "ستين" };
     ov.innerHTML = `<div class="gr">
       <header class="gr-h"><div class="gr-t"><span class="eyebrow">رصد بالإملاء الصوتي · من ${gN(t.max_grade)}</span><b>${esc(t.title)}</b></div>
         <label class="row small" style="gap:6px"><input type="checkbox" id="vcSpeak" ${voice.speak ? "checked" : ""}> تأكيد بالصوت</label>
@@ -5437,12 +5507,14 @@
           <div class="vc-int" id="vcInterim" aria-live="polite"></div>
           <div id="vcMsg" class="msg small ${voice.msg.startsWith("!") ? "bad" : "ok"}" ${voice.msg ? "" : "hidden"}>${esc(voice.msg.replace(/^!/, ""))}</div>
           <details class="vc-tips small" ${P || store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
-            ${P ? `<span class="vc-order">${P.map((x, i) => `<b>${i + 1}. ${esc(x.name)}</b> (من ${gN(x.max)})`).join(" ← ")}</span><span>مثال: «محمد أحمد علي ${P.map(() => "ستين").join(" ")}» فتسكن كل درجة في مشروعها بنفس الترتيب. وإن قلت درجات أقل، يبقى الباقي كما هو.</span>` : `<span>«محمد أحمد علي سبعتاشر» · «سلمى خالد خمستاشر ونص»</span>`}
+            ${P ? `<span class="vc-order">${P.map((x, i) => `<span class="vc-ord"><bdi>${i + 1}</bdi> ${esc(x.name)} <small>من <bdi>${gN(x.max)}</bdi></small></span>`).join("")}</span><span>مثال: «محمد أحمد علي ${exG.map(v => exW[v] || v).join(" ")}»</span>` : `<span>مثال: «محمد أحمد علي سبعتاشر»</span>`}
+            <details class="vc-more"><summary>تفاصيل إضافية</summary>
+            ${P ? `<span>وإن قلت درجات أقل من المشاريع، يبقى الباقي كما هو.</span>` : `<span>«سلمى خالد خمستاشر ونص»</span>`}
             <span>للبونص: «… ستة عشر وبونص اثنان»</span>
             <span>للرفض: «محمد أحمد علي مرفوض»، فيظهر للطالب «مشروعك مرفوض. توجّه لأستاذ المادة»</span>
-            <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span>
+            <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span></details>
           </details>
-          <label class="f"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="${P ? "مثلًا: يوسف طارق " + P.map(() => "60").join(" ") : "مثلًا: يوسف طارق 14"}" autocomplete="off"></label>
+          <label class="f"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="${P ? "مثلًا: محمد أحمد علي " + exG.join(" ") : "مثلًا: محمد أحمد علي 17"}" autocomplete="off"></label>
           ${sup ? "" : `<div class="msg warn small">هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome، أو اكتب الجمل في الخانة أعلاه.</div>`}
         </section>
         <section class="vc-list" id="vcList"></section>
@@ -5488,8 +5560,6 @@
       : err === "NotReadableError" || err === "AbortError" ? box("الميكروفون مشغول.", "أغلق أي تطبيق آخر يستخدمه (مكالمة، تسجيل صوت، اجتماع أونلاين) وحاول مرة أخرى.")
       : err ? box("ما قدرناش نفتح الميكروفون (" + esc(err) + ").", site + " " + app)
       : `<button class="btn sm" id="vcAsk">${ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')} السماح باستخدام الميكروفون</button>`;
-    const br = (UA.match(/(SamsungBrowser|MiuiBrowser|OPR|Edg|Firefox|CriOS|FxiOS|Chrome|Version)\/(\d+)/) || [])[1] || "متصفح";
-    el.insertAdjacentHTML("beforeend", `<div class="small muted vc-diag" dir="auto">${esc({ SamsungBrowser: "Samsung Internet", MiuiBrowser: "Mi Browser", OPR: "Opera", Edg: "Edge", CriOS: "Chrome (آيفون)", FxiOS: "Firefox (آيفون)", Version: "Safari" }[br] || br)} · ${ios ? "آيفون" : android ? "أندرويد" : "كمبيوتر"} · الإذن: ${esc(st0 || "؟")}${err ? " · " + esc(err) : ""} · الإملاء ${HV.supported() ? "مدعوم" : "غير مدعوم"} · ${esc((document.querySelector(".foot-b, footer") || {}).textContent ? ((document.querySelector("footer").textContent.match(/\(b\d+\)/) || [""])[0]) : "")}</div>`);
     if (!el.dataset.wired) { el.dataset.wired = "1"; el.addEventListener("click", ev => { if (ev.target.closest("#vcAsk")) vcPerm(true); }); }
   }
   function drawVoiceList() {
@@ -5503,7 +5573,7 @@
         const ids = [...new Set([...e.cands.map(c => c.code), ...roster.map(r => r.student_code)])], who = e.code && roster.find(r => r.student_code === e.code);
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
           <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
-          <select data-vk="code" aria-label="الطالب"><option value="">— اختر الطالب —</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${roster.indexOf(r) < nIn ? (roster.indexOf(r) + 1) + ". " : "استثناء: "}${esc(r.name)} · ${esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${sc && i < e.cands.length ? ` (${Math.round(sc.score * 100)}%)` : ""}</option>`; }).join("")}</select>
+          <select data-vk="code" aria-label="الطالب"><option value="">— اختر الطالب —</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${esc(r.name)} · ${esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${sc && i < e.cands.length ? ` · مطابقة ${Math.round(sc.score * 100)}%` : ""}</option>`; }).join("")}</select>
           ${e.reject ? `<span class="chip bad vc-rej">مرفوض</span><button class="btn xs ghost" data-vunrej="${e.id}" title="رصد درجة بدل الرفض">درجة بدلها</button>` : P ? `<div class="vc-parts">${P.map((x, i) => { const cur = e.code && subOf(t, e.code) && Array.isArray(subOf(t, e.code).parts) ? subOf(t, e.code).parts[i] : null; return `<label class="vc-part"><span>${i + 1}. ${esc(x.name)} <small>من ${gN(x.max)}</small></span><input type="text" data-vk="p${i}" class="gin ${e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max) ? "bad" : ""}" value="${esc(e.parts ? e.parts[i] : "")}" placeholder="${cur != null ? "كما هو: " + gN(cur) : "يبقى كما هو"}" inputmode="decimal" aria-label="${esc(x.name)} من ${gN(x.max)}"></label>`; }).join("")}<label class="vc-part vc-part-b"><span>بونص</span><input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص"></label></div>` : `<input type="text" data-vk="grade" class="gin ${badVal(e.grade, +t.max_grade) ? "bad" : ""}" value="${esc(e.grade)}" inputmode="decimal" aria-label="الدرجة">
           <input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص">`}
           <button class="btn xs ghost danger" data-vdel="${e.id}" aria-label="حذف">✕</button>
@@ -5521,7 +5591,7 @@
       const vx = row.querySelector("[data-vexc]"); if (vx) vx.onclick = () => { if (e.code) excuseToggle(t, e.code, true, () => drawVoiceList()); };
     });
     const bar = $("#vcBar"), nBad = voice.entries.length - n;
-    if (bar) bar.innerHTML = voice.entries.length ? `<button class="btn primary vc-save" id="vcSave" ${n ? "" : "disabled"}>اعتماد ${n}</button><span class="vc-bar-s">${nBad ? `<b>${nBad}</b> تحتاج إلى مراجعة` : "كل الدرجات جاهزة"}</span>` : `<span class="vc-bar-s">ستظهر هنا الدرجات التي تمليها</span>`;
+    if (bar) bar.innerHTML = voice.entries.length ? `<button class="btn primary vc-save" id="vcSave" ${n ? "" : "disabled"}>${n === 1 ? "اعتماد طالب واحد" : "اعتماد " + n + " طالب"}</button><span class="vc-bar-s">${nBad ? `<b>${nBad}</b> تحتاج إلى مراجعة` : "كل الدرجات جاهزة"}</span>` : `<span class="vc-bar-s">ستظهر هنا الدرجات التي تمليها</span>`;
     el.querySelectorAll("[data-vdel]").forEach(b => b.onclick = () => { voice.entries = voice.entries.filter(x => x.id !== +b.dataset.vdel); drawVoiceList(); });
     const cl = $("#vcClear"); if (cl) cl.onclick = () => { voice.entries = []; drawVoiceList(); };
     voice.flash = null; el.scrollTop = keepScroll2;
