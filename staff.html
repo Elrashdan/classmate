@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b424"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b426"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b424">
+<link rel="stylesheet" href="hd-2.css?v=b426">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b424"></script>
+<script src="common.js?v=b426"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b424"></script>
-<script src="timetable.js?v=b424"></script>
+<script src="voice.js?v=b426"></script>
+<script src="timetable.js?v=b426"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b424"></script>
+<script src="hd.js?v=b426"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -1257,7 +1257,7 @@
     const v = normAr(q.trim()); if (!v) return [];
     const out = [];
     courses.filter(x => normAr(x.name).includes(v)).slice(0, 5).forEach(x => out.push({ k: "c", id: x.id, t: x.name, s: clsLabel(x) }));
-    if (D) { D.enroll.filter(e => normAr(e.name).includes(v) || String(e.student_code).includes(q.trim())).slice(0, 6).forEach(e => out.push({ k: "s", id: e.student_code, t: e.name, s: e.student_code + (e.grp ? " · مجموعة " + e.grp : "") }));
+    if (D) { D.enroll.filter(e => (e._nn || (e._nn = normAr(e.name))).includes(v) || String(e.student_code).includes(q.trim())).slice(0, 6).forEach(e => out.push({ k: "s", id: e.student_code, t: e.name, s: e.student_code + (e.grp ? " · مجموعة " + e.grp : "") }));
       D.tasks.filter(t => normAr(t.title).includes(v)).slice(0, 4).forEach(t => out.push({ k: "t", id: t.id, t: t.title, s: "تكليف · " + ((course() || {}).name || "") })); }
     return out;
   }
@@ -2366,11 +2366,11 @@
     // لنهايتها تستقر أول بطاقة مرئية كاملة تحت شريط التحديد بلا قص، وآخر
     // طالب وأزراره فوق الشريط السفلي بمسافة أمان.
     const lw0 = el.querySelector("#lvWrap");
-    if (lw0 && innerWidth < 600) { const lrows = [...lw0.querySelectorAll(".lv-r")];
+    if (lw0 && innerWidth < 600 && !keepQ) { const lrows = [...lw0.querySelectorAll(".lv-r")];
       if (lrows.length > 3) lw0.style.maxHeight = Math.min(lrows.slice(-3).reduce((a, r) => a + r.offsetHeight, 0) + 16, Math.round(innerHeight * 0.56)) + "px"; }
     const after = async () => { if (running()) await refreshLive(); else await loadCourse(); };
     el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; lvSel.clear(); confirmKey = null; renderLive(); });
-    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; lv.cap = 60; clearTimeout(lq._t); lq._t = setTimeout(() => { renderLive(); const r = $("#lvQ"); if (r) { r.focus(); try { r.setSelectionRange(r.value.length, r.value.length); } catch (e) {} } }, 120); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; lv.cap = lq.value.trim() ? 25 : 60; clearTimeout(lq._t); lq._t = setTimeout(() => { renderLive(); const r = $("#lvQ"); if (r) { r.focus(); try { r.setSelectionRange(r.value.length, r.value.length); } catch (e) {} } }, 120); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
     const lvm = $("#lvMore"); if (lvm) lvm.onclick = () => { lv.cap = (lv.cap || 60) + 60; renderLive(); };
     const lc = $("#lvClear"); if (lc) lc.onclick = () => { lv.q = ""; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; closeFpop(); renderLive(); };
     el.querySelectorAll("[data-lcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "l:" + b.dataset.lcol ? closeFpop() : openFpop(b, LG, "l:"); });
@@ -2583,7 +2583,7 @@
     else if (rgm.mode === "lec") body = lecView(ss, gs, mng);
     else {
       const q = normAr(rgm.q), warnN = D.enroll.filter(e => CM.lvl(absences(e)) > 0).length;
-      const list = D.enroll.filter(e => (!q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)) && (rgm.f === "all" || (rgm.f === "warn" ? CM.lvl(absences(e)) > 0 : e.grp === rgm.f)))
+      const list = D.enroll.filter(e => (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.toLowerCase().includes(q)) && (rgm.f === "all" || (rgm.f === "warn" ? CM.lvl(absences(e)) > 0 : e.grp === rgm.f)))
         .sort((a, b) => absences(b) - absences(a) || a.name.localeCompare(b.name, "ar"));
       const last = ss.find(s => !s.cancelled);
       const lastCard = last ? (() => { const own = D.enroll.filter(e => isOwn(last, e)), here = own.filter(e => (D.att[last.id] || {})[e.student_code]).length;
@@ -2592,7 +2592,7 @@
       body = `${lastCard}
         <div class="rgm-tb">${CM.fq({ id: "rgmQ", ph: "ابحث بالاسم أو الكود", value: rgm.q })}
         ${chips.length > 1 ? `<div class="chips-r rgm-f" role="group" aria-label="تصفية الطلاب">${chips.map(([k, t, n]) => `<button type="button" class="chip${rgm.f === k ? " on" : ""}" data-rgf="${esc(k)}" aria-pressed="${rgm.f === k}">${esc(t)} <b class="num">${n}</b></button>`).join("")}</div>` : ""}</div>
-        ${list.length ? `<div class="card pad0 rgm-list">${(rgm.all ? list : list.slice(0, 80)).map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
+        ${list.length ? `<div class="card pad0 rgm-list">${(rgm.all ? list : list.slice(0, q ? 30 : 80)).map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
           return `<button type="button" class="row rgm-r" data-rgs="${esc(e.student_code)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} · غاب ${ab}</small>${lvChip(ab) ? `<span class="rgm-wc">${lvChip(ab)}</span>` : ""}</span><span class="rgm-ra">${a.own ? H.ring(p, 40, 4, rgCol(p), "") + `<b class="num">${p}%</b>` : `<b class="num mut">—</b>`}</span></button>`; }).join("")}</div>` : `<div class="card rgm-none">${H.I("search")}<span>لا يوجد طلاب مطابقون للبحث أو التصفية.</span></div>`}`;
     }
     el.innerHTML = `<div class="rgm stack">${top}${msgHtml("reg")}${body}</div>`;
@@ -2618,7 +2618,7 @@
     const s = done.find(x => x.id === rgm.sid), rows = D.enroll.filter(e => isOwn(s, e)), q = normAr(rgm.q);
     const st = e => { const c = rgm.chg[e.student_code]; if (c) return c; const r = (D.att[s.id] || {})[e.student_code]; return !r ? "a" : r.status === "pending" ? "q" : "p"; };
     const n = { p: 0, a: 0, q: 0 }; rows.forEach(e => n[st(e)]++);
-    const list = rows.filter(e => !q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    const list = rows.filter(e => !q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, "ar"));
     const can = mng || (canRun(course()) && !regDone(s)), chg = Object.keys(rgm.chg).length;
     const left = can ? rows.filter(e => !(D.att[s.id] || {})[e.student_code] && !rgm.chg[e.student_code]).length : 0;
     return `<div class="card lecrow rgm-sel"><span class="ico l">${H.I("cal")}</span><label class="rgm-lt"><small class="mut">المحاضرة</small><select id="rgmS" aria-label="اختر المحاضرة">${done.map(x => `<option value="${x.id}" ${x.id === s.id ? "selected" : ""}>المحاضرة ${x.n} · ${CM.fmtD(x.started_at)}${x.grp ? " · مجموعة " + esc(x.grp) : ""}${!regDone(x) ? " · جارية" : ""}</option>`).join("")}</select></label>${H.I("chevd", "rgm-ch")}</div>
@@ -2703,7 +2703,7 @@
     RGG.cols = RGC; rgRows = base;
     Object.keys(rg.f).forEach(k => { if (!RGC[k]) delete rg.f[k]; }); if (rg.sort && !RGC[rg.sort.col]) rg.sort = null;
     const q = normAr(rg.q), sort = rg.sort || RGG.defSort();
-    const rows = sortRows(base.filter(e => (!q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q)) && Object.entries(rg.f).every(([k, set]) => !set || set.has(RGC[k].v(e)))).map(e => ({ e })), Object.fromEntries(Object.entries(RGC).map(([k, C]) => [k, Object.assign({}, C, { v: x => C.v(x.e), key: C.key ? x => C.key(x.e) : null })])), sort).map(x => x.e);
+    const rows = sortRows(base.filter(e => (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.toLowerCase().includes(q)) && Object.entries(rg.f).every(([k, set]) => !set || set.has(RGC[k].v(e)))).map(e => ({ e })), Object.fromEntries(Object.entries(RGC).map(([k, C]) => [k, Object.assign({}, C, { v: x => C.v(x.e), key: C.key ? x => C.key(x.e) : null })])), sort).map(x => x.e);
     const busy = !!q || Object.values(rg.f).some(Boolean) || !!rg.sort;
     const rh = (k, label, sub) => { const C = RGC[k], srt = sort.col === k && !!rg.sort, flt = !!rg.f[k], st = flt ? "f" : srt ? (sort.dir > 0 ? "asc" : "desc") : "";
       return `<button type="button" class="xh ${st}" data-rcol="${k}" aria-haspopup="true" aria-label="فرز وتصفية عمود ${esc(label || C.t)}"><span class="xl">${label || C.t}${sub ? `<small>${sub}</small>` : ""}</span><span class="xi">${H.I(st === "asc" ? "asc" : st === "desc" ? "desc" : st === "f" ? "filter" : "chevd")}</span></button>`; };
@@ -2726,7 +2726,7 @@
       <div class="rg-tb">${CM.fq({ id: "rgQ", ph: "تصفية كشف الحضور بالاسم أو الكود", value: rg.q })}${CM.fqCount(rows.length, base.length)}${busy ? `<button type="button" class="btn sm ghost" id="rgClear">${H.I("x")} إلغاء الترتيب والتصفية</button>` : ""}</div>
       <div class="card pad0 rg-card"><div class="tw" id="regWrap"><table class="t reg"><thead><tr><th class="xth nm-h">${rh("name", "الطالب", "الاسم والكود")}</th><th class="xth">${rh("pct")}</th><th class="xth">${rh("abs")}</th><th class="xth st-h">${rh("st")}</th>${ss.map(lhd).join("")}</tr></thead><tbody>
       ${rows.length ? "" : `<tr><td colspan="${ss.length + 4}"><div class="empty">لا يوجد طلبة مطابقون للبحث أو التصفية.</div></td></tr>`}
-      ${(rg.all ? rows : rows.slice(0, 80)).map(e => { const a = attendance(e), ab = absences(e), lv = CM.lvl(ab), pm = mng && missedSess(e).length;
+      ${(rg.all ? rows : rows.slice(0, q ? 30 : 80)).map(e => { const a = attendance(e), ab = absences(e), lv = CM.lvl(ab), pm = mng && missedSess(e).length;
         return `<tr class="${lv >= 4 ? "withdrawn" : ""}"><td class="nm"><div class="nm-c"><span class="av xs ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="nm-t"><b title="${esc(e.name)}">${esc(e.name)}</b><small class="mut num">${esc(e.student_code)}${e.grp ? " · مج " + esc(e.grp) : ""}</small></span>${pm ? `<button type="button" class="btn xs out pm-btn ${pastMark && pastMark.code === e.student_code ? "on" : ""}" data-pm="${esc(e.student_code)}" title="تحضيره في محاضرات سابقة غاب عنها">تحضير</button>` : ""}</div></td><td class="c"><span class="chip ${a.pct >= 85 ? "ok" : a.pct >= 75 ? "warn" : "bad"}">${a.pct}%</span></td><td class="c num">${ab}</td><td>${CM.warnChip(ab)}</td>${ss.map(s => `<td class="c cl${rgLec === s.id ? " cur" : ""}">${cell(s, e)}</td>`).join("")}</tr>`; }).join("")}
       </tbody></table></div>${rows.length > 80 && !rg.all ? `<div class="rg-more"><span>المعروض أول 80 من ${rows.length} طالبًا حتى تفتح الصفحة بسرعة.</span><button type="button" class="btn sm out" id="rgAll">عرض الكل (${rows.length})</button></div>` : ""}${legend}</div>
       <p class="mut small rg-note">يُحتسب الغياب فور إغلاق التسجيل في المحاضرة، وإذا سُجِّل الطالب بعد ذلك يدويًّا أو بمسح بطاقته أُلغي الغياب. ويُلغي كل حضور تعويضي غيابًا واحدًا. الغياب مرتين إنذار أول، و3 مرات إنذار ثانٍ، و4 مرات إنذار ثالث ونهائي، و5 مرات انسحاب إجباري.${mng ? " اضغط رقم أي محاضرة في رأس الجدول لتعديلها أو تعليمها إجازة أو حذفها، واضغط «غ» في خانة طالب لتحضيره في محاضرة غاب عنها." : ""}</p>`
@@ -3044,7 +3044,7 @@
   function lvlDraw(l) {
     const p = $("#lvlBody"); if (!p) return;
     const c = course(), all = lvlRows(l), q = normAr(lvlQ.trim());
-    const rows = q ? all.filter(x => normAr(x.e.name).includes(q) || x.e.student_code.includes(q)) : all;
+    const rows = q ? all.filter(x => (x.e._nn || (x.e._nn = normAr(x.e.name))).includes(q) || x.e.student_code.includes(q)) : all;
     const sh = p.closest(".sht"); if (sh) sh.setAttribute("aria-label", CM.WARN[l].t);
     const LK = ["ok", "warn", "warn", "bad", "out"];
     p.innerHTML = `<div class="sh-h lvl-h"><span class="lvl-dot l${l}" aria-hidden="true"></span><b>${CM.WARN[l].t}</b><span class="chip s ${LK[l]}">${all.length}</span><button type="button" class="ib" data-close aria-label="إغلاق">${H.I("x")}</button></div>
@@ -3156,7 +3156,7 @@
     const q = normAr(rpQ);
     const absAll = info.filter(x => x.ab > 0).sort((a, b) => b.ab - a.ab || a.a.pct - b.a.pct || a.e.name.localeCompare(b.e.name, "ar"));
     const lvAll = absAll.filter(x => rpLevel === null || CM.lvl(x.ab) === rpLevel);
-    const list = lvAll.filter(x => !q || normAr(x.e.name).includes(q) || x.e.student_code.includes(q));
+    const list = lvAll.filter(x => !q || (x.e._nn || (x.e._nn = normAr(x.e.name))).includes(q) || x.e.student_code.includes(q));
     const next = CM.nextWarn, pc = v => v >= 75 ? "ok" : v >= 50 ? "warn" : "bad";
     const top = absAll.slice(0, 5);
     el.innerHTML = `${lvlSheet()}<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
@@ -3456,7 +3456,7 @@
   function drawMinus(el) {
     const box = el.querySelector("#tfMinusBox"); if (!box) return;
     const grp = (el.querySelector("#tfGrp") || {}).value || "", q = normAr(tfMinus.q.trim()), n = Object.keys(tfMinus.sel).length;
-    const list = D.enroll.filter(e => (!grp || e.grp === grp || tfMinus.sel[e.student_code] != null) && (!q || normAr(e.name).includes(q) || e.student_code.includes(q)))
+    const list = D.enroll.filter(e => (!grp || e.grp === grp || tfMinus.sel[e.student_code] != null) && (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)))
       .sort((a, b) => (tfMinus.sel[b.student_code] != null) - (tfMinus.sel[a.student_code] != null) || String(a.name).localeCompare(String(b.name), "ar"));
     box.innerHTML = `<div class="tfm-top"><label class="f"><span>قيمة الخصم (درجات)</span><input type="number" id="tfmAmt" min="0.5" step="0.5" value="${gN(tfMinus.amt)}"></label>
         <label class="f tfm-note"><span>السبب (يظهر للطالب)</span><input type="text" id="tfmNote" maxlength="300" value="${esc(tfMinus.note)}" placeholder="مثلًا: تأخير في تسليم المرحلة الأولى"></label></div>
@@ -3600,7 +3600,7 @@
   };
   let tkFind = "";
   const tkStuHitsHtml = () => { const q = normAr(tkFind); if (!q) return "";
-    const hits = D.enroll.filter(e => normAr(e.name).includes(q) || e.student_code.includes(q)).slice(0, 8);
+    const hits = D.enroll.filter(e => (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)).slice(0, 8);
     return hits.length ? `<div class="stu-hits tk-stu-hits" role="listbox" aria-label="طلبة مطابقون للبحث">${hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("")}</div>` : ""; };
   const tkToolbar = () => `<div class="tk-bar no-print">${CM.fq({ id: "tkFindQ", ph: "ابحث بتكليف أو طالب أو كود", value: tkFind })}${tkQ2 === "list" ? tkViewDd() : ""}</div>${tkStuHitsHtml()}`;
   /* ---------- كشف الدرجات: الطلبة صفوف والتكليفات أعمدة، والرصد في الخانة مباشرة ويُحفظ تلقائيًّا ---------- */
@@ -3621,7 +3621,7 @@
     const gs = courseGroups(); if (gbG !== "all" && !gs.includes(gbG)) gbG = "all";
     const ts = tkOrdered(D.tasks.filter(t => gbG === "all" || !t.grp || t.grp === gbG));
     const q = normAr(gbQ), run = canRun(course());
-    const rows = sortedEnroll().filter(e => (gbG === "all" || e.grp === gbG || ts.some(t => t.grp === gbG && hasWork(t, e.student_code))) && (!q || normAr(e.name).includes(q) || e.student_code.includes(q)));
+    const rows = sortedEnroll().filter(e => (gbG === "all" || e.grp === gbG || ts.some(t => t.grp === gbG && hasWork(t, e.student_code))) && (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)));
     const showG = gs.length > 1 && gbG === "all";
     if (gbOneT && !ts.some(t => t.id === gbOneT)) gbOneT = null;
     const one = gbMode === "one" && ts.length ? ts.find(t => t.id === gbOneT) || ts[0] : null;
@@ -3755,7 +3755,7 @@
     return { st, lab, tags, issue };
   }
   function stuPickHtml(sid) { sid = sid || "tkStuQ";
-    const q = normAr(tkStuQ), hits = q ? D.enroll.filter(e => normAr(e.name).includes(q) || e.student_code.includes(q)).slice(0, 8) : [];
+    const q = normAr(tkStuQ), hits = q ? D.enroll.filter(e => (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)).slice(0, 8) : [];
     return `<div class="stu-pick no-print">${CM.fq({ id: sid, ph: "ابحث عن طالب بالاسم أو الكود", value: tkStuQ })}
       ${hits.length ? `<div class="stu-hits" role="listbox">${hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("")}</div>` : q ? `<div class="stu-hits"><span class="muted small" style="padding:8px">لا يوجد طالب بهذا الاسم</span></div>` : ""}</div>`;
   }
@@ -4108,7 +4108,7 @@
     const rows = taskRows(t), st = taskStats(t), edit = canEditTask(c, t), run = canRun(c), gs = groupsOf(), man = isManual(t);
     const q = normAr(tkQ);
     const pass = e => { const s = subOf(t, e.student_code) || {};
-      if (q && !normAr(e.name).includes(q) && !e.student_code.includes(q)) return false;
+      if (q && !(e._nn || (e._nn = normAr(e.name))).includes(q) && !e.student_code.includes(q)) return false;
       return tkFilter === "all" || (tkFilter === "sub" && s.submitted_at) || (tkFilter === "none" && !s.submitted_at) || (tkFilter === "late" && lateOf(t, e, s))
         || (tkFilter === "subung" && needsGrade(s)) || (tkFilter === "ungraded" && s.grade == null) || (tkFilter === "absdue" && absentOnDue(t, e)) || (tkFilter === "issue" && (s.check_state === "changed" || s.check_state === "missing")); };
     const list = rows.filter(pass), drive = rows.filter(e => (subOf(t, e.student_code) || {}).kind === "drive").length;
@@ -4318,8 +4318,8 @@
   // والجملة تتعتمد بعد سكتة قصيرة. والتكرار اللي كان بيحصل في Safari سببه إنه بيرجّع نفس الكلام في أكتر من نتيجة
   // (النتيجة الجديدة بتبدأ بالقديمة)، فبندمجهم بدل ما نلزقهم جنب بعض. ولو الجولة «علّقت» من غير أي حدث
   // (بيحصل في WebKit بعد تشغيل صوت التأكيد أو التنبيه) بنقفلها ونفتح جولة جديدة لوحدنا.
-  const SR_STABLE_MS = SR_IOS ? 1100 : 750;   // سكتة الاعتماد في الرصد بالأسماء
-  const SR_STABLE_ONE = SR_IOS ? 1200 : 900;  // سكتة الاعتماد في الرصد جوه عرض الأعمال (درجة بس)
+  const SR_STABLE_MS = SR_IOS ? 1100 : 400;   // سكتة الاعتماد في الرصد بالأسماء
+  const SR_STABLE_ONE = SR_IOS ? 1200 : 450;  // سكتة الاعتماد في الرصد جوه عرض الأعمال (درجة بس)
   const SR_DOG_MS = 8000;                     // الآيفون: جولة من غير أي نتيجة ولا نهاية للمدة دي تُعتبر معلّقة
   // يدمج نصوص نتايج الجولة: نتيجة بتبدأ بالنتيجة اللي قبلها تحل محلها، ونتيجة جزء من اللي قبلها تتشال
   const srMerge = list => {
@@ -4377,7 +4377,7 @@
     let best = null;
     alts.forEach(a => { const c = HV.match({ name: a }, roster); if (c[0] && (!best || c[0].score > best.c[0].score)) best = { a, c }; });
     if (best && HV.sure(best.c)) return nameOf(best.c[0].code);
-    if (best && best.c[0] && best.c[0].score >= .72) { const q = normAr(best.a); return roster.some(e => normAr(e.name).includes(q)) ? best.a : nameOf(best.c[0].code).split(" ").slice(0, 2).join(" "); }
+    if (best && best.c[0] && best.c[0].score >= .72) { const q = normAr(best.a); return roster.some(e => (e._nn || (e._nn = normAr(e.name))).includes(q)) ? best.a : nameOf(best.c[0].code).split(" ").slice(0, 2).join(" "); }
     return alts[0];
   }
   function micify(root) {
@@ -4662,18 +4662,18 @@
   function gvListen() {
     if (!grader || !grader.vcOn || grader.vcRec || grader.vcBusy) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new SR();
-    rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
-    let done = false, timer = null, last = "", shown = "", dog = null;
+    rec.lang = SR_LANG; rec.continuous = !SR_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
+    let done = false, timer = null, last = "", shown = "", dog = null, finSeen = "";
     const t0 = Date.now(), echo = x => SR_IOS && grader && grader.vcLast && Date.now() - t0 < 1500 && HV.norm(x) === grader.vcLast;
     // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
     const unstick = () => { if (!grader || grader.vcRec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} grader.vcRec = null; if (grader.vcOn) setTimeout(gvListen, 250); };
     const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !grader || grader.vcRec !== rec) return; if (last) return finish(last); done = true; unstick(); }, SR_DOG_MS); };
-    const finish = text => { if (done || (SR_IOS && (!grader || grader.vcRec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog); rec.onresult = null; try { rec.abort(); } catch (e) {} if (SR_IOS) setTimeout(unstick, 1500); grader.vcLast = HV.norm(text); gvHear(text); };
+    const finish = text => { if (done || (SR_IOS && (!grader || grader.vcRec !== rec))) return; clearTimeout(timer); clearTimeout(dog); if (SR_IOS) { done = true; rec.onresult = null; try { rec.abort(); } catch (e) {} setTimeout(unstick, 1500); } last = ""; grader.vcLast = HV.norm(text); gvHear(text); };
     rec.onresult = ev => { if (!grader || done) return; kick();
       const { fin, int } = srText(ev, echo);
-      if (fin) { if (echo(fin)) return; return finish(fin); }
+      if (fin) { if (echo(fin)) return; let fresh = fin; if (!SR_IOS && finSeen && fin.startsWith(finSeen)) fresh = fin.slice(finSeen.length).trim(); if (!SR_IOS) finSeen = fin; if (fresh) return finish(fresh); return; }
       if (int) gvTxt("… " + int);
-      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? 350 : 1700; };
+      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? 150 : 1200; };
       if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } } return; }
       clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } };
     rec.onerror = ev => { if (!grader) return;
@@ -5360,7 +5360,7 @@
     const now = Date.now(); if (now - vcAlertAt < 1500) return; vcAlertAt = now;
     if (voice && voice.listening && !voice.speaking) {
       voice.speaking = true;
-      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
+      if (SR_IOS) { const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} } }
       setTimeout(() => { if (voice) { voice.speaking = false; vcListen(); } }, 520);
     }
     try {
@@ -5406,30 +5406,36 @@
   function vcListen() {
     if (!voice || !voice.listening || voice.speaking || voice.rec) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
-    let done = false, timer = null, lastInt = "", shown = "", dog = null;
+    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = !SR_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
+    let done = false, timer = null, lastInt = "", shown = "", dog = null, finSeen = "";
     // Safari على الآيفون أحيانًا يعيد آخر جملة اتقالت في أول الجولة الجديدة: نتجاهلها لو جت فورًا
     const t0 = Date.now(), echo = x => SR_IOS && voice && voice.lastHeard && Date.now() - t0 < 1500 && HV.norm(x) === voice.lastHeard;
     // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
     const unstick = () => { if (!voice || voice.rec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} voice.rec = null; voice.interim = ""; paintInterim(); if (voice.listening && !voice.speaking) setTimeout(vcListen, 250); };
     const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !voice || voice.rec !== rec) return; if (lastInt) return finish(lastInt); done = true; unstick(); }, SR_DOG_MS); };
-    const finish = text => {                       // يُعتمد نص الجولة مرة واحدة فقط
-      if (done || (SR_IOS && (!voice || voice.rec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog);
-      rec.onresult = null; try { rec.abort(); } catch (e) {}
-      if (SR_IOS) setTimeout(unstick, 1500);
-      if (voice) voice.lastHeard = HV.norm(text);
+    const finish = text => {                       // يُعتمد نص الجملة مرة واحدة فقط
+      if (done || (SR_IOS && (!voice || voice.rec !== rec))) return; clearTimeout(timer); clearTimeout(dog);
+      if (SR_IOS) { done = true; rec.onresult = null; try { rec.abort(); } catch (e) {} setTimeout(unstick, 1500); }
+      // كروم/أندرويد: الجلسة مستمرة بمحرك جوجل كما كانت، لا تُغلق بعد كل جملة
+      lastInt = ""; if (voice) { voice.lastHeard = HV.norm(text); voice.interim = ""; }
       vcHear(text);
     };
     rec.onresult = ev => {
       if (!voice || done) return; kick();
       const { fin, int } = srText(ev, echo);
-      if (fin) { if (echo(fin)) return; return finish(fin); }
+      if (fin) { if (echo(fin)) return;
+        // في الجلسة المستمرة تتراكم النتائج النهائية: نعتمد الجديد منها فقط
+        let fresh = fin; if (!SR_IOS && finSeen && fin.startsWith(finSeen)) fresh = fin.slice(finSeen.length).trim();
+        if (!SR_IOS) finSeen = fin;
+        if (!fresh) return;
+        if (!SR_IOS && voice.lastSpoken && Date.now() - (voice.spokenAt || 0) < 3000 && HV.norm(fresh) === voice.lastSpoken) return;
+        return finish(fresh); }
       voice.interim = int; paintInterim();
       // إن اكتملت في النص المؤقت «اسم + درجة» وثبت قليلًا، نعتمده دون انتظار النتيجة النهائية
       // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
       // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
       // ونعتمد فورًا تقريبًا عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
-      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? 350 : 1700; };
+      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? 150 : 1200; };
       if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && (HV.parse(int).length || HV.parseOne(int))) { lastInt = int; timer = setTimeout(() => finish(lastInt), vcDelay(int)); } } return; }
       clearTimeout(timer);
       if (voice.interim !== lastInt && (HV.parse(voice.interim).length || HV.parseOne(voice.interim))) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), vcDelay(voice.interim)); }
@@ -5469,10 +5475,10 @@
   function vcSay(text) {
     try {
       if (!voice || !voice.speak || !window.speechSynthesis) return;
-      voice.speaking = true;
-      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
+      voice.speaking = true; voice.lastSpoken = HV.norm(text); voice.spokenAt = Date.now();
+      if (SR_IOS) { const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} } }
       const u = new SpeechSynthesisUtterance(text); u.lang = "ar-EG"; u.rate = 1.15;
-      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; setTimeout(vcListen, 250); };
+      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; if (SR_IOS) setTimeout(vcListen, 250); };
       u.onend = resume; u.onerror = resume; setTimeout(resume, 1500 + text.length * 90);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { if (voice) { voice.speaking = false; vcListen(); } }
@@ -6180,7 +6186,7 @@
     if (rv.cid !== D.cid) rv = { cid: D.cid, q: "", sort: { col: "code", dir: 1 }, f: { grp: null, acc: null, now: null } };
     if (!markSess()) { rv.f.now = null; if (rv.sort.col === "now") rv.sort = { col: "code", dir: 1 }; }
     const q = normAr(rv.q);
-    const rows = D.enroll.filter(e => (!q || normAr(e.name).includes(q) || e.student_code.toLowerCase().includes(q))
+    const rows = D.enroll.filter(e => (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.toLowerCase().includes(q))
       && (!rv.f.grp || rv.f.grp.has(grpOf(e))) && (!rv.f.acc || rv.f.acc.has(accOf(e))) && (!rv.f.now || rv.f.now.has(nowOf(e))));
     const col = RCOLS[rv.sort.col], d = rv.sort.dir;
     const cmp = (a, b) => col.key ? col.key(a) - col.key(b) : String(col.v(a)).localeCompare(String(col.v(b)), col.num ? "en" : "ar", { numeric: true, sensitivity: "base" });
@@ -6207,7 +6213,7 @@
       return `<span class="chip ${ACC_CHIP[a]}"${b.device_bound && b.device_label ? ` title="${esc(b.device_label)}"` : ""}>${esc(ACC[a])}</span>${b.moved_at && Date.now() - new Date(b.moved_at) < 30 * 864e5 ? `<small class="mut rs-mv">نقل حسابه بنفسه ${esc(CM.fmtD(b.moved_at))}</small>` : ""}${D.locked && D.locked.has(e.student_code) ? `<span class="chip bad">مقفول</span>` : ""}`; };
     const grpCell = e => mng ? `<select class="rs-gsel" data-grp="${esc(e.student_code)}" aria-label="مجموعة ${esc(e.name)}">${[...new Set(["", "أ", "ب", "ج", ...groupsOf(), e.grp || ""])].map(g => `<option value="${esc(g)}" ${(e.grp || "") === g ? "selected" : ""}>${g ? esc(g) : "—"}</option>`).join("")}</select>` : esc(e.grp || "—");
     tb.innerHTML = `<thead><tr>${head("name", "nm-h")}${head("code")}${ms ? head("now", "st-h") : ""}${head("grp")}${head("acc", "st-h")}<th class="rs-x">ملف</th></tr></thead><tbody>
-      ${rows.length ? (rv.all ? rows : rows.slice(0, 80)).map(e => `<tr${rsSheet === e.student_code ? ' class="cur"' : ""}><td class="nm"><div class="nm-c"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><button type="button" class="nm-t rs-open" data-rss="${esc(e.student_code)}" title="${esc(e.name)}"><b>${esc(e.name)}</b>${e.source === "form" ? `<small class="mut">أضاف نفسه من الاستمارة</small>` : ""}</button></div></td>
+      ${rows.length ? (rv.all ? rows : rows.slice(0, q ? 30 : 80)).map(e => `<tr${rsSheet === e.student_code ? ' class="cur"' : ""}><td class="nm"><div class="nm-c"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><button type="button" class="nm-t rs-open" data-rss="${esc(e.student_code)}" title="${esc(e.name)}"><b>${esc(e.name)}</b>${e.source === "form" ? `<small class="mut">أضاف نفسه من الاستمارة</small>` : ""}</button></div></td>
         <td class="num">${esc(e.student_code)}</td>${ms ? `<td>${nowCell(e)}</td>` : ""}<td>${grpCell(e)}</td><td class="rs-acc">${accCell(e)}</td>
         <td class="rs-x"><button type="button" class="ib" data-rss="${esc(e.student_code)}" aria-label="ملف الطالب ${esc(e.name)}">${H.I("more")}</button></td></tr>
         ${ms && rosterMan === e.student_code ? `<tr class="manrow"><td colspan="${ncol}">${manBoxHtml([e.student_code], "rsm")}<small class="mut">اضغط أحد الأسباب ليُسجَّل الحضور مباشرة، أو اكتب سببًا واضغط «تسجيله حاضرًا».</small></td></tr>` : ""}`).join("")
