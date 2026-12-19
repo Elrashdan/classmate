@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b431"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b432"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b431">
+<link rel="stylesheet" href="hd-2.css?v=b432">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b431"></script>
+<script src="common.js?v=b432"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b431"></script>
-<script src="timetable.js?v=b431"></script>
+<script src="voice.js?v=b432"></script>
+<script src="timetable.js?v=b432"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b431"></script>
+<script src="hd.js?v=b432"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -4360,17 +4360,17 @@
     return last && last.isFinal ? { fin: all, int: "" } : { fin: "", int: all };
   };
 
-  // جلسة استماع مستمرة واحدة: الميكروفون يفضل مفتوحًا بين الجمل والطلبة وأثناء السكوت،
-  // ولا يُعاد فتحه إلا لو المتصفح نفسه أنهى الجلسة أو حدث خطأ خارجي.
-  // النتائج النهائية تُعالج برقمها مرة واحدة، والنص المؤقت الثابت يُعتمد دون إغلاق الجلسة،
-  // ولو وصلت النتيجة النهائية بعده لا يُعالج منها إلا ما زاد على ما اعتُمد.
-  // صدى التأكيد الصوتي يُمنع بمقارنة النص المسموع أثناء التأكيد وبعده بمدة قصيرة بنص التأكيد نفسه:
-  // ما يطابقه أو يبدأ به يُحذف، وما يزيد عليه (كلام المحاضر) يمر، والميكروفون لا يُغلق.
-  function srContinuous(o) {
+  // جولات تعرّف قصيرة غير مستمرة كما في تنفيذ «إملاء صوتي أسرع» الأصلي (a628800):
+  // كل جملة جولة مستقلة، والنص المؤقت الثابت يُعتمد بعد سكتة قصيرة دون انتظار النتيجة
+  // النهائية (الوضع المستمر في Chrome على أندرويد يؤخر الفهم ثواني ويكرر النتائج).
+  // وبين الجولات يفضل مجرى صوت الميكروفون حيًّا (getUserMedia) فلا تطفي أيقونة
+  // الميكروفون وتشتغل مع كل جملة، ولا يُقفل الميكروفون أثناء التأكيد الصوتي؛
+  // صدى التأكيد يُحذف بمقارنة النص المسموع بنص التأكيد نفسه.
+  // لو تعارض مجرى الصوت مع خدمة التعرف على جهاز ما، يُحرَّر فورًا وتكمل الجولات بدونه.
+  function srRounds(o) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-    let stopped = false, started = false, running = false, timer = null, restart = null, pend = null, lastErr = "", lastEmit = null;
-    let finalSeen = new Set(), committed = new Map();
+    let stopped = false, started = false, rec = null, timer = null, restart = null, dog = null;
+    let stream = null, streamTried = false, streamBad = false, lastEmit = null;
     const stripEcho = text => {
       const g = o.echo ? o.echo() : null;
       if (!g || !g.text || (!g.speaking && Date.now() > (g.until || 0))) return text;
@@ -4380,69 +4380,91 @@
       if (n.startsWith(e + " ")) return n.slice(e.length).trim();
       return text;
     };
-    const candidate = (idx, text) => {
-      text = stripEcho(text);
-      const n = HV.norm(text), c = committed.get(idx);
-      if (c) {
-        if (!n || n === c || c.startsWith(n)) return "";
-        return n.startsWith(c + " ") ? n.slice(c.length).trim() : "";
-      }
-      // Safari قد يعيد الكلام السابق في نتيجة جديدة: لا نعالج إلا الزيادة القريبة زمنيًا
-      if (SR_IOS && lastEmit && Date.now() - lastEmit.at < 4000) {
-        if (n === lastEmit.norm && Date.now() - lastEmit.at < 1500) return "";
-        if (n.startsWith(lastEmit.norm + " ")) return n.slice(lastEmit.norm.length).trim();
-      }
-      return text;
+    const keepAlive = () => {
+      if (SR_IOS || stream || streamTried || streamBad) return;
+      streamTried = true;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+          .then(st => { if (stopped || !o.isOn()) st.getTracks().forEach(t => t.stop()); else stream = st; })
+          .catch(() => {});
+      } catch (e) {}
     };
-    const emit = (idx, text) => {
-      text = String(text || "").trim(); if (!text) return;
-      const prev = committed.get(idx);
-      committed.set(idx, prev ? prev + " " + HV.norm(text) : HV.norm(text));
-      lastEmit = { norm: HV.norm(text), at: Date.now() };
-      if (o.onText) o.onText(text);
-    };
-    const schedule = () => {
-      clearTimeout(timer);
-      if (!pend || (o.canCommit && !o.canCommit(pend.text))) return;
-      const p = pend;
-      timer = setTimeout(() => { if (stopped || pend !== p) return; pend = null; if (o.onInterim) o.onInterim(""); emit(p.idx, p.text); }, o.delay ? o.delay(p.text) : SR_STABLE_MS);
-    };
-    rec.onresult = ev => {
-      if (stopped || !o.isOn()) return;
-      const R = ev.results;
-      for (let i = ev.resultIndex || 0; i < R.length; i++) {
-        const r = R[i], txt = r && r[0] ? String(r[0].transcript || "").trim() : "";
-        if (r.isFinal) {
-          if (finalSeen.has(i)) continue;
-          finalSeen.add(i);
-          if (pend && pend.idx === i) { clearTimeout(timer); pend = null; }
-          const c = candidate(i, txt);
-          if (o.onInterim) o.onInterim("");
-          emit(i, c);
-        } else {
-          const c = candidate(i, txt);
-          if (o.onInterim) o.onInterim(c);
-          if (!c) { if (pend && pend.idx === i) { clearTimeout(timer); pend = null; } continue; }
-          if (!pend || pend.idx !== i || pend.text !== c) { pend = { idx: i, text: c }; schedule(); }
+    const dropStream = () => { if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } };
+    const round = () => {
+      if (stopped || rec || !o.isOn()) return;
+      keepAlive();
+      const r = new SR(); r.lang = SR_LANG; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
+      rec = r;
+      let done = false, last = "", lastErr = "";
+      const t0 = Date.now();
+      const emit = text => {
+        text = stripEcho(String(text || "").trim()); if (!text) return;
+        const n = HV.norm(text);
+        if (SR_IOS && lastEmit && n === lastEmit.norm && Date.now() - lastEmit.at < 1500) return;
+        lastEmit = { norm: n, at: Date.now() };
+        if (o.onText) o.onText(text);
+      };
+      const finish = text => {
+        if (done || stopped) return; done = true;
+        clearTimeout(timer); clearTimeout(dog);
+        r.onresult = null;
+        try { r.abort(); } catch (e) {}
+        if (SR_IOS) dog = setTimeout(() => { if (rec === r) { rec = null; if (!stopped && o.isOn()) round(); } }, 1500);
+        emit(text);
+      };
+      const kick = () => {
+        if (!SR_IOS) return;
+        clearTimeout(dog);
+        dog = setTimeout(() => {
+          if (done || rec !== r) return;
+          if (last) return finish(last);
+          done = true; r.onresult = null; r.onend = null;
+          try { r.abort(); } catch (e) {}
+          if (rec === r) rec = null;
+          if (!stopped && o.isOn()) setTimeout(round, 250);
+        }, SR_DOG_MS);
+      };
+      r.onresult = ev => {
+        if (stopped || done || !o.isOn()) return;
+        kick();
+        const skip = x => SR_IOS && lastEmit && Date.now() - t0 < 1500 && HV.norm(x) === lastEmit.norm;
+        const { fin, int } = srText(ev, skip);
+        if (fin) { if (stripEcho(fin)) finish(fin); return; }
+        const text = stripEcho(int);
+        if (o.onInterim) o.onInterim(text);
+        if (text === last) return;             // العدّ من آخر تغيير في الكلام، لا يتلغي بتكرار النص نفسه
+        last = text;
+        clearTimeout(timer);
+        if (text && (!o.canCommit || o.canCommit(text))) timer = setTimeout(() => finish(last), o.delay ? o.delay(last) : SR_STABLE_MS);
+      };
+      r.onerror = ev => {
+        lastErr = ev.error || "";
+        if ((lastErr === "audio-capture" || lastErr === "not-allowed") && stream && !streamBad) {
+          streamBad = true; dropStream(); return;   // مجرى الصوت عارض الخدمة: نحرّره ونكمل الجولات بدونه
         }
-      }
+        if (o.onError) o.onError(ev);
+      };
+      r.onstart = () => { if (!started) { started = true; if (o.onFirstStart) o.onFirstStart(); } };
+      r.onend = () => {
+        clearTimeout(timer); clearTimeout(dog);
+        if (rec === r) rec = null;
+        if (o.onInterim) o.onInterim("");
+        if (!done && last && (!o.canCommit || o.canCommit(last))) { done = true; emit(last); }
+        if (!stopped && o.isOn()) { clearTimeout(restart); restart = setTimeout(round, lastErr === "network" ? 1000 : SR_IOS ? 250 : 30); }
+      };
+      kick();
+      try { r.start(); } catch (e) { if (rec === r) rec = null; clearTimeout(restart); restart = setTimeout(round, 300); }
     };
-    rec.onerror = ev => { lastErr = ev.error || ""; if (o.onError) o.onError(ev); };
-    rec.onstart = () => { running = true; if (!started) { started = true; if (o.onFirstStart) o.onFirstStart(); } };
-    const start = () => {
-      if (stopped || running || !o.isOn()) return;
-      try { rec.start(); } catch (e) { clearTimeout(restart); restart = setTimeout(start, 300); }
+    const start = () => { if (!stopped && o.isOn()) round(); };
+    const stop = () => {
+      stopped = true;
+      clearTimeout(timer); clearTimeout(restart); clearTimeout(dog);
+      dropStream();
+      const r = rec; rec = null;
+      if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
     };
-    rec.onend = () => {
-      running = false; clearTimeout(timer);
-      if (pend && (!o.canCommit || o.canCommit(pend.text))) { const p = pend; pend = null; emit(p.idx, p.text); }
-      pend = null; finalSeen = new Set(); committed = new Map();
-      if (o.onInterim) o.onInterim("");
-      if (!stopped && o.isOn()) { clearTimeout(restart); restart = setTimeout(start, lastErr === "network" ? 1000 : 30); }
-      lastErr = "";
-    };
-    const stop = () => { stopped = true; running = false; clearTimeout(timer); clearTimeout(restart); pend = null; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} };
-    return { rec, start, stop };
+    return { start, stop };
   }
   // رسالة رفض خدمة الإملاء: على الآيفون غالبًا الإملاء نفسه مقفول من إعدادات الهاتف، مش إذن الميكروفون
   const SR_SVC_IOS = "!الآيفون لم يسمح بخدمة الإملاء. فعّلها من «الإعدادات» ← «عام» ← «لوحة المفاتيح» ← «تفعيل الإملاء»، وتأكد أن «Siri والإملاء» غير ممنوعين في «مدة استخدام الجهاز». وإن كنت تفتح البرنامج من أيقونة الشاشة الرئيسية فافتحه من Safari نفسه.";
@@ -4761,7 +4783,7 @@
     if (!grader || !grader.vcOn) return;
     if (grader.vcRec) { grader.vcRec.start(); return; }
     const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? SR_STABLE_ONE : 1700; };
-    grader.vcRec = srContinuous({
+    grader.vcRec = srRounds({
       isOn: () => !!(grader && grader.vcOn),
       echo: () => ({ speaking: false, text: grader && grader.vcEchoText, until: grader && grader.vcEchoUntil || 0 }),
       canCommit: txt => !!HV.parseOne(txt),
@@ -4776,7 +4798,7 @@
     });
     grader.vcRec.start();
   }
-  // الجلسة مستمرة أثناء الحفظ: ما يُقال أثناء حفظ طالب ينتظر دوره ويُعالج بالترتيب للطالب التالي
+  // الاستماع يكمل أثناء الحفظ: ما يُقال أثناء حفظ طالب ينتظر دوره ويُعالج بالترتيب للطالب التالي
   function gvHear(text) {
     if (!grader || !grader.vcOn) return;
     (grader.vcQueue = grader.vcQueue || []).push(text);
@@ -5504,8 +5526,8 @@
     if (!force && unsaved && confirmKey !== "vcclose") { confirmKey = "vcclose"; voice.msg = "!لديك " + unsaved + " سطر لم يُحفظ بعد. اضغط «إغلاق» مرة أخرى لتجاهله، أو راجِعه واعتمده."; drawVoice(); setTimeout(() => { if (confirmKey === "vcclose") confirmKey = null; }, 5000); return; }
     confirmKey = null; vcStop(); voice = null; $("#vcOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks();
   }
-  // جلسة استماع مستمرة واحدة بطلب المحاضر: الميكروفون يفضل مفتوحًا بين الجمل والطلبة وأثناء السكوت،
-  // والنص المؤقت الثابت يُعتمد بعد السكتة نفسها دون إغلاق الجلسة، والنتائج المكررة لا تُعالج مرتين
+  // جولات قصيرة سريعة الفهم كما في النظام الأصلي، ومجرى الميكروفون حي بينها فلا تطفي الأيقونة وتشتغل،
+  // والنص المؤقت الثابت يُعتمد بعد السكتة نفسها دون انتظار نتيجة نهائية متأخرة
   const VC_STABLE_MS = SR_STABLE_MS;
   // تحديث زر الاستماع وحالته فقط، بلا إعادة بناء النافذة وقائمة الدرجات عند كل ضغطة
   function paintVcBtn() {
@@ -5530,14 +5552,14 @@
     // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
     // ونعتمد بسكتة النظام نفسها عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
     const vcDelay = txt => { if (!vcParts) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0]; if (n < vcParts.length && prev && prev.parts && prev.parts.some(v => v === "")) { const one = HV.parseOne(txt); if (one && one.grades) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); } return n >= vcParts.length ? VC_STABLE_MS : 1700; };
-    voice.rec = srContinuous({
+    voice.rec = srRounds({
       isOn: () => !!(voice && voice.listening),
       echo: () => ({ speaking: !!(voice && voice.speaking), text: voice && voice.echoText, until: voice && voice.echoUntil || 0 }),
       canCommit: txt => !!(HV.parse(txt).length || HV.parseOne(txt)),
       delay: vcDelay,
       onInterim: txt => { if (voice) { voice.interim = txt; paintInterim(); } },
       onText: txt => { if (voice) voice.lastHeard = HV.norm(txt); vcHear(txt); },
-      onFirstStart: () => vcTone(),   // صوت بدء السماع مرة واحدة عند فتح الميكروفون فعلًا، لا مع كل إعادة فتح خارجية
+      onFirstStart: () => vcTone(),   // صوت بدء السماع مرة واحدة عند بدء الإملاء، لا مع كل جولة
       onError: ev => { if (!voice) return;
         if (ev.error === "service-not-allowed" && SR_IOS) { voice.listening = false; voice.msg = SR_SVC_IOS; drawVoice(); }
         else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { setTimeout(() => vcPerm(), 50); voice.listening = false; voice.msg = "!لم يُسمح باستخدام الميكروفون. اسمح للمتصفح باستخدامه من إعدادات الموقع ثم أعد المحاولة."; drawVoice(); }
