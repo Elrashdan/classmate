@@ -3,12 +3,15 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const VER = "b231";
-const CACHE = "hadro-v239";
+const CACHE = "hadro-v240";
 const CDN = [];
-// ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة
-const V = u => u + "?v=" + VER;
-const LOCAL = ["./", "index.html", V("ui.css"), V("ui-staff.css"), V("ui-tools.css"), V("ui-legacy.css"), V("hd.css"), V("hd-2.css"), V("common.js"), V("timetable.js"), V("research.js"), V("voice.js"), V("pack.js"), "staff.html", V("drive.js"), V("catalog.js"), V("regform.js"), V("hd.js"), V("i18n-en.js"), V("config.js"), V("vendor/qrcode.js"), V("vendor/supabase.js"), "vendor/jsQR.js", "icon.svg", "icon-192.png", "manifest.json"];
+// ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
+// القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
+// بيحفظ نسخة محدش بيطلبها والصفحة متفتحش بدون إنترنت. tests/offline.test.js بيتأكد من التطابق.
+const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "manifest.json", "vendor/jsQR.js",
+  "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b231", "hd.css?v=b434", "hd-2.css?v=b434", "editor-overrides.css?v=b409",
+  "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b433", "hd.js?v=b433", "i18n-en.js?v=b434",
+  "catalog.js?v=b231", "regform.js?v=b231", "drive.js?v=b408", "pack.js?v=b231", "research.js?v=b231", "timetable.js?v=b433", "voice.js?v=b433"];
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
