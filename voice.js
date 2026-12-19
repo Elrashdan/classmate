@@ -2,7 +2,7 @@
  * Hadro · نظام إدارة الحضور
  * © 2026 أحمد محمد راشد حامد (Ahmed Mohamed Rashed Hamed). جميع الحقوق محفوظة. All rights reserved.
  */
-// Hadro — رصد الدرجات بالإملاء الصوتي: تحويل الكلام إلى (طالب، درجة، بونص)، ومطابقة الاسم بكشف المادة
+// Hadro — رصد الدرجات بالإملاء الصوتي: تحويل الكلام إلى (طالب، درجة أو درجات بالترتيب، بونص)، ومطابقة الاسم بكشف المادة
 (function () {
   const HV = window.HV = {};
 
@@ -42,7 +42,7 @@
     }
     v = x; n = 1;
     // «خمسه عشر» (فصحى) = 15
-    if (UNITS[w] != null && UNITS[w] < 10 && (ws[i + 1] === "عشر" || ws[i + 1] === "عشره")) { v = UNITS[w] + 10; n = 2; }
+    if (UNITS[w] != null && UNITS[w] >= 1 && UNITS[w] < 10 && (ws[i + 1] === "عشر" || ws[i + 1] === "عشره")) { v = UNITS[w] + 10; n = 2; }
     // «خمسه وعشرين» = 25 · «ميه وعشره»
     for (;;) {
       const nx = ws[i + n]; if (!nx || !/^و/.test(nx)) break;
@@ -60,12 +60,14 @@
   // «… مرفوض»: بدل الدرجة، يظهر للطالب إن مشروعه مرفوض ويتوجّه لأستاذ المادة
   const REJ = /^(مرفوض|مرفوضه|مرفوضين|مرفوضا|رفض|ارفض|ارفضه|رفضته|اترفض|اترفضت)$/;
 
-  // يحوّل نصًّا مسموعًا إلى قائمة {name, row, code, grade, bonus, reject, raw}
+  // يحوّل نصًّا مسموعًا إلى قائمة {name, row, code, grade, grades, bonus, reject, raw}
+  // درجات متتالية بعد الاسم («ستين خمسين ستين») تُحفظ في grades بنفس ترتيب قولها،
+  // وgrade تبقى أولاها توافقًا مع التكليفات ذات الدرجة الواحدة.
   HV.parse = text => {
     const ws = norm(text).split(" ").filter(Boolean), out = [];
-    let cur = { words: [], row: null, code: null, grade: null, bonus: null, reject: false, raw: [] };
+    let cur = { words: [], row: null, code: null, grade: null, grades: [], bonus: null, reject: false, raw: [] };
     const done = () => cur.grade != null || cur.reject;
-    const flush = () => { if (done() && (cur.words.length || cur.row != null || cur.code != null)) out.push({ name: cur.words.join(" "), row: cur.row, code: cur.code, grade: cur.grade, bonus: cur.bonus, reject: cur.reject, raw: cur.raw.join(" ") }); cur = { words: [], row: null, code: null, grade: null, bonus: null, reject: false, raw: [] }; };
+    const flush = () => { if (done() && (cur.words.length || cur.row != null || cur.code != null)) out.push({ name: cur.words.join(" "), row: cur.row, code: cur.code, grade: cur.grade, grades: cur.grades.slice(), bonus: cur.bonus, reject: cur.reject, raw: cur.raw.join(" ") }); cur = { words: [], row: null, code: null, grade: null, grades: [], bonus: null, reject: false, raw: [] }; };
     for (let i = 0; i < ws.length;) {
       const w = ws[i];
       if (!done() && REJ.test(w) && (cur.words.length || cur.row != null || cur.code != null)) { cur.reject = true; cur.raw.push(w); i++; continue; }
@@ -79,12 +81,14 @@
       }
       const nb = readNumber(ws, i);
       if (nb && cur.reject) { i += nb.n; continue; }
-      if (nb && (cur.words.length || cur.row != null || cur.code != null) && cur.grade == null) {
-        cur.grade = nb.v; cur.raw.push(...ws.slice(i, i + nb.n)); i += nb.n;
+      if (nb && (cur.words.length || cur.row != null || cur.code != null) && cur.bonus == null) {
+        // درجة تالية في نفس الجملة: تسكن في المشروع الفرعي التالي بالترتيب
+        if (cur.grade == null) cur.grade = nb.v;
+        cur.grades.push(nb.v); cur.raw.push(...ws.slice(i, i + nb.n)); i += nb.n;
         if ((ws[i] === "من") && readNumber(ws, i + 1)) { const m = readNumber(ws, i + 1); i += 1 + m.n; } // «سبعتاشر من عشرين»
         continue;
       }
-      if (nb && cur.grade != null) { /* عدد ثانٍ بلا كلمة «بونص»: يبدأ طالبًا جديدًا بلا اسم، فنتجاهله */ i += nb.n; continue; }
+      if (nb && cur.grade != null) { /* عدد بعد البونص بلا اسم جديد: نتجاهله */ i += nb.n; continue; }
       if (done()) flush();          // بداية اسم طالب جديد
       if (!SKIP.test(w)) { cur.words.push(w); cur.raw.push(w); }
       i++;
@@ -99,7 +103,7 @@
     const ws = norm(text).split(" ").filter(Boolean); if (!ws.length) return null;
     for (const w of ws) if (REJ.test(w)) return { reject: true };
     const p = HV.parse("طالب " + ws.join(" "))[0];
-    if (p && p.grade != null) return { grade: p.grade, bonus: p.bonus };
+    if (p && p.grade != null) return { grade: p.grade, grades: p.grades, bonus: p.bonus };
     for (const w of ws) for (const [k, re] of CMD) if (re.test(strip(w)) || re.test(w)) return { cmd: k };
     if (ws.includes("اللي") || ws.includes("الي")) { if (ws.includes("بعده") || ws.includes("بعد")) return { cmd: "next" }; if (ws.includes("قبله") || ws.includes("قبل")) return { cmd: "prev" }; }
     return null;
