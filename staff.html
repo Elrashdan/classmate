@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b426"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b428"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b426">
+<link rel="stylesheet" href="hd-2.css?v=b428">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b426"></script>
+<script src="common.js?v=b428"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b426"></script>
-<script src="timetable.js?v=b426"></script>
+<script src="voice.js?v=b428"></script>
+<script src="timetable.js?v=b428"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b426"></script>
+<script src="hd.js?v=b428"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -3757,12 +3757,17 @@
   function stuPickHtml(sid) { sid = sid || "tkStuQ";
     const q = normAr(tkStuQ), hits = q ? D.enroll.filter(e => (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)).slice(0, 8) : [];
     return `<div class="stu-pick no-print">${CM.fq({ id: sid, ph: "ابحث عن طالب بالاسم أو الكود", value: tkStuQ })}
-      ${hits.length ? `<div class="stu-hits" role="listbox">${hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("")}</div>` : q ? `<div class="stu-hits"><span class="muted small" style="padding:8px">لا يوجد طالب بهذا الاسم</span></div>` : ""}</div>`;
+      <div class="stu-hits" role="listbox" data-stuhits="${sid}" ${q ? "" : "hidden"}>${hits.length ? hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("") : q ? `<span class="muted small" style="padding:8px">لا يوجد طالب بهذا الاسم</span>` : ""}</div></div>`;
   }
   function wireStuPick(el) {
     ["tkStuQ", "tkStuQ2"].forEach(sid => { const q = document.getElementById(sid); if (!q) return;
-      q.oninput = () => { tkStuQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { renderTasks(); const r = document.getElementById(sid); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 180); };
-      q.onkeydown = ev => { if (ev.key === "Enter") { const h = el.querySelector(".stu-hit"); if (h) h.click(); } if (ev.key === "Escape") { tkStuQ = ""; renderTasks(); } }; });
+      const drawHits = () => { const box = el.querySelector(`[data-stuhits="${sid}"]`); if (!box) return;
+        const nq = normAr(q.value), hits = nq ? D.enroll.filter(e => (e._nn || (e._nn = normAr(e.name))).includes(nq) || e.student_code.includes(nq)).slice(0, 8) : [];
+        box.hidden = !nq;
+        box.innerHTML = hits.length ? hits.map(e => `<button type="button" class="stu-hit" data-stu="${esc(e.student_code)}"><b>${esc(e.name)}</b><span class="mono muted small">${esc(e.student_code)}${e.grp ? " · " + CM.MG + esc(e.grp) : ""}</span></button>`).join("") : nq ? `<span class="muted small" style="padding:8px">لا يوجد طالب بهذا الاسم</span>` : "";
+        box.querySelectorAll(".stu-hit").forEach(b => b.onclick = () => openStu(b.dataset.stu)); };
+      q.oninput = () => { tkStuQ = q.value; drawHits(); };
+      q.onkeydown = ev => { if (ev.key === "Enter") { const h = el.querySelector(".stu-hit"); if (h) h.click(); } if (ev.key === "Escape") { tkStuQ = ""; q.value = ""; drawHits(); } }; });
     el.querySelectorAll(".stu-hit").forEach(b => b.onclick = () => openStu(b.dataset.stu));
   }
   async function openStu(code) {
@@ -4106,9 +4111,7 @@
   }
   function renderTask(el, c, t) {
     const rows = taskRows(t), st = taskStats(t), edit = canEditTask(c, t), run = canRun(c), gs = groupsOf(), man = isManual(t);
-    const q = normAr(tkQ);
     const pass = e => { const s = subOf(t, e.student_code) || {};
-      if (q && !(e._nn || (e._nn = normAr(e.name))).includes(q) && !e.student_code.includes(q)) return false;
       return tkFilter === "all" || (tkFilter === "sub" && s.submitted_at) || (tkFilter === "none" && !s.submitted_at) || (tkFilter === "late" && lateOf(t, e, s))
         || (tkFilter === "subung" && needsGrade(s)) || (tkFilter === "ungraded" && s.grade == null) || (tkFilter === "absdue" && absentOnDue(t, e)) || (tkFilter === "issue" && (s.check_state === "changed" || s.check_state === "missing")); };
     const list = rows.filter(pass), drive = rows.filter(e => (subOf(t, e.student_code) || {}).kind === "drive").length;
@@ -4201,7 +4204,7 @@
       ${tkAddOpen === t.id && extraOut.length ? `<div class="tk-addx no-print small"><span class="muted">طالب من مجموعة أخرى سلّم مع هذه المجموعة؟</span><select id="tkAddX" data-spick="ابحث عن الطالب لإضافته استثناءً…"><option value="">أضفه إلى الكشف استثناءً…</option>${extraOut.map(e => `<option value="${esc(e.student_code)}">${esc(e.name)} · ${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</option>`).join("")}</select><button class="btn sm ghost" id="tkAddX0">إغلاق</button></div>` : ""}
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
-          return `<tr class="stu-card${tkEdits[e.student_code] ? " dirty" : ""}${s && s.grade != null ? "" : " ungraded"}"><td class="tk-sec tk-sec1" aria-hidden="true"><span>الطالبة</span></td><td class="c muted mono tk-n"><span class="tk-n-l">مسلسل</span> ${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><span class="stu-av" aria-hidden="true">${esc((e.name || "؟").trim().charAt(0))}</span><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${latePenaltyChip(t, s)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
+          return `<tr class="stu-card${tkEdits[e.student_code] ? " dirty" : ""}${s && s.grade != null ? "" : " ungraded"}" data-qname="${esc(e._nn || (e._nn = normAr(e.name)))}" data-qcode="${code}"><td class="tk-sec tk-sec1" aria-hidden="true"><span>الطالبة</span></td><td class="c muted mono tk-n"><span class="tk-n-l">مسلسل</span> ${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><span class="stu-av" aria-hidden="true">${esc((e.name || "؟").trim().charAt(0))}</span><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${latePenaltyChip(t, s)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
             ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
             <td class="small tk-work${s && s.url ? "" : " tk-empty"}">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             <td class="tk-sec tk-sec3" aria-hidden="true"><span>الدرجة</span></td>${latePenaltyOf(t, s) ? `<td class="c tk-pen" data-th="خصم التأخير"><b>−10</b></td>` : ""}${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
@@ -4210,7 +4213,7 @@
             <td class="c mono tk-g tk-tt" data-th="المجموع"><b data-tot="${code}">${run ? liveTotal(t, e.student_code) : gN(totalOf(s))}</b></td>
             ${full ? `<td class="tk-fb" data-th="ملاحظة">${run ? `<input type="text" class="fin" data-f="${code}" maxlength="2000" value="${esc(valOf(e.student_code, "feedback", s))}" placeholder="ملاحظة للطالب (اختياري)" aria-label="ملاحظة للطالب ${esc(e.name)}">` : esc((s && s.feedback) || "")}</td>` : ""}
             <td class="tk-sec tk-sec4" aria-hidden="true"><span>الإجراءات</span></td>${stampCol ? `<td class="tk-st">${s && s.kind === "drive" && s.grade != null && HD.stampable(s.mime) ? `<button class="btn xs ghost" data-stamp="${code}" title="نسخة PDF من عمل الطالب عليها ختم بالدرجة">نسخة مختومة</button>` : ""}</td>` : ""}</tr>`; }).join("")}
-      </tbody></table></div>` : `<div class="empty">لا يوجد طلبة في هذا التصنيف.</div>`}
+      </tbody></table></div><div class="empty" id="tkQEmpty" hidden>لا يوجد طلبة بهذا البحث.</div><button type="button" class="btn sm ghost no-print" id="tkQMore" hidden>عرض المزيد</button>` : `<div class="empty">لا يوجد طلبة في هذا التصنيف.</div>`}
       ${run ? `<div class="savebar" id="tkSave" ${Object.keys(tkEdits).length ? "" : "hidden"}><span id="tkDirty"></span><button class="btn ghost" id="tkUndo">تراجع</button><button class="btn primary" id="tkSaveBtn">حفظ الدرجات</button></div>` : ""}
       ${run ? `<details class="tk-help no-print"><summary>طريقة رصد الدرجات</summary><p class="small muted">اكتب الدرجة ثم اضغط «التالي» (أو Enter) للانتقال إلى الطالب التالي، وفي النهاية اضغط «حفظ الدرجات». لا يرى الطلبة الدرجات حتى تعلنها.${full ? " البونص درجة إضافية تُضاف إلى الدرجة، ولا تتجاوز الأعمال الفصلية في كشف الدرجات نهايتها العظمى." : ""}${man ? "" : " بعد رصد درجة الطالب لا يستطيع تغيير تسليمه."}</p></details>` : ""}
       </section></div>`;
@@ -4232,7 +4235,17 @@
     el.querySelectorAll("[data-extoff]").forEach(b => b.onclick = () => setExt(t, b.dataset.extoff, null, ""));
     wireExt(t);
     const ax = $("#tkAddX"); if (ax) ax.onchange = () => { if (!ax.value) return; (tkExtra[t.id] = tkExtra[t.id] || new Set()).add(ax.value); tkQ = ""; toast("أُضيف " + nameOf(ax.value) + " إلى كشف هذا التكليف استثناءً. اكتب درجته واحفظ."); renderTasks(); };
-    const qi = $("#tkQ"); if (qi) qi.oninput = () => { tkQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { renderTasks(); const r2 = $("#tkQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } }, 180); };
+    const qi = $("#tkQ");
+    if (qi) { let tkQCap = 40;
+      const applyTkQ = () => { const q = normAr(qi.value); let shown = 0, match = 0;
+        el.querySelectorAll("#tkWrap tbody tr[data-qname]").forEach(tr => { const m = !q || tr.dataset.qname.includes(q) || tr.dataset.qcode.includes(q);
+          if (m) match++; const vis = m && (!q || shown < tkQCap); tr.style.display = vis ? "" : "none"; if (vis) shown++; });
+        const more = $("#tkQMore"), emp = $("#tkQEmpty");
+        if (more) { more.hidden = !(q && match > shown); more.textContent = "عرض المزيد (" + (match - shown) + " طالب آخر)"; }
+        if (emp) emp.hidden = !(q && !match); };
+      qi.oninput = () => { tkQ = qi.value; tkQCap = 40; applyTkQ(); };
+      const mq = $("#tkQMore"); if (mq) mq.onclick = () => { tkQCap += 40; applyTkQ(); };
+      if (tkQ) applyTkQ(); }
     const onIn = (i, code, k) => { setEdit(t, code, k, i.value.trim()); if (k !== "feedback") i.classList.toggle("bad", badVal(i.value, +t.max_grade));
       const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
     const gins = [...el.querySelectorAll("[data-g]")];
@@ -4318,8 +4331,8 @@
   // والجملة تتعتمد بعد سكتة قصيرة. والتكرار اللي كان بيحصل في Safari سببه إنه بيرجّع نفس الكلام في أكتر من نتيجة
   // (النتيجة الجديدة بتبدأ بالقديمة)، فبندمجهم بدل ما نلزقهم جنب بعض. ولو الجولة «علّقت» من غير أي حدث
   // (بيحصل في WebKit بعد تشغيل صوت التأكيد أو التنبيه) بنقفلها ونفتح جولة جديدة لوحدنا.
-  const SR_STABLE_MS = SR_IOS ? 1100 : 400;   // سكتة الاعتماد في الرصد بالأسماء
-  const SR_STABLE_ONE = SR_IOS ? 1200 : 450;  // سكتة الاعتماد في الرصد جوه عرض الأعمال (درجة بس)
+  const SR_STABLE_MS = SR_IOS ? 1100 : 750;   // سكتة الاعتماد في الرصد بالأسماء
+  const SR_STABLE_ONE = SR_IOS ? 1200 : 900;  // سكتة الاعتماد في الرصد جوه عرض الأعمال (درجة بس)
   const SR_DOG_MS = 8000;                     // الآيفون: جولة من غير أي نتيجة ولا نهاية للمدة دي تُعتبر معلّقة
   // يدمج نصوص نتايج الجولة: نتيجة بتبدأ بالنتيجة اللي قبلها تحل محلها، ونتيجة جزء من اللي قبلها تتشال
   const srMerge = list => {
@@ -4662,18 +4675,18 @@
   function gvListen() {
     if (!grader || !grader.vcOn || grader.vcRec || grader.vcBusy) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new SR();
-    rec.lang = SR_LANG; rec.continuous = !SR_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
-    let done = false, timer = null, last = "", shown = "", dog = null, finSeen = "";
+    rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    let done = false, timer = null, last = "", shown = "", dog = null;
     const t0 = Date.now(), echo = x => SR_IOS && grader && grader.vcLast && Date.now() - t0 < 1500 && HV.norm(x) === grader.vcLast;
     // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
     const unstick = () => { if (!grader || grader.vcRec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} grader.vcRec = null; if (grader.vcOn) setTimeout(gvListen, 250); };
     const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !grader || grader.vcRec !== rec) return; if (last) return finish(last); done = true; unstick(); }, SR_DOG_MS); };
-    const finish = text => { if (done || (SR_IOS && (!grader || grader.vcRec !== rec))) return; clearTimeout(timer); clearTimeout(dog); if (SR_IOS) { done = true; rec.onresult = null; try { rec.abort(); } catch (e) {} setTimeout(unstick, 1500); } last = ""; grader.vcLast = HV.norm(text); gvHear(text); };
+    const finish = text => { if (done || (SR_IOS && (!grader || grader.vcRec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog); rec.onresult = null; try { rec.abort(); } catch (e) {} if (SR_IOS) setTimeout(unstick, 1500); grader.vcLast = HV.norm(text); gvHear(text); };
     rec.onresult = ev => { if (!grader || done) return; kick();
       const { fin, int } = srText(ev, echo);
-      if (fin) { if (echo(fin)) return; let fresh = fin; if (!SR_IOS && finSeen && fin.startsWith(finSeen)) fresh = fin.slice(finSeen.length).trim(); if (!SR_IOS) finSeen = fin; if (fresh) return finish(fresh); return; }
+      if (fin) { if (echo(fin)) return; return finish(fin); }
       if (int) gvTxt("… " + int);
-      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? 150 : 1200; };
+      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? SR_STABLE_ONE : 1700; };
       if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } } return; }
       clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } };
     rec.onerror = ev => { if (!grader) return;
@@ -5360,7 +5373,7 @@
     const now = Date.now(); if (now - vcAlertAt < 1500) return; vcAlertAt = now;
     if (voice && voice.listening && !voice.speaking) {
       voice.speaking = true;
-      if (SR_IOS) { const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} } }
+      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
       setTimeout(() => { if (voice) { voice.speaking = false; vcListen(); } }, 520);
     }
     try {
@@ -5406,36 +5419,30 @@
   function vcListen() {
     if (!voice || !voice.listening || voice.speaking || voice.rec) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = !SR_IOS; rec.interimResults = true; rec.maxAlternatives = 1;
-    let done = false, timer = null, lastInt = "", shown = "", dog = null, finSeen = "";
+    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    let done = false, timer = null, lastInt = "", shown = "", dog = null;
     // Safari على الآيفون أحيانًا يعيد آخر جملة اتقالت في أول الجولة الجديدة: نتجاهلها لو جت فورًا
     const t0 = Date.now(), echo = x => SR_IOS && voice && voice.lastHeard && Date.now() - t0 < 1500 && HV.norm(x) === voice.lastHeard;
     // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
     const unstick = () => { if (!voice || voice.rec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} voice.rec = null; voice.interim = ""; paintInterim(); if (voice.listening && !voice.speaking) setTimeout(vcListen, 250); };
     const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !voice || voice.rec !== rec) return; if (lastInt) return finish(lastInt); done = true; unstick(); }, SR_DOG_MS); };
-    const finish = text => {                       // يُعتمد نص الجملة مرة واحدة فقط
-      if (done || (SR_IOS && (!voice || voice.rec !== rec))) return; clearTimeout(timer); clearTimeout(dog);
-      if (SR_IOS) { done = true; rec.onresult = null; try { rec.abort(); } catch (e) {} setTimeout(unstick, 1500); }
-      // كروم/أندرويد: الجلسة مستمرة بمحرك جوجل كما كانت، لا تُغلق بعد كل جملة
-      lastInt = ""; if (voice) { voice.lastHeard = HV.norm(text); voice.interim = ""; }
+    const finish = text => {                       // يُعتمد نص الجولة مرة واحدة فقط
+      if (done || (SR_IOS && (!voice || voice.rec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog);
+      rec.onresult = null; try { rec.abort(); } catch (e) {}
+      if (SR_IOS) setTimeout(unstick, 1500);
+      if (voice) voice.lastHeard = HV.norm(text);
       vcHear(text);
     };
     rec.onresult = ev => {
       if (!voice || done) return; kick();
       const { fin, int } = srText(ev, echo);
-      if (fin) { if (echo(fin)) return;
-        // في الجلسة المستمرة تتراكم النتائج النهائية: نعتمد الجديد منها فقط
-        let fresh = fin; if (!SR_IOS && finSeen && fin.startsWith(finSeen)) fresh = fin.slice(finSeen.length).trim();
-        if (!SR_IOS) finSeen = fin;
-        if (!fresh) return;
-        if (!SR_IOS && voice.lastSpoken && Date.now() - (voice.spokenAt || 0) < 3000 && HV.norm(fresh) === voice.lastSpoken) return;
-        return finish(fresh); }
+      if (fin) { if (echo(fin)) return; return finish(fin); }
       voice.interim = int; paintInterim();
       // إن اكتملت في النص المؤقت «اسم + درجة» وثبت قليلًا، نعتمده دون انتظار النتيجة النهائية
       // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
       // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
       // ونعتمد فورًا تقريبًا عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
-      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? 150 : 1200; };
+      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? VC_STABLE_MS : 1700; };
       if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && (HV.parse(int).length || HV.parseOne(int))) { lastInt = int; timer = setTimeout(() => finish(lastInt), vcDelay(int)); } } return; }
       clearTimeout(timer);
       if (voice.interim !== lastInt && (HV.parse(voice.interim).length || HV.parseOne(voice.interim))) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), vcDelay(voice.interim)); }
@@ -5475,10 +5482,10 @@
   function vcSay(text) {
     try {
       if (!voice || !voice.speak || !window.speechSynthesis) return;
-      voice.speaking = true; voice.lastSpoken = HV.norm(text); voice.spokenAt = Date.now();
-      if (SR_IOS) { const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} } }
+      voice.speaking = true;
+      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
       const u = new SpeechSynthesisUtterance(text); u.lang = "ar-EG"; u.rate = 1.15;
-      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; if (SR_IOS) setTimeout(vcListen, 250); };
+      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; setTimeout(vcListen, 250); };
       u.onend = resume; u.onerror = resume; setTimeout(resume, 1500 + text.length * 90);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { if (voice) { voice.speaking = false; vcListen(); } }
