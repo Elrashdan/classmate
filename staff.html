@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b423"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b424"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b423">
+<link rel="stylesheet" href="hd-2.css?v=b424">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b423"></script>
+<script src="common.js?v=b424"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b423"></script>
-<script src="timetable.js?v=b423"></script>
+<script src="voice.js?v=b424"></script>
+<script src="timetable.js?v=b424"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b423"></script>
+<script src="hd.js?v=b424"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -3658,7 +3658,7 @@
       <div class="row"><button type="button" class="btn primary" data-save>حفظ</button><button type="button" class="btn ghost" data-x>إلغاء</button></div></div>`;
     const ins = [...ov.querySelectorAll("input[data-pi]")], tot = ov.querySelector("[data-tot]"), er = ov.querySelector("[data-err]");
     const calc = () => { let sum = 0, any = false; ins.forEach(i => { const v = toNum(i.value); if (v !== "" && !isNaN(Number(v))) { sum += Number(v); any = true; } }); tot.textContent = any ? gN(Math.round(totalFormula(sum, Number(s && s.bonus || 0), minusOf(t, code), latePenaltyOf(t, s)) * 100) / 100) : "—"; };
-    ins.forEach((i, k) => { i.oninput = () => { i.classList.toggle("bad", badVal(i.value, +P[k].max)); calc(); }; i.onfocus = () => i.select(); i.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); if (ins[k + 1]) ins[k + 1].focus(); else ov.querySelector("[data-save]").click(); } }; });
+    ins.forEach((i, k) => { i.oninput = ev => { i.classList.toggle("bad", badVal(i.value, +P[k].max)); calc(); if (!ev || !/^delete/.test(ev.inputType || "")) wirePartAdvance(i, +P[k].max, () => ins[k + 1] || ov.querySelector("[data-save]")); }; i.onfocus = () => i.select(); i.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); if (ins[k + 1]) ins[k + 1].focus(); else ov.querySelector("[data-save]").click(); } }; });
     calc(); ov.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
     ov.querySelector("[data-save]").onclick = async ev => {
       const parts = []; for (const [k, i] of ins.entries()) { const v = toNum(i.value); if (v === "") { parts.push(null); continue; } const n = Number(v); if (isNaN(n) || n < 0 || n > Number(P[k].max)) { er.textContent = "درجة «" + P[k].name + "» يجب أن تكون من 0 إلى " + gN(P[k].max) + "."; er.hidden = false; i.focus(); return; } parts.push(n); }
@@ -4046,6 +4046,25 @@
   // مجموع المشاريع الفرعية كما هي في الخانات (أو "" إن كانت كلها فارغة)
   const partsSum = (t, code, s) => { let any = false, sum = 0; partsOf(t).forEach((_, i) => { const v = toNum(valOf(code, "p" + i, s)); if (v !== "") { any = true; sum += Number(v) || 0; } }); return any ? gN(Math.round(sum * 100) / 100) : ""; };
   const badVal = (v, max) => { if (v === "" || v == null) return false; const n = Number(toNum(v)); return isNaN(n) || n < 0 || n > max; };
+  // الانتقال التلقائي بين خانات المشاريع الفرعية لنفس الطالب: ينتقل فقط عندما
+  // تكتمل الدرجة، فلا يقفز أثناء رقم من خانتين أو كسر عشري، ولا ينتقل فوق الحد.
+  // الرقم الصحيح يكتمل إذا بلغ عدد خانات الحد الأقصى أو صار أي رقم إضافي فوق الحد.
+  // الكسر العشري ينتظر سكتة قصيرة بعد آخر رقم حتى لا يقطع الكتابة.
+  const partReady = (v, max) => {
+    const x = toNum(v); if (x === "" || badVal(x, max) || /\.$/.test(x)) return false;
+    if (x.includes(".")) return /\.\d{1,2}$/.test(x) ? "wait" : false;
+    const digits = x.replace(/^0+(?=\d)/, "").length, maxDigits = String(Math.floor(Math.abs(max))).length;
+    if (digits === 1) return "wait";   // قد تكون بداية كسر عشري مثل 8.5
+    if (digits >= maxDigits || Number(x) * 10 > max) return true;
+    return "wait";   // مثل 10 من 100: قد تكون بداية 100، تنتظر سكتة قصيرة ثم تنتقل
+  };
+  const wirePartAdvance = (inp, max, next) => {
+    clearTimeout(inp._paT);
+    const go = () => { const n = typeof next === "function" ? next() : next; if (n) { n.focus(); if (n.select) n.select(); } };
+    const ready = partReady(inp.value, max);
+    if (ready === true) go();
+    else if (ready === "wait") inp._paT = setTimeout(() => { if (document.activeElement === inp && partReady(inp.value, max) === "wait") go(); }, 650);
+  };
   function liveTotal(t, code) {
     const s = subOf(t, code), g = toNum(valOf(code, "grade", s)), b = toNum(valOf(code, "bonus", s));
     return g === "" ? "" : gN(totalFormula(g, Number(b) || 0, minusOf(t, code), latePenaltyOf(t, subOf(t, code))));
@@ -4221,8 +4240,9 @@
     gins.forEach((i, idx) => { i.oninput = () => onIn(i, i.dataset.g, "grade"); i.onkeydown = ev => nav(gins, idx, ev); });
     const pins = [...el.querySelectorAll("[data-p]")];
     pins.forEach((i, idx) => {
-      i.oninput = () => { const code = i.dataset.p, pi = +i.dataset.pi, s = subOf(t, code); setEdit(t, code, "p" + pi, i.value.trim()); i.classList.toggle("bad", badVal(i.value, +partsOf(t)[pi].max));
-        setEdit(t, code, "grade", partsSum(t, code, s)); const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
+      i.oninput = ev => { const code = i.dataset.p, pi = +i.dataset.pi, s = subOf(t, code); setEdit(t, code, "p" + pi, i.value.trim()); i.classList.toggle("bad", badVal(i.value, +partsOf(t)[pi].max));
+        setEdit(t, code, "grade", partsSum(t, code, s)); const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount();
+        if (!ev || !/^delete/.test(ev.inputType || "")) wirePartAdvance(i, +partsOf(t)[pi].max, () => pins[idx + 1] && !pins[idx + 1].disabled ? pins[idx + 1] : null); };
       i.onkeydown = ev => nav(pins, idx, ev); });
     const bins = [...el.querySelectorAll("[data-b]")];
     bins.forEach((i, idx) => { i.oninput = () => onIn(i, i.dataset.b, "bonus"); i.onkeydown = ev => nav(bins, idx, ev); });
@@ -4615,7 +4635,7 @@
     if (refusedFor(t, e)) PI.forEach(i => i.disabled = true);
     const pSum = () => { let any = false, sum = 0; PI.forEach(i => { const x = toNum(i.value); if (x !== "") { any = true; sum += Number(x) || 0; } i.classList.toggle("bad", badVal(i.value, +P[+i.dataset.pi].max)); }); G.value = any ? gN(Math.round(sum * 100) / 100) : ""; };
     const upd = () => { if (PI.length) pSum(); const g = toNum(G.value), b = toNum(B.value); G.classList.toggle("bad", badVal(G.value, +t.max_grade)); B.classList.toggle("bad", badVal(B.value, +t.max_grade)); T.textContent = g === "" || isNaN(+g) ? "—" : gN(totalFormula(+g, +b || 0, minusOf(t, code), latePenaltyOf(t, s))); };
-    upd(); G.oninput = upd; B.oninput = upd; PI.forEach(i => i.oninput = upd);
+    upd(); G.oninput = upd; B.oninput = upd; PI.forEach((i, k) => i.oninput = ev => { upd(); if (P && (!ev || !/^delete/.test(ev.inputType || ""))) wirePartAdvance(i, +P[k].max, () => PI[k + 1] || B); });
     PI.forEach((i, k) => i.onkeydown = ev => { if (ev.key !== "Enter") return; ev.preventDefault(); if (PI[k + 1]) { PI[k + 1].focus(); PI[k + 1].select(); } else graderSave(t, code); });
     $("#grSide").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { G.value = b.dataset.q; upd(); G.focus(); });
     $("#grSave").onclick = () => graderSave(t, code);
