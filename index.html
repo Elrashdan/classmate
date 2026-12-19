@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b418"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b419"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b418">
+<link rel="stylesheet" href="hd-2.css?v=b419">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -35,11 +35,11 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b418"></script>
+<script src="common.js?v=b419"></script>
 <script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b418"></script>
+<script src="hd.js?v=b419"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -849,10 +849,12 @@
     if (!token) return;
     try {
       const r = await rpc("student_notifications", { p_token: token });
-      // b178: نفس التنبيه بالظبط ممكن يوصل مرتين (لو الدرجات اتخفت واتعلنت تاني)؛ بنعرض الأحدث بس ونطرح المكرر من عدّاد الجديد
-      const seen = new Set(), items = []; let dup = 0;
-      for (const n of r.items || []) { const k = n.kind + "|" + n.title + "|" + (n.body || ""); if (seen.has(k)) { if (!n.read_at) dup++; continue; } seen.add(k); items.push(n); }
-      const unread = Math.max(0, (r.unread || 0) - dup), ch = unread !== nt.unread || !nt.items;
+      // ترتيب العرض: الأحدث أولًا دائمًا (بوقت الإنشاء ثم الرقم)، ونفس الحدث المكرر يظهر مرة واحدة بأحدث نسخة.
+      // عدّاد الشارة = غير المقروء الظاهر فعلًا في القائمة، فلا يحسب مكررًا أو محذوفًا.
+      const sorted = (r.items || []).slice().sort((a, b) => (new Date(b.created_at) - new Date(a.created_at)) || ((b.id || 0) - (a.id || 0)));
+      const seen = new Set(), items = [];
+      for (const n of sorted) { const k = n.kind + "|" + n.title + "|" + (n.body || ""); if (seen.has(k)) continue; seen.add(k); items.push(n); }
+      const unread = items.filter(n => !n.read_at).length, ch = unread !== nt.unread || !nt.items || items.length !== nt.items.length;
       nt.items = items; nt.unread = unread; if (ch && home && !tkId && !rf) renderHome();
     } catch (e) {}
   }
@@ -875,11 +877,36 @@
     return sub;
   }
   const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "الآن" : m < 60 ? "منذ " + CM.n(m, CM.W.minute) + "" : m < 1440 ? "منذ " + CM.n(Math.round(m / 60), CM.W.hour) + "" : new Date(t).toLocaleDateString(CM.LOC, { day: "numeric", month: "short" }); };
+  // تصنيف رسائل الطالب ووسمها: كل نوع موجود فعلًا له اسم واضح، ولا يختفي نوع يحتاج إجراءً داخل «أخرى»
+  const ntGroup = n => { const k = String(n.kind || ""), t = String(n.title || "");
+    if (k === "session" || /بدأت محاضرة/.test(t)) return "session";
+    if (k === "warning" || /إنذار|تنبيه من/.test(t)) return "warn";
+    if (["task", "grades", "appeal", "reject", "extension", "fix", "petition"].includes(k) || /تكليف|درج|تظلم|التماس|مشكلة في ملفك|تسليم استثنائي|مشروعك مرفوض/.test(t)) return "task";
+    return "other"; };
+  const ntLabel = n => ({ session: "محاضرة وحضور", task: "تكليف جديد", grades: "درجات", appeal: "تظلم", petition: "التماس تسليم", extension: "تسليم استثنائي", fix: "مشكلة في الملف", reject: "تسليم مرفوض", warning: "إنذار غياب", ticket: "رد على رسالتك" }[String(n.kind || "")] || (ntGroup(n) === "warn" ? "إنذار غياب" : ntGroup(n) === "session" ? "محاضرة وحضور" : ntGroup(n) === "task" ? "تكليفات" : "رسالة"));
+  // وقت واضح: نسبي للقريب + ساعة دقيقة، وتاريخ كامل للقديم
+  const ntWhen = t => { const d = new Date(t), m = Math.round((Date.now() - d) / 60000);
+    const time = d.toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" });
+    if (m < 1440) return ago(t) + " · " + time;
+    return d.toLocaleDateString(CM.LOC, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " · " + time; };
+  // نص الرسالة: التواريخ الخام بصيغة سنة/شهر/يوم ساعة تتلخبط في العربية، فنعيد كتابتها مقروءة ونعزل الأرقام
+  const ntRich = txt => esc(String(txt || "")).replace(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/g, (m, y, mo, da, h, mi) => {
+      const d = new Date(+y, +mo - 1, +da, +(h || 0), +(mi || 0));
+      return d.toLocaleDateString(CM.LOC, { day: "numeric", month: "short", year: "numeric" }) + (h != null ? "، " + d.toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" }) : ""); })
+    .replace(/(\d+(?:\.\d+)?)/g, "<bdi class=\"num\">$1</bdi>");
+  // تجميع بالأيام: اليوم ثم أمس ثم الأقدم، وداخل كل يوم الأحدث أولًا (القائمة مرتبة أصلًا)
+  const ntDays = list => { const out = [], today = new Date(); today.setHours(0, 0, 0, 0);
+    for (const n of list) { const d = new Date(n.created_at); d.setHours(0, 0, 0, 0);
+      const diff = Math.round((today - d) / 86400000);
+      const label = diff <= 0 ? "اليوم" : diff === 1 ? "أمس" : d.toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const g = out[out.length - 1];
+      if (g && g.label === label) g.items.push(n); else out.push({ label, items: [n] }); }
+    return out; };
   function ntPanel() {
     const TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
     const has = nt.items && nt.items.length;
     return `<div class="panel nt-panel"><div class="row between"><h3>التنبيهات</h3><div class="row" style="gap:6px">${nt.unread ? `<button class="btn xs primary" id="ntReadAll">قراءة الكل</button>` : ""}${has ? `<button class="btn xs ghost danger" id="ntDelAll">حذف الكل</button>` : ""}<button class="btn xs ghost" id="ntClose">إغلاق</button></div></div>
-      ${has ? `<ul class="nt-list">${nt.items.map(n => `<li class="${n.read_at ? "" : "new"}" data-sw="${n.id}" data-ntgo="${n.id}" role="button" tabindex="0"><div class="nt-tx"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<small>${n.read_at ? "مقروء · " : `<em class="bl-new">جديد</em> · `}${esc(ago(n.created_at))}</small></div><button class="btn xs ghost nt-del" data-ntdel="${n.id}" title="حذف" aria-label="حذف">${TR}</button></li>`).join("")}</ul>
+      ${has ? ntDays(nt.items).map(g => `<div class="nt-day">${esc(g.label)}</div><ul class="nt-list">${g.items.map(n => `<li class="${n.read_at ? "" : "new"}" data-sw="${n.id}" data-ntgo="${n.id}" role="button" tabindex="0"><div class="nt-tx"><b>${ntRich(n.title)}</b>${n.body ? `<span>${ntRich(n.body)}</span>` : ""}<small><span class="nt-kind">${esc(ntLabel(n))}</span> ${n.read_at ? "مقروء · " : `<em class="bl-new">جديد</em> · `}<bdi>${esc(ntWhen(n.created_at))}</bdi></small></div><button class="btn xs ghost nt-del" data-ntdel="${n.id}" title="حذف" aria-label="حذف">${TR}</button></li>`).join("")}</ul>`).join("") + `
         <p class="small muted" style="margin:0">اسحب أي تنبيه يمينًا أو يسارًا، أو اضغط سلة المهملات، لحذفه.</p>` : `<p class="muted small">لا توجد تنبيهات. ستصلك هنا تنبيهات بدء المحاضرات والتكليفات الجديدة وإعلان الدرجات.</p>`}
       ${pushOk() && nt.sub !== "on" ? `<button class="btn sm" id="ntPush">فعّل الإشعارات على هذا الجهاز</button>` : nt.sub === "on" ? `<p class="small ok-t">الإشعارات مفعّلة على هذا الجهاز.</p>` : ""}</div>`;
   }
@@ -1079,7 +1106,7 @@
   }
   function wireNotifs() {
     const b = $("#ntBtn"); if (b) b.onclick = () => { nt.open = !nt.open; renderHome(); if (nt.open) window.scrollTo({ top: 0, behavior: "smooth" }); };
-    const ntDel = id => { id = +id; nt.items = (nt.items || []).filter(n => n.id !== id); renderHome(); rpc("student_notifications_hide", { p_token: token, p_ids: [id] }).catch(() => {}); };
+    const ntDel = id => { id = +id; const gone = (nt.items || []).find(n => n.id === id); if (gone && !gone.read_at) nt.unread = Math.max(0, nt.unread - 1); nt.items = (nt.items || []).filter(n => n.id !== id); renderHome(); rpc("student_notifications_hide", { p_token: token, p_ids: [id] }).catch(() => {}); };
     const ntL = document.querySelector(".nt-list"); if (ntL) { CM.swipeDel(ntL, k => ntDel(k)); ntL.querySelectorAll("[data-ntdel]").forEach(b => b.onclick = () => { const li = b.closest("li"); li.style.transition = "transform .18s, opacity .18s"; li.style.transform = "translateX(-110%)"; li.style.opacity = "0"; setTimeout(() => ntDel(b.dataset.ntdel), 170); }); }
     const nda = $("#ntDelAll"); if (nda) nda.onclick = () => { if (nda.dataset.c !== "1") { nda.dataset.c = "1"; nda.textContent = "متأكد؟ اضغط مرة أخرى"; setTimeout(() => { if (nda.isConnected) { nda.dataset.c = ""; nda.textContent = "حذف الكل"; } }, 3000); return; }
       nt.items = []; nt.unread = 0; renderHome(); rpc("student_notifications_hide", { p_token: token, p_ids: null }).catch(() => {}); };
@@ -1464,13 +1491,13 @@
     return `<div class="pg">${ph}${wk}</div>`;
   }
   // الإشعارات
-  const NTK = n => { const k = String(n.kind || ""), t = String(n.title || ""); return k === "session" || /محاضرة|حضور/.test(t) ? "session" : /إنذار|غياب/.test(t) || k === "warning" ? "warn" : ["task", "grades", "appeal", "reject", "extension"].includes(k) || /تكليف|درج|تظلم/.test(t) ? "task" : "other"; };
+  const NTK = ntGroup;
   function stNotif() {
     const items = nt.items || [], f = stNtF, l = f === "all" ? items : items.filter(n => NTK(n) === f);
     const ic = n => ({ session: ["k", "live"], warn: ["a", "warn"], task: ["b", "task"] }[NTK(n)] || ["l", "bell"]);
     return H.sheet("notif", `<div class="ch"><h4>الإشعارات</h4>${nt.unread ? `<button type="button" class="lnk" id="ntReadAll">عيّنها كمقروءة</button>` : ""}<button type="button" class="ib" aria-label="إغلاق" data-close>${H.I("x")}</button></div>
-      <div class="seg">${[["all", "الكل"], ["task", "تكليفات"], ["session", "حضور"], ["warn", "إنذارات"]].map(([k, t]) => `<button type="button" class="${f === k ? "on" : ""}" data-ntf="${k}">${t}</button>`).join("")}</div>
-      ${l.length ? `<ul class="nt-list">${l.map(n => { const [c, i] = ic(n); return `<li class="row${n.read_at ? "" : " new"}" data-sw="${n.id}" data-ntgo="${n.id}" role="button" tabindex="0"><span class="ico ${c}">${H.I(i)}</span><span class="t"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<small>${n.read_at ? "" : "جديد · "}${esc(ago(n.created_at))}</small></span><button type="button" class="ib nt-del" data-ntdel="${n.id}" aria-label="حذف">${H.I("trash")}</button></li>`; }).join("")}</ul>
+      <div class="seg">${[["all", "الكل"], ["task", "تكليفات"], ["session", "محاضرات"], ["warn", "إنذارات"]].map(([k, t]) => { const cnt = k === "all" ? items.length : items.filter(n => NTK(n) === k).length; const un = (k === "all" ? items : items.filter(n => NTK(n) === k)).filter(n => !n.read_at).length; return `<button type="button" class="${f === k ? "on" : ""}" data-ntf="${k}">${t} <bdi class="num">${cnt}</bdi>${un ? ` <i class="nt-un" aria-label="غير مقروء">${un}</i>` : ""}</button>`; }).join("")}</div>
+      ${l.length ? ntDays(l).map(g => `<div class="nt-day">${esc(g.label)}</div><ul class="nt-list">${g.items.map(n => { const [c, i] = ic(n); return `<li class="row${n.read_at ? "" : " new"}" data-sw="${n.id}" data-ntgo="${n.id}" role="button" tabindex="0"><span class="ico ${c}">${H.I(i)}</span><span class="t"><b>${ntRich(n.title)}</b>${n.body ? `<span>${ntRich(n.body)}</span>` : ""}<small><span class="nt-kind">${esc(ntLabel(n))}</span> ${n.read_at ? "" : "جديد · "}<bdi>${esc(ntWhen(n.created_at))}</bdi></small></span><button type="button" class="ib nt-del" data-ntdel="${n.id}" aria-label="حذف">${H.I("trash")}</button></li>`; }).join("")}</ul>`).join("") + `
         <div class="nt-f"><small class="mut">اسحب أي إشعار جانبًا، أو اضغط سلة المهملات، لحذفه.</small>${items.length ? `<button type="button" class="lnk dng" id="ntDelAll">حذف الكل</button>` : ""}</div>`
         : `<div class="coach">${H.R("peace", "rb")}<p>${items.length ? "لا يوجد شيء في هذا القسم." : "لا توجد إشعارات. ستصلك هنا إشعارات بدء المحاضرات والتكليفات الجديدة وإعلان الدرجات."}</p></div>`}
       ${pushOk() && nt.sub !== "on" ? `<button type="button" class="btn out blk" id="ntPush">${H.I("bell")} فعّل الإشعارات على هذا الجهاز</button>` : nt.sub === "on" ? `<p class="mut ok-t">الإشعارات مفعّلة على هذا الجهاز.</p>` : ""}`, { cls: "side", label: "الإشعارات" });

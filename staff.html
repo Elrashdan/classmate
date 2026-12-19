@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b418"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b419"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b418">
+<link rel="stylesheet" href="hd-2.css?v=b419">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b418"></script>
+<script src="common.js?v=b419"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b418"></script>
+<script src="voice.js?v=b419"></script>
+<script src="timetable.js?v=b419"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b418"></script>
+<script src="hd.js?v=b419"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -4031,12 +4031,12 @@
     const hasExtra = rows.some(e => { const s = subOf(t, e.student_code); return s && (Number(s.bonus) || String(s.feedback || "").trim()); }) || Object.values(tkEdits).some(x => (x.bonus && String(x.bonus).trim()) || (x.feedback && String(x.feedback).trim()));
     const full = tkFull || hasExtra || !run, P = partsOf(t), stampCol = !man && HD.canCheck && full;
     // b226: الخطوة الحالية وزرارها الرئيسي الوحيد، والباقي في «أدوات أخرى»
-    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "rel" && edit ? "tkRel" : "", voiceSide = g.k === "grade" && !P;
+    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "rel" && edit ? "tkRel" : "", voiceSide = g.k === "grade";
     // إعلان المرصود دون انتظار درجة كل طالب: الزرار ظاهر بمجرد رصد درجة واحدة
     const relSide = edit && !t.released && g.k === "grade" && st.graded > 0;
     const topItems = [
       !man && st.sub && mainId !== "tkGrader" ? `<button class="dd-i" id="tkGrader"><i class="dd-ic">${H.I("eye")}</i>عرض الأعمال وتصحيحها</button>` : "",
-      !P && !voiceSide ? `<button class="dd-i" id="tkVoice" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك"><i class="dd-ic">${H.I("mic")}</i>رصد بالصوت</button>` : "",
+      !voiceSide ? `<button class="dd-i" id="tkVoice" title="${P ? "قل اسم الطالب ثم درجات مشاريعه الفرعية بالترتيب، فيسكنها البرنامج بعد مراجعتك" : "قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك"}"><i class="dd-ic">${H.I("mic")}</i>رصد بالصوت</button>` : "",
       edit && mainId !== "tkRel" && !relSide ? `<button class="dd-i" id="tkRel"><i class="dd-ic">${H.I(t.released ? "lock" : "send")}</i>${t.released ? "إخفاء الدرجات عن الطلبة" : "إعلان الدرجات الآن"}</button>` : ""].filter(Boolean);
     // b227: شريط علوي (رجوع + العنوان + ⋮)، وشرائح للحالة، ولوح جانبي للخطوة والزرار الرئيسي على الكمبيوتر، وشريط ثابت أسفل الشاشة على الموبايل
     const extraOut = run && t.grp ? D.enroll.filter(e => !rows.includes(e)).slice().sort(byGroupName) : [];
@@ -4068,7 +4068,7 @@
       : mainId === "tkGoSheet" ? `<button class="btn primary tk-main" id="tkGoSheet">${ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>')} اكتب الدرجات</button>`
       : mainId === "tkRel" ? `<button class="btn primary tk-main" id="tkRel">إعلان الدرجات للطلبة</button>` : "";
     const relBtn = relSide ? `<button class="btn tkx-rel" id="tkRel">إعلان الدرجات</button>` : "";
-    const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد الدرجات بالصوت" title="قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك">${MIC}<span>رصد الدرجات بالصوت</span></button>` : "";
+    const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد الدرجات بالصوت" title="${P ? "قل اسم الطالب ثم درجات مشاريعه الفرعية بالترتيب، فيسكنها البرنامج بعد مراجعتك" : "قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك"}">${MIC}<span>رصد الدرجات بالصوت</span></button>` : "";
     el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
         <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2>${esc(t.title)}${midChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
@@ -4511,14 +4511,14 @@
           <label class="gx-f gx-g" ${P ? "hidden" : ""} title="الدرجة من ${gN(t.max_grade)}"><span>الدرجة</span><input type="text" id="grG" inputmode="decimal" autocomplete="off" value="${esc(v("grade"))}" aria-label="الدرجة من ${gN(t.max_grade)}"><small>/${gN(t.max_grade)}</small></label>
           <label class="gx-f gx-b" title="بونص"><span>بونص</span><input type="text" id="grB" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(v("bonus"))}" aria-label="بونص"></label>
           <div class="gx-t" title="المجموع"><span>المجموع</span><b id="grT"></b></div>
-          ${P ? "" : `<button type="button" class="gx-mic${grader.vcOn ? " on" : ""}" id="grVc" aria-pressed="${!!grader.vcOn}" aria-label="رصد بالصوت" title="رصد بالصوت">${ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button>`}
+          ${`<button type="button" class="gx-mic${grader.vcOn ? " on" : ""}" id="grVc" aria-pressed="${!!grader.vcOn}" aria-label="رصد بالصوت" title="رصد بالصوت">${ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button>`}
           <button type="button" class="gx-det-b${grader.det ? " on" : ""}" id="grDetB" aria-expanded="${grader.det}" title="ملاحظة للطالب، مشكلة في الملف، درجات سريعة" aria-label="ملاحظة ومشكلة الملف">${ICO('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>')}<span>ملاحظة</span></button>
           <button class="btn primary gx-save" id="grSave">اعتماد ${GX_ARR(1)}</button>
         </div>
         <div class="gx-nav" role="group" aria-label="التنقل بين الطلبة"><button type="button" class="btn sm" data-grgo="-1" ${grader.i <= 0 ? "disabled" : ""}>${GX_ARR(-1)} السابق</button><span class="small muted">${grader.i + 1} من ${grader.order.length}</span><button type="button" class="btn sm" data-grgo="1" ${grader.i >= grader.order.length - 1 ? "disabled" : ""}>التالي ${GX_ARR(1)}</button></div>
       </div>
       ${refusedFor(t, e) ? `<div class="msg warn small"><b>مرفوض لغيابه ${DL(t)}.</b> لن تُرصد درجته إلا إذا قبلت عذره. <button class="btn sm" id="grExc">قبول بعذر</button></div>` : ""}
-      ${grader.vcOn ? `<p class="small gx-vct" id="grVcTxt">قل الدرجة فقط، وستُحفظ وننتقل إلى التالي.</p>` : ""}
+      ${grader.vcOn ? `<p class="small gx-vct" id="grVcTxt">${P ? "قل درجات المشاريع الفرعية بالترتيب: " + P.map(x => esc(x.name) + " (من " + gN(x.max) + ")").join(" ثم ") + "، وستُحفظ وننتقل إلى التالي." : "قل الدرجة فقط، وستُحفظ وننتقل إلى التالي."}</p>` : ""}
       <div class="gx-det" ${grader.det ? "" : "hidden"}>
         <div class="gx-det-h"><b>ملاحظة ومشكلة الملف</b><button type="button" class="btn xs ghost" id="grDetX" aria-label="إغلاق">✕</button></div>
         ${grader.det ? msgH : ""}
@@ -4584,8 +4584,10 @@
       const { fin, int } = srText(ev, echo);
       if (fin) { if (echo(fin)) return; return finish(fin); }
       if (int) gvTxt("… " + int);
-      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), SR_STABLE_ONE); } } return; }
-      clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), SR_STABLE_ONE); } };
+      const one = int && HV.parseOne(int), gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt);
+      const wait = gp && one && one.grades && one.grades.length < gp.length ? 1700 : SR_STABLE_ONE;   // درجات متقسمة: ننتظر باقي الدرجات قبل الاعتماد
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (one) { last = int; timer = setTimeout(() => finish(last), wait); } } return; }
+      clearTimeout(timer); if (int && int !== last && one) { last = int; timer = setTimeout(() => finish(last), wait); } };
     rec.onerror = ev => { if (!grader) return;
       if (ev.error === "service-not-allowed" && SR_IOS) { gvStop(); grader.msg = SR_SVC_IOS; drawGrader(false); }
       else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { gvStop(); grader.msg = "!الميكروفون غير مسموح. اسمح به للموقع من علامة القفل بجوار الرابط، ثم حاول مرة أخرى."; drawGrader(false); }
@@ -4603,7 +4605,7 @@
     if (r.cmd === "stop") { gvStop(); return drawGrader(false); }
     if (r.cmd === "next") { go(1); return again(); }
     if (r.cmd === "prev") { go(-1); return again(); }
-    if (r.cmd === "clear") { const G = $("#grG"), B = $("#grB"); if (G) { G.value = ""; B.value = ""; G.dispatchEvent(new Event("input")); } gvTxt("حُذفت. قل الدرجة."); return again(); }
+    if (r.cmd === "clear") { const G = $("#grG"), B = $("#grB"); if (G) { G.value = ""; B.value = ""; document.querySelectorAll("#grSide .grP").forEach(i => i.value = ""); G.dispatchEvent(new Event("input")); } gvTxt("حُذفت. قل الدرجة."); return again(); }
     grader.vcBusy = true;
     try {
       if (r.cmd === "save") { await graderSave(t, code); }
@@ -4612,6 +4614,19 @@
         await rpc("task_reject", { tid: t.id, codes: [code], p_on: true, p_source: "بالإملاء الصوتي" }); await refreshSubs(t);
         if (grader) { if (grader.f === "ungraded") grader.order = graderOrder(t, "ungraded"); grader.i = Math.min(grader.i + (grader.f === "ungraded" ? 0 : 1), Math.max(0, grader.order.length - 1)); grader.msg = "سُجِّل «مرفوض» لـ" + e.name + ". وسيظهر له: توجّه إلى أستاذ المادة."; drawGrader(true); }
       } else if (refusedFor(t, e)) { gvTxt("هذا التسليم مرفوض لغياب الطالب، ولا يمكن رصده. اقبل عذره بالزر الظاهر فوق.", true); vcAlert(); }
+      else if (partsOf(t)) {
+        const P = partsOf(t), gs = r.grades && r.grades.length ? r.grades : [r.grade];
+        if (gs.length > P.length) { gvTxt("سمعت " + gs.length + " درجات، والمشاريع الفرعية " + P.length + " فقط (" + P.map(x => x.name).join("، ") + "). قلها مرة أخرى بالترتيب، ولم يُحفظ شيء.", true); vcAlert(); }
+        else if (gs.some((g, i) => g < 0 || g > Number(P[i].max))) { const i = gs.findIndex((g, k) => g < 0 || g > Number(P[k].max)); gvTxt("سمعت " + gN(gs[i]) + " في «" + P[i].name + "» وهي من " + gN(P[i].max) + ". قل الدرجات مرة أخرى، ولم يُحفظ شيء.", true); vcAlert(); }
+        else {
+          const ins = [...document.querySelectorAll("#grSide .grP")];
+          gs.forEach((g, i) => { if (ins[i]) ins[i].value = gN(g); });   // الباقي يبقى كما هو
+          const B = $("#grB"); if (r.bonus != null && B) B.value = gN(r.bonus);
+          if (ins[0]) ins[0].dispatchEvent(new Event("input"));
+          gvTxt(gs.map((g, i) => P[i].name + " " + gN(g)).join(" · ") + (gs.length < P.length ? " · الباقي كما هو" : "") + (r.bonus != null ? " + بونص " + gN(r.bonus) : "") + " · " + e.name + "…");
+          await graderSave(t, code);
+        }
+      }
       else if (r.grade < 0 || r.grade > Number(t.max_grade)) { gvTxt("سمعت " + gN(r.grade) + " والدرجة من " + gN(t.max_grade) + ". قلها مرة أخرى.", true); vcAlert(); }
       else { const G = $("#grG"), B = $("#grB"); G.value = gN(r.grade); if (r.bonus != null) B.value = gN(r.bonus); G.dispatchEvent(new Event("input")); gvTxt(gN(r.grade) + (r.bonus != null ? " + بونص " + gN(r.bonus) : "") + " · " + e.name + "…"); await graderSave(t, code); }
     } catch (er) { if (grader) { grader.msg = "!" + errText(er); drawGrader(false); } }
@@ -5324,9 +5339,11 @@
       voice.interim = int; paintInterim();
       // إن اكتملت في النص المؤقت «اسم + درجة» وثبت قليلًا، نعتمده دون انتظار النتيجة النهائية
       // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
-      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parse(int).length) { lastInt = int; timer = setTimeout(() => finish(lastInt), VC_STABLE_MS); } } return; }
+      const gotI = int && HV.parse(int), vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt);
+      const waitI = vp && gotI && gotI.length && (gotI[gotI.length - 1].grades || []).length < vp.length ? 1700 : VC_STABLE_MS;   // ننتظر باقي الدرجات المتقسمة
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (gotI && gotI.length) { lastInt = int; timer = setTimeout(() => finish(lastInt), waitI); } } return; }
       clearTimeout(timer);
-      if (voice.interim !== lastInt && HV.parse(voice.interim).length) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), VC_STABLE_MS); }
+      if (voice.interim !== lastInt && gotI && gotI.length) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), waitI); }
     };
     rec.onerror = ev => {
       if (!voice) return;
@@ -5374,33 +5391,40 @@
   function vcMsg(m) { if (!voice) return; voice.msg = m || ""; const el = $("#vcMsg"); if (el) { el.className = "msg small " + (m && m.startsWith("!") ? "bad" : "ok"); el.hidden = !m; el.textContent = (m || "").replace(/^!/, ""); } }
   function vcHear(text) {
     if (!voice) return;
-    const t = D.tasks.find(x => x.id === voice.tid), roster = vcRoster(t), got = HV.parse(text);
-    if (!got.length) { if (text.trim()) { vcMsg("!لم أفهم «" + text.trim() + "». قل اسم الطالب ثم درجته، مثل: «محمد أحمد ١٧» أو «رقم ٥ … ١٨»."); vcAlert(); } return; }
+    const t = D.tasks.find(x => x.id === voice.tid), roster = vcRoster(t), got = HV.parse(text), P = partsOf(t);
+    if (!got.length) { if (text.trim()) { vcMsg("!لم أفهم «" + text.trim() + "». " + (P ? "قل اسم الطالب ثم درجاته بالترتيب: " + P.map(x => x.name).join(" ثم ") + "." : "قل اسم الطالب ثم درجته، مثل: «محمد أحمد ١٧» أو «رقم ٥ … ١٨».")); vcAlert(); } return; }
     let added = 0, said = [], needAlert = false;
     got.forEach(g => {
       const cands = vcMatch(g, roster), sure = HV.sure(cands);
       const code = cands[0] && (sure || cands[0].score >= .6) ? cands[0].code : "";
-      const reject = !!g.reject, grade = reject ? "" : gN(g.grade), bonus = !reject && g.bonus ? gN(g.bonus) : "", now = Date.now();
+      const reject = !!g.reject, gs = reject ? [] : (g.grades && g.grades.length ? g.grades : [g.grade]);
+      // درجات متقسمة: تسكن بالترتيب في المشاريع الفرعية، وما لم يُقل يبقى كما هو عند الاعتماد
+      const parts = P && !reject ? P.map((_, i) => i < gs.length ? gN(gs[i]) : "") : null;
+      const extra = P && !reject && gs.length > P.length ? gs.length - P.length : 0;
+      const grade = reject ? "" : P ? gN(Math.round(gs.slice(0, P.length).reduce((a, b) => a + b, 0) * 100) / 100) : gN(g.grade), bonus = !reject && g.bonus ? gN(g.bonus) : "", now = Date.now();
       // منع التكرار: الطالب نفسه بالدرجة نفسها خلال 15 ثانية لا يُضاف مرة أخرى، وبدرجة مختلفة خلال 6 ثوانٍ يُعدَّل بدل الإضافة
       const prev = code && voice.entries.find(e => e.code === code && now - e.at < 15000);
-      if (prev && prev.grade === grade && prev.bonus === bonus && !!prev.reject === reject) return;
+      if (prev && prev.grade === grade && prev.bonus === bonus && !!prev.reject === reject && JSON.stringify(prev.parts || null) === JSON.stringify(parts)) return;
       const wr0 = code && D.enroll.find(x => x.student_code === code);
-      if (!code || !sure || (wr0 && refusedFor(t, wr0)) || (!reject && (grade === "" || badVal(grade, +t.max_grade) || badVal(bonus, +t.max_grade)))) needAlert = true;
-      if (prev && now - prev.at < 6000) { Object.assign(prev, { raw: g.raw, grade, bonus, reject, at: now }); voice.flash = prev.id; }
-      else { const id = ++vcSeq; voice.entries.unshift({ id, raw: g.raw, cands, code, sure, grade, bonus, reject, at: now }); voice.flash = id; added++; }
+      if (!code || !sure || (wr0 && refusedFor(t, wr0)) || extra || (!reject && (P ? parts.some((v, i) => v !== "" && badVal(v, +P[i].max)) : grade === "" || badVal(grade, +t.max_grade)) || badVal(bonus, +t.max_grade))) needAlert = true;
+      if (prev && now - prev.at < 6000) { Object.assign(prev, { raw: g.raw, grade, parts, extra, bonus, reject, at: now }); voice.flash = prev.id; }
+      else { const id = ++vcSeq; voice.entries.unshift({ id, raw: g.raw, cands, code, sure, grade, parts, extra, bonus, reject, at: now }); voice.flash = id; added++; }
       const wr = code && D.enroll.find(x => x.student_code === code);
       if (code && reject) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، مرفوض");
-      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + grade + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t) + "" : ""));
+      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + (P ? gs.slice(0, P.length).map((v, i) => P[i].name + " " + gN(v)).join("، ") + (extra ? "، وفيه درجات زيادة عن المشاريع" : gs.length < P.length ? "، والباقي كما هو" : "") : grade) + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t) + "" : ""));
     });
     vcMsg(""); drawVoiceList();
     if (needAlert) vcAlert();
     if (said.length) { if (needAlert) setTimeout(() => vcSay(said.join("، ")), 560); else vcSay(said.join("، ")); }
   }
   function paintInterim() { const el = $("#vcInterim"); if (el && voice) el.textContent = voice.interim ? "…" + voice.interim.slice(-70) : (voice.listening ? (voice.speaking ? "يؤكّد بالصوت…" : "أسمعك…") : ""); }
-  const vcWhy = (t, e) => { if (!e.code) return "اختر الطالب"; if (e.reject) return ""; const w = D.enroll.find(x => x.student_code === e.code); if (w && refusedFor(t, w)) return "مرفوض لغيابه " + DL(t); if (e.grade === "") return "اكتب الدرجة"; if (badVal(e.grade, +t.max_grade)) return "الدرجة يجب أن تكون من 0 إلى " + gN(t.max_grade); if (badVal(e.bonus, +t.max_grade)) return "البونص غير صحيح"; return ""; };
-  const vcValid = (t, e) => e.code && e.reject ? true : e.code && !(D.enroll.find(x => x.student_code === e.code) && refusedFor(t, D.enroll.find(x => x.student_code === e.code))) && e.grade !== "" && !badVal(e.grade, +t.max_grade) && !badVal(e.bonus, +t.max_grade);
+  const vcWhy = (t, e) => { if (!e.code) return "اختر الطالب"; if (e.reject) return ""; const w = D.enroll.find(x => x.student_code === e.code); if (w && refusedFor(t, w)) return "مرفوض لغيابه " + DL(t); const P = partsOf(t);
+    if (P) { if (e.extra) return "سمعت درجات أكثر من المشاريع الفرعية (" + P.length + "). راجِع السطر أو قله مرة أخرى، ولن يُعتمد كما هو"; const bad = P.findIndex((x, i) => e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max)); if (bad >= 0) return "درجة «" + P[bad].name + "» يجب أن تكون من 0 إلى " + gN(P[bad].max); if (!e.parts || e.parts.every(v => v === "")) return "اكتب درجة واحدة على الأقل"; }
+    else { if (e.grade === "") return "اكتب الدرجة"; if (badVal(e.grade, +t.max_grade)) return "الدرجة يجب أن تكون من 0 إلى " + gN(t.max_grade); }
+    if (badVal(e.bonus, +t.max_grade)) return "البونص غير صحيح"; return ""; };
+  const vcValid = (t, e) => e.code && e.sure && e.reject ? true : e.code && e.sure && !(D.enroll.find(x => x.student_code === e.code) && refusedFor(t, D.enroll.find(x => x.student_code === e.code))) && !vcWhy(t, e);
   function drawVoice() {
-    const t = D.tasks.find(x => x.id === voice.tid), ov = $("#vcOv"), sup = HV.supported();
+    const t = D.tasks.find(x => x.id === voice.tid), ov = $("#vcOv"), sup = HV.supported(), P = partsOf(t);
     ov.innerHTML = `<div class="gr">
       <header class="gr-h"><div class="gr-t"><span class="eyebrow">رصد بالإملاء الصوتي · من ${gN(t.max_grade)}</span><b>${esc(t.title)}</b></div>
         <label class="row small" style="gap:6px"><input type="checkbox" id="vcSpeak" ${voice.speak ? "checked" : ""}> تأكيد بالصوت</label>
@@ -5412,13 +5436,13 @@
           <div class="vc-perm" id="vcPerm"></div>
           <div class="vc-int" id="vcInterim" aria-live="polite"></div>
           <div id="vcMsg" class="msg small ${voice.msg.startsWith("!") ? "bad" : "ok"}" ${voice.msg ? "" : "hidden"}>${esc(voice.msg.replace(/^!/, ""))}</div>
-          <details class="vc-tips small" ${store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>قل اسم الطالب ثم درجته، ثم الطالب التالي</b></summary>
-            <span>«محمد أحمد علي سبعتاشر» · «سلمى خالد خمستاشر ونص»</span>
+          <details class="vc-tips small" ${P || store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
+            ${P ? `<span class="vc-order">${P.map((x, i) => `<b>${i + 1}. ${esc(x.name)}</b> (من ${gN(x.max)})`).join(" ← ")}</span><span>مثال: «محمد أحمد علي ${P.map(() => "ستين").join(" ")}» فتسكن كل درجة في مشروعها بنفس الترتيب. وإن قلت درجات أقل، يبقى الباقي كما هو.</span>` : `<span>«محمد أحمد علي سبعتاشر» · «سلمى خالد خمستاشر ونص»</span>`}
             <span>للبونص: «… ستة عشر وبونص اثنان»</span>
             <span>للرفض: «محمد أحمد علي مرفوض»، فيظهر للطالب «مشروعك مرفوض. توجّه لأستاذ المادة»</span>
             <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span>
           </details>
-          <label class="f"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="مثلًا: يوسف طارق 14" autocomplete="off"></label>
+          <label class="f"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="${P ? "مثلًا: يوسف طارق " + P.map(() => "60").join(" ") : "مثلًا: يوسف طارق 14"}" autocomplete="off"></label>
           ${sup ? "" : `<div class="msg warn small">هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome، أو اكتب الجمل في الخانة أعلاه.</div>`}
         </section>
         <section class="vc-list" id="vcList"></section>
@@ -5470,7 +5494,7 @@
   }
   function drawVoiceList() {
     const el = $("#vcList"); if (!el || !voice) return;
-    const t = D.tasks.find(x => x.id === voice.tid), roster = vcRows(t), nIn = taskRows(t).length, n = voice.entries.filter(e => vcValid(t, e)).length;
+    const t = D.tasks.find(x => x.id === voice.tid), roster = vcRows(t), nIn = taskRows(t).length, n = voice.entries.filter(e => vcValid(t, e)).length, P = partsOf(t);
     const keepScroll2 = el.scrollTop;
     const seen = {}; voice.entries.slice().reverse().forEach(e => { if (e.code) seen[e.code] = (seen[e.code] || 0) + 1; });
     el.innerHTML = `<div class="row between"><h3>${voice.entries.length ? "راجع قبل الاعتماد" : "ستظهر هنا الدرجات التي تمليها"}</h3>${voice.entries.length ? `<button class="btn sm ghost" id="vcClear">مسح الكل</button>` : ""}</div>
@@ -5480,20 +5504,20 @@
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
           <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
           <select data-vk="code" aria-label="الطالب"><option value="">— اختر الطالب —</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${roster.indexOf(r) < nIn ? (roster.indexOf(r) + 1) + ". " : "استثناء: "}${esc(r.name)} · ${esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${sc && i < e.cands.length ? ` (${Math.round(sc.score * 100)}%)` : ""}</option>`; }).join("")}</select>
-          ${e.reject ? `<span class="chip bad vc-rej">مرفوض</span><button class="btn xs ghost" data-vunrej="${e.id}" title="رصد درجة بدل الرفض">درجة بدلها</button>` : `<input type="text" data-vk="grade" class="gin ${badVal(e.grade, +t.max_grade) ? "bad" : ""}" value="${esc(e.grade)}" inputmode="decimal" aria-label="الدرجة">
+          ${e.reject ? `<span class="chip bad vc-rej">مرفوض</span><button class="btn xs ghost" data-vunrej="${e.id}" title="رصد درجة بدل الرفض">درجة بدلها</button>` : P ? `<div class="vc-parts">${P.map((x, i) => { const cur = e.code && subOf(t, e.code) && Array.isArray(subOf(t, e.code).parts) ? subOf(t, e.code).parts[i] : null; return `<label class="vc-part"><span>${i + 1}. ${esc(x.name)} <small>من ${gN(x.max)}</small></span><input type="text" data-vk="p${i}" class="gin ${e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max) ? "bad" : ""}" value="${esc(e.parts ? e.parts[i] : "")}" placeholder="${cur != null ? "كما هو: " + gN(cur) : "يبقى كما هو"}" inputmode="decimal" aria-label="${esc(x.name)} من ${gN(x.max)}"></label>`; }).join("")}<label class="vc-part vc-part-b"><span>بونص</span><input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص"></label></div>` : `<input type="text" data-vk="grade" class="gin ${badVal(e.grade, +t.max_grade) ? "bad" : ""}" value="${esc(e.grade)}" inputmode="decimal" aria-label="الدرجة">
           <input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص">`}
           <button class="btn xs ghost danger" data-vdel="${e.id}" aria-label="حذف">✕</button>
           ${!ok || !e.sure ? `<div class="vc-fix">${!ok ? `<span class="vc-why">${esc(vcWhy(t, e))}</span>` : `<span class="vc-why soft">تأكد من الطالب</span>`}${who && refusedFor(t, who) && !e.reject ? `<button type="button" class="btn xs" data-vexc="${e.id}">قبول بعذر</button>` : ""}${(!e.code || !e.sure ? e.cands : []).filter(c => c.code !== e.code).slice(0, 3).map(c => { const r = roster.find(x => x.student_code === c.code); return r ? `<button type="button" class="vc-pick" data-vpick="${esc(c.code)}">${esc(r.name.split(" ").slice(0, 3).join(" "))}<small>رقم ${roster.indexOf(r) + 1}</small></button>` : ""; }).join("")}${e.code && !e.sure ? `<button type="button" class="vc-pick ok" data-vsure="1">✓ صحيح</button>` : ""}</div>` : ""}</div>`; }).join("")}</div>`
       : `<div class="empty">اضغط «ابدأ الإملاء» واسمح للمتصفح باستخدام الميكروفون، ثم تكلّم بصوت واضح.</div>`}`;
     el.querySelectorAll("[data-vc]").forEach(row => {
       const e = voice.entries.find(x => x.id === +row.dataset.vc);
-      row.querySelectorAll("[data-vk]").forEach(inp => inp.onchange = () => { e[inp.dataset.vk] = inp.value.trim(); if (inp.dataset.vk === "code") e.sure = !!e.code; drawVoiceList(); });
+      row.querySelectorAll("[data-vk]").forEach(inp => inp.onchange = () => { const k = inp.dataset.vk; if (/^p\d+$/.test(k)) { e.parts = e.parts || []; e.parts[+k.slice(1)] = inp.value.trim(); e.extra = 0; } else e[k] = inp.value.trim(); if (k === "code") e.sure = !!e.code; drawVoiceList(); });
     });
     el.querySelectorAll("[data-vc]").forEach(row => {
       const e = voice.entries.find(x => x.id === +row.dataset.vc);
       row.querySelectorAll("[data-vpick]").forEach(b => b.onclick = () => { e.code = b.dataset.vpick; e.sure = true; drawVoiceList(); });
       const sb2 = row.querySelector("[data-vsure]"); if (sb2) sb2.onclick = () => { e.sure = true; drawVoiceList(); };
-      const ur = row.querySelector("[data-vunrej]"); if (ur) ur.onclick = () => { e.reject = false; e.grade = ""; drawVoiceList(); };
+      const ur = row.querySelector("[data-vunrej]"); if (ur) ur.onclick = () => { e.reject = false; e.grade = ""; if (P) e.parts = P.map(() => ""); drawVoiceList(); };
       const vx = row.querySelector("[data-vexc]"); if (vx) vx.onclick = () => { if (e.code) excuseToggle(t, e.code, true, () => drawVoiceList()); };
     });
     const bar = $("#vcBar"), nBad = voice.entries.length - n;
@@ -5504,7 +5528,11 @@
     const sv = $("#vcSave"); if (sv) sv.onclick = async () => {
       const last = {}; voice.entries.slice().reverse().forEach(e => { if (vcValid(t, e)) last[e.code] = e; });
       const fin = Object.values(last), rej = fin.filter(e => e.reject).map(e => e.code);
-      const rows = fin.filter(e => !e.reject).map(e => ({ code: e.code, grade: Number(toNum(e.grade)), bonus: e.bonus === "" ? 0 : Number(toNum(e.bonus)) }));
+      const rows = fin.filter(e => !e.reject).map(e => { const bonus = e.bonus === "" ? 0 : Number(toNum(e.bonus));
+        if (!P) return { code: e.code, grade: Number(toNum(e.grade)), bonus };
+        const s0 = subOf(t, e.code), old = s0 && Array.isArray(s0.parts) ? s0.parts : [];
+        // ما لم يُقل أو تُرك فارغًا يبقى كما هو عند الطالب
+        return { code: e.code, parts: P.map((_, i) => e.parts && e.parts[i] !== "" ? Number(toNum(e.parts[i])) : old[i] != null ? Number(old[i]) : null), bonus, feedback: s0 ? s0.feedback || "" : "" }; });
       sv.disabled = true; sv.textContent = "جارٍ الاعتماد…";
       try { const k = rows.length ? await rpc("grade_many", { tid: t.id, rows, p_source: "بالإملاء الصوتي" }) : 0, kr = rej.length ? await rpc("task_reject", { tid: t.id, codes: rej, p_on: true, p_source: "بالإملاء الصوتي" }) : 0;
         voice.entries = voice.entries.filter(e => !vcValid(t, e)); say("tasks", [k ? "رُصدت " + k + " درجة بالإملاء الصوتي." + (t.released ? "" : " لم تُعلن للطلبة بعد.") : "", kr ? "رُفض مشروع " + kr + " طالب، وظهر لهم «مرفوض، توجّه لأستاذ المادة»." : ""].filter(Boolean).join(" ") || "لا يوجد تغيير.");
