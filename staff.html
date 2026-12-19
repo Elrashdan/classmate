@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b415"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b416"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b415">
+<link rel="stylesheet" href="hd-2.css?v=b416">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b415"></script>
+<script src="common.js?v=b416"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b415"></script>
+<script src="timetable.js?v=b416"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b415"></script>
+<script src="hd.js?v=b416"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -4528,8 +4528,9 @@
       const { fin, int } = srText(ev, echo);
       if (fin) { if (echo(fin)) return; return finish(fin); }
       if (int) gvTxt("… " + int);
-      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), SR_STABLE_ONE); } } return; }
-      clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), SR_STABLE_ONE); } };
+      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? 350 : 1700; };
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } } return; }
+      clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } };
     rec.onerror = ev => { if (!grader) return;
       if (ev.error === "service-not-allowed" && SR_IOS) { gvStop(); grader.msg = SR_SVC_IOS; drawGrader(false); }
       else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { gvStop(); grader.msg = "!الميكروفون غير مسموح. اسمح به للموقع من علامة القفل بجوار الرابط، ثم حاول مرة أخرى."; drawGrader(false); }
@@ -5281,9 +5282,12 @@
       voice.interim = int; paintInterim();
       // إن اكتملت في النص المؤقت «اسم + درجة» وثبت قليلًا، نعتمده دون انتظار النتيجة النهائية
       // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
-      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parse(int).length) { lastInt = int; timer = setTimeout(() => finish(lastInt), VC_STABLE_MS); } } return; }
+      // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
+      // ونعتمد فورًا تقريبًا عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
+      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? 350 : 1700; };
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && (HV.parse(int).length || HV.parseOne(int))) { lastInt = int; timer = setTimeout(() => finish(lastInt), vcDelay(int)); } } return; }
       clearTimeout(timer);
-      if (voice.interim !== lastInt && HV.parse(voice.interim).length) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), VC_STABLE_MS); }
+      if (voice.interim !== lastInt && (HV.parse(voice.interim).length || HV.parseOne(voice.interim))) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), vcDelay(voice.interim)); }
     };
     rec.onerror = ev => {
       if (!voice) return;
@@ -5332,6 +5336,18 @@
   function vcHear(text) {
     if (!voice) return;
     const t = D.tasks.find(x => x.id === voice.tid), roster = vcRoster(t), got = HV.parse(text), P = partsOf(t);
+    // التعرف قد يقسم الجملة: «الاسم ستين» ثم «خمسين ستين» في جولة تالية بلا اسم؛
+    // الدرجات وحدها تكمل آخر سطر ناقص المشاريع بدل أن تضيع
+    if (P) { const one = HV.parseOne(text), prev = voice.entries[0];
+      // جولة درجات فقط: المحلل يعتبر أول درجة «اسمًا» فتقل درجاته عن parseOne
+      const gradesOnly = one && one.grades && one.grades.length && (!got.length || (got.length === 1 && !got[0].reject && one.grades.length > (got[0].grades || []).length));
+      if (gradesOnly && prev && prev.parts && prev.parts.some(v => v === "") && Date.now() - prev.at < 15000) {
+        let gi = 0; prev.parts = prev.parts.map(v => v === "" && gi < one.grades.length ? gN(one.grades[gi++]) : v);
+        if (gi < one.grades.length) prev.extra = (prev.extra || 0) + (one.grades.length - gi);
+        prev.grade = gN(Math.round(prev.parts.reduce((a, v) => a + (Number(v) || 0), 0) * 100) / 100);
+        prev.raw += " " + text.trim(); prev.at = Date.now(); voice.flash = prev.id;
+        vcMsg(""); drawVoiceList(); return;
+      } }
     if (!got.length) { if (text.trim()) { vcMsg("!لم أفهم «" + text.trim() + "». " + (P ? "قل اسم الطالب ثم درجاته بالترتيب: " + P.map(x => x.name).join(" ثم ") + "." : "قل اسم الطالب ثم درجته، مثل: «محمد أحمد ١٧» أو «رقم ٥ … ١٨».")); vcAlert(); } return; }
     let added = 0, said = [], needAlert = false;
     got.forEach(g => {
@@ -5351,7 +5367,7 @@
       else { const id = ++vcSeq; voice.entries.unshift({ id, raw: g.raw, cands, code, sure, grade, parts, extra, bonus, reject, at: now }); voice.flash = id; added++; }
       const wr = code && D.enroll.find(x => x.student_code === code);
       if (code && reject) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، مرفوض");
-      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + (P ? gs.slice(0, P.length).map((v, i) => P[i].name + " " + gN(v)).join("، ") + (extra ? "، وفيه درجات زيادة عن المشاريع" : gs.length < P.length ? "، والباقي كما هو" : "") : grade) + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t) + "" : ""));
+      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + (P ? gs.slice(0, P.length).map(v => gN(v)).join("، ") + (extra ? "، وفيه درجات زيادة عن المشاريع" : gs.length < P.length ? "، والباقي كما هو" : "") : grade) + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t) + "" : ""));
     });
     vcMsg(""); drawVoiceList();
     if (needAlert) vcAlert();
@@ -5441,7 +5457,7 @@
     el.innerHTML = `<div class="row between"><h3>${voice.entries.length ? "راجع قبل الاعتماد" : "ستظهر هنا الدرجات التي تمليها"}</h3>${voice.entries.length ? `<button class="btn sm ghost" id="vcClear">مسح الكل</button>` : ""}</div>
       ${voice.entries.length ? `<p class="small muted">الأخضر: البرنامج متأكد من الطالب. الأصفر: راجِع الاختيار. يُعتمد آخر ما قلته إن تكرر الطالب.</p>
       <div class="vc-rows">${voice.entries.map(e => { const ok = vcValid(t, e), dup = e.code && seen[e.code] > 1;
-        const ids = [...new Set([...e.cands.map(c => c.code), ...roster.map(r => r.student_code)])], who = e.code && roster.find(r => r.student_code === e.code);
+        const ids = [...new Set([...e.cands.map(c => c.code), ...(e.code ? [e.code] : [])])], who = e.code && roster.find(r => r.student_code === e.code);
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
           <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
           <select data-vk="code" aria-label="الطالب"><option value="">— اختر الطالب —</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${esc(r.name)} · ${esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${sc && i < e.cands.length ? ` · مطابقة ${Math.round(sc.score * 100)}%` : ""}</option>`; }).join("")}</select>
