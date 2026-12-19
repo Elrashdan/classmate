@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b428"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b429"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b428">
+<link rel="stylesheet" href="hd-2.css?v=b429">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b428"></script>
+<script src="common.js?v=b429"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b428"></script>
-<script src="timetable.js?v=b428"></script>
+<script src="voice.js?v=b429"></script>
+<script src="timetable.js?v=b429"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b428"></script>
+<script src="hd.js?v=b429"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -5409,17 +5409,27 @@
   // الاستماع على دفعات قصيرة: كل جملة جلسة تعرّف مستقلة تنتهي بعد سكتة قصيرة، فتصل النتيجة في ثانية تقريبًا
   // (الوضع المستمر في Chrome على أندرويد يؤخر النتيجة النهائية ويكررها)
   const VC_STABLE_MS = SR_STABLE_MS;
+  // تحديث زر الاستماع وحالته فقط، بلا إعادة بناء النافذة وقائمة الدرجات عند كل ضغطة
+  function paintVcBtn() {
+    if (!voice) return;
+    const b = $("#vcMic"), st = document.querySelector("#vcOv .vc-state");
+    if (b) { b.className = "vc-btn " + (voice.listening ? "on" : voice.started ? "paused" : ""); b.setAttribute("aria-pressed", voice.listening);
+      b.innerHTML = (voice.listening ? ICO('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>') : ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')) + "<span>" + (voice.listening ? "إيقاف مؤقت" : voice.started ? "استكمال الإملاء" : "ابدأ الإملاء") + "</span><small>" + (voice.listening ? "أو اضغط مسافة" : voice.started ? "متوقف مؤقتًا · اضغط مسافة للاستكمال" : "") + "</small>"; }
+    if (st) { st.className = "vc-state " + (voice.listening ? "on" : voice.started ? "paused" : ""); st.innerHTML = "<i></i>" + (voice.listening ? "يستمع الآن" : voice.started ? "متوقف مؤقتًا، ولن يُسجَّل أي كلام" : "لم يبدأ الاستماع بعد") + (voice.entries.length ? " · " + voice.entries.length + " درجة في القائمة" : ""); }
+    paintInterim();
+  }
   function vcStart() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { voice.msg = "!هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome (على أندرويد أو الكمبيوتر) أو Safari على الآيفون."; return drawVoice(); }
     voice.listening = true; voice.started = true; voice.msg = ""; vcAcUnlock();
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { if (voice) voice.wake = w; }).catch(() => {}); } catch (e) {}
-    drawVoice(); vcListen();
+    vcListen(); paintVcBtn();   // الاستماع يبدأ فورًا؛ لا إعادة رسم للنافذة كلها قبل فتح الميكروفون
   }
   function vcListen() {
     if (!voice || !voice.listening || voice.speaking || voice.rec) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SR(); rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    const vcTask = D.tasks.find(x => x.id === voice.tid), vcParts = vcTask && partsOf(vcTask);
     let done = false, timer = null, lastInt = "", shown = "", dog = null;
     // Safari على الآيفون أحيانًا يعيد آخر جملة اتقالت في أول الجولة الجديدة: نتجاهلها لو جت فورًا
     const t0 = Date.now(), echo = x => SR_IOS && voice && voice.lastHeard && Date.now() - t0 < 1500 && HV.norm(x) === voice.lastHeard;
@@ -5442,7 +5452,7 @@
       // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
       // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
       // ونعتمد فورًا تقريبًا عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
-      const vcDelay = txt => { const vt = voice && D.tasks.find(x => x.id === voice.tid), vp = vt && partsOf(vt); if (!vp) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0], one = HV.parseOne(txt); if (one && one.grades && prev && prev.parts && prev.parts.some(v => v === "")) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); return n >= vp.length ? VC_STABLE_MS : 1700; };
+      const vcDelay = txt => { if (!vcParts) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0]; if (n < vcParts.length && prev && prev.parts && prev.parts.some(v => v === "")) { const one = HV.parseOne(txt); if (one && one.grades) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); } return n >= vcParts.length ? VC_STABLE_MS : 1700; };
       if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && (HV.parse(int).length || HV.parseOne(int))) { lastInt = int; timer = setTimeout(() => finish(lastInt), vcDelay(int)); } } return; }
       clearTimeout(timer);
       if (voice.interim !== lastInt && (HV.parse(voice.interim).length || HV.parseOne(voice.interim))) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), vcDelay(voice.interim)); }
@@ -5475,7 +5485,7 @@
   document.addEventListener("keydown", ev => {
     if (!voice || ev.code !== "Space" || ev.repeat) return;
     const tg = ev.target; if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable)) return;
-    ev.preventDefault(); if (voice.listening) { vcStop(); voice.msg = ""; drawVoice(); } else vcStart();
+    ev.preventDefault(); if (voice.listening) { vcStop(); voice.msg = ""; vcMsg(""); paintVcBtn(); } else vcStart();
   });
   document.addEventListener("visibilitychange", () => { if (voice && voice.listening && document.visibilityState === "hidden") { vcStop(); voice.msg = "توقف الإملاء مؤقتًا لأنك غادرت الصفحة. اضغط «استكمال الإملاء» للمتابعة."; drawVoice(); } });
   // التأكيد بالصوت: يتوقف الاستماع أثناء الكلام حتى لا يلتقط البرنامج صوته هو
@@ -5552,7 +5562,7 @@
           <div class="vc-perm" id="vcPerm"></div>
           <div class="vc-int" id="vcInterim" aria-live="polite"></div>
           <div id="vcMsg" class="msg small ${voice.msg.startsWith("!") ? "bad" : "ok"}" ${voice.msg ? "" : "hidden"}>${esc(voice.msg.replace(/^!/, ""))}</div>
-          <details class="vc-tips small" ${P || store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
+          <details class="vc-tips small" ${store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
             ${P ? `<span class="vc-order">${P.map((x, i) => `<span class="vc-ord"><bdi>${i + 1}</bdi> ${esc(x.name)} <small>من <bdi>${gN(x.max)}</bdi></small></span>`).join("")}</span><span>مثال: «محمد أحمد علي ${exG.map(v => exW[v] || v).join(" ")}»</span>` : `<span>مثال: «محمد أحمد علي سبعتاشر»</span>`}
             <details class="vc-more"><summary>تفاصيل إضافية</summary>
             ${P ? `<span>وإن قلت درجات أقل من المشاريع، يبقى الباقي كما هو.</span>` : `<span>«سلمى خالد خمستاشر ونص»</span>`}
@@ -5569,7 +5579,7 @@
     const tp = ov.querySelector(".vc-tips"); if (tp) tp.ontoggle = () => store.set("cm_vc_tips", tp.open ? "1" : "0");
     $("#vcClose").onclick = () => closeVoice();
     $("#vcSpeak").onchange = e => { voice.speak = e.target.checked; store.set("cm_vc_speak", voice.speak ? "1" : "0"); };
-    $("#vcMic").onclick = () => { if (voice.listening) { vcStop(); voice.msg = ""; drawVoice(); } else vcStart(); };
+    $("#vcMic").onclick = () => { if (voice.listening) { vcStop(); voice.msg = ""; vcMsg(""); paintVcBtn(); } else vcStart(); };
     const ty = $("#vcType"); ty.onkeydown = e => { if (e.key === "Enter" && ty.value.trim()) { vcHear(ty.value); ty.value = ""; } };
     paintInterim(); drawVoiceList(); vcPerm();
   }
@@ -5620,8 +5630,13 @@
       const s0 = subOf(t, e.code);
       return { code: e.code, parts: P.map((_, i) => Number(toNum(e.parts[i]))), bonus, feedback: s0 ? s0.feedback || "" : "" }; });
     try { await rpc("grade_many", { tid: t.id, rows, p_source: "بالإملاء الصوتي" });
-      ready.forEach(e => { e.saving = false; e.saved = true; });
-      await refreshSubs(t);
+      ready.forEach(e => { e.saving = false; e.saved = true;
+        // تحديث محلي فقط: جلب كل تسليمات التكليف بعد كل طالب كان يجمّد الاستماع والزر
+        const m = D.subs[t.id] = D.subs[t.id] || {}, cur = m[e.code] = m[e.code] || { task_id: t.id, student_code: e.code };
+        if (P) { cur.parts = P.map((_, i) => Number(toNum(e.parts[i]))); cur.grade = cur.parts.reduce((a, b) => a + b, 0); }
+        else cur.grade = Number(toNum(e.grade));
+        cur.bonus = e.bonus === "" ? 0 : Number(toNum(e.bonus)); });
+      tkCacheDrop();
       if (voice) { vcMsg("حُفظ تلقائيًا: " + ready.map(e => nameOf(e.code).split(" ").slice(0, 2).join(" ")).join("، ") + "."); drawVoiceList(); }
     } catch (err) { ready.forEach(e => e.saving = false); if (voice) { vcMsg("!لم يُحفظ تلقائيًا، راجِع واضغط اعتماد. " + errText(err)); drawVoiceList(); } }
   }
@@ -5632,7 +5647,7 @@
     const seen = {}; voice.entries.slice().reverse().forEach(e => { if (e.code) seen[e.code] = (seen[e.code] || 0) + 1; });
     el.innerHTML = `<div class="row between"><h3>${voice.entries.length ? "راجع قبل الاعتماد" : "ستظهر هنا الدرجات التي تمليها"}</h3>${voice.entries.length ? `<button class="btn sm ghost" id="vcClear">مسح الكل</button>` : ""}</div>
       ${voice.entries.length ? `<p class="small muted">الأخضر: البرنامج متأكد من الطالب. الأصفر: راجِع الاختيار. يُعتمد آخر ما قلته إن تكرر الطالب.</p>
-      <div class="vc-rows">${voice.entries.map(e => { const ok = e.saved || vcValid(t, e), dup = e.code && seen[e.code] > 1;
+      <div class="vc-rows">${voice.entries.slice(0, 25).map(e => { const ok = e.saved || vcValid(t, e), dup = e.code && seen[e.code] > 1;
         const ids = [...new Set([...e.cands.map(c => c.code), ...(e.code ? [e.code] : [])])], who = e.code && roster.find(r => r.student_code === e.code);
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
           <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${e.saved ? ` <b class="ok-t">· حُفظ تلقائيًا ✓</b>` : ""}${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
@@ -5641,7 +5656,7 @@
           <input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص">`}
           <button class="btn xs ghost danger" data-vdel="${e.id}" aria-label="حذف">✕</button>
           ${!ok || !e.sure ? `<div class="vc-fix">${!ok ? `<span class="vc-why">${esc(vcWhy(t, e))}</span>` : `<span class="vc-why soft">تأكد من الطالب</span>`}${who && refusedFor(t, who) && !e.reject ? `<button type="button" class="btn xs" data-vexc="${e.id}">قبول بعذر</button>` : ""}${(!e.code || !e.sure ? e.cands : []).filter(c => c.code !== e.code).slice(0, 3).map(c => { const r = roster.find(x => x.student_code === c.code); return r ? `<button type="button" class="vc-pick" data-vpick="${esc(c.code)}">${esc(r.name.split(" ").slice(0, 3).join(" "))}<small>رقم ${roster.indexOf(r) + 1}</small></button>` : ""; }).join("")}${e.code && !e.sure ? `<button type="button" class="vc-pick ok" data-vsure="1">✓ صحيح</button>` : ""}</div>` : ""}</div>`; }).join("")}</div>`
-      : `<div class="empty">اضغط «ابدأ الإملاء» واسمح للمتصفح باستخدام الميكروفون، ثم تكلّم بصوت واضح.</div>`}`;
+      : `<div class="empty">اضغط «ابدأ الإملاء» واسمح للمتصفح باستخدام الميكروفون، ثم تكلّم بصوت واضح.</div>`}${voice.entries.length > 25 ? `<p class="small muted">يُعرض أحدث 25 سطرًا من ${voice.entries.length} حتى تبقى الكتابة والاستماع سريعين.</p>` : ""}`;
     el.querySelectorAll("[data-vc]").forEach(row => {
       const e = voice.entries.find(x => x.id === +row.dataset.vc);
       row.querySelectorAll("[data-vk]").forEach(inp => inp.onchange = () => { const k = inp.dataset.vk; if (/^p\d+$/.test(k)) { e.parts = e.parts || []; e.parts[+k.slice(1)] = inp.value.trim(); e.extra = 0; } else e[k] = inp.value.trim(); if (k === "code") e.sure = !!e.code; drawVoiceList(); });
