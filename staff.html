@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b417"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b418"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b417">
+<link rel="stylesheet" href="hd-2.css?v=b418">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b417"></script>
+<script src="common.js?v=b418"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b231"></script>
-<script src="timetable.js?v=b417"></script>
+<script src="timetable.js?v=b418"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b417"></script>
+<script src="hd.js?v=b418"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store, sb } = CM;
@@ -1514,13 +1514,14 @@
   /* حاضرو (التصميم الجديد): الإطار المشترك لصفحة المحاضر: القائمة الجانبية + الشريط العلوي + قائمة الحساب */
   let sview = "home", shellCid = null, pgCache = {}, pgKept = {}, pgCacheD = null, navOnly = false, pgRestored = false;   // القسم المفتوح في القائمة الجانبية + المادة التي بُني الهيكل الحالي عليها
   const VTT = { home: "", courses: "موادي", course: "موادي", grade: "التصحيح", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
-  function sNavOn() { return view === "course" ? (ctab === "live" && sview === "live" ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
+  function sNavOn() { return view === "course" ? (ctab === "live" && (sview === "live" || (D && running())) ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
   const RETT = { home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   /* b310: زر «ابدأ محاضرة» في الشريط يفتح شاشة المحاضرة نفسها، لا صفحة المادة تحت «موادي» */
   function liveMode() { return view === "course" && sview === "live" && ctab === "live"; }
   function sTitle(c) {
     if (view === "home") return dhHiHtml(c);
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
+    if (view === "course" && c && ctab === "live" && D && running()) return { title: "المحاضرة الجارية", sub: "", back: 1 };
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: ctab === "tasks" ? "التكليفات" : "موادي", sub: "", back: 1 };
     if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
     if (view === "courses") { const cur = scopedC(filtered()).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة في الفترة المعروضة" : CM.n(cur, CM.W.course) + " في الفترة المعروضة") : "لا مواد في الفترة المعروضة" }; }
@@ -1749,8 +1750,11 @@
       : r === "viewer" ? `هذه مادة ${esc(staffName(c.owner_email))}، للقراءة والتصدير فقط` : "";
     const noteHtml = !note ? "" : c.no_owner && isOwner(c)
       ? `<div class="msg warn c-role" role="note">${note}</div>` : "";
-    if (note && !(c.no_owner && isOwner(c))) { const key = "cm_role_toast_" + c.id + "_" + r;
-      try { if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); setTimeout(() => H.toast(short, { info: true }), 350); } } catch (e) {} }
+    // b418: رسالة الدور لا تظهر على الرئيسية (تجهيز شاشة التكليفات في الخلفية كان
+    // يطلقها فوق أرقامها) ولا فوق بطاقات التصحيح؛ تظهر مرة واحدة فقط في العمر
+    // عند أول دخول فعلي للمادة في قسم آخر، بعدّاد وإغلاق وسحب ثم لا تعود.
+    if (note && !(c.no_owner && isOwner(c)) && view === "course" && ctab !== "tasks") { const key = "cm_role_toast_" + c.id + "_" + r;
+      try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => { if (view === "course" && ctab !== "tasks") H.toast(short, { info: true, ms: 4000 }); }, 600); } } catch (e) {} }
     return `${cHead(c)}${noteHtml}<div id="rsReqs" hidden></div>${panes}`;
   }
   function ttBody() { return `<div id="ttArea">${H.loading("جارٍ تحميل الجدول…")}</div>`; }
@@ -2290,23 +2294,30 @@
         <div class="lv-fl">${fb("st", "الحالة")}${fb("name", "الاسم")}${fb("grp", "المجموعة")}${fb("time", "الوقت")}<span class="mut lv-n">${shown.length === items.length ? items.length + " طالب" : "عرض " + shown.length + " من " + items.length}</span>${busy ? `<button type="button" class="btn sm txt" id="lvClear">${H.I("x")} إلغاء الترتيب والتصفية</button>` : ""}</div>
         ${editable && (shownPend.length || lvSel.size) ? `<div class="bulk lv-bulk">
           ${shownSel.length ? `<label class="lv-all"><input type="checkbox" id="lvAll" ${allChecked ? "checked" : ""} aria-label="تحديد الكل"> ${lvSel.size ? "محدد " + lvSel.size : "تحديد الكل"}</label>` : ""}
-          ${selPend.length ? `<button class="btn sm pri" id="lvApSel" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${H.I("check")} قبول المحدد (${selPend.length})</button><button class="btn sm dng" id="lvRjSel" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${confirmKey === "rjsel" ? "متأكد؟ اضغط مرة أخرى" : "رفض المحدد (" + selPend.length + ")"}</button>` : ""}
-          ${selAbs.length ? `<button class="btn sm pri" id="lvManSel">تحضير المحدد (${selAbs.length})</button>` : ""}
-          ${!lvSel.size && shownPend.length ? `<button class="btn sm pri" id="lvApAll" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${confirmKey === "apall" ? "متأكد؟ اضغط مرة أخرى" : H.I("check") + " قبول الكل (" + shownPend.length + ")"}</button>` : ""}
+          ${selPend.length ? `<button class="btn sm pri" id="lvApSel" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${H.I("check")} قبول المحدد <i class="lv-nb">${selPend.length}</i></button><button class="btn sm dng" id="lvRjSel" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${confirmKey === "rjsel" ? "متأكد؟ اضغط مرة أخرى" : "رفض المحدد <i class=\"lv-nb\">" + selPend.length + "</i>"}</button>` : ""}
+          ${selAbs.length ? `<button class="btn sm pri" id="lvManSel">تحضير المحدد <i class="lv-nb">${selAbs.length}</i></button>` : ""}
+          ${!lvSel.size && shownPend.length ? `<button class="btn sm pri" id="lvApAll" ${lvBusy.size || lvBulkBusy ? "disabled aria-busy=\"true\"" : ""}>${confirmKey === "apall" ? "متأكد؟ اضغط مرة أخرى" : H.I("check") + " قبول الكل <i class=\"lv-nb\">" + shownPend.length + "</i>"}</button>` : ""}
           ${lvSel.size ? `<button class="btn sm txt" id="lvSelNone">إلغاء التحديد</button>` : ""}
         </div>` : ""}
         ${manCodes ? `<div class="lv-man">${manBoxHtml(manCodes, "lvm")}</div>` : ""}
       ${shown.length ? `<div class="lvl" id="lvWrap">
         ${shown.map(it => { const code = it.e.student_code, can = editable && it.sel, busy = lvBusy.get(code), det = [it.r ? CM.fmtT(it.r.at) : "", it.r && it.r.dist != null ? "على بعد " + CM.dist(it.r.dist) : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
+          const detPh = [it.r && it.r.dist != null ? "على بعد <bdi class=\"num\" dir=\"ltr\">" + esc(CM.dist(it.r.dist)) + "</bdi>" : "", it.r && it.r.reason ? esc(it.r.reason) : ""].filter(Boolean).join(" · ");
           return `<div class="row lv-r${lvSel.has(code) && can ? " sel" : ""}">
           ${editable ? `<span class="lv-cb">${can ? `<input type="checkbox" data-sel="${esc(code)}" ${lvSel.has(code) ? "checked" : ""} aria-label="تحديد ${esc(it.e.name)}">` : ""}</span>` : ""}
           <span class="av s ${H.avc(it.e.name)}">${esc(H.ini(it.e.name))}</span>
-          <div class="t"><b>${esc(it.e.name)}</b><small><span class="mono">${esc(code)}</span>${it.e.grp ? " · مج " + esc(it.e.grp) : ""}${det ? `<span class="only-ph"> · ${det}</span>` : ""}</small></div>
+          <div class="t"><b>${esc(it.e.name)}</b><small><span class="lv-m1"><bdi class="mono num" dir="ltr">${esc(code)}</bdi>${it.e.grp ? " · مجموعة " + esc(it.e.grp) : ""}${it.r ? " · سجّل <bdi class=\"num\" dir=\"ltr\">" + esc(CM.fmtT(it.r.at)) + "</bdi>" : ""}</span>${detPh ? `<span class="only-ph lv-m2">${detPh}</span>` : ""}</small></div>
           <div class="ra">${det ? `<small class="mut hide-ph lv-det">${det}</small>` : ""}<span class="chip ${it.k === "man" ? "info" : it.k}">${esc(it.chip)}</span>
             ${!editable ? "" : it.sel === "pend" ? `<button class="btn sm pri" data-ap="${esc(code)}" ${busy ? "disabled aria-busy=\"true\"" : ""}>${busy === "ap" ? "جارٍ الموافقة…" : "موافقة"}</button><button class="btn sm dng" data-rj="${esc(code)}" ${busy ? "disabled aria-busy=\"true\"" : ""} aria-label="رفض ${esc(it.e.name)}" title="رفض">${busy === "rj" ? "جارٍ الرفض…" : H.I("x") + " رفض"}</button>` : it.sel === "abs" ? `<button class="btn sm out" data-man="${esc(code)}">تحضير</button>` : it.log ? "" : `<button class="btn sm ghost" data-rm="${esc(code)}" aria-label="إلغاء حضور ${esc(it.e.name)}" title="إلغاء الحضور">${H.I("undo")} إلغاء</button>`}</div>
         </div>`; }).join("")}
       </div>` : `<div class="lv-empty">${q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}</div>`}
       </div>`;
+    // b418: ارتفاع قائمة الموبايل على قد آخر ثلاثة صفوف كاملة، فعند التمرير
+    // لنهايتها تستقر أول بطاقة مرئية كاملة تحت شريط التحديد بلا قص، وآخر
+    // طالب وأزراره فوق الشريط السفلي بمسافة أمان.
+    const lw0 = el.querySelector("#lvWrap");
+    if (lw0 && innerWidth < 600) { const lrows = [...lw0.querySelectorAll(".lv-r")];
+      if (lrows.length > 3) lw0.style.maxHeight = Math.min(lrows.slice(-3).reduce((a, r) => a + r.offsetHeight, 0) + 16, Math.round(innerHeight * 0.56)) + "px"; }
     const after = async () => { if (running()) await refreshLive(); else await loadCourse(); };
     el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lvSel.clear(); confirmKey = null; renderLive(); });
     const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; renderLive(); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
@@ -3846,9 +3857,10 @@
     ptOpenL().forEach(a => { const k = String(a.task_id || a.task || ""); ptN[k] = (ptN[k] || 0) + 1; });
     const gl = rows.filter(r => r.x.mode === "submit" && !collectOnly(r.x) && r.s.need > 0), rd = rows.filter(r => r.g.k === "rel"), dn = rows.filter(r => r.x.released);
     if (!["all", "grade", "ready", "done"].includes(gradeSeg)) gradeSeg = "all";
-    const sb = (k, label, cnt, unit) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" title="${label}: ${cnt} ${unit}">${label}<i>${cnt}</i></button>`;
-    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", "كل التكليفات", rows.length, "تكليف")}${sb("grade", "تسليمات بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.s.need, 0), "تسليم")}${sb("ready", "جاهز للإعلان", rd.length, "تكليف")}${sb("done", "أُعلن", dn.length, "تكليف")}</div>`;
-    const ctx = gradeSeg === "grade" ? `<details class="msg info small tk-ctx" data-grading-ctx="1"><summary><b>التصحيح:</b><span>تسليمات بلا درجة فقط</span> <span class="tk-ctx-more">التفاصيل</span></summary><p>في «${esc(c.name)}» المعروض الآن التكليفات التي فيها تسليمات بلا درجة فقط، وكل المجموعات. لعرض كل التكليفات اضغط «كل التكليفات».</p></details>` : "";
+    const sb = (k, label, cnt, unit, full) => `<button type="button" data-gseg="${k}" class="${gradeSeg === k ? "on" : ""}" aria-pressed="${gradeSeg === k}" aria-label="${full || label}: ${cnt} ${unit}" title="${full || label}: ${cnt} ${unit}">${label}<i>${cnt}</i></button>`;
+    const mobTk = innerWidth < 600;
+    const seg = `<div class="seg gq-seg" role="group" aria-label="حالة التكليفات">${sb("all", mobTk ? "الكل" : "كل التكليفات", rows.length, "تكليف", "كل التكليفات")}${sb("grade", mobTk ? "بحاجة لتصحيح" : "تسليمات بحاجة إلى تصحيح", gl.reduce((a, r) => a + r.s.need, 0), "تسليم", "تسليمات بحاجة إلى تصحيح")}${sb("ready", mobTk ? "جاهز" : "جاهز للإعلان", rd.length, "تكليف", "جاهز للإعلان")}${sb("done", "أُعلن", dn.length, "تكليف")}</div>`;
+    const ctx = gradeSeg === "grade" ? `<details class="msg info small tk-ctx" data-grading-ctx="1"><summary><b>التصحيح:</b><span>تسليمات بلا درجة فقط</span> <span class="tk-ctx-more">التفاصيل</span></summary><p>في «${esc(c.name)}» المعروض الآن التكليفات التي فيها تسليمات بلا درجة فقط، وكل المجموعات. لعرض كل التكليفات اضغط «الكل».</p></details>` : "";
     const gs = courseGroups(), gNow = tkGrpNow();
     const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
     const pc = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
@@ -3865,7 +3877,7 @@
     ], { end: true, ghost: true, cls: "tk-cardmenu no-print", title: "خيارات التكليف" })}</div>`;
     const bars = r => `${r.man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(r.s.sub, r.s.n)}%"></i></span><small>سلّم إلكترونيًا <bdi dir="rtl">${r.s.sub} من ${r.s.n}</bdi></small></span>`}<span class="tk-p"><span class="bar"><i class="b" style="width:${pc(r.s.graded, r.s.n)}%"></i></span><small>لديهم درجة <bdi dir="rtl">${r.s.graded} من ${r.s.n}</bdi>${!r.man && r.s.graded > r.s.sub ? " (منها درجات رُصدت يدويًا)" : ""}</small></span>`;
     const avg = r => r.s.avg != null ? "المتوسط <bdi dir=\"rtl\">" + gN(Math.round(r.s.avg * 10) / 10) + " من " + gN(r.x.max_grade) + "</bdi>" + (r.s.avg > Number(r.x.max_grade) ? " (مع البونص)" : "") : "";
-    const STC = { grade: ["warn", "بحاجة إلى تصحيح"], rel: ["inf", "جاهز للإعلان"], done: ["ok", "أُعلن"], wait: ["", "بانتظار التسليم"], empty: ["", "لا طلبة بعد"] };
+    const STC = { grade: ["warn", innerWidth < 600 ? "للتصحيح" : "بحاجة إلى تصحيح"], rel: ["inf", "جاهز للإعلان"], done: ["ok", "أُعلن"], wait: ["", "بانتظار التسليم"], empty: ["", "لا طلبة بعد"] };
     const card = (r, i) => { const k = String(r.x.id), na = apN[k] || 0, np = ptN[k] || 0, st = STC[r.g.k] || STC.wait;
       const act = r.g.k === "grade" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">افتح الكشف</button>`
         : r.g.k === "rel" ? `<button type="button" class="btn sm pri" data-tkgo="${esc(r.x.id)}">راجع وأعلن</button>`
@@ -3908,7 +3920,7 @@
     if (tkStu) return renderStu(el, c);
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
     el.dataset.q = tkQ2;
-    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>التكليفات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + " · مجموع الدرجات " + gN(totalMax) : esc(c.name)}</small></div>
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>التكليفات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + "<span class=\"tk-sum2\">مجموع الدرجات \u2066" + gN(totalMax) + "\u2069</span>" : esc(c.name)}</small></div>
       <div class="rg-ha no-print">${(D.appeals || []).length || (D.petitions || []).length ? `<button type="button" class="btn sm ${tkQ2 === "list" ? "out" : "pri"}" id="tkReqs" aria-pressed="${tkQ2 !== "list"}">${H.I("inbox")} الطلبات${apOpenL().length + ptOpenL().length ? ` <span class="chip warn small">${apOpenL().length + ptOpenL().length}</span>` : ""}</button>` : ""}${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span class="hide-ph">تكليف جديد</span><span class="only-ph">تكليف</span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [`<div class="dd-title">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</div>`, D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel"><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel"><span>احذف أقل درجات</span><select id="tkBest" aria-label="عدد أقل الدرجات المحذوفة من المتوسط"><option value="">لا حذف</option>${Array.from({length:tkMaxN()-1},(_,i)=>i+1).map(n=>`<option value="${n}" ${tkBestN()===n?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}${D.tasks.some(isMid) && isOwner(c) ? `<label class="dd-sel" data-keep><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="tkMtPct" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}" aria-label="نسبة الميدترم من الأعمال الفصلية"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل إكسل</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل PDF</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات"><span class="dd-ic">⇪</span> استيراد تكليفات ودرجات</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true, cls: "tk-tools", title: D.tasks.length ? "الكشوف والأدوات" : "استيراد" })}</div></div>
       ${msgHtml("tasks")}${D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}

@@ -6124,3 +6124,87 @@ html.dk #bellPop{--surface:#1a1f22;--soft:#252b2f;--soft2:#2c3337;--line:#333c41
   .screen.screen.screen #livePanel{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
   .screen.screen.screen .chd{margin-bottom:8px}
 }
+
+/* b418: إصلاحات لقطات PR87 — أول بطاقة تكليف كاملة فوق الشريط السفلي بتقليل
+   ازدحام الأعلى لا تصغير البطاقة، وموافقة/رفض كاملان داخل بطاقة المعلّق،
+   وبيانات الطالب سطرين مقصودين بلا قص، وقائمة محاضرة لا يغطيها الشريط. */
+.screen .lv-nb{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--card);color:var(--ink);font-style:normal;font-size:12.5px;font-weight:800;line-height:1;direction:ltr;unicode-bidi:isolate}
+.screen .lv-bulk .btn.dng .lv-nb{background:var(--card)}
+@container app (max-width:599px){
+  /* رأس المادة في شاشة التكليفات: الاسم وبياناته في كبسولة واحدة سطرين،
+     بدل كبسولة اسم ثم صف شارات مستقل يأكل من أول الشاشة */
+  .screen.screen.screen .pg.ct-tasks .chd{margin-bottom:6px;gap:8px}
+  .screen.screen.screen .pg.ct-tasks .chd-t>div{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:7px 16px 8px;box-sizing:border-box}
+  .screen.screen.screen .pg.ct-tasks .chd-name{background:none;border:0;padding:0;border-radius:0}
+  .screen.screen.screen .pg.ct-tasks .chd-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:1px;padding:0;overflow:visible;font-size:calc(12.5px*var(--fs,1));line-height:1.45;color:var(--ink2)}
+  .screen.screen.screen .pg.ct-tasks .chd-meta .chd-mc{flex:none;background:none;padding:0;font-weight:600}
+  .screen.screen.screen .pg.ct-tasks .chd-meta .chd-mc:not(:last-child)::after{content:" · "!important}
+  .screen.screen.screen .pg.ct-tasks .tabs.ctb{padding-bottom:4px}
+  .screen.screen.screen .pg.ct-tasks .tabs.ctb>a{height:38px;padding:0 12px;font-size:calc(13.5px*var(--fs,1))}
+  /* عنوان الشاشة «التكليفات» في الأعلى يكفي؛ صف القسم يبقى للملخص والأزرار */
+  .screen.screen.screen #tasksPanel>.rg-h{margin-bottom:8px;min-height:44px}
+  .screen.screen.screen #tasksPanel>.rg-h .rg-ht h3{display:none}
+  .screen.screen.screen #tasksPanel>.rg-h .rg-ht small{font-size:calc(13px*var(--fs,1));line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip}
+  .screen.screen.screen #tasksPanel>.rg-h>.rg-ha>.btn,.screen.screen.screen #tasksPanel>.rg-h .tk-tools>summary.btn{height:44px;min-height:44px}
+  .screen.screen.screen .tk-seg{margin-bottom:8px}
+  .screen.screen.screen .tk-seg>button{min-height:40px}
+  .screen.screen.screen #tasksPanel>.tk-bar{margin:0 0 8px}
+  .screen.screen.screen #tasksPanel>.tk-bar .fq{min-height:44px}
+  .screen.screen.screen #tasksPanel>.tk-bar .tk-vw>summary.btn{min-height:44px;height:44px}
+  /* شرح التصحيح سطر خفيف لا صندوق كامل */
+  .screen.screen.screen details.tk-ctx{padding:5px 10px;margin-bottom:8px;border-radius:99px}
+  .screen.screen.screen details.tk-ctx[open]{border-radius:18px}
+  .screen.screen.screen details.tk-ctx>summary{min-height:30px;font-size:calc(13.5px*var(--fs,1))}
+  /* حالات التكليفات صف واحد بأسماء مختصرة، والاسم الكامل في العنوان والوصف */
+  .screen.screen.screen .tk-gq>.gq-seg{flex-wrap:nowrap;gap:6px;margin-bottom:10px;padding:2px 0}
+  .screen.screen.screen .tk-gq>.gq-seg>button{flex:1 1 0;min-width:0;height:40px;padding:0 4px;font-size:calc(13.5px*var(--fs,1));white-space:nowrap;justify-content:center}
+  .screen.screen.screen .tk-gq>.gq-seg>button i{margin-inline-start:5px;min-width:20px;padding:0 5px}
+  /* بطاقة المعلّق: الحالة والموافقة والرفض كاملة داخل البطاقة بلا قص من الطرف */
+  .screen.screen.screen .lv-r .ra{padding-inline-start:0;flex-wrap:wrap;row-gap:8px}
+  .screen.screen.screen .lv-r:has([data-ap]) .ra{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+  .screen.screen.screen .lv-r:has([data-ap]) .ra .btn{min-height:44px;padding:0 10px;white-space:nowrap;justify-content:center}
+  .screen.screen.screen .lv-r .t small{display:block;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55;font-size:calc(12.5px*var(--fs,1))}
+  .screen.screen.screen .lv-r .lv-m1,.screen.screen.screen .lv-r .lv-m2{display:block}
+  /* قائمة الطلبة: تنتهي فوق الشريط السفلي، وتستقر عند حدود البطاقات فلا
+     تبقى بطاقة مقصوصة تحت شريط التحديد، ومسافة أمان في أولها وآخرها */
+  .screen.screen.screen .lvl{max-height:min(440px,52dvh);padding-top:0;padding-bottom:16px;scroll-padding-top:0;scroll-padding-bottom:16px;scroll-snap-type:y proximity}
+  .screen.screen.screen .lv-r{scroll-snap-align:start;scroll-margin-top:0;scroll-margin-bottom:16px}
+  .screen.screen.screen .lv-bulk{padding:8px 12px;gap:8px}
+  .screen.screen.screen .lv-bulk .btn{min-height:44px}
+}
+
+@container app (max-width:599px){
+  .screen.screen.screen .top{gap:8px}
+  .screen.screen.screen .top .ttl b{font-size:calc(17px*var(--fs,1));letter-spacing:-.2px}
+}
+@container app (max-width:599px){
+  /* حالات التكليفات: زر «بحاجة لتصحيح» أوسع من إخوته حتى لا يُقص اسمه */
+  .screen.screen.screen .tk-gq>.gq-seg>button{flex:.85 1 0;font-size:calc(13px*var(--fs,1))}
+  .screen.screen.screen .tk-gq>.gq-seg>button[data-gseg="grade"]{flex:1.55 1 0}
+  .screen.screen.screen .tk-gq>.gq-seg>button i{min-width:18px;padding:0 4px;margin-inline-start:4px}
+  /* شرح التصحيح أخف: سطر واحد بلا صندوق ثقيل */
+  .screen.screen.screen details.tk-ctx{padding:2px 8px;margin-bottom:6px}
+  .screen.screen.screen details.tk-ctx>summary{min-height:28px}
+  /* أول بطاقة: صفها الأخير سطر واحد (شارة، متوسط، زر) فتظهر كاملة */
+  .screen.screen.screen .card.tk{padding:14px}
+  .screen.screen.screen .card.tk .tk-f{flex-wrap:nowrap;gap:8px;margin-top:12px}
+  .screen.screen.screen .card.tk .tk-f .chip{padding:0 10px;font-size:calc(13px*var(--fs,1));white-space:nowrap}
+  .screen.screen.screen .card.tk .tk-f small{flex:1 1 auto;min-width:0;font-size:calc(12.5px*var(--fs,1));white-space:nowrap;text-align:center}
+  .screen.screen.screen .card.tk .tk-f .btn{padding:0 12px;min-height:42px;white-space:nowrap}
+  .screen.screen.screen .card.tk .tk-p{margin-top:10px}
+}
+@container app (max-width:599px){
+  .screen.screen.screen details.tk-ctx>summary{flex-wrap:nowrap;gap:6px;font-size:calc(13px*var(--fs,1))}
+  .screen.screen.screen details.tk-ctx>summary>span:not(.tk-ctx-more){min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .screen.screen.screen .tk-ctx-more{padding:2px 10px}
+  .screen.screen.screen .pg.ct-tasks .tabs.ctb>a{height:36px}
+  .screen.screen.screen #tasksPanel>.rg-h{margin-bottom:6px}
+  .screen.screen.screen #tasksPanel>.tk-bar{margin-bottom:6px}
+}
+.screen .tk-sum2::before{content:" · "}
+@container app (max-width:599px){
+  .screen.screen.screen .tk-sum2{display:block}
+  .screen.screen.screen .tk-sum2::before{content:none}
+  .screen.screen.screen #tasksPanel>.rg-h{flex-wrap:nowrap}
+  .screen.screen.screen #tasksPanel>.rg-h .rg-ht small{line-height:1.35}
+}

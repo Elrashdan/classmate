@@ -3806,4 +3806,13 @@ window.HADRO_EN = {
   "طلبة مطابقون للبحث": "Students matching the search",
   "في «{0}» المعروض الآن التكليفات التي فيها تسليمات بلا درجة فقط، وكل المجموعات. لعرض كل التكليفات اضغط «كل التكليفات».": "In “{0}”, showing only assignments with ungraded submissions, all groups. Tap “All assignments” to see everything.",
   "التصحيح:": "Grading:",
+  "بحاجة لتصحيح": "To grade",
+  "جاهز": "Ready",
+  "قبول الكل": "Accept all",
+  "قبول المحدد": "Accept selected",
+  "رفض المحدد": "Reject selected",
+  "تحضير المحدد": "Mark selected present",
+  "سجّل": "Checked in",
+  "في «{0}» المعروض الآن التكليفات التي فيها تسليمات بلا درجة فقط، وكل المجموعات. لعرض كل التكليفات اضغط «الكل».": "In “{0}”, showing only assignments with ungraded submissions, all groups. Tap “All” to see everything.",
+  "مجموع الدرجات {0}": "total marks {0}",
 };
