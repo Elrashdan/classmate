@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b432"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b433"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b326">
-<link rel="stylesheet" href="hd-2.css?v=b432">
+<link rel="stylesheet" href="hd-2.css?v=b433">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -56,14 +56,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b432"></script>
+<script src="common.js?v=b433"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
-<script src="voice.js?v=b432"></script>
-<script src="timetable.js?v=b432"></script>
+<script src="voice.js?v=b433"></script>
+<script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b432"></script>
+<script src="hd.js?v=b433"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -4359,113 +4359,6 @@
     const all = srMerge(list), last = R[R.length - 1];
     return last && last.isFinal ? { fin: all, int: "" } : { fin: "", int: all };
   };
-
-  // جولات تعرّف قصيرة غير مستمرة كما في تنفيذ «إملاء صوتي أسرع» الأصلي (a628800):
-  // كل جملة جولة مستقلة، والنص المؤقت الثابت يُعتمد بعد سكتة قصيرة دون انتظار النتيجة
-  // النهائية (الوضع المستمر في Chrome على أندرويد يؤخر الفهم ثواني ويكرر النتائج).
-  // وبين الجولات يفضل مجرى صوت الميكروفون حيًّا (getUserMedia) فلا تطفي أيقونة
-  // الميكروفون وتشتغل مع كل جملة، ولا يُقفل الميكروفون أثناء التأكيد الصوتي؛
-  // صدى التأكيد يُحذف بمقارنة النص المسموع بنص التأكيد نفسه.
-  // لو تعارض مجرى الصوت مع خدمة التعرف على جهاز ما، يُحرَّر فورًا وتكمل الجولات بدونه.
-  function srRounds(o) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let stopped = false, started = false, rec = null, timer = null, restart = null, dog = null;
-    let stream = null, streamTried = false, streamBad = false, lastEmit = null;
-    const stripEcho = text => {
-      const g = o.echo ? o.echo() : null;
-      if (!g || !g.text || (!g.speaking && Date.now() > (g.until || 0))) return text;
-      const n = HV.norm(text), e = HV.norm(g.text);
-      if (!n || !e) return text;
-      if (n === e || e.startsWith(n)) return "";
-      if (n.startsWith(e + " ")) return n.slice(e.length).trim();
-      return text;
-    };
-    const keepAlive = () => {
-      if (SR_IOS || stream || streamTried || streamBad) return;
-      streamTried = true;
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-          .then(st => { if (stopped || !o.isOn()) st.getTracks().forEach(t => t.stop()); else stream = st; })
-          .catch(() => {});
-      } catch (e) {}
-    };
-    const dropStream = () => { if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } };
-    const round = () => {
-      if (stopped || rec || !o.isOn()) return;
-      keepAlive();
-      const r = new SR(); r.lang = SR_LANG; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
-      rec = r;
-      let done = false, last = "", lastErr = "";
-      const t0 = Date.now();
-      const emit = text => {
-        text = stripEcho(String(text || "").trim()); if (!text) return;
-        const n = HV.norm(text);
-        if (SR_IOS && lastEmit && n === lastEmit.norm && Date.now() - lastEmit.at < 1500) return;
-        lastEmit = { norm: n, at: Date.now() };
-        if (o.onText) o.onText(text);
-      };
-      const finish = text => {
-        if (done || stopped) return; done = true;
-        clearTimeout(timer); clearTimeout(dog);
-        r.onresult = null;
-        try { r.abort(); } catch (e) {}
-        if (SR_IOS) dog = setTimeout(() => { if (rec === r) { rec = null; if (!stopped && o.isOn()) round(); } }, 1500);
-        emit(text);
-      };
-      const kick = () => {
-        if (!SR_IOS) return;
-        clearTimeout(dog);
-        dog = setTimeout(() => {
-          if (done || rec !== r) return;
-          if (last) return finish(last);
-          done = true; r.onresult = null; r.onend = null;
-          try { r.abort(); } catch (e) {}
-          if (rec === r) rec = null;
-          if (!stopped && o.isOn()) setTimeout(round, 250);
-        }, SR_DOG_MS);
-      };
-      r.onresult = ev => {
-        if (stopped || done || !o.isOn()) return;
-        kick();
-        const skip = x => SR_IOS && lastEmit && Date.now() - t0 < 1500 && HV.norm(x) === lastEmit.norm;
-        const { fin, int } = srText(ev, skip);
-        if (fin) { if (stripEcho(fin)) finish(fin); return; }
-        const text = stripEcho(int);
-        if (o.onInterim) o.onInterim(text);
-        if (text === last) return;             // العدّ من آخر تغيير في الكلام، لا يتلغي بتكرار النص نفسه
-        last = text;
-        clearTimeout(timer);
-        if (text && (!o.canCommit || o.canCommit(text))) timer = setTimeout(() => finish(last), o.delay ? o.delay(last) : SR_STABLE_MS);
-      };
-      r.onerror = ev => {
-        lastErr = ev.error || "";
-        if ((lastErr === "audio-capture" || lastErr === "not-allowed") && stream && !streamBad) {
-          streamBad = true; dropStream(); return;   // مجرى الصوت عارض الخدمة: نحرّره ونكمل الجولات بدونه
-        }
-        if (o.onError) o.onError(ev);
-      };
-      r.onstart = () => { if (!started) { started = true; if (o.onFirstStart) o.onFirstStart(); } };
-      r.onend = () => {
-        clearTimeout(timer); clearTimeout(dog);
-        if (rec === r) rec = null;
-        if (o.onInterim) o.onInterim("");
-        if (!done && last && (!o.canCommit || o.canCommit(last))) { done = true; emit(last); }
-        if (!stopped && o.isOn()) { clearTimeout(restart); restart = setTimeout(round, lastErr === "network" ? 1000 : SR_IOS ? 250 : 30); }
-      };
-      kick();
-      try { r.start(); } catch (e) { if (rec === r) rec = null; clearTimeout(restart); restart = setTimeout(round, 300); }
-    };
-    const start = () => { if (!stopped && o.isOn()) round(); };
-    const stop = () => {
-      stopped = true;
-      clearTimeout(timer); clearTimeout(restart); clearTimeout(dog);
-      dropStream();
-      const r = rec; rec = null;
-      if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
-    };
-    return { start, stop };
-  }
   // رسالة رفض خدمة الإملاء: على الآيفون غالبًا الإملاء نفسه مقفول من إعدادات الهاتف، مش إذن الميكروفون
   const SR_SVC_IOS = "!الآيفون لم يسمح بخدمة الإملاء. فعّلها من «الإعدادات» ← «عام» ← «لوحة المفاتيح» ← «تفعيل الإملاء»، وتأكد أن «Siri والإملاء» غير ممنوعين في «مدة استخدام الجهاز». وإن كنت تفتح البرنامج من أيقونة الشاشة الرئيسية فافتحه من Safari نفسه.";
   function micSearch(inp, btn) {
@@ -4771,56 +4664,50 @@
   function gvStart() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { grader.msg = "!هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome أو Safari."; return drawGrader(false); }
-    grader.vcOn = true; grader.msg = ""; grader.vcQueue = []; vcAcUnlock(); gvListen(); drawGrader(false); gvTxt("أسمعك… قل الدرجة أو «التالي».");
+    grader.vcOn = true; grader.msg = ""; vcAcUnlock(); drawGrader(false); gvListen();
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { if (grader && grader.vcOn) grader.vcWake = w; else w.release(); }).catch(() => {}); } catch (e) {}
   }
   function gvStop() {
-    if (!grader) return; grader.vcOn = false; grader.vcQueue = []; const r = grader.vcRec; grader.vcRec = null;
-    if (r) r.stop();
+    if (!grader) return; grader.vcOn = false; const r = grader.vcRec; grader.vcRec = null;
+    if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
     if (grader.vcWake) { grader.vcWake.release().catch(() => {}); grader.vcWake = null; }
   }
   function gvListen() {
-    if (!grader || !grader.vcOn) return;
-    if (grader.vcRec) { grader.vcRec.start(); return; }
-    const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? SR_STABLE_ONE : 1700; };
-    grader.vcRec = srRounds({
-      isOn: () => !!(grader && grader.vcOn),
-      echo: () => ({ speaking: false, text: grader && grader.vcEchoText, until: grader && grader.vcEchoUntil || 0 }),
-      canCommit: txt => !!HV.parseOne(txt),
-      delay: gvDelay,
-      onInterim: txt => { if (txt) gvTxt("… " + txt); },
-      onText: txt => { grader.vcLast = HV.norm(txt); gvHear(txt); },
-      onFirstStart: () => vcTone(),
-      onError: ev => { if (!grader) return;
-        if (ev.error === "service-not-allowed" && SR_IOS) { gvStop(); grader.msg = SR_SVC_IOS; drawGrader(false); }
-        else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { gvStop(); grader.msg = "!الميكروفون غير مسموح. اسمح به للموقع من علامة القفل بجوار الرابط، ثم حاول مرة أخرى."; drawGrader(false); }
-        else if (ev.error === "network") gvTxt("الإملاء الصوتي يحتاج إلى إنترنت.", true); }
-    });
-    grader.vcRec.start();
+    if (!grader || !grader.vcOn || grader.vcRec || grader.vcBusy) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new SR();
+    rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    let done = false, timer = null, last = "", shown = "", dog = null;
+    const t0 = Date.now(), echo = x => SR_IOS && grader && grader.vcLast && Date.now() - t0 < 1500 && HV.norm(x) === grader.vcLast;
+    // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
+    const unstick = () => { if (!grader || grader.vcRec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} grader.vcRec = null; if (grader.vcOn) setTimeout(gvListen, 250); };
+    const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !grader || grader.vcRec !== rec) return; if (last) return finish(last); done = true; unstick(); }, SR_DOG_MS); };
+    const finish = text => { if (done || (SR_IOS && (!grader || grader.vcRec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog); rec.onresult = null; try { rec.abort(); } catch (e) {} if (SR_IOS) setTimeout(unstick, 1500); grader.vcLast = HV.norm(text); gvHear(text); };
+    rec.onresult = ev => { if (!grader || done) return; kick();
+      const { fin, int } = srText(ev, echo);
+      if (fin) { if (echo(fin)) return; return finish(fin); }
+      if (int) gvTxt("… " + int);
+      const gvDelay = txt => { const gt = grader && D.tasks.find(x => x.id === grader.tid), gp = gt && partsOf(gt); if (!gp) return SR_STABLE_ONE; const r = HV.parseOne(txt); if (!r || r.reject || r.cmd) return SR_STABLE_ONE; return (r.grades || []).length >= gp.length ? SR_STABLE_ONE : 1700; };
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } } return; }
+      clearTimeout(timer); if (int && int !== last && HV.parseOne(int)) { last = int; timer = setTimeout(() => finish(last), gvDelay(int)); } };
+    rec.onerror = ev => { if (!grader) return;
+      if (ev.error === "service-not-allowed" && SR_IOS) { gvStop(); grader.msg = SR_SVC_IOS; drawGrader(false); }
+      else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { gvStop(); grader.msg = "!الميكروفون غير مسموح. اسمح به للموقع من علامة القفل بجوار الرابط، ثم حاول مرة أخرى."; drawGrader(false); }
+      else if (ev.error === "network") gvTxt("الإملاء الصوتي يحتاج إلى إنترنت.", true); };
+    rec.onend = () => { clearTimeout(timer); clearTimeout(dog); if (!grader) return; if (grader.vcRec === rec) grader.vcRec = null; if (!done && last) { done = true; gvHear(last); return; } if (grader.vcOn) setTimeout(gvListen, SR_IOS ? 250 : 40); };
+    grader.vcRec = rec; kick(); try { rec.start(); } catch (e) { clearTimeout(dog); grader.vcRec = null; setTimeout(gvListen, 300); }
   }
-  // الاستماع يكمل أثناء الحفظ: ما يُقال أثناء حفظ طالب ينتظر دوره ويُعالج بالترتيب للطالب التالي
-  function gvHear(text) {
-    if (!grader || !grader.vcOn) return;
-    (grader.vcQueue = grader.vcQueue || []).push(text);
-    gvDrain();
-  }
-  async function gvDrain() {
-    if (!grader || grader.vcBusy) return;
-    const text = grader.vcQueue && grader.vcQueue.shift();
-    if (text == null) return;
-    grader.vcBusy = true;
-    try { await gvProcess(text); } finally { if (grader) { grader.vcBusy = false; gvDrain(); } }
-  }
-  async function gvProcess(text) {
+  async function gvHear(text) {
     if (!grader || !grader.vcOn) return;
     const t = D.tasks.find(x => x.id === grader.tid), code = grader.order[grader.i], e = code && D.enroll.find(x => x.student_code === code), r = HV.parseOne(text);
-    if (!t || !e) { gvTxt("لا يوجد طالب معروض."); return; }
-    if (!r) { gvTxt("سمعت «" + String(text).trim() + "» ولم أفهم درجة. قل الدرجة مرة أخرى.", true); vcAlert(); return; }
+    const again = () => { if (grader && grader.vcOn) setTimeout(gvListen, 40); };
+    if (!t || !e) { gvTxt("لا يوجد طالب معروض."); return again(); }
+    if (!r) { gvTxt("سمعت «" + String(text).trim() + "» ولم أفهم درجة. قل الدرجة مرة أخرى.", true); vcAlert(); return again(); }
     const go = d => { grader.i = Math.min(Math.max(0, grader.i + d), Math.max(0, grader.order.length - 1)); grader.msg = ""; drawGrader(true); };
     if (r.cmd === "stop") { gvStop(); return drawGrader(false); }
-    if (r.cmd === "next") { go(1); return; }
-    if (r.cmd === "prev") { go(-1); return; }
-    if (r.cmd === "clear") { const G = $("#grG"), B = $("#grB"); if (G) { G.value = ""; B.value = ""; document.querySelectorAll("#grSide .grP").forEach(i => i.value = ""); G.dispatchEvent(new Event("input")); } gvTxt("حُذفت. قل الدرجة."); return; }
+    if (r.cmd === "next") { go(1); return again(); }
+    if (r.cmd === "prev") { go(-1); return again(); }
+    if (r.cmd === "clear") { const G = $("#grG"), B = $("#grB"); if (G) { G.value = ""; B.value = ""; document.querySelectorAll("#grSide .grP").forEach(i => i.value = ""); G.dispatchEvent(new Event("input")); } gvTxt("حُذفت. قل الدرجة."); return again(); }
+    grader.vcBusy = true;
     try {
       if (r.cmd === "save") { await graderSave(t, code); }
       else if (r.reject) {
@@ -4844,6 +4731,7 @@
       else if (r.grade < 0 || r.grade > Number(t.max_grade)) { gvTxt("سمعت " + gN(r.grade) + " والدرجة من " + gN(t.max_grade) + ". قلها مرة أخرى.", true); vcAlert(); }
       else { const G = $("#grG"), B = $("#grB"); G.value = gN(r.grade); if (r.bonus != null) B.value = gN(r.bonus); G.dispatchEvent(new Event("input")); gvTxt(gN(r.grade) + (r.bonus != null ? " + بونص " + gN(r.bonus) : "") + " · " + e.name + "…"); await graderSave(t, code); }
     } catch (er) { if (grader) { grader.msg = "!" + errText(er); drawGrader(false); } }
+    if (grader) { grader.vcBusy = false; again(); }
   }
   async function graderSave(t, code) {
     const P = partsOf(t);
@@ -5478,7 +5366,7 @@
   let vcSeq = 0;
   // b222: صوت تنبيه مميز (نغمتان نازلتان) لمشكلة الاسم أو ما يحتاج موافقة المحاضر/تدخله،
   // مختلف عن صوت تشغيل المايك وعن التأكيد الصوتي بالكلام. بيشتغل على النتيجة النهائية بس،
-  // وبحد أقصى مرة كل ثانية ونص عشان ما يزعجش، والميكروفون يفضل مفتوحًا أثناءه.
+  // وبحد أقصى مرة كل ثانية ونص عشان ما يزعجش، وبيوقف الاستماع لحظته عشان المايك ما يلقطوش.
   let vcAc = null, vcAlertAt = 0;
   const vcAcUnlock = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; vcAc = vcAc || new A(); if (vcAc.state === "suspended") vcAc.resume(); } catch (e) {} };
   // نغمة نجاح قصيرة كما في باقي البرنامج: عند بدء السماع فعلًا، وعند جلب الاسم الصحيح
@@ -5491,6 +5379,11 @@
   }
   function vcAlert() {
     const now = Date.now(); if (now - vcAlertAt < 1500) return; vcAlertAt = now;
+    if (voice && voice.listening && !voice.speaking) {
+      voice.speaking = true;
+      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
+      setTimeout(() => { if (voice) { voice.speaking = false; vcListen(); } }, 520);
+    }
     try {
       vcAcUnlock(); if (!vcAc) return;
       const t0 = vcAc.currentTime + .02;
@@ -5526,8 +5419,8 @@
     if (!force && unsaved && confirmKey !== "vcclose") { confirmKey = "vcclose"; voice.msg = "!لديك " + unsaved + " سطر لم يُحفظ بعد. اضغط «إغلاق» مرة أخرى لتجاهله، أو راجِعه واعتمده."; drawVoice(); setTimeout(() => { if (confirmKey === "vcclose") confirmKey = null; }, 5000); return; }
     confirmKey = null; vcStop(); voice = null; $("#vcOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks();
   }
-  // جولات قصيرة سريعة الفهم كما في النظام الأصلي، ومجرى الميكروفون حي بينها فلا تطفي الأيقونة وتشتغل،
-  // والنص المؤقت الثابت يُعتمد بعد السكتة نفسها دون انتظار نتيجة نهائية متأخرة
+  // الاستماع على دفعات قصيرة: كل جملة جلسة تعرّف مستقلة تنتهي بعد سكتة قصيرة، فتصل النتيجة في ثانية تقريبًا
+  // (الوضع المستمر في Chrome على أندرويد يؤخر النتيجة النهائية ويكررها)
   const VC_STABLE_MS = SR_STABLE_MS;
   // تحديث زر الاستماع وحالته فقط، بلا إعادة بناء النافذة وقائمة الدرجات عند كل ضغطة
   function paintVcBtn() {
@@ -5546,31 +5439,59 @@
     vcListen(); paintVcBtn();   // الاستماع يبدأ فورًا؛ لا إعادة رسم للنافذة كلها قبل فتح الميكروفون
   }
   function vcListen() {
-    if (!voice || !voice.listening) return;
-    if (voice.rec) { voice.rec.start(); return; }
+    if (!voice || !voice.listening || voice.speaking || voice.rec) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR(); rec.lang = SR_LANG; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
     const vcTask = D.tasks.find(x => x.id === voice.tid), vcParts = vcTask && partsOf(vcTask);
-    // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
-    // ونعتمد بسكتة النظام نفسها عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
-    const vcDelay = txt => { if (!vcParts) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0]; if (n < vcParts.length && prev && prev.parts && prev.parts.some(v => v === "")) { const one = HV.parseOne(txt); if (one && one.grades) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); } return n >= vcParts.length ? VC_STABLE_MS : 1700; };
-    voice.rec = srRounds({
-      isOn: () => !!(voice && voice.listening),
-      echo: () => ({ speaking: !!(voice && voice.speaking), text: voice && voice.echoText, until: voice && voice.echoUntil || 0 }),
-      canCommit: txt => !!(HV.parse(txt).length || HV.parseOne(txt)),
-      delay: vcDelay,
-      onInterim: txt => { if (voice) { voice.interim = txt; paintInterim(); } },
-      onText: txt => { if (voice) voice.lastHeard = HV.norm(txt); vcHear(txt); },
-      onFirstStart: () => vcTone(),   // صوت بدء السماع مرة واحدة عند بدء الإملاء، لا مع كل جولة
-      onError: ev => { if (!voice) return;
-        if (ev.error === "service-not-allowed" && SR_IOS) { voice.listening = false; voice.msg = SR_SVC_IOS; drawVoice(); }
-        else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { setTimeout(() => vcPerm(), 50); voice.listening = false; voice.msg = "!لم يُسمح باستخدام الميكروفون. اسمح للمتصفح باستخدامه من إعدادات الموقع ثم أعد المحاولة."; drawVoice(); }
-        else if (ev.error === "network") vcMsg("!الإملاء الصوتي يحتاج إلى إنترنت."); }
-    });
-    voice.rec.start();
+    let done = false, timer = null, lastInt = "", shown = "", dog = null;
+    // Safari على الآيفون أحيانًا يعيد آخر جملة اتقالت في أول الجولة الجديدة: نتجاهلها لو جت فورًا
+    const t0 = Date.now(), echo = x => SR_IOS && voice && voice.lastHeard && Date.now() - t0 < 1500 && HV.norm(x) === voice.lastHeard;
+    // الآيفون: لو الجولة ما بعتتش أي حاجة 8 ثواني (أو ما قفلتش بعد ما وقفناها) نقفلها ونبدأ جولة جديدة
+    const unstick = () => { if (!voice || voice.rec !== rec) return; rec.onresult = null; rec.onend = null; try { rec.abort(); } catch (e) {} voice.rec = null; voice.interim = ""; paintInterim(); if (voice.listening && !voice.speaking) setTimeout(vcListen, 250); };
+    const kick = () => { if (!SR_IOS) return; clearTimeout(dog); dog = setTimeout(() => { if (done || !voice || voice.rec !== rec) return; if (lastInt) return finish(lastInt); done = true; unstick(); }, SR_DOG_MS); };
+    const finish = text => {                       // يُعتمد نص الجولة مرة واحدة فقط
+      if (done || (SR_IOS && (!voice || voice.rec !== rec))) return; done = true; clearTimeout(timer); clearTimeout(dog);
+      rec.onresult = null; try { rec.abort(); } catch (e) {}
+      if (SR_IOS) setTimeout(unstick, 1500);
+      if (voice) voice.lastHeard = HV.norm(text);
+      vcHear(text);
+    };
+    rec.onresult = ev => {
+      if (!voice || done) return; kick();
+      const { fin, int } = srText(ev, echo);
+      if (fin) { if (echo(fin)) return; return finish(fin); }
+      voice.interim = int; paintInterim();
+      // إن اكتملت في النص المؤقت «اسم + درجة» وثبت قليلًا، نعتمده دون انتظار النتيجة النهائية
+      // الآيفون: المؤقت بيتحسب من آخر تغيير في الكلام، فلو Safari كرر نفس النص ما نلغيش العدّ
+      // مشروع متقسم: لا نعتمد النص المؤقت عند أول درجة؛ ننتظر باقي الدرجات،
+      // ونعتمد فورًا تقريبًا عند اكتمال عدد المشاريع حتى لا يبطأ الرصد
+      const vcDelay = txt => { if (!vcParts) return VC_STABLE_MS; const g = HV.parse(txt)[0]; if (g && g.reject) return VC_STABLE_MS; let n = g ? (g.grades || []).length : 0; const prev = voice.entries[0]; if (n < vcParts.length && prev && prev.parts && prev.parts.some(v => v === "")) { const one = HV.parseOne(txt); if (one && one.grades) n = Math.max(n, prev.parts.filter(v => v !== "").length + one.grades.length); } return n >= vcParts.length ? VC_STABLE_MS : 1700; };
+      if (SR_IOS) { if (int !== shown) { shown = int; clearTimeout(timer); if (int && (HV.parse(int).length || HV.parseOne(int))) { lastInt = int; timer = setTimeout(() => finish(lastInt), vcDelay(int)); } } return; }
+      clearTimeout(timer);
+      if (voice.interim !== lastInt && (HV.parse(voice.interim).length || HV.parseOne(voice.interim))) { lastInt = voice.interim; timer = setTimeout(() => finish(lastInt), vcDelay(voice.interim)); }
+    };
+    rec.onerror = ev => {
+      if (!voice) return;
+      if (ev.error === "service-not-allowed" && SR_IOS) { voice.listening = false; voice.msg = SR_SVC_IOS; drawVoice(); }
+      else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { setTimeout(() => vcPerm(), 50); voice.listening = false; voice.msg = "!لم يُسمح باستخدام الميكروفون. اسمح للمتصفح باستخدامه من إعدادات الموقع ثم أعد المحاولة."; drawVoice(); }
+      else if (ev.error === "network") vcMsg("!الإملاء الصوتي يحتاج إلى إنترنت.");
+    };
+    rec.onend = () => {
+      clearTimeout(timer); clearTimeout(dog);
+      if (!done && lastInt) { done = true; voice && (voice.lastHeard = HV.norm(lastInt)); vcHear(lastInt); }   // انتهت الجولة قبل الاعتماد
+      if (!voice) return;
+      if (voice.rec === rec) voice.rec = null;
+      voice.interim = ""; paintInterim();
+      if (voice.listening && !voice.speaking) setTimeout(vcListen, SR_IOS ? 250 : 30);
+    };
+    rec.onstart = () => vcTone();   // صوت بدء السماع عند فتح الميكروفون فعلًا
+    voice.rec = rec; kick();
+    try { rec.start(); } catch (e) { clearTimeout(dog); voice.rec = null; setTimeout(vcListen, 300); }
   }
   function vcStop() {
     if (!voice) return; voice.listening = false; voice.interim = "";
     const r = voice.rec; voice.rec = null;
-    if (r) r.stop();
+    if (r) { r.onresult = null; try { r.abort(); } catch (e) {} }
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
     voice.speaking = false;
     if (voice.wake) { voice.wake.release().catch(() => {}); voice.wake = null; }
@@ -5581,17 +5502,17 @@
     ev.preventDefault(); if (voice.listening) { vcStop(); voice.msg = ""; vcMsg(""); paintVcBtn(); } else vcStart();
   });
   document.addEventListener("visibilitychange", () => { if (voice && voice.listening && document.visibilityState === "hidden") { vcStop(); voice.msg = "توقف الإملاء مؤقتًا لأنك غادرت الصفحة. اضغط «استكمال الإملاء» للمتابعة."; drawVoice(); } });
-  // التأكيد بالصوت: الميكروفون يفضل مفتوحًا، وصدى التأكيد يُحذف بمقارنة النص المسموع بنص التأكيد
+  // التأكيد بالصوت: يتوقف الاستماع أثناء الكلام حتى لا يلتقط البرنامج صوته هو
   function vcSay(text) {
     try {
       if (!voice || !voice.speak || !window.speechSynthesis) return;
-      voice.speaking = true; voice.echoText = text; voice.echoUntil = Date.now() + 1500 + text.length * 90;
-      paintInterim();
+      voice.speaking = true;
+      const r = voice.rec; voice.rec = null; if (r) { r.onresult = null; r.onend = null; try { r.abort(); } catch (e) {} }
       const u = new SpeechSynthesisUtterance(text); u.lang = "ar-EG"; u.rate = 1.15;
-      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; voice.echoUntil = Date.now() + 900; paintInterim(); };
+      let back = false; const resume = () => { if (back || !voice) return; back = true; voice.speaking = false; setTimeout(vcListen, 250); };
       u.onend = resume; u.onerror = resume; setTimeout(resume, 1500 + text.length * 90);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch (e) { if (voice) { voice.speaking = false; voice.echoUntil = Date.now() + 900; paintInterim(); } }
+    } catch (e) { if (voice) { voice.speaking = false; vcListen(); } }
   }
   function vcMsg(m) { if (!voice) return; voice.msg = m || ""; const el = $("#vcMsg"); if (el) { el.className = "msg small " + (m && m.startsWith("!") ? "bad" : "ok"); el.hidden = !m; el.textContent = (m || "").replace(/^!/, ""); } }
   function vcHear(text) {
