@@ -1,0 +1,49 @@
+// Shared browser setup for the Hadro test suite: static server + mocked Supabase + optional fake speech.
+const path = require("path");
+const { chromium } = require("playwright");
+const server = require("./server");
+const mock = require("./mock-supabase");
+
+const VIEWPORTS = {
+  "mobile-s": { width: 320, height: 640 }, "mobile": { width: 390, height: 844 }, "mobile-l": { width: 430, height: 932 },
+  "tablet-p": { width: 768, height: 1024 }, "tablet-l": { width: 1024, height: 768 },
+  "desktop": { width: 1366, height: 768 }, "desktop-l": { width: 1440, height: 900 }, "desktop-xl": { width: 1920, height: 1080 }
+};
+
+async function boot() {
+  const srv = await server.start();
+  const browser = await chromium.launch();
+  return { srv, browser, close: async () => { await browser.close(); await srv.close(); } };
+}
+
+// Opens a page with the backend mocked. o.speech: "fake" (default) | "none" (no Web Speech API) | "native".
+async function open(env, pathName, o = {}) {
+  const ctxOpts = { viewport: o.viewport || VIEWPORTS.desktop, locale: "ar-EG" };
+  if (o.userAgent) ctxOpts.userAgent = o.userAgent;
+  if (o.isMobile) Object.assign(ctxOpts, { isMobile: true, hasTouch: true });
+  const ctx = await env.browser.newContext(ctxOpts);
+  if ((o.speech || "fake") === "fake") await ctx.addInitScript({ path: path.join(__dirname, "fake-speech.js") });
+  if (o.speech === "none") await ctx.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined }); });
+  if (o.init) await ctx.addInitScript(o.init);
+  const m = await mock.install(ctx, { loggedIn: o.loggedIn, failRpc: o.failRpc });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", msg => { if (msg.type() === "error" && !/Failed to load resource|net::ERR|favicon/.test(msg.text())) errors.push("console: " + msg.text()); });
+  await page.goto(env.srv.url + "/" + pathName, { waitUntil: "load" });
+  return { ctx, page, errors, db: m.db, calls: m.calls, close: () => ctx.close() };
+}
+
+// Waits for the staff app to finish its first render after login.
+async function staffReady(page) {
+  await page.waitForFunction(() => document.querySelector(".app .main") && !document.querySelector(".loader"), null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+}
+
+// Navigates inside the staff app through its own history router (same path the back button uses).
+async function goTask(page, tk) {
+  await page.evaluate(tk => { const st = { v: "course", t: "tasks", tk }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); }, tk);
+  await page.waitForSelector("#tkVoice", { state: "attached", timeout: 10000 });
+}
+
+module.exports = { boot, open, staffReady, goTask, VIEWPORTS, mock };
