@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b439"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b440"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,8 +28,9 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b439"></script>
-<script src="hx/tasks.js?v=b439"></script>
+<script src="hx/ui.js?v=b440"></script>
+<script src="hx/tasks.js?v=b440"></script>
+<script src="hx/form.js?v=b440"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -65,7 +66,7 @@
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b439"></script>
+<script src="hd.js?v=b440"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -1629,10 +1630,21 @@
     l.forEach(i => { const k = i.a && Object.keys(M).find(k => i.a.includes('"' + k + '"')); if (k) { i.m = M[k][0]; i.t = M[k][1]; if (k === "admin") { i.top = 1; i.tag = ROLE[me.role]; } } else i.s2 = I2[i.ic]; });
     l.sort((a, b) => (a.m === "person" ? 0 : a.m ? 1 : 2) - (b.m === "person" ? 0 : b.m ? 1 : 2));
   }
-  function nHader() {
+  // تكليف جديد أو تعديله (hx/form.js): يفتح فوق أي شاشة دون الدخول إلى المادة أولًا
+  function nForm(t) {
+    const mine = courses.filter(c => canRun(c) && !c.archived), now = filtered().filter(c => mine.includes(c) && mineC(c)), l = now.length ? now : mine, inC = view === "course" && D && D.cid === curId, want = inC ? curId : (view === "all" && HXT.course()) || curId, cur = mine.find(c => c.id === want);
+    if (!t && !l.length) return toast("لا تملك صلاحية إنشاء تكليف في أي مادة.");
+    HXF.open({ sb, errText, task: t || null, courses: t ? [course()] : cur && !l.includes(cur) ? [cur, ...l] : l, cid: (cur || l[0] || {}).id, drive: !!HD.ready, penalty: !!(settings && settings.late_penalty_from && new Date(settings.late_penalty_from) <= new Date()), hand: hasDueDay, check: checkTask, save: saveTask, hader: nHader, go: sGo,
+      done: (id, cid, man, old) => {
+        boardAt = 0; tkCacheDrop(); loadFeed(); say("tasks", taskSaid(man, old));
+        if (old || (inC && cid === curId && view === "course" && ctab === "tasks")) { if (!old) tkSel = id; HXT.stale(); return loadCourse().catch(showErr); }
+        D = null; HXT.fresh(id); sGo("tasks");
+      } });
+  }
+  function nHader(go) {
     const T = { live: "ابدأ محاضرة", tasks: "صحّح التكليفات", new: "تكليف جديد", requests: "راجع التظلمات", warnings: "افتح الإنذارات", students: "افتح الطلبة", tt: "افتح الجدول" };
     const here = nNavOn(), pick = [...(here === "tasks" ? ["new", "requests", "warnings"] : here === "live" ? ["students", "tasks", "warnings"] : ["live", "tasks", "requests", "new"])].filter(k => k !== here && (k !== "new" || courses.some(canRun))).slice(0, 3);
-    HX.hader({ name: (myStaff().name || me.name || "").split(" ").slice(0, 2).join(" "), tips: pick.map(k => ({ t: T[k], go: k })), keys: ["live", "new", "requests", "warnings", "msgs", "tt", "tasks", "students", "team", "courses", "home"], go: sGo,
+    HX.hader({ name: (myStaff().name || me.name || "").split(" ").slice(0, 2).join(" "), tips: pick.map(k => ({ t: T[k], go: k })), keys: ["live", "new", "requests", "warnings", "msgs", "tt", "tasks", "students", "team", "courses", "home"], go: typeof go === "function" ? go : sGo,
       can: "لم أفهم المطلوب. أستطيع فتح: المحاضرة، التكليفات، تكليف جديد، التظلمات، الإنذارات، الطلبة، الجدول. وللأسئلة الأخرى افتح «المساعدة والتواصل» من قائمة حسابك." });
   }
   // يفتح قسمًا في المادة الحالية من الشريط، ثم ينفّذ then بعد أن تصبح بياناتها جاهزة
@@ -1767,7 +1779,7 @@
     else if (NU && g === "students") nOpen("students");
     else if (NU && g === "warnings") nOpen("warnings");
     else if (NU && g === "team") nOpen("team");
-    else if (NU && g === "new") nOpen("grade", () => { if (!canRun(course())) return toast("لا تملك صلاحية إنشاء تكليف في هذه المادة. غيّر المادة أولًا."); tkForm = "new"; tkMode = "submit"; renderTasks(); });
+    else if (NU && g === "new") return nForm();
     else if (NU && g === "requests") nOpen("grade", () => { tkQ2 = "req"; renderTasks(); });
     else if (NU && g === "help") return nHader();
     else if (NU && g === "msgs") return openStaffHelp("list");
@@ -3616,34 +3628,45 @@
     ["tfTitle","tfMax"].forEach(id => { const i = $("#"+id); if (i) i.addEventListener("input", chkTf); }); chkTf();
     const mOn = $("#tfMinusOn"); if (mOn) { drawMinus(el); mOn.onchange = () => { $("#tfMinusBox").hidden = !mOn.checked; if (mOn.checked) drawMinus(el); }; const gsel = $("#tfGrp"); if (gsel) gsel.addEventListener("change", () => drawMinus(el)); }
     $("#tfCancel").onclick = () => { tkForm = null; tfMinus.for = null; H.close(); renderTasks(); };
+    let made = null;
     sv.onclick = async () => {
-      const man = t ? isManual(t) : tkMode === "manual";
-      const title = $("#tfTitle").value.trim(), max = +$("#tfMax").value, dueV = man ? "" : $("#tfDue").value, dayV = man && $("#tfDay") ? $("#tfDay").value : "";
-      if (!title) return showErr({ message: "title_required" });
-      const partsOn = !!($("#tfPartsOn") || {}).checked, parts = partsOn ? readParts(el) : null;
-      if (partsOn) {
-        if (parts.length < 2) return showErr({ message: "اكتب مشروعين فرعيين على الأقل، أو ألغِ التقسيم." });
-        const badP = parts.find(p => !p.name || !(p.max > 0)); if (badP) return showErr({ message: "اكتب اسم كل مشروع فرعي ودرجته العظمى (رقم أكبر من صفر)." });
-      }
-      if (!(max > 0)) return showErr({ message: "bad_grade" });
-      const minusArg = ($("#tfMinusOn") || {}).checked ? { ...tfMinus.sel } : {}, minusNote = Object.keys(minusArg).length ? tfMinus.note.trim() : "";
-      if (Object.values(minusArg).some(v => !(v > 0) || v > max)) return showErr({ message: "minus_range" });
-      const minusChanged = JSON.stringify(Object.entries(minusArg).sort()) !== JSON.stringify(Object.entries((t && t.minus) || {}).map(([k, v]) => [k, Number(v)]).sort()) || minusNote !== ((t && t.minus_note) || "");
-      if (!man && !dueV) return showErr({ message: "due_required" });
-      if ((el.querySelector('input[name="tfPlace"]:checked') || {}).value !== "home" && !(($("#tfPres") || $("#tfDay") || {}).value))
-        return showErr({ message: man ? "المشروع في الكلية: اختر «يوم الاستلام» من التقويم ليُقارن البرنامج حضور الطلبة به." : "المشروع في الكلية: اختر «يوم طرح المشروع» من التقويم ليُقارن البرنامج حضور الطلبة به." });
-      const args = { p_title: title, p_details: man ? "" : $("#tfDet").value, p_max: max, p_due: man ? (dayV ? new Date(dayV + "T23:59").toISOString() : (t ? t.due_at : null)) : new Date(dueV).toISOString(), p_late: man ? "accept" : $("#tfLate").value, p_grp: ($("#tfGrp") || {}).value || null };
+      const man = t ? isManual(t) : tkMode === "manual", dueV = man ? "" : $("#tfDue").value, partsOn = !!($("#tfPartsOn") || {}).checked;
+      const f = { man, title: $("#tfTitle").value.trim(), details: man ? "" : $("#tfDet").value, max: +$("#tfMax").value, due: dueV ? new Date(dueV).toISOString() : "", late: man ? "accept" : $("#tfLate").value, grp: ($("#tfGrp") || {}).value || null,
+        parts: partsOn ? readParts(el) : null, home: (el.querySelector('input[name="tfPlace"]:checked') || {}).value === "home", day: (man ? $("#tfDay") : $("#tfPres") || {}).value || "", absent: (el.querySelector('input[name="tfAbs"]:checked') || {}).value || "flag",
+        minus: ($("#tfMinusOn") || {}).checked ? { ...tfMinus.sel } : {}, note: tfMinus.note.trim(), made };
+      const bad = checkTask(f); if (bad) return showErr({ message: bad.m });
       sv.disabled = true;
       try {
-        const atHome = (el.querySelector('input[name="tfPlace"]:checked') || {}).value === "home";
-        const absV = (el.querySelector('input[name="tfAbs"]:checked') || {}).value || "flag", presV = atHome ? ((t && t.present_day && pdStr(t)) || "") : (($("#tfPres") || {}).value || "");
-        const presChanged = !man && presV !== ((t && t.present_day && pdStr(t)) || "");
-        const partsArg = partsOn ? parts : null, partsChanged = JSON.stringify(partsArg && partsArg.map(p => [p.name, +p.max])) !== JSON.stringify(partsOf(t) && partsOf(t).map(p => [p.name, +p.max]));
-        if (t) { await rpc("update_task", { tid: t.id, ...args }); if (partsChanged) await rpc("set_task_parts", { tid: t.id, p_parts: partsArg }); if (!!t.at_home !== atHome) await rpc("set_task_place", { tid: t.id, p_home: atHome }); if (absV !== (t.absent_rule || "flag")) await rpc("set_task_absent_rule", { tid: t.id, p_rule: absV }); if (presChanged) await rpc("set_task_present_day", { tid: t.id, p_day: presV || null }); if (minusChanged) await rpc("set_task_minus", { tid: t.id, p_minus: minusArg, p_note: minusNote }); say("tasks", "حُفظ التعديل."); }
-        else { tkSel = await rpc("create_task", { cid: D.cid, ...args, p_mode: man ? "manual" : "submit" }); if (partsArg) await rpc("set_task_parts", { tid: tkSel, p_parts: partsArg }); if (atHome) await rpc("set_task_place", { tid: tkSel, p_home: true }); if (absV === "refuse") await rpc("set_task_absent_rule", { tid: tkSel, p_rule: "refuse" }); if (presChanged && presV) await rpc("set_task_present_day", { tid: tkSel, p_day: presV }); if (Object.keys(minusArg).length) await rpc("set_task_minus", { tid: tkSel, p_minus: minusArg, p_note: minusNote }); say("tasks", man ? "أُنشئ الكشف. اكتب الدرجات أمام كل طالب، أو نزّل كشف الإكسل للطباعة." : "أُضيف التكليف، وظهر للطلبة في صفحتهم."); }
-        tkForm = null; tkMode = "submit"; tfMinus.for = null; H.close(); await loadCourse();
-      } catch (e) { sv.disabled = false; showErr(e); }
+        const id = await saveTask(D.cid, f, t); if (!t) tkSel = id;
+        say("tasks", taskSaid(man, t)); tkForm = null; tkMode = "submit"; tfMinus.for = null; H.close(); await loadCourse();
+      } catch (e) { made = f.made; sv.disabled = false; showErr(e); }
     };
+  }
+  const taskSaid = (man, t) => t ? "حُفظ التعديل." : man ? "أُنشئ الكشف. اكتب الدرجات أمام كل طالب، أو نزّل كشف الإكسل للطباعة." : "أُضيف التكليف، وظهر للطلبة في صفحتهم.";
+  // أول ما ينقص التكليف: الخانة ورسالتها. تستعمله الشاشتان القديمة والجديدة.
+  function checkTask(f) {
+    if (!f.title) return { k: "title", m: "title_required" };
+    if (f.parts && f.parts.length < 2) return { k: "parts", m: "اكتب مشروعين فرعيين على الأقل، أو ألغِ التقسيم." };
+    if (f.parts && f.parts.some(p => !p.name || !(p.max > 0))) return { k: "parts", m: "اكتب اسم كل مشروع فرعي ودرجته العظمى (رقم أكبر من صفر)." };
+    if (!(f.max > 0)) return { k: "max", m: "bad_grade" };
+    if (Object.values(f.minus).some(v => !(v > 0) || v > f.max)) return { k: "minus", m: "minus_range" };
+    if (!f.man && !f.due) return { k: "due", m: "due_required" };
+    if (!f.home && !f.day) return { k: "day", m: f.man ? "المشروع في الكلية: اختر «يوم الاستلام» من التقويم ليُقارن البرنامج حضور الطلبة به." : "المشروع في الكلية: اختر «يوم طرح المشروع» من التقويم ليُقارن البرنامج حضور الطلبة به." };
+    return null;
+  }
+  // يحفظ التكليف وإعداداته، ويرسل ما تغيّر فقط. إن انقطع الحفظ بعد الإنشاء تكمل المحاولة التالية التكليف نفسه (f.made) ولا تنشئ ثانيًا.
+  async function saveTask(cid, f, t) {
+    const args = { p_title: f.title, p_details: f.man ? "" : f.details, p_max: f.max, p_due: f.man ? (f.day ? new Date(f.day + "T23:59").toISOString() : (t ? t.due_at : null)) : f.due, p_late: f.man ? "accept" : f.late, p_grp: f.grp || null };
+    let was = t || f.made; const note = Object.keys(f.minus).length ? f.note : "", list = m => JSON.stringify(Object.entries(m || {}).map(([k, v]) => [k, Number(v)]).sort()), ps = p => JSON.stringify(p && p.map(x => [x.name, +x.max]));
+    if (was) await rpc("update_task", { tid: was.id, ...args }); else was = f.made = { id: await rpc("create_task", { cid, ...args, p_mode: f.man ? "manual" : "submit" }) };
+    const tid = was.id, put = async (name, a, now) => { await rpc(name, { tid, ...a }); if (!t) Object.assign(was, now); };
+    const day = was.present_day ? pdStr(was) : "", want = f.home ? day : f.day;
+    if (ps(f.parts) !== ps(partsOf(was))) await put("set_task_parts", { p_parts: f.parts }, { parts: f.parts });
+    if (!!was.at_home !== f.home) await put("set_task_place", { p_home: f.home }, { at_home: f.home });
+    if (f.absent !== (was.absent_rule || "flag")) await put("set_task_absent_rule", { p_rule: f.absent }, { absent_rule: f.absent });
+    if (!f.man && want !== day) await put("set_task_present_day", { p_day: want || null }, { present_day: want });
+    if (list(f.minus) !== list(was.minus) || note !== (was.minus_note || "")) await put("set_task_minus", { p_minus: f.minus, p_note: note }, { minus: f.minus, minus_note: note });
+    return tid;
   }
   /* ---------- ترتيب قائمة التكليفات وتقسيمها حسب المجموعة ---------- */
   let tkLay = store.get("cm_tklay") || "cards", gbG = "all", gbQ = "", gbPend = {}, gbTimer = null, gbFull = false;
@@ -4008,7 +4031,7 @@
         } else { sum.setAttribute("aria-expanded", "false");
           removeEventListener("scroll", place, true); removeEventListener("resize", place);
           if (wrap) { if (ph && ph.parentNode) ph.replaceWith(m); else m.remove(); wrap.remove(); wrap = ph = null; } } }); });
-    el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
+    el.querySelectorAll("[data-tkedit]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkedit); if (!t) return; if (NU) return nForm(t); retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = t.id; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); });
     el.querySelectorAll("[data-tkgo]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkgo); if (!t) return; retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
   }
   function tkGqHtml(c) {
@@ -4094,7 +4117,7 @@
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
     wireTaskForm(el, null);
     const cka = $("#tkCheckAll"); if (cka) cka.onclick = () => checkAllFiles();
-    const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); };
+    const nb = $("#tkNew"); if (nb) nb.onclick = () => { if (NU) return nForm(); tkForm = "new"; tkMode = "submit"; renderTasks(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; clearTimeout(window._tkT); window._tkT=setTimeout(()=>{renderTasks(); const r2=$("#tkFindQ"); if(r2){r2.focus(); r2.setSelectionRange(r2.value.length,r2.value.length);}},250); return; renderTasks(); const r2 = $("#tkFindQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
@@ -4356,7 +4379,7 @@
       if (!t.released && noG > 0 && !(await CM.confirm(`${CM.n(noG, CM.W.student)} بلا درجة حتى الآن، وسيظهر لكل منهم «لم تُرصد لك درجة». أي درجة ترصدها بعد الإعلان تظهر لصاحبها مباشرة.`, { ok: "إعلان الدرجات", cancel: "رجوع", title: "إعلان الدرجات المرصودة؟" }))) return;
       act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { t.released = !t.released; boardAt = 0; say("tasks", t.released ? "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته." : "أُخفيت الدرجات عن الطلبة."); renderTasks(); });
     };
-    const ed = $("#tkEdit"); if (ed) ed.onclick = () => { tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
+    const ed = $("#tkEdit"); if (ed) ed.onclick = () => { if (NU) return nForm(t); tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
     const mdb = $("#tkMid"); if (mdb) mdb.onclick = () => setMid(t, !isMid(t));
     wireTaskForm(el, t);
     const dl = $("#tkDel"); if (dl) dl.onclick = () => { confirmKey = "deltask"; renderTasks(); const i = $("#tdName"); if (i) i.focus(); };

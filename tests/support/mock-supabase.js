@@ -75,6 +75,12 @@ function rpcResult(db, name, args, calls) {
       });
       return rows.length;
     }
+    case "create_task": {
+      const id = "99999999-9999-4999-8999-" + String(db.tasks.length).padStart(12, "0");
+      db.tasks.push(Object.assign({}, db.tasks[0], { id, course_id: args.cid, title: args.p_title, details: args.p_details, max_grade: args.p_max, due_at: args.p_due || new Date().toISOString(), late: args.p_late, grp: args.p_grp, mode: args.p_mode, created_at: new Date().toISOString(), parts: null }));
+      return id;
+    }
+    case "update_task": { const t = db.tasks.find(x => x.id === args.tid); if (t) Object.assign(t, { title: args.p_title, details: args.p_details, max_grade: args.p_max, late: args.p_late, grp: args.p_grp }, args.p_due ? { due_at: args.p_due } : {}); return null; }
     case "task_reject": return (args.codes || []).length;
     default: return null;
   }

@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b439">');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b440">');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -50,6 +50,14 @@
     fingerprint: "M482.13-783.52q107.44 0 202.65 46.28Q780-690.96 842.43-604.39q4.7 7.26 3.64 12.8-1.07 5.55-5.77 9.68-4.69 4.13-11.17 3.85-6.48-.29-11.04-7.55-57.31-80.3-146.55-123.45-89.24-43.16-189.41-43.72-100.74 0-188.76 43.37t-145.2 124.37q-5.69 7.26-11.73 8.54-6.05 1.28-11.18-1.85-5.69-2.56-6.54-9.04-.85-6.48 1.71-11.61 61.44-88.26 157-136.39 95.57-48.13 204.7-48.13Zm0 97.13q136 0 232.65 91.41T811.43-371q0 48.26-34.56 82.52-34.57 34.26-84.26 34.26-50.7 0-86.26-33.41-35.57-33.41-35.57-81.11 0-36.74-25.95-62.17-25.96-25.44-62.7-25.44-36.17 0-62.63 25.44-26.46 25.43-26.46 62.17 0 102.87 60.18 172.65 60.17 69.79 160.95 94.96 7.7 1.43 10.05 6.41 2.35 4.98 1.35 10.68-1.57 6.69-5.98 9.82-4.42 3.13-13.37 1.13Q495.3-97.96 428.8-177.5q-66.5-79.54-66.5-191.24 0-49.26 35.07-83.52 35.06-34.26 84.76-34.26t85.04 33.41q35.35 33.41 35.35 82.11 0 36.3 26.68 61.17 26.67 24.87 63.41 24.87 35.74 0 61.69-24.87 25.96-24.87 25.96-61.17 0-119.61-87.83-200.63-87.82-81.02-210.86-81.02-123.05 0-210.31 82.15T184-368.17q0 31.34 5.5 68.43t20.67 77.61q2.57 7.83.29 12.3-2.29 4.48-7.55 7.05-6.26 2.56-12.74 1-6.47-1.57-9.6-9.96-11.31-32.91-18.81-72.98-7.5-40.06-7.5-84.02 0-130.13 97.15-223.89 97.16-93.76 230.72-93.76Zm0-197q65.57 0 128.63 15.72 63.07 15.71 120.63 45.84 7.26 3.13 8.33 9.4 1.06 6.26-1.5 10.95-3.13 4.7-8.61 7.55-5.48 2.84-12.18-.85-54.43-27-114.15-42.22-59.71-15.22-121.15-15.22-62 0-121 14.22t-113 43.22q-7.83 3.69-12.59 1.91t-7.89-6.48q-2.56-3.13-2-10.24.57-7.11 5.83-9.67 57.56-32.7 121.76-48.41 64.19-15.72 128.89-15.72Zm0 297.43q92.57 0 159.07 62.42 66.5 62.41 66.5 152.54 0 7.83-3.63 12.59-3.64 4.76-11.46 4.76-8.39 0-12.52-4.76-4.13-4.76-4.13-12.59 0-78.17-57.11-131.48-57.11-53.3-136.72-53.3t-136 54.43q-56.39 54.44-56.39 132.61 0 82.17 26.96 141.89 26.95 59.72 84.39 119.15 5.69 5.7 5.48 11.18-.22 5.48-3.79 9.61-3.69 4.82-11.58 5.48-7.9.65-13.59-6.05-58-59.43-88.52-127.41-30.52-67.98-30.52-153.85 0-90.69 65.21-153.96 65.22-63.26 158.35-63.26Zm-.43 198.87q7.26 0 11.17 4.7 3.91 4.69 3.91 11.96 0 84.95 58.37 133.78 58.37 48.82 137.5 48.82 9.13 0 21.26-1.56 12.13-1.57 24-2.44 6.7-.43 11.11 3.48 4.42 3.92 4.28 8.61.44 6.26-2.19 10.11-2.63 3.85-8.2 5.41-15.74 5-29.8 5.79-14.07.78-20.46.78-93.08 0-159.56-57.37t-66.48-155.41q0-7.27 3.91-11.96 3.91-4.7 11.18-4.7Z",
     play_arrow: "M305.87-177v-612l480.7 306-480.7 306Zm79.22-306Zm0 161.39L639.39-483l-254.3-161.39v322.78Z",
     keyboard_arrow_up: "m480-540.43-197 197L226.43-400 480-653.57 733.57-400 677-343.43l-197-197Z",
+    rocket_launch: "m191.52-564.57 95.83 41.05q16.3-30.92 34.26-61.96 17.95-31.04 37.56-59.65l-72.78-14.3-94.87 94.86Zm159.65 88.35 129.05 129.61q60.39-29.39 108.13-60.41 47.74-31.02 78.17-61.46 78.74-79.3 116.18-160.91 37.43-81.61 42.13-191.44-109.83 4.7-191.44 42.13-81.61 37.44-160.35 116.18-30.43 30.43-61.45 78.17-31.02 47.74-60.42 108.13Zm214.66-152q0-28.08 19.43-47.24 19.44-19.15 47.24-19.15t46.96 19.15q19.15 19.16 19.15 47.24 0 28.09-19.15 47.24-19.16 19.15-46.96 19.15t-47.24-19.15q-19.43-19.15-19.43-47.24Zm2.17 440.7 95.43-94.87-14.3-72.78q-28.61 19.61-59.65 37.84-31.04 18.24-61.96 33.98L568-187.52Zm338.44-714.35q7.87 152.96-36.55 269.48-44.41 116.52-142.28 214.96-2.13 1.56-4.26 3.97-2.13 2.42-3.7 3.98l22 111.13q4.13 20.09-2.06 38.89-6.2 18.81-20.59 33.2L541.78-48.04l-94.04-218.92-176.78-176.78-218.92-94.04L230.82-715q14.4-14.39 32.92-20.59 18.52-6.19 38.61-2.06l111.13 22q1.56-1.57 3.69-2.92 2.13-1.34 4.26-2.91 98.44-99 215.24-143.63 116.81-44.63 269.77-36.76ZM131.48-322.74q39.52-39.52 95.11-39.74 55.58-.22 94.54 38.74 38.39 38.39 38.17 94.26-.21 55.87-39.17 94.83-29.96 29.96-92.65 49.22-62.7 19.26-175.66 32 12.74-112.96 31.5-176.44 18.77-63.48 48.16-92.87Zm56.13 56.57q-13.44 14.43-22.46 41.91-9.02 27.48-17.02 74.09 46.61-8 74.09-17.59 27.48-9.59 41.34-23.02 17.31-14.74 17.24-37.42-.06-22.67-15.8-39.97-17.3-15.74-39.98-15.24-22.67.5-37.41 17.24Z",
+    add_to_drive: "M261.17-184.52h210L323.65-440.39H223.7l-55.74 96.17q-13.87 23.86-14.16 52.32-.28 28.47 14.11 53.24 13.82 25.33 39.05 39.73 25.23 14.41 54.21 14.41Zm219.4-144.74 64.3-111.13H414.7l65.87 111.13ZM269-519.61h321.61l49.48-85.52-67.31-116.74q-14.43-24.3-38.95-38.96-24.51-14.65-53.93-14.65-28.82 0-53.53 14.15-24.72 14.16-39.59 39.46L269-519.61Zm250.65 413.74H261.17q-50.47 0-94.13-24.87-43.67-24.86-68.14-68.47-25.6-43.82-25.6-92.98 0-49.17 25.26-92.64l219.83-376.65q25.7-43.26 68.24-68.24 42.54-24.98 92.87-24.98 50.33 0 93.52 25.07 43.19 25.06 68.19 68.36l185.44 317.49q-22.51-4.63-46.51-5.23-24.01-.6-46.1 3.66l-48.21-82.13-83.44 144.96q-43.46 36.93-68.44 89.42-24.99 52.49-24.99 114.67 0 18.6 2.56 37.02 2.57 18.41 8.13 35.54Zm223.74 80v-120h-120v-70.74h120v-120h71.31v120h120v70.74h-120v120h-71.31Zm-57.56-501.61Z",
+    edit_note: "M145.87-378.91v-79.22H471.3v79.22H145.87Zm0-178v-79.22h489.22v79.22H145.87Zm0-178v-79.79h489.22v79.79H145.87Zm371.87 589.04v-134.87L741-503q10.2-10.5 22.67-15.16 12.48-4.67 25.55-4.67 13.13 0 25.85 5.35t22.8 15.48l37 37q10.03 10.13 14.93 22.64t4.9 25.01q0 13.26-5.35 26.18-5.35 12.91-15.39 23.04L652.61-145.87H517.74Zm308.48-271.48-37-37 37 37Zm-240 203h38l119.3-120.17-18-19.07-19-18.06-120.3 119.17v38.13Zm139.3-139.3-19-18 37 37-18-19Z",
+    check_circle: "m419.87-289.52 289.22-289.22-57.31-56.87L419.87-403.7 304.96-518.61l-56.31 56.87 171.22 172.22Zm60.21 223.65q-85.47 0-161.01-32.39-75.53-32.4-131.97-88.84-56.44-56.44-88.84-131.89-32.39-75.46-32.39-160.93 0-86.47 32.39-162.01 32.4-75.53 88.75-131.5t131.85-88.62q75.5-32.65 161.01-32.65 86.52 0 162.12 32.61 75.61 32.6 131.53 88.5 55.93 55.89 88.55 131.45Q894.7-566.58 894.7-480q0 85.55-32.65 161.07-32.65 75.53-88.62 131.9-55.97 56.37-131.42 88.77-75.46 32.39-161.93 32.39Zm-.08-79.22q139.74 0 237.33-97.73 97.58-97.73 97.58-237.18 0-139.74-97.58-237.33-97.59-97.58-237.61-97.58-139.02 0-236.83 97.58-97.8 97.59-97.8 237.61 0 139.02 97.73 236.83 97.73 97.8 237.18 97.8ZM480-480Z",
+    radio_button_unchecked: "M480.08-65.87q-85.47 0-161.01-32.39-75.53-32.4-131.97-88.84-56.44-56.44-88.84-131.89-32.39-75.46-32.39-160.93 0-86.47 32.39-162.01 32.4-75.53 88.75-131.5t131.85-88.62q75.5-32.65 161.01-32.65 86.52 0 162.12 32.61 75.61 32.6 131.53 88.5 55.93 55.89 88.55 131.45Q894.7-566.58 894.7-480q0 85.55-32.65 161.07-32.65 75.53-88.62 131.9-55.97 56.37-131.42 88.77-75.46 32.39-161.93 32.39Zm-.08-79.22q139.74 0 237.33-97.73 97.58-97.73 97.58-237.18 0-139.74-97.58-237.33-97.59-97.58-237.61-97.58-139.02 0-236.83 97.58-97.8 97.59-97.8 237.61 0 139.02 97.73 236.83 97.73 97.8 237.18 97.8Z",
+    link: "M443.78-265.87H280q-89.28 0-151.71-62.41-62.42-62.41-62.42-151.68 0-89.26 62.42-152Q190.72-694.7 280-694.7h163.78v79.79H280.24q-56.74 0-95.94 39.07-39.21 39.07-39.21 95.6 0 56.54 39.21 95.85 39.2 39.3 95.94 39.3h163.54v79.22ZM315.39-446.61v-66.78h329.22v66.78H315.39Zm200.83 180.74v-79.22h163.54q56.74 0 95.94-39.07 39.21-39.07 39.21-95.6 0-56.54-39.21-95.85-39.2-39.3-95.94-39.3H516.22v-79.79H680q89.28 0 151.99 62.7 62.71 62.69 62.71 151.96 0 89.26-62.71 151.71-62.71 62.46-151.99 62.46H516.22Z",
+    photo_library: "M354.61-386.61h391l-127-171-103 135-68-87-93 123ZM274.7-195.48q-32.51 0-55.87-23.35-23.35-23.36-23.35-55.87v-549.82q0-32.74 23.35-56.26 23.36-23.53 55.87-23.53h549.82q32.74 0 56.26 23.53 23.53 23.52 23.53 56.26v549.82q0 32.51-23.53 55.87-23.52 23.35-56.26 23.35H274.7Zm0-79.22h549.82v-549.82H274.7v549.82ZM135.48-55.69q-32.74 0-56.26-23.53-23.53-23.52-23.53-56.26v-629.04h79.79v629.04h629.04v79.79H135.48ZM274.7-824.52v549.82-549.82Z",
+    delete: "M256.48-105.87q-33.49 0-56.64-22.98t-23.15-56.24v-560.39h-50.6v-79.22h212.3v-40.17h282.65v40.17h212.87v79.22h-50.6v560.39q0 32.51-23.53 55.87-23.52 23.35-56.26 23.35H256.48Zm447.04-639.61H256.48v560.39h447.04v-560.39ZM359.65-266.57h69.61v-399h-69.61v399Zm171.09 0h70.17v-399h-70.17v399ZM256.48-745.48v560.39-560.39Z",
     person_check: "M714.44-479.87 582.35-613.52l55.56-55.57 76.53 75.96 156.99-157 56.14 56.57-213.13 213.69ZM239-534.19q-45.96-45.84-45.96-118.17 0-72.34 45.96-118.29 45.96-45.96 118.46-45.96t118.45 45.96q45.96 45.95 45.96 118.29 0 72.33-45.96 118.17t-118.46 45.84q-72.49 0-118.45-45.84ZM23.04-138.52v-109.26q0-39.13 19.87-70.62 19.88-31.5 56.05-47.82 76.13-33.56 136.3-47.35 60.17-13.78 122.48-13.78 62.26 0 121.96 13.78 59.69 13.79 135.26 47.35 36.58 16.6 56.75 47.64 20.16 31.03 20.16 70.77v109.29H23.04Zm79.79-79.22h509.82v-27.78q0-15.64-9-29.84t-24-21.03q-68.74-31.31-116.32-41.24-47.59-9.93-105.87-9.93-57.16 0-106.09 9.93-48.94 9.93-116.54 41.24-15.57 6.75-23.79 20.98-8.21 14.22-8.21 29.89v27.78Zm315.71-373.92q24.11-24.09 24.11-61.1 0-37.02-24.09-60.83-24.09-23.8-61.11-23.8-37.02 0-60.82 23.82-23.8 23.83-23.8 60.85t23.78 61.09q23.78 24.06 60.8 24.06 37.02 0 61.13-24.09Zm-60.8 309.01Zm0-369.83Z"
   };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -109,18 +117,43 @@
   const stack = []; let own = 0, wait = null;
   window.addEventListener("popstate", e => {
     if (own) { own--; e.stopImmediatePropagation(); const w = wait; wait = null; if (w) w(); return; }
-    const d = stack[stack.length - 1]; if (d && !(e.state && e.state.nuDlg === stack.length)) { e.stopImmediatePropagation(); d.drop(); }
+    const d = stack[stack.length - 1]; if (!d || (e.state && e.state.nuDlg === stack.length)) return; e.stopImmediatePropagation();
+    if (d.held && d.held()) { mark(); d.leave(); } else d.drop();
   });
+  const mark = () => { try { history.pushState(Object.assign({}, history.state, { nuDlg: stack.length }), ""); } catch (e) {} };
+  // طبقة فوق الشاشة: تُفتح، وتُغلق مرة واحدة، ويعود التركيز إلى ما فتحها
+  const layer = (el, onClose) => {
+    const from = D.activeElement; let shut = null;
+    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); };
+    const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
+    const me = { el, close, drop, leave: close, open() { D.body.append(el); el.showModal(); stack.push(me); mark(); } };
+    el.addEventListener("cancel", e => { e.preventDefault(); me.leave(); });
+    return me;
+  };
+  /* صفحة كاملة فوق الشاشة. على الأكبر من الهاتف تترك الشريط الجانبي ظاهرًا، والضغط عليه يغلقها ثم ينفّذ.
+     o: {cls, label, small: نافذة في المنتصف, dirty(): فيها كلام لم يُحفظ، onClose} */
+  HX.page = o => {
+    const el = D.createElement("dialog"); el.className = "nu-page " + (o.cls || "") + (o.small ? " sm" : ""); el.setAttribute("aria-label", o.label);
+    const me = layer(el, () => { window.removeEventListener("resize", place); if (o.onClose) o.onClose(); }); let asking = false;
+    const place = () => { const n = D.querySelector(".nu-nav"), r = n && n.getBoundingClientRect(), side = !o.small && r && r.height > innerHeight * .6; el.toggleAttribute("data-side", !!side); if (side) { const right = r.left > innerWidth / 2; el.style.setProperty("--pl", (right ? 8 : r.right) + "px"); el.style.setProperty("--pr", (right ? innerWidth - r.left : 8) + "px"); } };
+    me.held = () => !!(o.dirty && o.dirty());
+    me.leave = then => {
+      if (o.busy && o.busy()) return; const go = () => me.close().then(() => { if (then) then(); });
+      if (!me.held()) return go(); if (asking) return; asking = true;
+      HX.dialog({ title: "هل تتجاهل ما كتبته؟", body: "<p>لم يُحفظ شيء بعد. إن خرجت الآن يضيع ما كتبته.</p>", onClose: () => { asking = false; }, actions: [{ t: "أكمل الكتابة", primary: 1 }, { t: "تجاهل ما كتبته", danger: 1, done: go }] });
+    };
+    el.addEventListener("click", e => {
+      if (e.target !== el) return; const r = el.getBoundingClientRect(), x = e.clientX, y = e.clientY; if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return;
+      me.leave(o.small ? null : () => { const h = D.elementFromPoint(x, y), b = h && h.closest(".nu-nav a,.nu-nav button"); if (b) b.click(); });
+    });
+    window.addEventListener("resize", place); place(); me.open(); return me;
+  };
   HX.dialog = o => {
     const el = D.createElement("dialog"), id = "nud" + Date.now().toString(36); el.className = "nu-dlg"; el.setAttribute("aria-labelledby", id);
-    const acts = o.actions || [], from = D.activeElement; let shut = null;
+    const acts = o.actions || [], me = layer(el, o.onClose), close = me.close;
     put(el, `<div class="nu-dlg-in"><header><h2 id="${id}">${esc(o.title)}</h2><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></header><div class="nu-dlg-b">${typeof o.body === "string" ? o.body : ""}</div><p class="nu-err" role="alert" hidden></p>${acts.length ? `<footer>${acts.map((a, i) => `<button type="button" class="nu-b${a.primary ? " pri" : ""}${a.danger ? " dng" : ""}" data-i="${i}">${esc(a.t)}</button>`).join("")}</footer>` : ""}</div>`);
     if (o.body && typeof o.body !== "string") el.querySelector(".nu-dlg-b").append(o.body);
     const err = el.querySelector(".nu-err");
-    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (o.onClose) o.onClose(); };
-    const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
-    const me = { el, close, drop };
-    el.addEventListener("cancel", e => { e.preventDefault(); close(); });
     el.addEventListener("click", async e => {
       if (e.target === el) { if (![...el.querySelectorAll("input,textarea")].some(i => i.value && i.value !== i.defaultValue)) close(); return; }
       if (e.target.closest("[data-x]")) return void close();
@@ -130,8 +163,7 @@
       if (ok === false) { delete el.dataset.busy; b.removeAttribute("aria-busy"); el.querySelectorAll("footer button").forEach(x => x.disabled = false); return; }
       await close(); if (a.done) a.done();
     });
-    D.body.append(el); el.showModal(); stack.push(me);
-    try { history.pushState(Object.assign({}, history.state, { nuDlg: stack.length }), ""); } catch (e) {}
+    me.open();
     const f = el.querySelector("[autofocus],.nu-dlg-b input,.nu-dlg-b textarea"); if (f && !matchMedia("(hover:none)").matches) f.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
     return me;
   };
@@ -144,18 +176,13 @@
     ["abs", /غياب|absen/], ["qr", /سجل.*حضور|حضور|رمز|qr|attend/], ["grades", /درجات|درجه|نتيج|grade|mark/], ["tasks", /تصحيح|صحح|تكليف|واجب|رصد|assignment/], ["students", /طلب[هة]|طالب|student/], ["team", /فريق|معيد|team/], ["courses", /مواد|ماده|مقرر|course/], ["home", /اليوم|رئيسي|home|today/]];
   HX.route = (t, allow) => { const n = norm(t), r = ROUTES.find(([k, re]) => (!allow || allow.includes(k)) && re.test(n)); return r ? r[0] : null; };
   HX.hader = o => {
-    const el = D.createElement("dialog"), from = D.activeElement; let shut = false; el.className = "nu-hader"; el.setAttribute("aria-label", "المساعد حاضر");
+    const el = D.createElement("dialog"), me = layer(el), close = me.close; el.className = "nu-hader"; el.setAttribute("aria-label", "المساعد حاضر");
     const hi = CM.lang === "en" ? `Hello${o.name ? " \u2068" + o.name + "\u2069" : ""}. What do you need?` : `أهلًا${o.name ? " " + o.name : ""}. ماذا تحتاج الآن؟`;
     put(el, `<img class="nu-hd-r" src="hx/hader-talk.webp" width="430" height="673" alt=""><div class="nu-hd-in"><span class="nu-hd-tag" aria-hidden="true"><i>${MARK}<b data-keep>${CM.lang === "en" ? "Hadir" : "حاضر"}</b></i></span><div class="nu-hd-h"><p class="nu-hd-t" role="status">${esc(hi)}</p><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></div><div class="nu-hd-a">${o.tips.map((a, i) => `<button type="button" class="nu-b" data-i="${i}">${esc(a.t)}</button>`).join("")}</div><form class="nu-hd-q"><input type="text" aria-label="اكتب ما تحتاجه" placeholder="اكتب ما تحتاجه…" enterkeyhint="go" autocomplete="off"><button class="nu-b pri">اسأل</button></form></div>`);
-    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} };
-    const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
-    const me = { el, close, drop };
     const go = k => close().then(() => o.go(k));
-    el.addEventListener("cancel", e => { e.preventDefault(); close(); });
     el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-x]")) return void close(); const b = e.target.closest("[data-i]"); if (b) go(o.tips[+b.dataset.i].go); });
     el.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const i = el.querySelector("input"), k = HX.route(i.value, o.keys); if (!i.value.trim()) return i.focus(); if (k) return void go(k); el.querySelector(".nu-hd-t").textContent = o.can; i.select(); });
-    D.body.append(el); el.showModal(); stack.push(me);
-    try { history.pushState(Object.assign({}, history.state, { nuDlg: stack.length }), ""); } catch (e) {}
+    me.open();
     const f = el.querySelector("input"); if (!matchMedia("(hover:none)").matches) f.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
     return me;
   };
@@ -165,18 +192,19 @@
   /* ---------- التقويم: الأسبوع من السبت، ونقطة تحت أيام المحاضرات ---------- */
   HX.calendar = o => {
     const el = D.createElement("div"), key = d => d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
-    const min = key(o.min || new Date()), lec = new Set((o.lectures || []).map(key)); let val = o.value || new Date(), y = val.getFullYear(), m = val.getMonth();
+    const min = key(o.min || new Date()), lec = new Set((o.lectures || []).map(key)); let val = o.value || null; const at = val || new Date(); let y = at.getFullYear(), m = at.getMonth();
     const loc = () => (window.CM && CM.LOC) || "ar-EG-u-nu-latn";
     const draw = () => {
       const lead = (new Date(y, m, 1).getDay() + 1) % 7, n = new Date(y, m + 1, 0).getDate(), wd = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 7 + i));
-      const first = key(new Date(y, m, 1)) <= min;
+      const first = !o.past && key(new Date(y, m, 1)) <= min, now = key(new Date());
       put(el, `<div class="nu-cal"><div class="nu-cal-h"><button type="button" class="nu-ib" data-m="-1" aria-label="الشهر السابق" ${first ? "disabled" : ""}>${icon("chevron_right", "dir")}</button><b aria-live="polite">${new Date(y, m, 1).toLocaleDateString(loc(), { month: "long", year: "numeric" })}</b><button type="button" class="nu-ib" data-m="1" aria-label="الشهر التالي">${icon("chevron_left", "dir")}</button></div>
-        <div class="nu-cal-g">${wd.map(d => `<small>${d.toLocaleDateString(loc(), { weekday: "narrow" })}</small>`).join("")}${"<i></i>".repeat(lead)}${Array.from({ length: n }, (_, i) => { const d = new Date(y, m, i + 1), k = key(d); return `<button type="button" data-day="${i + 1}" class="${lec.has(k) ? "lec" : ""}" aria-pressed="${k === key(val)}" aria-label="${d.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}${lec.has(k) ? "، يوم محاضرة" : ""}" ${k < min ? "disabled" : ""}>${i + 1}</button>`; }).join("")}</div>${lec.size ? `<p class="nu-cal-n">النقطة تعني يوم محاضرة</p>` : ""}</div>`);
+        <div class="nu-cal-g">${wd.map(d => `<small>${d.toLocaleDateString(loc(), { weekday: "narrow" })}</small>`).join("")}${"<i></i>".repeat(lead)}${Array.from({ length: n }, (_, i) => { const d = new Date(y, m, i + 1), k = key(d); return `<button type="button" data-day="${i + 1}" class="${lec.has(k) ? (k < now ? "lec was" : "lec") : ""}${k === now ? " tdy" : ""}" aria-pressed="${!!val && k === key(val)}" aria-label="${d.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}${lec.has(k) ? "، يوم محاضرة" : ""}" ${!o.past && k < min ? "disabled" : ""}>${i + 1}</button>`; }).join("")}</div>${lec.size ? `<p class="nu-cal-n"><span class="was">محاضرة سابقة</span><span class="lec">محاضرة قادمة</span><span>الموعد المختار</span></p>` : ""}</div>`);
     };
     el.addEventListener("click", e => {
       const s = e.target.closest("[data-m]"); if (s) { const d = new Date(y, m + +s.dataset.m, 1); y = d.getFullYear(); m = d.getMonth(); draw(); const b = el.querySelector(`[data-m="${s.dataset.m}"]`); if (b && !b.disabled) b.focus(); return; }
       const b = e.target.closest("[data-day]"); if (b) { val = new Date(y, m, +b.dataset.day); draw(); el.querySelector(`[data-day="${b.dataset.day}"]`).focus(); o.onPick(new Date(val)); }
     });
+    el.pick = d => { val = d; y = d.getFullYear(); m = d.getMonth(); draw(); };
     draw(); return el;
   };
 
@@ -191,6 +219,7 @@
     const end = () => { if (x0 == null) return; x0 = null; b.style.transition = ""; if (dx > max() * .85) fire(); else b.style.transform = ""; };
     b.addEventListener("pointerup", end); b.addEventListener("pointercancel", () => { dx = 0; end(); });
     b.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fire(); } });
+    b.addEventListener("click", e => { if (e.detail === 0) fire(); });   // قارئ الشاشة يضغط ولا يسحب
     return { reset() { done = false; tr.classList.remove("ok"); b.style.transform = ""; } };
   };
 })();

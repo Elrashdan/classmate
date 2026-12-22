@@ -86,7 +86,7 @@ for (const [size, viewport] of Object.entries(SIZES)) test(`${size}: every contr
 });
 test("computer: a new assignment starts from the list", async () => {
   const s = await list(SIZES.desktop);
-  try { await s.page.locator('.hxt [data-sgo="new"]').click(); await s.page.waitForSelector('.sht.on[data-pop="tkform"]'); } finally { await s.close(); }
+  try { await s.page.locator('.hxt [data-sgo="new"]').click(); await s.page.waitForSelector(".hxf [data-k=title]"); } finally { await s.close(); }
 });
 test("tablet: the round button never sits on the save bar", async () => {
   const s = await list(SIZES.tablet);

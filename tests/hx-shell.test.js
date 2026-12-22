@@ -57,8 +57,8 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
   const s = await staff(SIZES[size]);
   try {
     const tap = async name => { await go(s.page, { v: "courses" }); await s.page.waitForTimeout(350); await s.page.locator(".nu-fab > button").click(); await s.page.locator(".nu-fab a", { hasText: name }).click(); };
-    await tap("تكليف جديد"); await s.page.waitForSelector('.sht.on[data-pop="tkform"]'); assert.equal(await s.page.locator("#tfTitle").isVisible(), true);
-    await s.page.locator("#tfCancel").click(); await s.page.waitForTimeout(300);
+    await tap("تكليف جديد"); await s.page.waitForSelector(".hxf [data-k=title]");
+    await s.page.locator(".hxf [data-close]").click(); await s.page.waitForTimeout(300);
     await tap("ابدأ محاضرة"); await s.page.waitForFunction(() => { const p = document.querySelector("#sessionArea"); return p && p.offsetParent && /ابدأ المحاضرة/.test(p.textContent); });
     await tap("طلبات الطلبة"); await s.page.waitForFunction(() => { const p = document.querySelector("#tasksPanel"); return p && p.offsetParent && p.dataset.q === "req"; });
     await tap("اسأل حاضر"); await s.page.waitForSelector(".nu-hader[open]");
@@ -198,10 +198,10 @@ test("a chosen option and the helper's field are readable, and assignment and gr
     const c = getComputedStyle(e); let bg = c.backgroundColor, p = e; while (n(bg)[3] !== undefined && n(bg)[3] < .5) bg = getComputedStyle(p = p.parentElement).backgroundColor; const [a, b] = [L(c.color), L(bg)].sort((x, y) => y - x); return (a + .05) / (b + .05); }, sel);
   try {
     await go(s.page, { v: "course", t: "tasks" }); await s.page.waitForTimeout(500);
-    await s.page.locator("button:visible,a:visible", { hasText: "تكليف جديد" }).first().click(); await s.page.waitForSelector(".tk-sf .modepick button[aria-checked=true]");
-    for (const q of [".tk-sf .modepick button[aria-checked=true]", ".tk-sf fieldset.place label:has(input:checked)"]) assert.ok(await ratio(q) >= 4.5, q + " " + await ratio(q));
+    await s.page.locator("button:visible,a:visible", { hasText: "تكليف جديد" }).first().click(); await s.page.waitForSelector(".hxf:not([data-wait]) [data-k=title]");
+    for (const q of [".hxf [data-type][aria-pressed=true]", ".hxf [data-place][aria-pressed=true]", ".hxf .hxf-l"]) assert.ok(await ratio(q) >= 4.5, q + " " + await ratio(q));
     const grey = q => s.page.evaluate(q => getComputedStyle(document.querySelector(q)).backgroundColor, q);
-    assert.equal(await grey(".tk-sf input:not([type=radio]):not([type=checkbox])"), "rgb(236, 234, 227)");
+    assert.equal(await grey(".hxf [data-k=title]"), "rgb(236, 234, 227)");
     await s.page.keyboard.press("Escape"); await go(s.page, { v: "course", t: "tasks", tk: "22222222-2222-4222-8222-222222222221" }); await s.page.waitForSelector("input.gin");
     assert.equal(await grey("input.gin"), "rgb(236, 234, 227)");
     await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); assert.ok(await ratio(".nu-hader input") >= 4.5);

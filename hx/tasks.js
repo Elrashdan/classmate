@@ -32,10 +32,13 @@
     return k === 0 ? "اليوم " + h : k === 1 ? "غدًا " + h : k === -1 ? "أمس" : new Date(d).toLocaleDateString(CM.LOC, { weekday: "short", day: "numeric", month: "short" }); };
   const kind = r => r.parts && r.parts.length ? "مقسّم إلى أجزاء" : r.mode === "submit" ? "يُسلَّم من التطبيق" : "رصد يدوي";
   const course = id => C.courses().find(c => c.id === id) || {};
-  const rows = () => S.data ? HXT.sort(HXT.build(S.data.tasks, S.data.subs, C.waiting("appeal"), C.waiting("petition"), Date.now(), S.data.en)).filter(r => !S.cid || r.cid === S.cid) : [];
+  const rows = () => S.data ? HXT.sort(HXT.build(S.data.tasks, S.data.subs, C.waiting("appeal"), C.waiting("petition"), Date.now(), S.data.en)).filter(r => !S.cid || r.cid === S.cid).sort((a, b) => (b.id === S.fresh) - (a.id === S.fresh)) : [];
 
   HXT.reset = () => { S.data = null; S.det = null; S.err = ""; S.at = 0; };
   HXT.stale = () => { S.at = 0; if (!HXT.dirty()) S.det = null; };
+  HXT.course = () => S.cid;
+  // تكليف أُنشئ الآن: يظهر أول القائمة إلى أن يفتح الشخص غيره أو يغيّر التصفية
+  HXT.fresh = id => { HXT.reset(); S.tab = "all"; S.cid = ""; S.f = "all"; S.fresh = id; };
   HXT.dirty = () => Object.keys(S.edits).length;
   async function load() {
     if (S.busy) return; S.busy = true; S.err = ""; const ids = C.courses().map(c => c.id), me = ++seq;
@@ -106,7 +109,7 @@
     C = ctx; const el = document.getElementById("hxt"); if (!el) return; if (S.cid && !C.courses().some(c => c.id === S.cid)) S.cid = "";
     HXT.draw(); if (C.courses().length && (!S.data || Date.now() - S.at > 30000)) load();
     el.onclick = e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset, all = rows(), r = all.find(x => x.id === (d.row || S.sel));
-      if (d.tab) return leave(() => { S.tab = d.tab; HXT.draw(); });
+      if (d.tab) return leave(() => { S.tab = d.tab; S.fresh = ""; HXT.draw(); });
       if (d.row) { if (!wide()) return C.openTask(r.cid, r.id); if (d.row !== S.sel) leave(() => { S.sel = d.row; S.f = "all"; S.det = null; HXT.draw(); }); return; }
       if ("reqs" in d) return leave(() => C.openRequests(((all.filter(x => x.appeals + x.petitions).sort((a, b2) => b2.appeals + b2.petitions - a.appeals - a.petitions)[0]) || {}).cid || S.cid));
       if ("reload" in d) { S.err = ""; HXT.draw(); return load(); } if ("again" in d) { S.det = null; return HXT.draw(); }
