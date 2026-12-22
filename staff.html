@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b435"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b436"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -64,7 +64,7 @@
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b433"></script>
+<script src="hd.js?v=b436"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -748,8 +748,9 @@
   function navMark() {
     try {
       const st = { v: view, t: view === "course" ? ctab : null, tk: view === "course" && ctab === "tasks" && tkSel ? String(tkSel) : null }, cur = history.state;
+      if (NU && view === "course") st.sv = sview;
       if (!cur || cur.v === undefined) history.replaceState(st, "");
-      else if (cur.v !== st.v || cur.t !== st.t || (cur.tk || null) !== st.tk) history.pushState(st, "");
+      else if (cur.v !== st.v || cur.t !== st.t || (cur.tk || null) !== st.tk || (NU && (cur.sv || "") !== (st.sv || ""))) history.pushState(st, "");
     } catch (e) {}
   }
   /* b305: فتح تكليف أو تصحيح من «التصحيح» أو الرئيسية أو التنبيهات بيفتكر الشاشة اللي جه منها ومكانه فيها،
@@ -778,6 +779,7 @@
     closeFpop(); const was = view; view = s.v;
     const rp = retV && retV.v === s.v ? retV : null; if (rp) { retV = null; sview = rp.sv; tkSel = null; } else if (s.v !== "course") retV = null;
     if (s.t) { ctab = s.t; store.set("cm_tab", ctab); }
+    if (NU && s.v === "course" && s.sv) sview = s.sv;
     if (!rp && s.v === "course" && String(ntk || "") !== String(tkSel || "")) { tkSel = ntk; tkForm = null; tkEdits = {}; gimp = null; if (ntk) { tkFilter = "all"; tkQ = ""; } }
     if ((was === "admin" || was === "timetable") && view === "course") loadCourse().catch(showErr);
     else { if (view === "admin" || view === "timetable") stopLoops(); render(); }
@@ -1558,13 +1560,20 @@
   /* حاضرو (التصميم الجديد): الإطار المشترك لصفحة المحاضر: القائمة الجانبية + الشريط العلوي + قائمة الحساب */
   let sview = "home", shellCid = null, pgCache = {}, pgKept = {}, pgCacheD = null, navOnly = false, pgRestored = false;   // القسم المفتوح في القائمة الجانبية + المادة التي بُني الهيكل الحالي عليها
   const VTT = { home: "", courses: "موادي", course: "موادي", grade: "التصحيح", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
-  function sNavOn() { return view === "course" ? (ctab === "live" && (sview === "live" || (D && running())) ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
+  const NU = !!(window.HX && HX.on); if (NU) HX.errText = errText;
+  // الشكل الجديد: شاشات تُفتح من الشريط مباشرة (بلا «رجوع» ولا أقسام المادة فوقها)، وكل واحدة منها قسم في المادة المختارة
+  const NTOP = { live: "live", grade: "tasks", students: "students", warnings: "report", team: "team" };
+  const nTop = () => NU && view === "course" && !retV && !tkSel && !tkStu && NTOP[sview] === ctab;
+  function nNavOn() { if (view !== "course") return view === "timetable" ? "tt" : view === "profile" ? "" : view === "grade" ? "tasks" : view === "admin" && atab === "research" && me.role === "admin" ? "research" : view;
+    const k = { live: "live", tasks: "tasks", students: "students", report: "warnings", team: "team" }[ctab] || "courses"; return innerWidth < 600 && !["live", "tasks"].includes(k) ? "courses" : k; }
+  function sNavOn() { if (NU) return nNavOn(); return view === "course" ? (ctab === "live" && (sview === "live" || (D && running())) ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
   const RETT = { home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   /* b310: زر «ابدأ محاضرة» في الشريط يفتح شاشة المحاضرة نفسها، لا صفحة المادة تحت «موادي» */
   function liveMode() { return view === "course" && sview === "live" && ctab === "live"; }
   function sTitle(c) {
     if (view === "home") return dhHiHtml(c);
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
+    if (c && nTop()) return { title: { grade: "التكليفات", students: "الطلبة", warnings: "الإنذارات والتقرير", team: "الفريق" }[sview] || "", sub: esc(c.name), back: 0 };
     if (view === "course" && c && ctab === "live" && D && running()) return { title: "المحاضرة الجارية", sub: "", back: 1 };
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: ctab === "tasks" ? "التكليفات" : "موادي", sub: "", back: 1 };
     if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
@@ -1581,6 +1590,34 @@
     const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
     return { title: t.title, sub: t.sub, back: t.back === 2 ? { a: 'data-sret' } : t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } };
   }
+  const nBadge = n => n ? String(n > 99 ? "99+" : n) : "";
+  function nItems(live, ug) {
+    const any = courses.length, L = [{ k: "home", l: "اليوم", ic: "today", a: 'data-sgo="home"' }, { k: "tasks", l: "التكليفات", ic: "assignment", n: nBadge(ug), a: 'data-sgo="tasks"' },
+      { k: "live", l: live ? "المحاضرة" : CM.lang === "en" ? "Start" : "ابدأ محاضرة", ic: "play_circle", ctr: 1, a: 'data-sgo="live"' }, { k: "courses", l: "المواد", ic: "menu_book", a: 'data-sgo="courses"' }];
+    if (any) L.push({ k: "students", l: "الطلبة", ic: "groups", x6: 1, a: 'data-sgo="students"' });
+    L.push({ k: "tt", l: "الجدول", ic: "calendar_month", a: 'data-sgo="tt"' });
+    if (any) L.push({ k: "warnings", l: "الإنذارات", ic: "warning", x6: 1, a: 'data-sgo="warnings"' }, { k: "team", l: "الفريق", ic: "badge", x10: 1, a: 'data-sgo="team"' });
+    L.push({ k: "msgs", l: "الرسائل", ic: "inbox", x10: 1, a: 'data-sgo="msgs"' });
+    if (me.role === "admin") L.push({ k: "research", l: "البحث العلمي", ic: "science", x10: 1, a: 'data-sgo="research"' });
+    if (isDept()) L.push({ k: "admin", l: me.role === "head" ? "متابعة القسم" : "الإدارة", ic: "shield_person", x10: 1, a: 'data-sgo="admin"' });
+    return L;
+  }
+  function nQuick(live) {
+    if (!courses.length) return [];
+    return [{ t: live ? "المحاضرة الجارية" : "ابدأ محاضرة", icon: "person_check", attr: 'data-sgo="live"' }, ...(courses.some(canRun) ? [{ t: "تكليف جديد", icon: "note_add", attr: 'data-sgo="new"' }] : []),
+      { t: "طلبات الطلبة", icon: "gavel", attr: 'data-sgo="requests"' }, { t: "اسأل حاضر", icon: "inbox", attr: 'data-sgo="help"' }];
+  }
+  // يفتح قسمًا في المادة الحالية من الشريط، ثم ينفّذ then بعد أن تصبح بياناتها جاهزة
+  function nOpen(sv, then) {
+    const id = curId || (recentCourses()[0] || courses[0] || {}).id;
+    if (!id) { view = "courses"; sview = "courses"; render(); return; }
+    const other = String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable";
+    sview = sv; ctab = NTOP[sv]; store.set("cm_tab", ctab); curId = id; store.set("cm_course", curId); view = "course";
+    if (sv === "grade") { gradeSeg = "grade"; tkQ2 = "list"; qTask = null; tkSel = null; tkStu = null; tkForm = null; tkFind = ""; }
+    render(); const ready = () => { if (then && view === "course" && ctab === NTOP[sv] && D && String(D.cid) === String(curId)) then(); };
+    if (other) loadCourse().then(ready).catch(showErr); else ready();
+  }
+  function nTopMark() { const a = NU && app.querySelector(".app"); if (a) a.dataset.top = nTop() ? "1" : ""; }
   function sShell(body) {
     const c = course(), short = String(myStaff().name || me.name || "").replace(/^(د|م|أ\.?د)\.\s*/, "").trim().split(" ").slice(0, 2).join(" ");
     const live = !!(D && running()), ug = sUngraded();
@@ -1588,12 +1625,13 @@
     if (courses.length) items.push({ k: "live", l: live ? "المحاضرة الجارية" : "ابدأ محاضرة", ic: "live", ctr: 1, a: 'data-sgo="live"' });
     items.push({ k: "grade", l: "التصحيح", ic: "task", n: ug ? String(ug > 99 ? "99+" : ug) : "", a: 'data-sgo="grade"' }, { k: "tt", l: "الجدول", ic: "cal", a: 'data-sgo="tt"' });
     if (isDept()) items.push({ k: "admin", l: me.role === "head" ? "متابعة القسم" : "الإدارة", ic: "shield", x6: 1, a: 'data-sgo="admin"' });
+    if (NU) items.splice(0, items.length, ...nItems(live, ug));
     const acctItems = [...(isDept() ? [{ ic: "shield", t: me.role === "head" ? "متابعة القسم" : "الإدارة", s: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات والتقارير", a: 'data-sgo="admin"' }] : []), { ic: "users", t: "ملفي الشخصي", s: ROLE[me.role] || "", a: 'id="goProf"' }, { ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
     if (CM.i18nOn && CM.i18nOn()) acctItems.push({ ic: "globe", t: CM.lang === "en" ? "العربية" : "English", a: `data-lang-btn="${CM.lang === "en" ? "ar" : "en"}" data-keep` });   // b303: يغيّر اللغة فعلًا (كان بلا معالج)
     acctItems.push({ ic: "key", t: "كلمة السر", s: "للدخول دون رسالة على البريد", a: 'id="pwSet" data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", a: 'id="goHelp"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
-    return H.shell({
-      top: sTop(c),
-      nav: { items, on: sNavOn(), help: { a: 'id="goHelp2"' }, me: { name: me.name || "", short, sub: ROLE[me.role] || "" } },
+    return (NU ? HX : H).shell({
+      top: sTop(c), quick: NU ? nQuick(live) : null,
+      nav: { brand: "حاضرو · التدريس", items, on: sNavOn(), help: { a: 'id="goHelp2"' }, me: { name: me.name || "", short, sub: ROLE[me.role] || "" } },
       acct: { name: me.name || "", sub: [ROLE[me.role], me.email].filter(Boolean).join(" · "), items: acctItems },
       body: `<div class="pg sv-${view}${view === "course" ? " ct-" + ctab : ""}">${body}</div>`,
       extra: H.appearance() + sPwSheet() + sNewCSheet() + (courses.length ? sPickSheet() + sStartSheet() : "")
@@ -1665,16 +1703,18 @@
     return true;
   }
   function sGoSkel(g) {
+    if (g === "tasks") g = "grade";
     if (!["grade", "live", "home", "courses"].includes(g) || skReady(g)) { skSeq++; skHide(true); return sGo(g); }
     const seq = ++skSeq;
     if (!skShow(g)) return sGo(g);
     // إحساس فوري: زر التنقل يتلوّن مختارًا لحظة اللمس، قبل بناء الشاشة
-    app.querySelectorAll(".nav [data-sgo]").forEach(a => a.classList.toggle("on", a.dataset.sgo === g));
+    app.querySelectorAll(".nav [data-sgo],.nu-list [data-sgo]").forEach(a => a.classList.toggle("on", a.dataset.sgo === g || (NU && g === "grade" && a.dataset.sgo === "tasks")));
     // نبني الشاشة الحقيقية بعد أن يُرسم الهيكل فعلًا (إطاران)، لا قبله فيحجب ظهوره
     requestAnimationFrame(() => requestAnimationFrame(() => { if (seq === skSeq) sGo(g); }));
   }
   // أزرار القائمة الجانبية والرجوع
   function sGo(g) {
+    if (g === "tasks") g = "grade";
     closeFpop(); retV = null; navOnly = true;
     if (g === "home") { view = "home"; sview = "home"; render(); }
     else if (g === "courses") { if (view === "admin" || view === "timetable") stopLoops(); view = "courses"; sview = "courses"; render(); }
@@ -1693,13 +1733,20 @@
       if (String(id) !== String(curId) || !D || D.cid !== id || view === "admin" || view === "timetable") { curId = id; store.set("cm_course", curId); view = "course"; render(); loadCourse().catch(showErr); }
       else { view = "course"; render(); }
     }
+    else if (NU && g === "students") nOpen("students");
+    else if (NU && g === "warnings") nOpen("warnings");
+    else if (NU && g === "team") nOpen("team");
+    else if (NU && g === "new") nOpen("grade", () => { if (!canRun(course())) return toast("لا تملك صلاحية إنشاء تكليف في هذه المادة. غيّر المادة أولًا."); tkForm = "new"; tkMode = "submit"; renderTasks(); });
+    else if (NU && g === "requests") nOpen("grade", () => { tkQ2 = "req"; renderTasks(); });
+    else if (NU && (g === "msgs" || g === "help")) return openStaffHelp(g === "msgs" ? "list" : undefined);
+    else if (NU && g === "research") { atab = "research"; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }
     else if (g === "tt") { view = "timetable"; sview = "tt"; stopLoops(); render(); }
     else if (g === "admin") { view = "admin"; sview = "admin"; stopLoops(); render(); }
     else if (g === "newc") { H.open("newc", document.querySelector('[data-sgo="newc"]')); }
     H.scrollTop();
   }
   let sgoPre = 0;
-  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest('[data-sgo="grade"],[data-sgo="live"],[data-sgo="home"],[data-sgo="courses"]'); if (!b || !me || e.button > 0) return; if (["home", "courses"].includes(b.dataset.sgo) && !b.closest(".nav")) return; sgoPre = Date.now(); sGoSkel(b.dataset.sgo); }, { passive: true });
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest('[data-sgo="grade"],[data-sgo="live"],[data-sgo="home"],[data-sgo="courses"]'); if (!b || !me || e.button > 0) return; if (["home", "courses"].includes(b.dataset.sgo) && !b.closest(".nav,.nu-nav")) return; if (NU && b.closest(".nu-fab")) return; sgoPre = Date.now(); sGoSkel(b.dataset.sgo); }, { passive: true });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sgo]"); if (!b || !me) return; e.preventDefault(); if (Date.now() - sgoPre < 700 && ["grade", "live", "home", "courses"].includes(b.dataset.sgo)) return; sGoSkel(b.dataset.sgo); });
   /* رأس المادة: الاسم وبياناتها + «تغيير المادة» + أقسام المادة */
   const CT2 = [["live", "المحاضرة", "live"], ["reg", "الكشف", "grid"], ["students", "الطلبة", "users"], ["report", "التقرير", "chart"], ["tasks", "التكليفات", "task"], ["team", "الفريق", "gear"], ["log", "السجل", "log"]];
@@ -1918,14 +1965,14 @@
         const nh = app.querySelector("header.top"); if (nh) nh.dataset.topkey = topKey;
       }
       const on = sNavOn(), ug = sUngraded(), live = !!(D && running());
-      app.querySelectorAll(".nav [data-sgo]").forEach(a => {
+      app.querySelectorAll(".nav [data-sgo],.nu-list [data-sgo]").forEach(a => {
         const k = a.dataset.sgo, sel = k === on;
         a.classList.toggle("on", sel);
         if (sel) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-        if (k === "grade") { let n = a.querySelector("i.n"); const txt = ug ? String(ug > 99 ? "99+" : ug) : "";
+        if (k === "grade" || k === "tasks") { let n = a.querySelector("i.n"); const txt = ug ? String(ug > 99 ? "99+" : ug) : "";
           if (txt && !n) { n = document.createElement("i"); n.className = "n"; a.appendChild(n); }
           if (n) { n.textContent = txt; n.hidden = !txt; } }
-        if (k === "live") { const sp = a.querySelector("span"); if (sp) sp.textContent = live ? "المحاضرة الجارية" : "ابدأ محاضرة"; }
+        if (k === "live") { const sp = a.querySelector("span"); if (sp) sp.textContent = live ? (NU ? "المحاضرة" : "المحاضرة الجارية") : NU && CM.lang === "en" ? "Start" : "ابدأ محاضرة"; }
       });
       Object.keys(vals).forEach(id => { const i = document.getElementById(id); if (i && !i.value && pg.contains(i)) i.value = vals[id]; });
       if (foc) { const f = document.getElementById(foc); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
@@ -1939,6 +1986,7 @@
     // سرعة: عند استعادة شاشة مرسومة بالتنقل، كل الربط (العناصر مربوطة أصلًا) وسجل التنقل يتأجلان
     // لما بعد أول رسم فعلًا (إطاران)، لا للإطار التالي الذي يسبق الرسم ويحبسه.
     const deferWire = nav && pgRestored;
+    nTopMark();
     if (!deferWire) navMark();
     const wireAll = () => {
       wireHome(c); bellBadge();

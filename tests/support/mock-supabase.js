@@ -32,8 +32,31 @@ function fixtures() {
   };
 }
 
+// The student side: one course with an open lecture (o.live !== false), one with a first warning, three tasks.
+// Field names follow student_home / student_tasks / student_timetable / student_notifications in schema.sql.
+const S1 = "44444444-4444-4444-8444-444444444441";
+function studentFixtures(o = {}) {
+  const now = Date.now(), iso = d => new Date(now + d).toISOString(), day = new Date().getDay();
+  const long = o.longNames ? " المتقدم في العمارة الداخلية والأثاث والمنشآت المؤقتة والمعارض الفنية" : "";
+  const c1 = { id: CID, name: "تصميمات العمارة الداخلية 5" + long, grp: "أ", label: "المستوى الثالث", absences: 1, level: 0, seen: 0, missed: [{ n: 2, at: iso(-6 * 864e5) }],
+    session: o.live === false ? null : { id: S1, n: 4, grp: null, allow_makeup: false, kind: "hall", open: true, ends_in_ms: 6e5, own: true, tries_left: 5, mine: null } };
+  const c2 = { id: "11111111-1111-4111-8111-111111111112", name: "تاريخ الأثاث", grp: "أ", label: "المستوى الثالث", absences: 3, level: 1, seen: 1, missed: [], session: null };
+  const task = (id, title, due, mine, x) => Object.assign({ id, course_id: CID, course: c1.name, title, details: "ارفع اللوحة النهائية بصيغة PDF.", max: 20, due_at: iso(due), late: "accept", mode: "submit", grp: null, released: false, parts: null, open: true,
+    ext_until: null, ext_reason: null, absent_rule: "flag", present_day: null, at_home: false, absent_due: false, refused: false, excused: false, mine }, x || {});
+  const sub = { kind: "link", url: "https://example.com/w", file_id: null, file_name: null, mime: null, size: null, submitted_at: iso(-4 * 864e5), late: false, version: 1, note: "", graded: true, grade: 17, parts: null, bonus: 0, feedback: "تكوين متوازن" };
+  return {
+    student_home: { code: "122400100", name: "محمد أحمد علي", now_ms: now, courses: [c1, c2] },
+    student_tasks: { now_ms: now, tasks: [task(T1, "لوحة الواجهة", 5 * 36e5, null), task(T2, "نموذج الإضاءة", 6 * 864e5, null), task(T3, "بحث الخامات", -2 * 864e5, sub, { released: true })] },
+    student_timetable: [{ tt: "t1", year: "2026-2027", term: 1, days: [0, 1, 2, 3, 4, 6], periods: [{ from: "09:00", to: "11:00" }, { from: "11:00", to: "13:00" }, { from: "13:00", to: "15:00" }],
+      slots: [{ day, p_from: 1, p_to: 1, title: c1.name, course_id: CID, grp: "أ", room: "مرسم 4", staff: [{ n: "د. أحمد راشد" }], note: "" }, { day: (day + 1) % 7, p_from: 2, p_to: 2, title: c2.name, course_id: c2.id, grp: "أ", room: "مدرج 2", staff: [], note: "" }] }],
+    student_notifications: { unread: 1, push: 1, items: [{ id: 2, kind: "session", title: "بدأت المحاضرة 4", body: c1.name, created_at: iso(-3e5), read_at: null }, { id: 1, kind: "grades", title: "أُعلنت درجة «بحث الخامات»", body: "", created_at: iso(-864e5), read_at: iso(-864e4) }] },
+    student_qr_key: { key: "00".repeat(32), now_ms: now }, student_appeals: [], student_petitions: [], student_appeal_windows: {}, student_form_due: { due: false }, student_passkey_count: 1, student_ticket_unread: 0, student_tickets: []
+  };
+}
+
 // RPCs whose result shape matters for the pages under test. Unknown RPCs return null (the app guards these).
 function rpcResult(db, name, args, calls) {
+  if (db.student && name in db.student) return db.student[name];
   switch (name) {
     case "staff_me": return { email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" };
     case "staff_gate": return null;
@@ -81,11 +104,16 @@ function session() {
 
 // Installs the mock on a browser context. opts.loggedIn seeds a staff session in localStorage.
 async function install(ctx, opts = {}) {
-  const db = fixtures(), calls = { rpc: [], failGrade: false, failRpc: new Set(opts.failRpc || []) };
+  const db = fixtures(); if (opts.student) db.student = studentFixtures(opts.student === true ? {} : opts.student);
+  if (opts.longNames) db.courses[0].name = "تصميمات العمارة الداخلية 5 المتقدم في الأثاث والمنشآت المؤقتة والمعارض الفنية";
+  if (opts.noCourses) db.courses = [];
+  const calls = { rpc: [], failGrade: false, failRpc: new Set(opts.failRpc || []) };
   if (opts.loggedIn !== false) {
     const s = session();
     await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("cm_vc_speak", "0"); } catch (e) {} }, ["sb-bzurzvcfxlpfhcnuksyd-auth-token", JSON.stringify(s)]);
   }
+  // No push support: the first-login "turn on notifications" step would cover every screen in a test browser.
+  if (opts.student) await ctx.addInitScript(() => { try { delete window.PushManager; if (!localStorage.getItem("cm_token")) { localStorage.setItem("cm_token", "test-token"); localStorage.setItem("cm_last_code", "122400100"); } } catch (e) {} });
   // First-run tours would cover the screens under test: mark them as already seen.
   if (opts.tours !== true) await ctx.addInitScript(() => { try { ["staff", "stu", "scan", "st_live", "st_reg", "st_students", "st_report", "st_tasks", "st_team", "st_log"].forEach(k => localStorage.setItem("cm_seen_" + k, "1")); } catch (e) {} });
   // Third-party hosts (fonts, Google) are unreachable in CI: answer them empty so pages do not stall.

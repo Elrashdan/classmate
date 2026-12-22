@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b435"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b436"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
 <script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b433"></script>
+<script src="hd.js?v=b436"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -1125,7 +1125,8 @@
   window.addEventListener("online", () => { if (token && !home) loadHome(); });
   /* b168: الرئيسية بتصميم «لوحة الطالب»: مادة مختارة + شريط سفلي (الرئيسية · درجاتي · جدولي) */
   /* b217: «درجاتي» بقت قسم لوحدها في الشريط بدل تبويب جوه «تكليفاتي» (كانت تبويبات فوق تبويبات) */
-  let stab = ["home", "abs", "tasks", "grades", "tt"].includes(store.get("cm_stab")) ? store.get("cm_stab") : "home", stSel = store.get("cm_stsel") || null, stAnimK = "";
+  const NU = !!(window.HX && HX.on);
+  let stab = NU ? "home" : ["home", "abs", "tasks", "grades", "tt"].includes(store.get("cm_stab")) ? store.get("cm_stab") : "home", stSel = store.get("cm_stsel") || null, stAnimK = "";
   const stPct = c => c.held ? Math.max(0, Math.round((c.held - (c.absences || 0)) / c.held * 100)) : null;
   const stCol = c => { const l = CM.lvl(c.absences); return l >= 2 ? "bad" : l === 1 ? "warn" : "acc"; };
   function stHeader() {
@@ -1518,6 +1519,11 @@
     const items = [{ k: "home", l: "الرئيسية", ic: "home", a: 'data-stab="home"' }, { k: "abs", l: "غيابي", ic: "absent", n: lv ? "!" : "", a: 'data-stab="abs"' }];
     if (!limited) items.push(live ? { k: "scan", l: "سجّل حضورك", ic: "scan", ctr: 1, a: `data-open="pick-${live.id}"` } : { k: "qr", l: "بطاقة الحضور", ic: "qr", ctr: 1, a: 'id="navQr"' });
     items.push({ k: "tasks", l: "تكليفاتي", ic: "task", n: todo ? String(todo) : "", a: 'data-stab="tasks"' }, { k: "grades", l: "درجاتي", ic: "grade", a: 'data-stab="grades"' }, { k: "tt", l: "جدولي", ic: "cal", x6: 1, a: 'data-stab="tt"' });
+    if (NU) { const by = k => items.find(i => i.k === k), act = items.find(i => i.ctr);
+      if (act) Object.assign(act, { l: "سجّل حضورك", ic: "qr_code_scanner" });
+      const nm = { home: "home", abs: "event_busy", tasks: "assignment", grades: "school", tt: "calendar_month" }; items.forEach(i => { if (nm[i.k]) i.ic = nm[i.k]; if (i.k === "abs" && i.n) i.bad = 1; });
+      if (CM.lang === "en") { by("tasks").l = "Assignments"; by("abs").l = "Absences"; by("grades").l = "Marks"; }   // «My assignments» لا يسعها خُمس عرض الهاتف
+      items.splice(0, items.length, by("home"), by("tasks"), ...(act ? [act] : []), by("abs"), by("grades"), ...(act ? [by("tt")] : [Object.assign(by("tt"), { x6: 0 })])); }
     const h = new Date().getHours(), title = stab === "home" ? (h < 12 ? "صباح الخير" : "مساء الخير") + (first ? " يا " + esc(first) : "") : STT[stab];
     const sub = `كود ${esc(home.code)}${home.courses.length ? " · " + (home.courses.length === 1 ? "مادة واحدة" : CM.n(home.courses.length, CM.W.course)) : ""}`;
     const acctItems = [{ ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
@@ -1525,9 +1531,9 @@
     if (!limited && pkHereNeed()) acctItems.push({ ic: "finger", t: "تفعيل الدخول بالبصمة", a: 'id="pkOn"' });
     acctItems.push({ ic: "key", t: "تغيير كلمة السر", a: 'data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", s: hcUnread ? hcUnread + " رد جديد" : "", a: 'id="helpBtn"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
     const sheets = home.courses.filter(c => stCan(c) || results[c.id]).map(c => (stCan(c) ? stPick(c) + stCode(c) : "") + stRes(c)).join("");
-    return H.shell({
+    return (NU ? HX : H).shell({
       top: { title, sub, bell: { n: nt.unread, a: 'data-open="notif"' }, me: { name: home.name || "" } },
-      nav: { items, on: stab, help: { a: 'id="helpBtn2"' }, me: { name: home.name || "", short: first, sub: home.code } },
+      nav: { brand: "حاضرو · الطالب", items, on: stab, help: { a: 'id="helpBtn2"' }, me: { name: home.name || "", short: first, sub: home.code } },
       acct: { name: home.name || "", sub: "كود " + home.code, items: acctItems },
       body: `<div class="t-${stab}">${body}</div>`,
       extra: H.appearance() + stNotif() + stPw() + sheets + (setupGate() || pushGate())

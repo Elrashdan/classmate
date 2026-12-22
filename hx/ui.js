@@ -61,6 +61,27 @@
   HX.badge = (kind, text) => `<span class="nu-bdg ${kind}">${esc(text)}</span>`;
   HX.empty = o => `<div class="nu-emp"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}${o.action ? `<button type="button" class="nu-b pri" ${o.action.attr}>${esc(o.action.t)}</button>` : ""}</div>`;
 
+  /* ---------- الإطار ----------
+     نفس مدخلات HDS.shell. العنصر ctr هو العمل الأول (ابدأ / سجّل حضورك): في منتصف شريط الهاتف وأعلى الشريط الجانبي.
+     x6: يظهر من التابلت فأكبر. x10: على الكمبيوتر فقط. */
+  const MARK = `<span class="nu-mark" aria-hidden="true"><img src="hx/mark.webp" alt=""></span>`;
+  HX.mark = () => MARK;
+  HX.nav = o => {
+    const H = window.HDS, it = i => `<a href="#" role="button" class="${i.ctr ? "act" : ""}${i.x6 ? " x6" : ""}${i.x10 ? " x10" : ""}${i.k === o.on ? " on" : ""}"${i.k === o.on ? ' aria-current="page"' : ""} ${i.a || ""}>${i.ctr ? `<b class="nu-act-i">${icon(i.ic)}</b>` : icon(i.ic)}<span>${esc(i.l)}</span>${i.n ? `<i class="n${i.bad ? " bad" : ""}">${esc(i.n)}</i>` : ""}</a>`;
+    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}><img src="hx/hader.webp" alt=""><span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u>${esc(H.ini(o.me.name))}</u><span><b class="w">${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
+  };
+  HX.shell = o => { const H = window.HDS;
+    return `<div class="app nu-app">${H.topbar(o.top || {})}<main class="main" id="hdMain">${o.body}</main>${HX.nav(o.nav)}${o.quick && o.quick.length ? HX.quick(o.quick) : ""}<div class="scrim" data-close></div>${o.acct ? H.acct(o.acct) : ""}${o.extra || ""}</div>`; };
+  // زر الإجراءات السريعة: للهاتف والتابلت، لأن الكمبيوتر يعرض كل شيء في الشريط الجانبي
+  HX.quick = items => `<div class="nu-fab"><div class="nu-fab-l" hidden>${items.map(i => `<a href="#" role="button" ${i.attr}><span>${esc(i.t)}</span>${icon(i.icon)}</a>`).join("")}</div><button type="button" aria-expanded="false" aria-label="إجراءات سريعة">${icon("add")}</button></div>`;
+  const fab = on => D.querySelectorAll(".nu-fab").forEach(f => { f.querySelector(".nu-fab-l").hidden = !on; const b = f.querySelector(":scope>button"); b.setAttribute("aria-expanded", String(on)); });
+  D.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest(".nu-fab>button");
+    if (t) { fab(t.getAttribute("aria-expanded") !== "true"); return; }
+    if (D.querySelector('.nu-fab>button[aria-expanded="true"]')) fab(false);
+  }, true);
+  D.addEventListener("keydown", e => { if (e.key === "Escape") { const b = D.querySelector('.nu-fab>button[aria-expanded="true"]'); if (b) { fab(false); b.focus(); } } });
+
   /* ---------- النافذة: لوح سفلي على الهاتف، وفي المنتصف على الأكبر ----------
      زر الرجوع وEsc يغلقانها. كل زر يعمل مرة واحدة حتى يرد الخادم، والخطأ يظهر داخلها ولا يضيع ما كُتب.
      run: العمل نفسه (إن رجع false تبقى مفتوحة). done: ما يحدث بعد إغلاقها، مثل فتح شاشة أخرى. */

@@ -25,7 +25,7 @@ async function open(env, pathName, o = {}) {
   if ((o.speech || "fake") === "fake") await ctx.addInitScript({ path: path.join(__dirname, "fake-speech.js") });
   if (o.speech === "none") await ctx.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined }); });
   if (o.init) await ctx.addInitScript(o.init);
-  const m = await mock.install(ctx, { loggedIn: o.loggedIn, failRpc: o.failRpc });
+  const m = await mock.install(ctx, { loggedIn: o.loggedIn, failRpc: o.failRpc, student: o.student, longNames: o.longNames, noCourses: o.noCourses });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
@@ -40,10 +40,16 @@ async function staffReady(page) {
   await page.waitForTimeout(300);
 }
 
+// Waits for the student app to finish its first render.
+async function studentReady(page) {
+  await page.waitForFunction(() => document.querySelector(".app .main .pg") && document.querySelector("[data-stab]"), null, { timeout: 15000 });
+  await page.waitForTimeout(400);
+}
+
 // Navigates inside the staff app through its own history router (same path the back button uses).
 async function goTask(page, tk) {
   await page.evaluate(tk => { const st = { v: "course", t: "tasks", tk }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); }, tk);
   await page.waitForSelector("#tkVoice", { state: "attached", timeout: 10000 });
 }
 
-module.exports = { boot, open, staffReady, goTask, VIEWPORTS, mock };
+module.exports = { boot, open, staffReady, studentReady, goTask, VIEWPORTS, mock };
