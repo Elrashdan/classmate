@@ -69,3 +69,7 @@ These are left out, not faked. Adding them needs a database change and the owner
 - `?ui=new` turns the new look on for that device, `?ui=old` turns it off. Default is old until the last phase.
 - Each phase ends with all tests green, screenshots of each new screen in three sizes, light and dark, and the owner trying it on a phone. Reaching the live site needs the owner's yes each time.
 - Offline opening and the 56 existing tests must keep passing.
+
+## Writing fields and backgrounds (measured in the pictures)
+
+Page `#F6F5F1`, cards `#FFFFFF`. Writing fields are white with a `#E0DDD4` border, radius 12. The warm grey `#ECEAE3` is for fields of the assignment form, grade boxes and the phone student windows only. The export's code gives most fields the grey class, but its CSS library paints them white, so follow the pictures, not the class name. No other pale tone may appear in the new look.

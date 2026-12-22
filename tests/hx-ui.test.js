@@ -85,9 +85,9 @@ test("accent and dark mode apply at once and are kept", async () => {
     const css = v => s.page.evaluate(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim().toUpperCase(), v);
     assert.equal(await css("--nu-accent"), "#C8F23A");
     await ask(s.page, () => HX.look({ accent: "blue", dark: true }));
-    assert.equal(await css("--nu-accent"), "#2F5BEA"); assert.equal(await css("--nu-card-bg"), "#1A1D24");
+    assert.equal(await css("--nu-accent"), "#7D9EFF"); assert.equal(await css("--nu-card-bg"), "#1A1D24");
     await s.page.reload(); await staffReady(s.page);
-    assert.equal(await css("--nu-accent"), "#2F5BEA"); assert.equal(await css("--nu-card-bg"), "#1A1D24");
+    assert.equal(await css("--nu-accent"), "#7D9EFF"); assert.equal(await css("--nu-card-bg"), "#1A1D24");
   } finally { await s.close(); }
 });
 

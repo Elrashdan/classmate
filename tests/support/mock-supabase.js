@@ -63,7 +63,7 @@ function rpcResult(db, name, args, calls) {
     case "course_profs": return {};
     case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_appeals": case "course_push_status":
     case "course_petitions": case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
-    case "staff_feed": return { mine: [], notes: [], unread: 0 };
+    case "staff_feed": return db.feed || { mine: [], notes: [], unread: 0 };
     case "grade_many": {
       if (calls.failGrade) return { __error: "network down" };
       const rows = args.rows || [];
@@ -107,6 +107,7 @@ async function install(ctx, opts = {}) {
   const db = fixtures(); if (opts.student) db.student = studentFixtures(opts.student === true ? {} : opts.student);
   if (opts.longNames) db.courses[0].name = "تصميمات العمارة الداخلية 5 المتقدم في الأثاث والمنشآت المؤقتة والمعارض الفنية";
   if (opts.noCourses) db.courses = [];
+  if (opts.feed) { const at = d => new Date(Date.now() - d).toISOString(); db.feed = { mine: [], dept: [], unread: 2, notes: [{ id: 3, title: "تظلم جديد", body: "سلمى خالد حسن · مشروع الواجهة", at: at(6e5), read: false }, { id: 2, title: "سُلّم بحث الخامات", body: "3 تسليمات جديدة", at: at(72e5), read: false }, { id: 1, title: "أُغلقت المحاضرة 3", body: "حضر 9 من 12", at: at(9e7), read: true }] }; }
   const calls = { rpc: [], failGrade: false, failRpc: new Set(opts.failRpc || []) };
   if (opts.loggedIn !== false) {
     const s = session();

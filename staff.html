@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b436"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b437"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b436"></script>
+<script src="hx/ui.js?v=b437"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -64,7 +64,7 @@
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b436"></script>
+<script src="hd.js?v=b437"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -1319,7 +1319,7 @@
   // دلوقتي رسالة واضحة وزر «أعد المحاولة»، ومحاولة تلقائية بعد ثوانٍ
   let feedErr = null, feedRetryT = null;
   async function loadFeed() { loadFeed.tried = 1; const had = !!feed; try { feed = await rpc("staff_feed"); feedErr = null; } catch (e) { if (!feed) { feed = null; feedErr = errText(e); clearTimeout(feedRetryT); feedRetryT = setTimeout(() => { if (!feed) loadFeed(); }, 8000); if (view === "grade" || view === "courses") render(); } } bellBadge(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (view === "home") dhRefresh(); else if (!had && (view === "grade" || view === "courses")) render(); }
-  function bellBadge() { meRefresh(); const n = bellCount(), b = $("#bellN"); if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; } const bt = $("#bellBtn"); if (bt) bt.classList.toggle("on", !!n); }
+  function bellBadge() { meRefresh(); const n = bellCount(), b = $("#bellN"); if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; } const bt = $("#bellBtn"); if (bt) { bt.classList.toggle("on", !!n); if (NU) { let i = bt.querySelector(".dot"); if (n && !i) { i = document.createElement("span"); i.className = "dot"; bt.append(i); } if (i && !n) i.remove(); else if (i) i.textContent = n > 9 ? "9+" : n; bt.setAttribute("aria-label", "الإشعارات" + (n ? " (" + n + " غير مقروءة)" : "")); } } }
   function bellItem(it, dept) {
     const k = FK[it.kind] || FK.appeal;
     const ak = bjGet("cm_bell_ack");
@@ -1334,6 +1334,7 @@
   function bellRender() {
     const p = $("#bellPop"); if (!p) return;
     const adm = isDept();
+    if (!feed && NU) { p.innerHTML = `<div class="bl-h"><b>التنبيهات</b><button class="btn xs ghost" id="bellX" aria-label="إغلاق">✕</button></div>${feedErr ? HX.failed({ title: "تعذّر تحميل التنبيهات", sub: feedErr, a: 'id="bellAgain"' }) : HX.loading("جارٍ تحميل التنبيهات")}`; $("#bellX").onclick = bellClose; const ag = $("#bellAgain"); if (ag) ag.onclick = () => { feedErr = null; bellRender(); loadFeed(); }; return; }
     if (!feed) { p.innerHTML = `<div class="bl-h"><b>التنبيهات</b><button class="btn xs ghost" id="bellX" aria-label="إغلاق">✕</button></div><p class="muted small" style="padding:16px"><span class="spinner"></span> جارٍ التحميل…</p>`; $("#bellX").onclick = bellClose; return; }
     if (!adm) bellTab = "mine";
     const kinds = ["all", ...Object.keys(FK)], filt = l => bellF === "all" ? l : bellF === "late" ? l.filter(it => lateCls(it) === " late") : l.filter(it => it.kind === bellF);
@@ -1607,6 +1608,13 @@
     return [{ t: live ? "المحاضرة الجارية" : "ابدأ محاضرة", icon: "person_check", attr: 'data-sgo="live"' }, ...(courses.some(canRun) ? [{ t: "تكليف جديد", icon: "note_add", attr: 'data-sgo="new"' }] : []),
       { t: "طلبات الطلبة", icon: "gavel", attr: 'data-sgo="requests"' }, { t: "اسأل حاضر", icon: "inbox", attr: 'data-sgo="help"' }];
   }
+  // حاضر: ثلاثة أعمال تناسب الشاشة المفتوحة، وسؤال مكتوب ينقل إلى الشاشة المطلوبة
+  function nHader() {
+    const T = { live: "ابدأ محاضرة", tasks: "صحّح التكليفات", new: "تكليف جديد", requests: "راجع التظلمات", warnings: "افتح الإنذارات", students: "افتح الطلبة", tt: "افتح الجدول" };
+    const here = nNavOn(), pick = [...(here === "tasks" ? ["new", "requests", "warnings"] : here === "live" ? ["students", "tasks", "warnings"] : ["live", "tasks", "requests", "new"])].filter(k => k !== here && (k !== "new" || courses.some(canRun))).slice(0, 3);
+    HX.hader({ name: (myStaff().name || me.name || "").split(" ").slice(0, 2).join(" "), tips: pick.map(k => ({ t: T[k], go: k })), keys: ["live", "new", "requests", "warnings", "msgs", "tt", "tasks", "students", "team", "courses", "home"], go: sGo,
+      can: "لم أفهم المطلوب. أستطيع فتح: المحاضرة، التكليفات، تكليف جديد، التظلمات، الإنذارات، الطلبة، الجدول. وللأسئلة الأخرى افتح «المساعدة والتواصل» من قائمة حسابك." });
+  }
   // يفتح قسمًا في المادة الحالية من الشريط، ثم ينفّذ then بعد أن تصبح بياناتها جاهزة
   function nOpen(sv, then) {
     const id = curId || (recentCourses()[0] || courses[0] || {}).id;
@@ -1738,7 +1746,8 @@
     else if (NU && g === "team") nOpen("team");
     else if (NU && g === "new") nOpen("grade", () => { if (!canRun(course())) return toast("لا تملك صلاحية إنشاء تكليف في هذه المادة. غيّر المادة أولًا."); tkForm = "new"; tkMode = "submit"; renderTasks(); });
     else if (NU && g === "requests") nOpen("grade", () => { tkQ2 = "req"; renderTasks(); });
-    else if (NU && (g === "msgs" || g === "help")) return openStaffHelp(g === "msgs" ? "list" : undefined);
+    else if (NU && g === "help") return nHader();
+    else if (NU && g === "msgs") return openStaffHelp("list");
     else if (NU && g === "research") { atab = "research"; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }
     else if (g === "tt") { view = "timetable"; sview = "tt"; stopLoops(); render(); }
     else if (g === "admin") { view = "admin"; sview = "admin"; stopLoops(); render(); }
@@ -2014,7 +2023,7 @@
     wireLateShell = shellEl;
     const c = course();
     const out = $("#out"); if (out) out.onclick = () => signOut();
-    ["#goHelp", "#goHelp2"].forEach(s => { const gh = $(s); if (gh) gh.onclick = () => openStaffHelp(); });
+    ["#goHelp", "#goHelp2"].forEach(s => { const gh = $(s); if (gh) gh.onclick = () => NU && s === "#goHelp2" ? nHader() : openStaffHelp(); });
     const pwm = (t, ok) => { const m = $("#pwMsg"); if (m) { m.className = "msg-l " + (ok ? "ok-t" : "bad-t"); m.textContent = t; } };
     const pws = $("#pwSave");
     if (pws) { const chkPw = () => { const a = $("#pwNew").value, b = $("#pwNew2").value; pws.disabled = a.length < 8 || a !== b;

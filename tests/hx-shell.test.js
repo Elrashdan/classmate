@@ -61,7 +61,7 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
     await s.page.locator("#tfCancel").click(); await s.page.waitForTimeout(300);
     await tap("ابدأ محاضرة"); await s.page.waitForFunction(() => { const p = document.querySelector("#sessionArea"); return p && p.offsetParent && /ابدأ المحاضرة/.test(p.textContent); });
     await tap("طلبات الطلبة"); await s.page.waitForFunction(() => { const p = document.querySelector("#tasksPanel"); return p && p.offsetParent && p.dataset.q === "req"; });
-    await tap("اسأل حاضر"); await s.page.waitForFunction(() => /مساع/.test(document.body.innerText) && document.querySelector(".hc,.hcx,[id^=hc]"));
+    await tap("اسأل حاضر"); await s.page.waitForSelector(".nu-hader[open]");
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -106,4 +106,122 @@ test("Back between two screens of the bar keeps each one's own header", async ()
 test("a lecturer with no course gets a way forward from Start and Assignments", async () => {
   const s = await staff(SIZES.phone, { noCourses: true });
   try { for (const n of ["التكليفات", "ابدأ"]) { await item(s.page, n).click(); await s.page.waitForTimeout(400); assert.match(await s.page.locator("#hdMain").innerText(), /أضف|أنشئ|مادة/); } assert.deepEqual(s.errors, []); } finally { await s.close(); }
+});
+
+/* ---------- The rest of the frame ---------- */
+// The owner's own values (Stitch design board), light then dark.
+const COLOURS = {
+  "lime light": { accent: "#C8F23A", muted: "#ECEAE3", border: "#E0DDD4", text: "#585C66", tint: "#EFF9C8" }, "lime dark": { accent: "#C8F23A", muted: "#22262F", border: "#2B303B", text: "#9CA3AF", tint: "#1E280B" },
+  "blue dark": { accent: "#7D9EFF", on: "#090A0D", tint: "#141F3D" }, "amber dark": { accent: "#FFB45E", on: "#090A0D", tint: "#2D1D08" }, "emerald dark": { accent: "#6EE7B7", on: "#090A0D", tint: "#0E291A" }
+};
+test("colours are the owner's in light, dark and every accent", async () => {
+  const s = await staff(SIZES.phone);
+  try {
+    for (const [k, want] of Object.entries(COLOURS)) {
+      const [acc, mode] = k.split(" "), got = await s.page.evaluate(([a, d]) => { HX.look({ accent: a, dark: d }); const c = getComputedStyle(document.documentElement), v = n => c.getPropertyValue("--nu-" + n).trim().toUpperCase(); return { accent: v("accent"), on: v("on-accent"), muted: v("card-muted"), border: v("border-soft"), text: v("ink-muted"), tint: v("accent-tint") }; }, [acc, mode === "dark"]);
+      for (const p in want) assert.equal(got[p], want[p], k + " " + p);
+    }
+  } finally { await s.close(); }
+});
+
+test("phone: More holds the sections the bar has no room for, and each one opens", async () => {
+  const s = await staff(SIZES.phone);
+  try {
+    for (const [name, title] of [["الطلبة", /الطلبة/], ["الإنذارات", /الإنذارات/], ["الفريق", /الفريق/]]) {
+      await s.page.locator("header.top .av[data-open=acct]").click();
+      await s.page.locator(".nu-more a:visible", { hasText: name }).click();
+      await s.page.waitForFunction(t => new RegExp(t).test(document.querySelector("header.top .ttl").textContent), title.source);
+    }
+    await s.page.locator("header.top .av[data-open=acct]").click();
+    for (const t of ["ملفي الشخصي", "المظهر", "خروج"]) assert.ok(await s.page.locator(".pop.on .mi", { hasText: t }).isVisible(), t);
+  } finally { await s.close(); }
+});
+test("larger screens: the account menu does not repeat what the side bar shows", async () => {
+  const s = await staff(SIZES.desktop);
+  try { await s.page.locator(".nu-foot [data-open=acct]").click(); await s.page.waitForSelector(".pop.on .mi"); assert.equal(await s.page.locator(".nu-more a:visible").count(), 0); } finally { await s.close(); }
+});
+
+for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Hader opens over the screen, does what was asked, or says what he can do`, async () => {
+  const s = await staff(vp);
+  try {
+    const call = async () => { if (size === "phone") { await s.page.locator(".nu-fab>button").click(); await s.page.locator(".nu-fab-l a", { hasText: "اسأل حاضر" }).click(); } else await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); };
+    await go(s.page, { v: "courses" }); await s.page.waitForTimeout(300); await call();
+    assert.equal(await s.page.locator(".nu-hader .nu-hd-a button").count(), 3);
+    await s.page.locator(".nu-hader input").fill("كلام غير مفهوم"); await s.page.keyboard.press("Enter");
+    await s.page.waitForFunction(() => /أستطيع/.test(document.querySelector(".nu-hader .nu-hd-t").textContent));
+    await s.page.goBack(); await s.page.waitForSelector(".nu-hader", { state: "detached" });
+    assert.match(await current(s.page), /المواد/);
+    await call(); await s.page.locator(".nu-hader input").fill("افتح الإنذارات"); await s.page.keyboard.press("Enter");
+    await s.page.waitForFunction(() => /الإنذارات/.test(document.querySelector("header.top .ttl").textContent)); assert.equal(await s.page.locator(".nu-hader").count(), 0);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("Hader understands the main jobs in plain Arabic", async () => {
+  const s = await staff(SIZES.phone);
+  try {
+    const got = await s.page.evaluate(() => ["ابدأ محاضرة", "عايز أضيف تكليف جديد", "تصحيح التكليفات", "ورّيني التظلمات", "الالتماسات", "الإنذارات", "الجدول", "الطلبة", "رسايل", "start lecture", "ما الطقس؟"].map(t => HX.route(t)));
+    assert.deepEqual(got, ["live", "new", "tasks", "requests", "requests", "warnings", "tt", "students", "msgs", "live", null]);
+  } finally { await s.close(); }
+});
+
+test("student: Hader opens over the screen and takes them to absence", async () => {
+  const s = await student(SIZES.tablet);
+  try {
+    await s.page.locator(".nu-foot #helpBtn2").click(); await s.page.waitForSelector(".nu-hader[open]");
+    await s.page.locator(".nu-hader input").fill("غيابي كام"); await s.page.keyboard.press("Enter");
+    await s.page.waitForFunction(() => /غيابي/.test(document.querySelector(".nu-nav a[aria-current=page]").textContent));
+  } finally { await s.close(); }
+});
+
+const SIDE = { width: 844, height: 390 };
+for (const who of ["staff", "student"]) test(`${who} · phone on its side: the page gets most of the height and every main button is reachable`, async () => {
+  const s = who === "staff" ? await staff(SIDE) : await student(SIDE);
+  try {
+    const m = await s.page.evaluate(() => { const r = document.querySelector(".main").getBoundingClientRect(), a = [...document.querySelectorAll(".nu-nav .nu-list a")].filter(e => e.checkVisibility()).map(e => { const b = e.getBoundingClientRect(), h = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return b.bottom <= innerHeight + 1 && b.top >= 0 && b.height >= 44 && !!h && (h === e || e.contains(h)); }); return { h: r.height, a }; });
+    assert.ok(m.h >= 250, "page height " + m.h); assert.equal(m.a.length, 5); assert.ok(m.a.every(Boolean), "a button is cut or covered " + m.a);
+  } finally { await s.close(); }
+});
+
+// Measured in the owner pictures: writing fields are plain white with a soft edge; the warm grey is only for assignment and grade fields.
+test("writing fields and page backgrounds carry the design values, with no older yellowish tone left", async () => {
+  const seen = async (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility()).map(e => { const c = getComputedStyle(e); return [e.id, c.backgroundColor, c.borderTopColor].join(" "); }), sel);
+  const s = await open(env, "staff.html?ui=new", { viewport: SIZES.desktop, loggedIn: false });
+  try { await s.page.waitForSelector("#lgEmail"); assert.deepEqual(await seen(s.page, "#lgEmail,#lgPass"), ["lgEmail rgb(255, 255, 255) rgb(224, 221, 212)", "lgPass rgb(255, 255, 255) rgb(224, 221, 212)"]);
+    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(246, 245, 241)"); } finally { await s.close(); }
+  const t = await staff(SIZES.desktop);
+  try { await go(t.page, { v: "course", t: "students" }); await t.page.waitForSelector("#stCode", { state: "attached" });
+    const b = await t.page.evaluate(() => ["#stCode", "#stName"].map(q => { const c = getComputedStyle(document.querySelector(q)); return c.backgroundColor + " " + c.borderTopColor; })); assert.deepEqual(b, Array(2).fill("rgb(255, 255, 255) rgb(224, 221, 212)")); } finally { await t.close(); }
+});
+test("a chosen option and the helper's field are readable, and assignment and grade fields are the warm grey", async () => {
+  const s = await staff(SIZES.desktop);
+  const ratio = (sel) => s.page.evaluate(sel => { const e = document.querySelector(sel), n = c => c.match(/[\d.]+/g).map(Number), L = c => { const [r, g, b] = n(c).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const c = getComputedStyle(e); let bg = c.backgroundColor, p = e; while (n(bg)[3] !== undefined && n(bg)[3] < .5) bg = getComputedStyle(p = p.parentElement).backgroundColor; const [a, b] = [L(c.color), L(bg)].sort((x, y) => y - x); return (a + .05) / (b + .05); }, sel);
+  try {
+    await go(s.page, { v: "course", t: "tasks" }); await s.page.waitForTimeout(500);
+    await s.page.locator("button:visible,a:visible", { hasText: "تكليف جديد" }).first().click(); await s.page.waitForSelector(".tk-sf .modepick button[aria-checked=true]");
+    for (const q of [".tk-sf .modepick button[aria-checked=true]", ".tk-sf fieldset.place label:has(input:checked)"]) assert.ok(await ratio(q) >= 4.5, q + " " + await ratio(q));
+    const grey = q => s.page.evaluate(q => getComputedStyle(document.querySelector(q)).backgroundColor, q);
+    assert.equal(await grey(".tk-sf input:not([type=radio]):not([type=checkbox])"), "rgb(236, 234, 227)");
+    await s.page.keyboard.press("Escape"); await go(s.page, { v: "course", t: "tasks", tk: "22222222-2222-4222-8222-222222222221" }); await s.page.waitForSelector("input.gin");
+    assert.equal(await grey("input.gin"), "rgb(236, 234, 227)");
+    await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); assert.ok(await ratio(".nu-hader input") >= 4.5);
+  } finally { await s.close(); }
+});
+for (const size of ["phone", "tablet", "desktop"]) test(`${size}: notifications open beside the page, or as a sheet on the phone, and count the unread ones`, async () => {
+  const s = await staff(SIZES[size], { feed: true });
+  try {
+    await s.page.waitForFunction(() => /2/.test((document.querySelector("#bellBtn") || {}).textContent || ""));
+    await s.page.locator("#bellBtn").click(); await s.page.waitForSelector("#bellPop .bl-n"); await s.page.waitForTimeout(350);
+    const m = await s.page.evaluate(() => { const p = document.querySelector("#bellPop"), r = p.getBoundingClientRect(), n = document.querySelector(".nu-nav").getBoundingClientRect(); return { unread: p.querySelectorAll(".bl-n.new").length, w: r.width, left: r.left, bottom: innerHeight - r.bottom, vw: innerWidth, bg: getComputedStyle(p).backgroundColor, small: [...p.querySelectorAll("button")].filter(b => b.checkVisibility() && b.getBoundingClientRect().height < (innerWidth < 1024 ? 44 : 40) - .5).map(b => b.id || b.className) }; });
+    assert.equal(m.unread, 2); assert.equal(m.bg, "rgb(255, 255, 255)"); assert.deepEqual(m.small, []);
+    if (size === "phone") { assert.ok(m.w >= m.vw - 1, "width " + m.w); assert.ok(Math.abs(m.bottom) <= 1); } else assert.ok(m.w <= 440 && m.left >= 0, JSON.stringify(m));
+    await s.page.keyboard.press("Escape"); assert.equal(await s.page.locator("#bellPop:visible").count(), 0);
+  } finally { await s.close(); }
+});
+test("loading, empty and error share one shape, and an error offers another try", async () => {
+  const s = await staff(SIZES.phone);
+  try {
+    const r = await s.page.evaluate(() => { const d = document.createElement("div"); let n = 0; document.body.append(d); d.innerHTML = HX.loading("جارٍ تحميل التكليفات") + HX.empty({ title: "لا تكليفات", sub: "أضف أول تكليف" }) + HX.failed({ title: "تعذّر التحميل", sub: "لا يوجد اتصال", a: 'id="again"' }); d.querySelector("#again").onclick = () => n++; d.querySelector("#again").click(); const k = [...d.children]; return { n, same: k.every(e => e.classList.contains("nu-emp")), busy: k[0].getAttribute("role"), err: k[2].getAttribute("role"), t: k[2].textContent }; });
+    assert.deepEqual([r.n, r.same, r.busy, r.err], [1, true, "status", "alert"]); assert.match(r.t, /حاول مرة أخرى/);
+  } finally { await s.close(); }
 });

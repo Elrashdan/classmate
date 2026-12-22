@@ -7,7 +7,7 @@ const { pressAll } = require("./support/press");
 let env;
 test.before(async () => { env = await boot(); });
 test.after(async () => { await env.close(); });
-const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 834, height: 1194 }, desktop: { width: 1440, height: 900 } };
+const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 834, height: 1194 }, side: { width: 844, height: 390 }, desktop: { width: 1440, height: 900 } };
 const FRAME = ".nu-nav,.nu-fab,.nu-app>header.top";
 
 test("the checker itself finds a dead and a covered button", async () => {

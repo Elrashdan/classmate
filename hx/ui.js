@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b436">');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b437">');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -61,6 +61,10 @@
   HX.badge = (kind, text) => `<span class="nu-bdg ${kind}">${esc(text)}</span>`;
   HX.empty = o => `<div class="nu-emp"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}${o.action ? `<button type="button" class="nu-b pri" ${o.action.attr}>${esc(o.action.t)}</button>` : ""}</div>`;
 
+  // الشكل نفسه للتحميل والخطأ. a: خاصية زر المحاولة.
+  HX.loading = t => `<div class="nu-emp" role="status"><span class="nu-spin" aria-hidden="true"></span><p>${esc(t || "جارٍ التحميل")}</p></div>`;
+  HX.failed = o => `<div class="nu-emp" role="alert"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}<button type="button" class="nu-b pri" ${o.a}>حاول مرة أخرى</button></div>`;
+
   /* ---------- الإطار ----------
      نفس مدخلات HDS.shell. العنصر ctr هو العمل الأول (ابدأ / سجّل حضورك): في منتصف شريط الهاتف وأعلى الشريط الجانبي.
      x6: يظهر من التابلت فأكبر. x10: على الكمبيوتر فقط. */
@@ -71,7 +75,7 @@
     return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}><img src="hx/hader.webp" alt=""><span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u>${esc(H.ini(o.me.name))}</u><span><b class="w">${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
   };
   HX.shell = o => { const H = window.HDS;
-    return `<div class="app nu-app">${H.topbar(o.top || {})}<main class="main" id="hdMain">${o.body}</main>${HX.nav(o.nav)}${o.quick && o.quick.length ? HX.quick(o.quick) : ""}<div class="scrim" data-close></div>${o.acct ? H.acct(o.acct) : ""}${o.extra || ""}</div>`; };
+    return `<div class="app nu-app">${H.topbar(o.top || {})}<main class="main" id="hdMain">${o.body}</main>${HX.nav(o.nav)}${o.quick && o.quick.length ? HX.quick(o.quick) : ""}<div class="scrim" data-close></div>${o.acct ? H.acct(Object.assign({ more: HX.more(o.nav.items.filter(i => i.x6 || i.x10)) }, o.acct)) : ""}${o.extra || ""}</div>`; };
   // زر الإجراءات السريعة: للهاتف والتابلت، لأن الكمبيوتر يعرض كل شيء في الشريط الجانبي
   HX.quick = items => `<div class="nu-fab"><div class="nu-fab-l" hidden>${items.map(i => `<a href="#" role="button" ${i.attr}><span>${esc(i.t)}</span>${icon(i.icon)}</a>`).join("")}</div><button type="button" aria-expanded="false" aria-label="إجراءات سريعة">${icon("add")}</button></div>`;
   const fab = on => D.querySelectorAll(".nu-fab").forEach(f => { f.querySelector(".nu-fab-l").hidden = !on; const b = f.querySelector(":scope>button"); b.setAttribute("aria-expanded", String(on)); });
@@ -114,6 +118,32 @@
     const f = el.querySelector("[autofocus],.nu-dlg-b input,.nu-dlg-b textarea"); if (f && !matchMedia("(hover:none)").matches) f.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
     return me;
   };
+
+  /* ---------- حاضر: يفتح فوق أي شاشة، وينفّذ ما يُطلب منه أو يقول ما يستطيعه ----------
+     o: {name, tips:[{t, go}], go(key), can} . المفاتيح نفسها التي يستعملها الشريط. */
+  const norm = t => String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  // الأخصّ أولًا: «تكليف جديد» قبل «تكليف»، و«التظلمات» قبل «الدرجات»
+  const ROUTES = [["live", /محاضر|حضور القاعه|lecture/], ["new", /(جديد|اضيف|اضافه|انشئ|اعمل).*(تكليف|واجب)|(تكليف|واجب).*جديد|new assignment/], ["requests", /تظلم|التماس|طلبات|appeal|petition|request/], ["warnings", /انذار|حرمان|warning/], ["msgs", /رسال|رسايل|message/], ["tt", /جدول|schedule|timetable/],
+    ["abs", /غياب|absen/], ["qr", /سجل.*حضور|حضور|رمز|qr|attend/], ["grades", /درجات|درجه|نتيج|grade|mark/], ["tasks", /تصحيح|صحح|تكليف|واجب|رصد|assignment/], ["students", /طلب[هة]|طالب|student/], ["team", /فريق|معيد|team/], ["courses", /مواد|ماده|مقرر|course/], ["home", /اليوم|رئيسي|home|today/]];
+  HX.route = (t, allow) => { const n = norm(t), r = ROUTES.find(([k, re]) => (!allow || allow.includes(k)) && re.test(n)); return r ? r[0] : null; };
+  HX.hader = o => {
+    const el = D.createElement("dialog"), from = D.activeElement; let shut = false; el.className = "nu-hader"; el.setAttribute("aria-label", "المساعد حاضر");
+    const hi = CM.lang === "en" ? `Hello${o.name ? " " + o.name : ""}. What do you need?` : `أهلًا${o.name ? " " + o.name : ""}. ماذا تحتاج الآن؟`;
+    put(el, `<img class="nu-hd-r" src="hx/hader-point.webp" alt=""><div class="nu-hd-in"><div class="nu-hd-h"><p class="nu-hd-t" role="status">${esc(hi)}</p><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></div><div class="nu-hd-a">${o.tips.map((a, i) => `<button type="button" class="nu-b" data-i="${i}">${esc(a.t)}</button>`).join("")}</div><form class="nu-hd-q"><input type="text" aria-label="اكتب ما تحتاجه" placeholder="اكتب ما تحتاجه…" enterkeyhint="go" autocomplete="off"><button class="nu-b pri">اسأل</button></form></div>`);
+    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} };
+    const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
+    const me = { el, close, drop };
+    const go = k => close().then(() => o.go(k));
+    el.addEventListener("cancel", e => { e.preventDefault(); close(); });
+    el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-x]")) return void close(); const b = e.target.closest("[data-i]"); if (b) go(o.tips[+b.dataset.i].go); });
+    el.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const i = el.querySelector("input"), k = HX.route(i.value, o.keys); if (!i.value.trim()) return i.focus(); if (k) return void go(k); el.querySelector(".nu-hd-t").textContent = o.can; i.select(); });
+    D.body.append(el); el.showModal(); stack.push(me);
+    try { history.pushState(Object.assign({}, history.state, { nuDlg: stack.length }), ""); } catch (e) {}
+    const f = el.querySelector("input"); if (!matchMedia("(hover:none)").matches) f.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
+    return me;
+  };
+  // أقسام لا يسعها شريط الهاتف: تظهر أعلى قائمة الحساب على الهاتف فقط
+  HX.more = items => items.length ? `<div class="nu-more">${items.map(i => `<a href="#" role="button" ${i.a} data-close>${icon(i.ic)}<span>${esc(i.l)}</span>${i.n ? `<i class="n">${esc(i.n)}</i>` : ""}</a>`).join("")}</div>` : "";
 
   /* ---------- التقويم: الأسبوع من السبت، ونقطة تحت أيام المحاضرات ---------- */
   HX.calendar = o => {
