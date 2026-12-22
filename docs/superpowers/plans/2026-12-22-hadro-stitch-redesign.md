@@ -183,6 +183,12 @@
 - [ ] **Step 1: Failing tests:** `"warning level matches the app's rule"` using `CM.lvl` at each limit; `"an unannounced grade is not shown"`; `"colour, dark mode, language and text size are kept after reload"`; `"sign out asks first"`.
 - [ ] **Step 2:** Implement. The prototype's absence excuse has no server call, so the screen explains how to contact the lecturer instead. Commit "Restyle the remaining student screens".
 
+### Task 12b: Student entrance
+**Files:** Create `hx/enter.js`, `tests/hx-enter.test.js`. Modify `index.html` (`renderAuth`, welcome, `setupGate`). Designs: 1440_900_1, 2, 12 to 16 and their other sizes, phone landscape included.
+
+- [ ] **Step 1: Failing tests:** `"each choice in Who are you opens its own login"`; `"wrong password keeps the code"`; `"another phone shows the move screen with the server's real waiting time"`; `"the biometric step cannot be passed by the bar"`; `"a phone without biometrics is not locked out"`.
+- [ ] **Step 2:** Implement over the present login, register, recovery and device calls. Waiting times come from the server, not from the drawing. Commit "Restyle the student entrance".
+
 **Gate 4:** three students try it: register, submit, find an absence, without help.
 
 ---
@@ -201,14 +207,32 @@
 - [ ] **Step 1: Failing tests:** settings are kept after reload; `HXA.route(text): {go, args}|null` sends "ابدأ محاضرة" → live, "تكليف جديد" → new, "افتح الإنذارات" → warnings, "تظلمات" → requests, and returns null for unknown text, for which the assistant says what it can do. The robot videos come from `art/h-*.webm`; reduced motion uses the still pictures.
 - [ ] **Step 2:** Implement, `pressAll`, commit "Restyle schedule and settings, add the assistant".
 
-### Task 15: New look for everyone
+### Task 15: Department admin, staff login and tour
+**Files:** Create `hx/admin.js`, `tests/hx-admin.test.js`. Modify `staff.html` (login, `renderAdmin`). Designs: 1440_900_22, 1440_900_23, `tour_guide_*`, and their other sizes.
+
+- [ ] **Step 1: Failing tests:** `"wrong password says so and keeps the email"`; `"head sees the department only, admin sees all tabs"`; `"every present admin tab is still reachable"` (courses, staff, requests, inbox, report, log, research, postgraduate); `"the tour can be skipped and does not return"`.
+- [ ] **Step 2:** Implement over the present calls. No single sign-on button: the server has none. `pressAll`, commit "Restyle admin, staff login and the tour".
+
+**Gate 5:** screenshots to the owner.
+
+---
+
+## Phase 6: postgraduate and research, then the switch
+
+### Task 16: Postgraduate and research
+**Files:** Create `hx/pg.js`, `tests/hx-pg.test.js`. Modify `pg.html`, `pg-admin.html`, `staff.html` (`openResearch`), `common.js` (`survey`). Designs: 1440_900_4, 5, 6, 18 to 21 and their other sizes.
+
+- [ ] **Step 1: Failing tests:** `"sign in, profile and course registration work as before"`; `"no number is shown that the server did not send"`; `"declining the study sends nothing else"`.
+- [ ] **Step 2:** Implement what has data today. Attendance, assignments, grades and thesis progress wait for the owner's decision on the database. `pressAll`, commit "Restyle postgraduate and research".
+
+### Task 17: New look for everyone
 **Files:** Modify `hx/ui.js`, `staff.html`, `index.html`, `sw.js`, `tests/hx-ui.test.js`.
 
 - [ ] **Step 1:** Change the default test to "default is the new look; `?ui=old` returns to the old one". Implement and run the full suite in both looks.
 - [ ] **Step 2:** Push after the owner's yes. Keep the old look available for two weeks of lectures.
 - [ ] **Step 3:** In a separate commit, after a second yes: remove the switch and the old renderers and rules that no screen uses. Screens without a Stitch design still use theirs, so check each removal with `routes` screenshots before and after.
 
-**Gate 5:** owner's final yes.
+**Gate 6:** owner's final yes.
 
 ## After this plan
-Team, messages, research, login and registration, postgraduate and admin: design first in the same style, owner approves, then a second plan.
+Course team page and messages inbox: draw in the same style, owner approves, then build. Postgraduate attendance, assignments, grades and thesis: a separate plan if the owner wants the database extended.
