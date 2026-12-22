@@ -84,7 +84,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   P.side = "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4v16M10 9.5 7.5 12l2.5 2.5";
   P.home2 = P.home; P.msg = "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"; P.google = "M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.5v2.1h2.7c1.6-1.5 2.5-3.6 2.5-6.2zM12 20c2.3 0 4.2-.8 5.5-2.1l-2.7-2.1c-.7.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.6v2.1A8 8 0 0 0 12 20zM7.3 13.2a4.8 4.8 0 0 1 0-3V8H4.6a8 8 0 0 0 0 7.2zM12 7.4c1.2 0 2.3.4 3.2 1.2l2.4-2.4A8 8 0 0 0 4.6 8l2.7 2.1C8 8.9 9.8 7.4 12 7.4z";
   const I = (n, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
-  const R = (pose, cls, anim) => `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
+  // الشكل الجديد: وضعية الكلام هي صورة صاحب التصميم، ينظر ويشير إلى اليمين، فمكانها دائمًا يسار الكلام
+  const R = (pose, cls, anim) => NU && (pose === "point" || cls === "hc-rb") ? `<img class="${cls} hd-talk" src="hx/hader-talk.webp" width="430" height="673" alt="">` : `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
   const ring = (v, s, w, col, lab) => { s = s || 54; w = w || 6; col = col || "var(--limeink)"; v = Math.max(0, Math.min(100, Number(v) || 0)); const r = (s - w) / 2, c = 2 * Math.PI * r, t = String(lab == null ? Math.round(v) + "%" : lab), fs = Math.round((s - 2 * w) * (t.length > 3 ? .29 : .36));
     return `<div class="ring ${s > 80 ? "big" : ""}" style="width:${s}px;height:${s}px;--rfs:${fs}px"><svg width="${s}" height="${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${w}"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(2)} ${c.toFixed(2)}"/></svg><b class="num">${esc(t)}</b></div>`; };
   const spark = (a, col) => { if (!a || a.length < 2 || !a.some(v => v > 0)) return ""; col = col || "var(--limeink)"; const mx = Math.max(...a), W = 120, H = 30; const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 3 - v / mx * (H - 7)).toFixed(1)}`).join(" "); return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H - 2}" x2="${W}" y2="${H - 2}" stroke="currentColor" stroke-opacity=".28" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
@@ -148,6 +149,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (!btn || !app) return;
     if (p.dataset.pop === "acct") { ["top", "left", "right", "bottom"].forEach(k => p.style[k] = ""); p.style.insetInlineStart = p.style.insetInlineEnd = ""; p.classList.remove("fnav");
       if (btn.closest(".nav,.nu-nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), nr = btn.closest(".nav,.nu-nav").getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
+        if (NU && app.offsetWidth >= 1024) { p.style.top = r.top - a.top - p.offsetHeight - 8 + "px"; p.style.left = r.left - a.left + "px"; p.style.right = a.right - r.right + "px"; return; }
         p.classList.add("fnav"); p.style.top = Math.max(12, Math.min(r.bottom - a.top - p.offsetHeight, app.offsetHeight - p.offsetHeight - 12)) + "px";
         p.style.insetInlineEnd = ""; p.style.insetInlineStart = ""; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - nr.left + 10) + "px"; } else { p.style.right = "auto"; p.style.left = (nr.right - a.left + 10) + "px"; } }
       return; }
@@ -247,7 +249,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const fz = t.closest("[data-hd-fs]"); if (fz) { const i = Math.max(0, Math.min(FS.length - 1, FS.indexOf(fs()) + +fz.dataset.hdFs)); st.set("cm_hd_fs", String(FS[i])); look(); const s = fz.closest(".ap-row"); if (s) s.querySelector("small").textContent = Math.round(FS[i] * 100) + "%"; return; }
     const sg = t.closest(".seg button,.days button"); if (sg && !sg.hasAttribute("data-keep-seg")) { sg.parentElement.querySelectorAll(".on").forEach(x => x.classList.remove("on")); sg.classList.add("on"); }
     // نقرة على عنصر في قائمة الحساب تقفلها
-    if (t.closest(".pop .mi")) close(app);
+    if (t.closest(".pop .mi,.nu-set-r")) close(app);
   });
   D.addEventListener("keydown", e => { if (e.key !== "Escape") return; const dd = D.querySelector("details.dd[open]"); if (dd) { dd.open = false; const sm = dd.querySelector("summary"); if (sm) sm.focus(); return; } if (openK.size) close(); });
   if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => look()); } catch (e) {} }

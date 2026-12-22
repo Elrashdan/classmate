@@ -4018,4 +4018,9 @@ window.HADRO_EN = {
   "لا تكليفات في هذه الحالة": "No assignments with this status",
   "لا تكليفات بعد": "No assignments yet",
   "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي.": "Create an assignment students submit, or a manual mark sheet.",
+  "الملف الشخصي": "Profile",
+  "الإعدادات": "Settings",
+  "تسجيل الخروج": "Sign out",
+  "قسم الإدارة": "Administration",
+  "ابدأ من داخل القاعة، ويسجّل الطلبة بالرمز من هواتفهم.": "Start inside the hall. Students register with the code on their phones.",
 };

@@ -133,7 +133,7 @@ test("phone: More holds the sections the bar has no room for, and each one opens
       await s.page.waitForFunction(t => new RegExp(t).test(document.querySelector("header.top .ttl").textContent), title.source);
     }
     await s.page.locator("header.top .av[data-open=acct]").click();
-    for (const t of ["ملفي الشخصي", "المظهر", "خروج"]) assert.ok(await s.page.locator(".pop.on .mi", { hasText: t }).isVisible(), t);
+    for (const t of ["الملف الشخصي", "الإعدادات", "تسجيل الخروج"]) assert.ok(await s.page.locator(".pop.on .mi", { hasText: t }).isVisible(), t);
   } finally { await s.close(); }
 });
 test("larger screens: the account menu does not repeat what the side bar shows", async () => {
@@ -223,5 +223,68 @@ test("loading, empty and error share one shape, and an error offers another try"
   try {
     const r = await s.page.evaluate(() => { const d = document.createElement("div"); let n = 0; document.body.append(d); d.innerHTML = HX.loading("جارٍ تحميل التكليفات") + HX.empty({ title: "لا تكليفات", sub: "أضف أول تكليف" }) + HX.failed({ title: "تعذّر التحميل", sub: "لا يوجد اتصال", a: 'id="again"' }); d.querySelector("#again").onclick = () => n++; d.querySelector("#again").click(); const k = [...d.children]; return { n, same: k.every(e => e.classList.contains("nu-emp")), busy: k[0].getAttribute("role"), err: k[2].getAttribute("role"), t: k[2].textContent }; });
     assert.deepEqual([r.n, r.same, r.busy, r.err], [1, true, "status", "alert"]); assert.match(r.t, /حاول مرة أخرى/);
+  } finally { await s.close(); }
+});
+
+// The owner's menu: a short list, and everything else lives in Settings.
+for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the account menu is the short list of the design, inside the screen`, async () => {
+  const s = await staff(vp);
+  try {
+    await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350);
+    const m = await s.page.evaluate(() => { const p = document.querySelector(".pop.on"), r = p.getBoundingClientRect(), b = document.querySelector(".nu-foot [data-open=acct]").getBoundingClientRect(); return { t: [...p.querySelectorAll(".mi")].filter(x => x.offsetParent).map(x => x.querySelector("span").textContent), h: Math.min(...[...p.querySelectorAll(".mi")].filter(x => x.offsetParent).map(x => x.offsetHeight)), bg: getComputedStyle(p).backgroundColor, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, above: r.bottom <= b.top, same: Math.abs(r.left - b.left) < 2 && Math.abs(r.right - b.right) < 2 }; });
+    assert.deepEqual(m.t, ["الملف الشخصي", "الإعدادات", "تسجيل الخروج"]); assert.ok(m.in, "inside the screen"); assert.ok(m.h >= (size === "desktop" ? 40 : 44), "row height " + m.h);
+    assert.equal(m.bg, size === "tablet" ? "rgb(255, 255, 255)" : "rgb(30, 33, 40)");
+    if (size === "desktop") assert.ok(m.above && m.same, "over the account button, as wide as it");
+  } finally { await s.close(); }
+});
+test("Settings holds appearance, language, password, help and about, and each one opens", async () => {
+  const s = await staff(SIZES.phone);
+  const settings = async () => { await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator(".pop.on .mi", { hasText: "الإعدادات" }).click(); await s.page.waitForSelector('.sht.on[data-pop="set"]'); };
+  try {
+    await settings(); assert.equal(await s.page.locator('.sht.on[data-pop="set"] .nu-set-r').count(), 5);
+    await s.page.locator('.sht.on .nu-set-r', { hasText: "المظهر" }).click(); await s.page.waitForSelector('.sht.on[data-pop="look"]');
+    await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400);
+    await settings(); await s.page.locator('.sht.on .nu-set-r', { hasText: "كلمة السر" }).click(); await s.page.waitForSelector('.sht.on[data-pop="pw"]');
+    await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400);
+    await settings(); await s.page.locator('.sht.on .nu-set-r', { hasText: "المساعدة" }).click(); await s.page.waitForSelector(".hc-hero"); assert.equal(await s.page.locator('.sht.on[data-pop="set"]').count(), 0);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+// Hader is big, stands on the left, and looks and points right: towards his words, never the edge of the screen.
+for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(Object.assign({ side: { width: 844, height: 390 } }, SIZES))) test(`${size} ${lang}: Hader is large and faces his words`, async () => {
+  const s = await staff(vp, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
+  try {
+    await s.page.evaluate(() => { const b = document.querySelector("#goHelp2"); b.click(); }); await s.page.waitForSelector(".nu-hader[open]"); await s.page.waitForFunction(() => document.querySelector(".nu-hd-r").naturalWidth); await s.page.waitForTimeout(400);
+    const m = await s.page.evaluate(() => { const q = x => { const r = document.querySelector(x).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height, c: (r.left + r.right) / 2 }; }; return { r: q(".nu-hd-r"), b: q(".nu-hd-in"), src: document.querySelector(".nu-hd-r").getAttribute("src"), W: innerWidth, H: innerHeight }; });
+    assert.match(m.src, /hader-talk/); assert.ok(m.r.c < m.b.c - 60, "left of the words"); assert.ok(m.r.h >= { side: 220, phone: 260, tablet: 360, desktop: 400 }[size], "height " + m.r.h);
+    assert.ok(m.r.l >= -1 && m.r.t >= 0 && m.b.r <= m.W && m.b.b <= m.H && m.b.t >= 0, "all on the screen " + JSON.stringify(m)); if (size !== "phone") assert.ok(m.b.l > m.r.c, "words beside him");
+  } finally { await s.close(); }
+});
+for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the home, lecture and help screens too`, async () => {
+  const s = await staff(SIZES.phone, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
+  const left = async (img, txt) => { await s.page.waitForSelector(img); const [a, b] = await s.page.evaluate(q => q.map(x => { const r = [...document.querySelectorAll(x)].find(e => e.offsetParent).getBoundingClientRect(); return { c: (r.left + r.right) / 2, h: r.height }; }), [img, txt]); assert.ok(a.c < b.c, img + " is on the left"); assert.ok(a.h >= 130, img + " height " + a.h); };
+  try {
+    await left(".dh-rb", ".dh-t>div"); await s.page.evaluate(() => document.querySelector('[data-sgo="live"]').click()); await s.page.waitForTimeout(700); await left(".lv-rb", ".lvh-t");
+    await s.page.evaluate(() => document.querySelector("#goHelp").click()); await left(".hc-rb", ".hc-bub");
+  } finally { await s.close(); }
+});
+test("phone on its side: the whole account menu fits", async () => {
+  const s = await staff({ width: 844, height: 390 });
+  try { await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350); assert.ok(await s.page.evaluate(() => { const p = document.querySelector(".pop.on"), r = p.getBoundingClientRect(); return r.bottom <= innerHeight && p.scrollHeight <= p.clientHeight + 1; })); } finally { await s.close(); }
+});
+for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(SIZES)) test(`student ${size} ${lang}: nothing in the lecture card is cut, and the robot is left of the text`, async () => {
+  const s = await student(vp, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
+  try {
+    const m = await s.page.evaluate(() => { const i = document.querySelector(".now-rb"), card = i.closest(".now-b").parentElement, c = card.getBoundingClientRect(), t = i.parentElement.querySelector(".now-t").getBoundingClientRect(), r = i.getBoundingClientRect(); return { out: [...card.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < c.left - 1 || q.right > c.right + 1); }).length, left: r.left < t.left, h: r.height }; });
+    assert.deepEqual([m.out, m.left], [0, true]); assert.ok(m.h >= 120);
+  } finally { await s.close(); }
+});
+for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the head of the system sees Administration in the menu, marked, and it opens`, async () => {
+  const s = await staff(vp);
+  try {
+    await s.page.route(/rpc\/staff_me/, r => r.fulfill({ json: { email: "a@hadro.test", name: "د. أحمد راشد", role: "admin", status: "active", must_change_pw: false } })); await s.page.route(/rpc\/staff_feed/, r => r.fulfill({ json: { mine: [], dept: [], notes: [], unread: 0, admin: { requests: 0, tickets: 0 } } })); await s.page.reload(); await staffReady(s.page);
+    await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350); if (process.env.SHOT) await s.page.screenshot({ path: process.env.SHOT + size + ".png" });
+    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll(".pop.on .mi span")].map(x => x.textContent)), ["الملف الشخصي", "قسم الإدارة", "الإعدادات", "تسجيل الخروج"]); assert.equal(await s.page.locator(".pop.on .mi.top .tag").innerText(), "مسؤول");
+    await s.page.locator(".pop.on .mi.top").click(); await s.page.waitForSelector("#adminArea", { state: "attached" }); assert.match(await s.page.locator("header.top .ttl").innerText(), /الإدارة/);
   } finally { await s.close(); }
 });
