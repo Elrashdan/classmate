@@ -203,3 +203,26 @@ Made by a script that stops if anything has no task. 221 folders, 67 screens, 11
 - تطبيق الطالب: تكليفاتي
 - تطبيق الطالب: جدولي
 - لوحة التدريس: المواد
+
+## Details inside the screens
+Read from the text, buttons and scripts of all 218 coded screens. "Server: no" means the spec lists it as waiting for the owner's decision.
+
+| Task | Detail |
+|---|---|
+| 4 | Tabs: all, to grade, collecting, ready, announced, drafts (Server: no for drafts). Smart line on top says what is first and counts appeals. Unsaved grades bar with save and discard. |
+| 5 | Dates: today, tomorrow, a week, "before Wednesday's lecture"; hours 5, 9, 11:59 pm; month arrows; Drive photos or Drive link; refuse submission from those absent on the launch day (present setting `set_task_absent_rule`). |
+| 6 | Zoom in and out; accept shows "new grade"; reject sends the reason; extend by 24 or 48 hours; attachment types photo and PDF; the grade filled in advance; compare with the average. |
+| 7 | Full screen, page number, quick notes, slider and dial, previous and next; phone filters: absent on launch day, top, needs follow-up; "rejected: absent on launch day" cell with an exception button; sort up, sort down, search, ungraded only, clear. |
+| 8 | Lecture picker with term, level, section; hall with location check or remote; live arrivals with time; refresh time. |
+| 9 | Refresh code, hall light, language and accent, latest arrivals line, scan a card. |
+| 10 | States: registered, code expired, lecture ended, not started yet, outside the hall, no internet (Server: no for sending later). Torch, front or back camera, type the six digits. |
+| 11 | Rejected work with its reason and "submit again"; attach proof to a petition; grade shown on past work. |
+| 12 | Schedule by day, whole week, week summary, registered courses; appeal form with course, item, reason, proof and its status; excuses and their status (Server: no). |
+| 12b | Recovery in three steps; show password; move to this phone with what will happen; registration by PDF, picture or camera with review before creating; ready screen: notifications, biometrics, skip. |
+| 13 | Today with nothing waiting ("no work now") and with the next lecture; warnings filters: all, near dismissal, second, first, exempt (Server: no for exempt); course page: export the log, open a lecture's list, warning settings; edit or delete a lecture asks first. |
+| 14 | Schedule day chooser and "open list" from the day's lecture; settings: four accents, language, notifications by kind, registered device, research consent; assistant: nine poses each tied to a situation, night, voice command, three shortcuts. |
+| 15 | Login for three kinds of people changes its field label; remember this device; sections window; report as PDF or Excel; nine-step tour with the videos already in `art/i-*.mp4`. |
+| 16 | Consent first, then 1 to 5 questions, "did you make a mistake" and a note; research table by group with export (what `research_stats` returns); postgraduate screens wait for the database except profile and registration. |
+
+## In the export's own index but not in the export
+The handoff text names 238 folders and these parts; the ZIP holds 221 folders and none of these: `design-systems/arc-modern/DESIGN.md`, `components/*.html`, `tailwind.config.js`, `uploads/` and `images/` (the app already has the robot poses and tour videos in `art/`), `uploads/ux-workflow-10f17b.md`, and the early boards `concept-a-studio`, `concept-b-bento`, `mobbin-*`, `arc-home`, `arc-live-lecture`, `arc-mobile`, `arc-roster`, `arc-schedule`, `arc-sheets-*`, `arc-tablet-*`, `assignments-hub`, `nav-*`. Every student, staff, postgraduate, research and settings screen it names is present.

@@ -102,7 +102,7 @@
 ## Phase 2: assignments
 
 ### Every task from here: nothing in the design left out
-`docs/superpowers/specs/2026-12-22-hadro-stitch-inventory.md` lists each screen, window, menu and tab of the owner's design with its task. A task is complete only when every row carrying its number is built, or listed in the spec as something the server cannot do. Compare each finished screen with its picture, side by side, in every size drawn, phone on its side (844×390) included.
+`docs/superpowers/specs/2026-12-22-hadro-stitch-inventory.md` lists each screen, window, menu and tab of the owner's design with its task. A task is complete only when every row carrying its number is built, or listed in the spec as something the server cannot do. Compare each finished screen with its picture, side by side, in every size drawn, phone on its side (844×390) included. The section "Details inside the screens" of the same file lists states and small controls that a picture does not show; each needs a test in its task.
 
 ### Task 4: One list for all courses
 **Files:** Create `hx/tasks.js`, `tests/hx-tasks.test.js`. Modify `staff.html`.
@@ -122,6 +122,7 @@
 Phase 1 built the bars and the round button; the design also draws these around every screen.
 **Files:** Modify `hx/ui.js`, `hx/hx.css`, `staff.html`, `index.html`, `tests/hx-shell.test.js`.
 
+- [ ] **Step 0: Failing test** `"colours are the owner's"`: phase 1 used slightly different dark greys and status colours. Set them to the design: dark muted `#22262F`, border `#2B303B`, muted text `#9CA3AF`, dark lime tint `#1E280B`; dark accents blue `#7D9EFF`/`#141F3D`, amber `#FFB45E`/`#2D1D08`, emerald `#6EE7B7`/`#0E291A`; light status text `#B45309`, `#B91C1C`, `#1D4ED8`. Keep the design's value unless measured contrast is below 4.5:1, and write down each exception.
 - [ ] **Step 1: Failing tests:** `"More opens a sheet"` on the phone: warnings, team, messages, research, courses, with their counts (`moreSheet`); `"account menu"`: profile, settings, department admin for those allowed, sign out (`accountMenu`); `"notifications panel"` opens beside the page on tablet and computer, as a sheet on the phone, and its count equals the unread rows (`notificationsPanel`, `notifModal`); `"Hader opens over any screen and closes back to it"` with three quick jobs for that screen (`haderSpotlightModal`; its answers come in Task 14); `"phone on its side"`: at 844×390 the page scrolls, nothing is covered by the bar; `"loading, empty and error"` each have one shared shape, used by every later task.
 - [ ] **Step 2:** Implement, `pressAll` at 844×390 too, commit "Complete the frame: More, account, notifications, Hader".
 

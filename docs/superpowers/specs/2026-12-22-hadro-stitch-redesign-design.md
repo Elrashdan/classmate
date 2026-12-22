@@ -32,9 +32,9 @@ Repeated edits left the interface with seven stylesheets (1.1 MB) that override 
 |---|---|---|
 | frame-outer | `#16181D` | `#090A0D` |
 | frame-inner | `#F6F5F1` | `#121419` |
-| card / muted | `#FFFFFF` / `#ECEAE3` | `#1A1D24` / `#272C35` |
-| border | `#E0DDD4` | `#2F3440` |
-| ink / ink-muted | `#141519` / `#585C66` | `#F4F5F7` / `#A5ABB6` |
+| card / muted | `#FFFFFF` / `#ECEAE3` | `#1A1D24` / `#22262F` |
+| border | `#E0DDD4` | `#2B303B` |
+| ink / ink-muted | `#141519` / `#585C66` | `#F4F5F7` / `#9CA3AF` |
 
 - Accents (accent, on-accent, light tint): lime `#C8F23A #141519 #EFF9C8` (default), blue `#2F5BEA #FFFFFF #E5ECFF`, amber `#D97706 #FFFFFF #FFF0D9`, emerald `#15803D #FFFFFF #E2F6EA`.
 - White on amber is about 3.2:1, so amber buttons use bold text of at least 19 px or ink text `#141519`.
@@ -52,6 +52,10 @@ Repeated edits left the interface with seven stylesheets (1.1 MB) that override 
 These are left out, not faked. Adding them needs a database change and the owner's decision.
 - Saving an assignment as a draft on the server.
 - A late discount of 10% and "late with manual approval" (the server knows accept or close).
+- Marking a lecture as "late" or "absent with excuse" for one student (the server keeps present, manual or pending).
+- Saving a student's check-in without internet to send later (the code expires; staff can scan a card without internet).
+- Reading grades from a photo or PDF; import stays Excel.
+- Exempting a student from a warning; changing warning limits, code change time or grace period from the admin policy tab; staff workload hours.
 - A coursework grade typed directly for a student (grades belong to assignments), an absence excuse sent by the student.
 - A written message to one student or to a chosen group of absentees. The app has warnings (`warning_notify`), not free messages, so the message window waits for the owner's decision and the warning window uses the present call.
 - Inviting a student to a course by e-mail (adding by code works; inviting staff by e-mail works).
