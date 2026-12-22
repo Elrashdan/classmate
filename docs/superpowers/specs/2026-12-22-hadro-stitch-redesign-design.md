@@ -13,7 +13,7 @@ Repeated edits left the interface with seven stylesheets (1.1 MB) that override 
 
 ## Non-goals
 - No database change, no new framework or build step, no change to voice recognition or attendance rules.
-- The course team page and the messages inbox have no Stitch screen of their own; they are drawn in the same style and shown to the owner first.
+- No Stitch drawing exists for the messages list, admin log and requests, the whole-course attendance register, the shared-link page and the privacy page; they are built from the same components and shown to the owner first. Everything else is in `2026-12-22-hadro-stitch-inventory.md`, each row with its task.
 
 **Correction (2026-12-22):** an earlier version said login, registration, research, postgraduate and admin had no Stitch screen. They do. The prototype only used 24 of the owner's screens. The whole inventory is in `claude_code_handoff.md` in the owner's Stitch export, and every screen there is in scope. These are, by export folder on the computer (1440×900): staff login 22, who are you 16, student login 15, register 14, account ready 13, recovery 12, move account to another phone 2, biometric gate 1, department admin 23, postgraduate home 21, papers and assignments 20, attendance 19, grades and thesis 18, thesis 6, research measurements 5, consent and survey 4, tour `tour_guide_*`. Student, sign-in and research screens also have a phone landscape size (844×390).
 
@@ -52,6 +52,10 @@ Repeated edits left the interface with seven stylesheets (1.1 MB) that override 
 These are left out, not faked. Adding them needs a database change and the owner's decision.
 - Saving an assignment as a draft on the server.
 - A late discount of 10% and "late with manual approval" (the server knows accept or close).
+- A coursework grade typed directly for a student (grades belong to assignments), an absence excuse sent by the student.
+- A written message to one student or to a chosen group of absentees. The app has warnings (`warning_notify`), not free messages, so the message window waits for the owner's decision and the warning window uses the present call.
+- Inviting a student to a course by e-mail (adding by code works; inviting staff by e-mail works).
+- Research paper drafts, meetings and reviewers for postgraduate students.
 - University single sign-on on the login screen.
 - Postgraduate attendance, assignments, grades and thesis progress: today the postgraduate page only signs in, keeps a profile and registers for courses.
 - Research measurements shown as live numbers unless the app already records them.

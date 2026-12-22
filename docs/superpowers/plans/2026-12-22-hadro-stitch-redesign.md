@@ -101,6 +101,9 @@
 
 ## Phase 2: assignments
 
+### Every task from here: nothing in the design left out
+`docs/superpowers/specs/2026-12-22-hadro-stitch-inventory.md` lists each screen, window, menu and tab of the owner's design with its task. A task is complete only when every row carrying its number is built, or listed in the spec as something the server cannot do. Compare each finished screen with its picture, side by side, in every size drawn, phone on its side (844×390) included.
+
 ### Task 4: One list for all courses
 **Files:** Create `hx/tasks.js`, `tests/hx-tasks.test.js`. Modify `staff.html`.
 
@@ -115,19 +118,27 @@
 - [ ] **Step 3:** Implement. `staff_task_board` lists only tasks that already have a grade, so read `tasks` and the light submission columns for the active courses with `CM.fetchAll`, like `loadCourse0`. Desktop: list beside details. Tablet: cards over the grade table. Phone: cards that open the task.
 - [ ] **Step 4:** Suite and `pressAll` pass. Commit "Show the assignments of all courses in one list".
 
+### Task 4b: The rest of the frame
+Phase 1 built the bars and the round button; the design also draws these around every screen.
+**Files:** Modify `hx/ui.js`, `hx/hx.css`, `staff.html`, `index.html`, `tests/hx-shell.test.js`.
+
+- [ ] **Step 1: Failing tests:** `"More opens a sheet"` on the phone: warnings, team, messages, research, courses, with their counts (`moreSheet`); `"account menu"`: profile, settings, department admin for those allowed, sign out (`accountMenu`); `"notifications panel"` opens beside the page on tablet and computer, as a sheet on the phone, and its count equals the unread rows (`notificationsPanel`, `notifModal`); `"Hader opens over any screen and closes back to it"` with three quick jobs for that screen (`haderSpotlightModal`; its answers come in Task 14); `"phone on its side"`: at 844×390 the page scrolls, nothing is covered by the bar; `"loading, empty and error"` each have one shared shape, used by every later task.
+- [ ] **Step 2:** Implement, `pressAll` at 844×390 too, commit "Complete the frame: More, account, notifications, Hader".
+
 ### Task 5: New assignment
 **Files:** Modify `hx/tasks.js`, `staff.html` (`wireTaskForm` 3514–3580), `tests/hx-tasks.test.js`.
 
 **Interfaces — Produces:** `saveTask(cid, form, existing?): Promise<string>` taken out of `wireTaskForm` and used by both looks, with the same calls in the same order. `HXT.create({cid?, tid?})`.
 
 - [ ] **Step 1: Failing tests:** `"publish creates it once and shows it first"`: fill the title, double-click publish → one `create_task` with that title, and the row is first; `"parts must be complete"`: parts 30 + 70 set the total to 100, an empty part name is marked and nothing is sent; `"due date comes from the calendar"`: pick next month's 4th at 21:00 → that ISO time in `p_due`; `"publishing offline keeps the form"`: `failRpc:["create_task"]` → title still there, error shown, no success toast; `"leaving with text asks first"`.
-- [ ] **Step 2:** Move the save code first, run the old tests, then build the screen. Late choices are only the server's two: accept and mark late, or close.
+- [ ] **Step 2:** Move the save code first, run the old tests, then build the screen. Late choices are only the server's two: accept and mark late, or close. Phone sheets from the design: course, date with lecture dots, publish by swipe, leave (keep or discard). Editing uses the same form.
 - [ ] **Step 3:** Suite and `pressAll` pass. Commit "Add the new assignment screen".
 
 ### Task 6: Appeals, petitions and announcing grades
 **Files:** Modify `hx/tasks.js`, `tests/hx-tasks.test.js`.
 
 - [ ] **Step 1: Failing tests:** `"accept needs a grade from 0 to the maximum"`: 101 → "اكتب رقمًا من 0 إلى 100" and no call; 80 → `appeal_decide {p_accept:true, p_grade:80}` once, count falls by one; `"reject needs a reason"` → `p_reply` holds it; `"petition accept asks until when"` → `petition_decide` with `p_until`; `"announce asks, then shows the new state"` → `set_task_released {p_released:true}` and the row becomes `published`.
+- [ ] **Step 1b: Failing tests:** `"attachment opens beside the decision"` with zoom, and the student's previous works in the same window with a way back; `"assignment menu"`: edit, extend 48 hours, open the sheet, delete, the last one asks first.
 - [ ] **Step 2:** Implement with `appeal_decide`, `petition_decide`, `set_task_released`. The server has no undo for a decision, so ask before sending and show no Undo, unlike the prototype.
 - [ ] **Step 3:** Suite and `pressAll` pass. Commit "Add requests and announcing grades".
 
@@ -135,6 +146,7 @@
 **Files:** Create `hx/grade.js`, `tests/hx-grade.test.js`. Modify `staff.html` render functions only (`drawGrader`, `gbHtml`, voice panel markup).
 
 - [ ] **Step 1: Failing tests:** `"approve saves and moves to the next student"`; `"a failed save stays on the same student"` with the grade still in the box; `"Back from the viewer returns to the same list position"`; `"unsaved sheet changes are counted"`: change 2 → "تغييران لم يُحفظا".
+- [ ] **Step 1b: Failing tests:** `"phone sheet is circles"`: one circle per assignment, tap opens its grade and note; `"column menu sorts and filters"`; `"import shows what it read before saving"` and export to Excel and PDF from the same window; `"previous works open with a quick note"`; `"split voice fills each part"`.
 - [ ] **Step 2:** Run `tests/voice*.test.js` in both looks: the same tests, same timings. They must pass without editing them.
 - [ ] **Step 3:** Implement the skin. Keep every id and `data-` name that `voice.js` and the voice code read.
 - [ ] **Step 4:** Suite and `pressAll` pass. Commit "Restyle grading, the grade sheet and voice".
@@ -149,6 +161,7 @@
 **Files:** Create `hx/live.js`, `tests/hx-live.test.js`. Modify `staff.html` (`renderSession` 2169, `_renderLive`).
 
 - [ ] **Step 1: Failing tests:** `"start from any screen"`: Start → course → start → `start_session` with that course; `"location refused"` → the two choices the app has today, retry or start without checking; `"no students"` → button to upload the list, Start disabled; `"while running, Start returns to it"`; `"manual registration"` → `mark_manual` and the counter rises after the answer; `"ending needs a full swipe"`: half a swipe sends nothing.
+- [ ] **Step 1b: Failing tests:** `"start window picks the lecture due now from the schedule"`; `"live list opens and marks a student"` (`rosterModal`); `"scan a student card without internet"` (`scannerModal`, over the present `scan_student`).
 - [ ] **Step 2:** Implement; the code and QR timers (`fetchCode`, `fetchQr`, `tick`) stay as they are.
 - [ ] **Step 3:** Suite and `pressAll` pass. Commit "Restyle starting and running a lecture".
 
@@ -199,6 +212,8 @@
 **Files:** Create `hx/staff.js`, `tests/hx-staff.test.js`. Modify `staff.html` (`homeHtml` 1157, `coursesHtml` 1190, `courseBody` 1781, `renderRoster`, `renderReport`).
 
 - [ ] **Step 1: Failing tests:** `"Today ranks by job"`: running or next lecture, then work to grade, then requests, then warnings; `"each Today number equals the list it opens"`; `"filters show what their count says"`; `"viewers get no edit controls"` (role `viewer`).
+- [ ] **Step 1b: Failing tests, the student window:** opens from the list with attendance, absence and grade, then: attendance log, manual attendance, warning by swipe (present `warning_notify`), each with a way back to the window; writing a message is left out until the owner decides on the database, not shown as a dead button. Also add a student, warn those due a warning together, edit or delete a lecture date (`lecturesModal`), and the four-step filter term, level, section, course.
+- [ ] **Step 1c: Failing tests, the course page:** its four tabs: lectures, students, assignments, team; the team tab lists people with what each may do and invites an assistant (`tab-team`), over the present team calls.
 - [ ] **Step 2:** Implement, `pressAll`, commit "Restyle Today, courses, students and warnings".
 
 ### Task 14: Schedule, settings and assistant
@@ -211,6 +226,7 @@
 **Files:** Create `hx/admin.js`, `tests/hx-admin.test.js`. Modify `staff.html` (login, `renderAdmin`). Designs: 1440_900_22, 1440_900_23, `tour_guide_*`, and their other sizes.
 
 - [ ] **Step 1: Failing tests:** `"wrong password says so and keeps the email"`; `"head sees the department only, admin sees all tabs"`; `"every present admin tab is still reachable"` (courses, staff, requests, inbox, report, log, research, postgraduate); `"the tour can be skipped and does not return"`.
+- [ ] **Step 1b: Failing tests, the design's four admin tabs:** courses (sections window), staff (workload window), policy, reports; help and forgotten password windows on the login. Requests, messages and log have no drawing: they use the shared list and are shown to the owner.
 - [ ] **Step 2:** Implement over the present calls. No single sign-on button: the server has none. `pressAll`, commit "Restyle admin, staff login and the tour".
 
 **Gate 5:** screenshots to the owner.
@@ -235,4 +251,4 @@
 **Gate 6:** owner's final yes.
 
 ## After this plan
-Course team page and messages inbox: draw in the same style, owner approves, then build. Postgraduate attendance, assignments, grades and thesis: a separate plan if the owner wants the database extended.
+No drawing exists for: the messages list, the admin log and staff requests, the attendance register of a whole course, the page a shared link opens, the privacy page, `editor.html`. They are built from the same components in Tasks 13, 15 and 16, and the owner sees them first. Postgraduate attendance, assignments, grades and thesis: a separate plan if the owner wants the database extended.
