@@ -18,7 +18,7 @@ const snap = () => { const c = document.documentElement.cloneNode(true); c.query
 async function pressAll(page, { screen, skip, within = "body", calls = [], errors = [] }) {
   const out = { dead: [], covered: [], errors: [], pressed: 0, noisy: false };
   let opened = 0; const other = p => { opened++; p.close().catch(() => {}); };
-  page.context().on("page", other); page.on("filechooser", () => { opened++; }); page.on("dialog", d => { opened++; d.dismiss().catch(() => {}); }); page.on("download", () => { opened++; });
+  page.context().on("page", other); page.on("filechooser", () => { opened++; }); page.on("dialog", d => { if (d.type() === "beforeunload") return d.accept().catch(() => {}); opened++; d.dismiss().catch(() => {}); }); page.on("download", () => { opened++; });
   await screen(page); await page.waitForTimeout(200); const all = await page.evaluate(collect, { LIST, within });
   // Waits until the screen stops changing; one that never does would hide dead buttons, so the caller must know.
   const settle = async () => { let a = await page.evaluate(snap); for (let i = 0; i < 25; i++) { await page.waitForTimeout(160); const b = await page.evaluate(snap); if (a === b) return; a = b; } out.noisy = true; };

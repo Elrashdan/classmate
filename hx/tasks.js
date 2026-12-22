@@ -73,7 +73,7 @@
   }
   const valid = (v, r) => { const s = CM.normDigits(v).replace("٫", ".").replace(",", "."); return s === "" || (/^\d+(\.\d+)?$/.test(s) && +s >= 0 && +s <= r.max); };
   const foot = r => { const n = HXT.dirty(); if (!n) return ""; const bad = Object.values(S.edits).some(v => !valid(v, r));
-    return `<div class="hxt-save"><span role="status">${n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ")}</span>${bad ? `<span class="b" role="alert">الدرجة من 0 إلى ${r.max}</span>` : S.saveErr ? `<span class="b" role="alert">${esc(S.saveErr)}</span>` : ""}<button type="button" class="nu-b" data-drop ${S.saving ? "disabled" : ""}>تراجع</button><button type="button" class="nu-b pri" data-save ${bad || S.saving ? "disabled" : ""} ${S.saving ? 'aria-busy="true"' : ""}>احفظ</button></div>`; };
+    return `<div class="hxt-save"><span role="status">${HXT.changes(n)}</span>${bad ? `<span class="b" role="alert">الدرجة من 0 إلى ${r.max}</span>` : S.saveErr ? `<span class="b" role="alert">${esc(S.saveErr)}</span>` : ""}<button type="button" class="nu-b" data-drop ${S.saving ? "disabled" : ""}>تراجع</button><button type="button" class="nu-b pri" data-save ${bad || S.saving ? "disabled" : ""} ${S.saving ? 'aria-busy="true"' : ""}>احفظ</button></div>`; };
   async function save(r) {
     if (S.saving) return; S.saving = true; S.saveErr = ""; const ed = Object.assign({}, S.edits), at = S.det; HXT.draw();
     const list = Object.entries(ed).map(([code, v]) => { const s = at.subs[code] || {}, g = CM.normDigits(v).replace("٫", ".").replace(",", "."); return { code, grade: g === "" ? null : +g, bonus: Number(s.bonus || 0), feedback: s.feedback || "" }; });
@@ -117,6 +117,7 @@
     if (k === "edit") return C.edit(t); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
   }
 
+  HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
   HXT.draw = () => {
     const el = document.getElementById("hxt"); if (!el || !C) return; const keep = el.querySelector(".hxt-list"), y = keep ? keep.scrollTop : 0, tb = el.querySelector(".hxt-tb"), ty = tb ? tb.scrollTop : 0, fc = document.activeElement && el.contains(document.activeElement) && document.activeElement.dataset.code;
@@ -128,7 +129,7 @@
       const all = rows(), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = all.filter(r => S.tab === "all" || r.state === S.tab), ap = num([{ n: all.reduce((a, r) => a + r.appeals + r.petitions, 0) }]);
       if (wide() && !HXT.dirty() && !show.some(r => r.id === S.sel)) { S.sel = (show[0] || {}).id || null; S.f = "all"; }
       const cur = all.find(r => r.id === S.sel);
-      CM.html(el, `<div class="hxt-side"><div class="hxt-top">${cs.length > 1 ? `<label class="hxt-c"><span class="sr">المادة</span><select data-course><option value="">كل المواد (${cs.length})</option>${cs.map(c => `<option value="${c.id}" ${S.cid === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
+      CM.html(el, `<div class="hxt-side"><div class="hxt-top">${cs.length > 1 ? `<label class="hxt-c"><span class="sr">المادة</span><select data-course><option value="">كل المواد (${cs.length})</option>${cs.map(c => `<option value="${c.id}" ${S.cid === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}<button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
         <div class="hxt-smart"><span><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح · ${n("ready")} للإعلان${ap ? " · " + CM.n(ap, ["طلب", "طلبان", "طلبات", "طلبًا"]) : ""}</small></span><button type="button" class="nu-b" data-reqs>الطلبات</button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">تكليف جديد</button>` : ""}</div>
         <div class="hxt-list">${show.map(row).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
       if (wide() && cur) detail(cur);
@@ -142,6 +143,7 @@
     el.onclick = e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset, all = rows(), r = all.find(x => x.id === (d.row || S.sel));
       if (d.tab) return leave(() => { S.tab = d.tab; S.fresh = ""; HXT.draw(); });
       if (d.row) { if (!wide()) return C.openTask(r.cid, r.id); if (d.row !== S.sel) leave(() => { S.sel = d.row; S.f = "all"; S.det = null; HXT.draw(); }); return; }
+      if ("gsheet" in d) return leave(() => C.openSheet(S.cid));
       if ("reqs" in d) return leave(() => C.openRequests({ cid: S.cid }));
       if ("treq" in d) return leave(() => C.openRequests({ tid: r.id, name: r.title, tab: r.appeals ? "ap" : "pt" }));
       if ("rel" in d) return leave(() => act("release", r)); if (d.m) { b.closest("details").open = false; return leave(() => act(d.m, r)); }

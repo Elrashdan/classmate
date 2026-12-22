@@ -93,7 +93,7 @@ function rpcResult(db, name, args, calls) {
         let s = db.submissions.find(x => x.task_id === args.tid && x.student_code === r.code);
         if (!s) { s = { task_id: args.tid, student_code: r.code, kind: null, url: null, note: "", submitted_at: null, late: false, version: 0, grade: null, bonus: 0, feedback: "", parts: null }; db.submissions.push(s); }
         if (r.parts) { s.parts = r.parts; s.grade = r.parts.reduce((a, b) => a + (b || 0), 0); } else s.grade = r.grade;
-        s.bonus = r.bonus || 0; s.graded_by = ME; s.graded_at = new Date().toISOString();
+        if ("feedback" in r) s.feedback = r.feedback; s.bonus = r.bonus || 0; s.graded_by = ME; s.graded_at = new Date().toISOString();
       });
       return rows.length;
     }

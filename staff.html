@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b441"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b442"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,10 +28,11 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b441"></script>
-<script src="hx/tasks.js?v=b441"></script>
-<script src="hx/form.js?v=b441"></script>
-<script src="hx/reqs.js?v=b441"></script>
+<script src="hx/ui.js?v=b442"></script>
+<script src="hx/tasks.js?v=b442"></script>
+<script src="hx/form.js?v=b442"></script>
+<script src="hx/reqs.js?v=b442"></script>
+<script src="hx/grade.js?v=b442"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -67,7 +68,7 @@
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b440"></script>
+<script src="hd.js?v=b442"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -1617,12 +1618,13 @@
   function nTask(cid, tid, then) {
     retSave(); HXT.stale(); curId = cid; store.set("cm_course", curId); ctab = "tasks"; store.set("cm_tab", ctab); view = "course"; sview = "grade";
     flash = {}; gradeSeg = "grade"; tkQ2 = "list"; qTask = null; qSel = null; tkStu = null; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; tkSel = tid || null;
-    render(); loadCourse().then(() => { H.scrollTop(); const t = D && D.tasks.find(x => x.id === tid); if (then && (t || !tid)) then(t); }).catch(showErr);
+    render(); const q = loadCourse(); q.then(() => { H.scrollTop(); const t = D && D.tasks.find(x => x.id === tid); if (then && (t || !tid)) then(t); }).catch(showErr); return q;
   }
   function nAllTasks() {
     HXT.mount({ sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: () => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; },
       canGrade: cid => canRun(courses.find(x => x.id === cid)), waiting: k => feed && feed.mine ? feed.mine.filter(x => x.kind === k).map(x => ({ task_id: x.ref, n: x.n })) : [], changed: () => { D = null; boardAt = 0; tkCacheDrop(); loadFeed(); },
       openTask: (cid, tid) => nTask(cid, tid), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
+      openSheet: cid => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC), cs = cid ? [{ id: cid }] : m.length ? m : l; HXG.pickCourse(cs, c => { let q = nTask(c); nSheet(null, () => { const p = q || loadCourse(); q = null; return p; }, true); }); },
       openRequests: nReqs, api: nApi, canEdit: (cid, t) => !!t && canEditTask(courses.find(x => x.id === cid), t), edit: nForm });
   }
   // أعمال التكليف وطلبات الطلبة في الشكل الجديد (hx/tasks.js وhx/reqs.js): النداءات نفسها التي تستعملها الشاشات القديمة
@@ -1631,6 +1633,19 @@
     appeals: (t, days) => { const u = new Date(); u.setDate(u.getDate() + days); u.setHours(23, 59, 0, 0); return rpc("set_task_appeals", { tid: t.id, p_mode: days ? "window" : "auto", p_from: days ? new Date().toISOString() : null, p_until: days ? u.toISOString() : null }); },
     extend: (t, due) => rpc("update_task", { tid: t.id, p_title: t.title, p_details: t.details || "", p_max: t.max_grade, p_due: due, p_late: t.late, p_grp: t.grp || null })
   };
+  /* كشف درجات المادة (hx/grade.js) فوق صفحة المادة المفتوحة. at: التكليف الذي فُتح منه. وما فُتح من الكشف (صوت أو صورة) يعود إليه بعد إغلاقه */
+  let nBack = null; const nReturn = () => { const f = nBack; nBack = null; if (f) f(); };
+  const nTotal = (t, e, g, b) => { const s = subOf(t, e.student_code); return totalFormula(+g, b == null ? Number(s && s.bonus || 0) : +b, minusOf(t, e.student_code), latePenaltyOf(t, s)); };
+  function nSheet(at, load, ret) {
+    const again = t => { nBack = () => nSheet(t.id, () => refreshSubs(t), ret); };
+    return HXG.sheet({ at, load: load || (async () => {}), course, tasks: () => tkOrdered(D.tasks), rows: () => sortedEnroll(), sub: subOf, total: nTotal, parts: partsOf, applies: (t, e) => inTaskGrp(t, e) || hasWork(t, e.student_code), refused: refusedFor, absent: absentOnDue, dl: DL, avg: gbAvgT,
+      can: () => canRun(course()), excuse: (t, code) => excuseToggle(t, code, true, () => {}), rpc: (tid, rows) => rpc("grade_many", { tid, rows, p_source: "من كشف الدرجات" }), ensure: ensureSubDetails, refresh: refreshSubs, toast, norm: normAr, hader: nHader, go: sGo,
+      put: (t, r) => { const m = D.subs[t.id] = D.subs[t.id] || {}, c = m[r.code] = m[r.code] || { task_id: t.id, student_code: r.code }; if (r.parts) { c.parts = r.parts; const l = r.parts.filter(x => x != null); c.grade = l.length ? l.reduce((a, b) => a + b, 0) : null; } else c.grade = r.grade; c.bonus = r.bonus; c.feedback = r.feedback; },
+      open: t => { tkSel = t.id; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; renderTasks(); navMark(); }, voice: t => { again(t); openVoice(t); },
+      io: (tid, h) => HXG.io({ course: course().name, n: D.enroll.length, tasks: tkOrdered(D.tasks), at: tid, can: canRun(course()), nameOf, done: h.redraw, export: (t, pdf, x) => t ? exportEntrySheet(t, pdf) : exportGrades(pdf, x), read: async (t, f) => { await ensureSubDetails([t.id]); return readEntrySheet(t, f); },
+        save: async (t, r) => { await rpc("grade_many", { tid: t.id, rows: r.rows.map(({ old, ...x }) => x), p_source: "من ملف إكسل «" + r.file + "»" }); await refreshSubs(t); }, photo: (t, fs) => h.leave(() => { again(t); tkEdits = {}; openPhoto(t, fs); }), multi: f => h.leave(() => { tkQ2 = "list"; importMulti(f); }) }),
+      closed: (changed, stay) => { if (changed) { boardAt = 0; tkCacheDrop(); loadFeed(); HXT.stale(); } if (view !== "course" || ctab !== "tasks") return; if (stay || !ret || !goRet()) renderTasks(); } });
+  }
   function nTaskAct(k, t, st) {
     const subs = Object.values(D.subs[t.id] || {});
     HXT[k](t, { api: nApi, n: st.n, none: st.n - st.graded, work: subs.filter(s => s.submitted_at || s.grade != null).length, appeals: canRun(course()), done: (x, gone) => { boardAt = 0; tkCacheDrop(); loadFeed(); HXT.stale(); say("tasks", gone ? "حُذف «" + t.title + "»." : k === "release" ? "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته." : k === "hide" ? "أُخفيت الدرجات عن الطلبة." : "مُدّد الموعد 48 ساعة.");
@@ -3688,7 +3703,7 @@
     return tid;
   }
   /* ---------- ترتيب قائمة التكليفات وتقسيمها حسب المجموعة ---------- */
-  let tkLay = store.get("cm_tklay") || "cards", gbG = "all", gbQ = "", gbPend = {}, gbTimer = null, gbFull = false;
+  let tkLay = NU ? "cards" : store.get("cm_tklay") || "cards", gbG = "all", gbQ = "", gbPend = {}, gbTimer = null, gbFull = false;
   // b175: «رصد تكليف واحد» — قائمة رأسية لتكليف واحد بدل الجدول العريض (الافتراضي على الموبايل)
   let gbMode = store.get("cm_gbmode") || (matchMedia("(max-width:760px)").matches ? "one" : "all"), gbOneT = null;
   const gbAvgT = e => { const v = gbAvg(e); return v == null ? "—" : v + "%"; };
@@ -3847,7 +3862,7 @@
       };
     });
   }
-  window.addEventListener("beforeunload", e => { if (Object.keys(gbPend).length) { gbFlush(); e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", e => { if (Object.keys(gbPend).length) { gbFlush(); e.preventDefault(); e.returnValue = ""; } else if ((grader && Object.keys(grader.draft).length) || (NU && HXG.dirty && HXG.dirty())) { e.preventDefault(); e.returnValue = ""; } });
   /* ---------- ملف الطالب: كل تكليفاته وملفاته وحالة كل تسليم، مع تعديل «متأخر / في الموعد» ---------- */
   const STU_F = [["all", "الكل"], ["issue", "فيها مشكلة"], ["late", "متأخر"], ["none", "لم يسلّم"], ["ok", "سليم"]];
   const durTxt = ms => { const m = Math.round(Math.abs(ms) / 6e4); if (m < 60) return CM.n(m, CM.W.minute) + ""; const h = Math.round(m / 60); if (h < 48) return CM.n(h, CM.W.hour) + ""; return CM.n(Math.round(h / 24), CM.W.day) + ""; };
@@ -4158,7 +4173,7 @@
         g.addEventListener("pointerup", ev => { const dy = sy == null ? 0 : ev.clientY - sy; m.style.transform = ""; sy = null; if (dy > 60) toolsDd.open = false; });
       } }
     const xbn = $("#tkBest"); if (xbn) xbn.onchange = () => { const n = parseInt(xbn.value, 10); store.set("cm_tkbest_" + course().id, n > 0 ? String(n) : "0"); };
-    el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
+    el.querySelectorAll("[data-tklay]").forEach(b => b.onclick = () => { if (NU) return b.dataset.tklay === "sheet" ? void nSheet() : null; tkLay = b.dataset.tklay; store.set("cm_tklay", tkLay); renderTasks(); });
     wireGb(el);
     el.querySelectorAll("[data-tksort]").forEach(b => b.onclick = () => { tkSort = b.dataset.tksort; store.set("cm_tksort", tkSort); renderTasks(); });
     const tss = $("#tkSortSel"); if (tss) tss.onchange = () => { tkSort = tss.value; store.set("cm_tksort", tkSort); renderTasks(); };
@@ -4266,6 +4281,7 @@
         isOwner(c) ? `<button class="dd-i" id="tkMid" title="${isMid(t) ? "يعود تكليفًا عاديًّا يدخل في حساب أعلى التكليفات" : "درجته تُحسب " + gN(mtPct(c)) + "% ثابتة من الأعمال الفصلية في كشف الكنترول، ولا تُستبعد أبدًا"}"><i class="dd-ic">${ICO(MIDI)}</i>${isMid(t) ? "إلغاء تعيينه ميدترم" : "اجعله الميدترم (" + gN(mtPct(c)) + "%)"}</button>` : ""] : []),
       ...(run && topItems.length ? [`<hr><div class="dd-h">التصحيح والإعلان</div>`, ...topItems] : []),
       ...(run ? [`<hr><div class="dd-h">كشف الرصد</div>`,
+        NU ? `<button class="dd-i" id="tkAllSheet"><i class="dd-ic">${H.I("list")}</i>كشف درجات المادة كلها</button>` : "",
         `<button class="dd-i" id="tkSheet" title="كشف بأسماء الطلبة وخانات الدرجة، يُملأ على الكمبيوتر أو يُطبع ويُكتب باليد"><i class="dd-ic">${H.I("download")}</i>كشف رصد للطباعة (إكسل)</button>`,
         `<button class="dd-i" id="tkSheetPdf" title="نفس كشف الرصد في ملف PDF للطباعة"><i class="dd-ic">${H.I("file")}</i>كشف رصد (PDF)</button>`,
         `<label class="dd-i" title="بعد ملء الكشف على الكمبيوتر"><i class="dd-ic">${H.I("upload")}</i>رفع كشف إكسل مملوء<input type="file" id="tkImpX" accept=".xlsx" hidden></label>`,
@@ -4289,29 +4305,7 @@
       : mainId === "tkRel" ? `<button class="btn primary tk-main" id="tkRel">إعلان الدرجات للطلبة</button>` : "";
     const relBtn = relSide ? `<button class="btn tkx-rel" id="tkRel">إعلان الدرجات</button>` : "";
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد الدرجات بالصوت" title="${P ? "قل اسم الطالب ثم درجات مشاريعه الفرعية بالترتيب، فيسكنها البرنامج بعد مراجعتك" : "قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك"}">${MIC}<span>رصد الدرجات بالصوت</span></button>` : "";
-    el.innerHTML = `<div class="tkh">
-        <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
-        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2><span data-keep dir="auto">${esc(t.title)}</span>${midChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
-        <div class="tk-acts no-print"><span class="tk-max" title="الدرجة العظمى لهذا التكليف">الدرجة من <b>${gN(t.max_grade)}</b></span>${acts}${more}</div></div>
-      ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
-      ${run ? appealWinForm(t) : ""}
-      ${msgHtml("tasks")}
-      ${ufTaskHtml(t)}
-      ${tkForm === t.id ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(t)}</div>`, { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
-      ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
-        ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b data-keep dir="auto">${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
-        <div class="row"><button class="btn sm danger" id="tdGo">حذف</button><button class="btn sm ghost" id="tdCancel">إلغاء</button></div></div>` : ""}
-      ${extFor && extFor.tid === t.id ? extBox(t) : ""}
-      ${lnk && lnk.tid === t.id ? linkBox(t) : ""}
-      ${gimp && gimp.tid === t.id ? impBox(t) : ""}
-      <div class="tkx${run ? " run" : ""}">
-      <aside class="tkx-side">
-        ${run ? `<div class="tkx-card no-print${g.k === "done" ? " ok" : ""}">
-          ${tkStepsHtml(t, st, man, g)}
-          <p class="tkx-now">${g.txt}</p>
-          ${mainBtn || voiceBtn || relBtn ? `<div class="tkx-dock"><div class="tkx-acts">${mainBtn}${relBtn}${voiceBtn}${tkBusy === "dl" ? `<span class="small muted">جارٍ التنزيل…</span>` : tkBusy === "check" ? `<span class="small muted">جارٍ الفحص…</span>` : ""}</div></div>` : tkBusy ? `<p class="small muted">${tkBusy === "dl" ? "جارٍ التنزيل…" : "جارٍ الفحص…"}</p>` : ""}
-        </div>` : ""}
-        <details class="tk-info" id="tkInfo"><summary>تفاصيل التكليف وشروطه</summary>
+    const info = `<details class="tk-info" id="tkInfo"><summary>تفاصيل التكليف وشروطه</summary>
         <p class="small muted">${[
           man ? (hasDueDay(t) ? "يوم الاستلام " + esc(dayStr(cmpDate(t))) : "") : (t.present_day ? "يوم طرح المشروع " + esc(dayStr(cmpDate(t))) : ""),
           man ? "" : "آخر موعد لرفع الملفات " + esc(dueStr(t.due_at)),
@@ -4324,7 +4318,32 @@
         ${partsOf(t) ? `<p class="small" style="margin-top:6px">الدرجة مقسّمة على ${partsOf(t).length} مشاريع فرعية: ${partsOf(t).map(p => `<b>${esc(p.name)}</b> (${gN(p.max)})`).join(" + ")} = ${gN(t.max_grade)}</p>` : ""}
         ${hasDueDay(t) ? (nAbs ? `<div class="msg warn small" style="margin-top:8px"><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)} (${esc(dayStr(cmpDate(t)))})</b>${t.absent_rule === "refuse" ? "<strong>هذا التكليف لا يُقبل ممن غاب</strong>: لا يستطيعون التسليم ولا تُرصد درجاتهم إلا إذا ضغطت «قبول بعذر» أمام الاسم (عذر مرضي أو غيره)." : "يُعدّ تسليمهم متأخرًا. تظهر أمام أسمائهم علامة «متأخر · غاب " + DL(t) + "»؛ راجِع العذر (مرضي أو غيره) ثم ارصد الدرجة، واكتب السبب في الملاحظة إن أردت."}</div>`
           : !dueSessions(t).length ? `<p class="small muted" style="margin-top:6px">لا توجد محاضرة مسجّلة في ${DL(t)} (${esc(dayStr(cmpDate(t)))})، لذا لا يمكن معرفة من سلّم متأخرًا من الحضور.</p>` : "") : ""}
-        ${st.avg != null ? `<p class="small" style="margin-top:6px">متوسط الدرجات المرصودة ${gN(Math.round(st.avg * 10) / 10)} من ${gN(t.max_grade)}${st.avg > Number(t.max_grade) ? " (مع البونص)" : ""}.</p>` : ""}</details>
+        ${st.avg != null ? `<p class="small" style="margin-top:6px">متوسط الدرجات المرصودة ${gN(Math.round(st.avg * 10) / 10)} من ${gN(t.max_grade)}${st.avg > Number(t.max_grade) ? " (مع البونص)" : ""}.</p>` : ""}</details>`;
+    const pre = `${run ? appealWinForm(t) : ""}
+      ${msgHtml("tasks")}
+      ${ufTaskHtml(t)}
+      ${tkForm === t.id ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(t)}</div>`, { label: "تعديل التكليف", cls: "tkform-sh" }) : ""}
+      ${confirmKey === "deltask" ? `<div class="msg bad" style="display:grid;gap:8px"><b>حذف التكليف نهائي.</b>
+        ${st.sub || st.graded ? `<span class="small">ستُحذف ${st.sub} تسليمات و${CM.n(st.graded, CM.W.grade)} مرصودة (تبقى ملفات الطلبة في حساباتهم على Drive). للتأكيد اكتب العنوان كما هو: <b data-keep dir="auto">${esc(t.title)}</b></span><input type="text" id="tdName" autocomplete="off">` : `<span class="small">لا توجد تسليمات ولا درجات هنا.</span>`}
+        <div class="row"><button class="btn sm danger" id="tdGo">حذف</button><button class="btn sm ghost" id="tdCancel">إلغاء</button></div></div>` : ""}
+      ${extFor && extFor.tid === t.id ? extBox(t) : ""}
+      ${lnk && lnk.tid === t.id ? linkBox(t) : ""}
+      ${gimp && gimp.tid === t.id ? impBox(t) : ""}`;
+    if (NU) nTaskPage(el, c, t, { rows, list, st, g, FT, run, edit, man, full, P, stampCol, mainId, relSide, voiceSide, chips, acts, more, extraOut, info, pre });
+    else el.innerHTML = `<div class="tkh">
+        <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
+        <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${man ? " · رصد يدوي" : ""}</div><h2><span data-keep dir="auto">${esc(t.title)}</span>${midChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
+        <div class="tk-acts no-print"><span class="tk-max" title="الدرجة العظمى لهذا التكليف">الدرجة من <b>${gN(t.max_grade)}</b></span>${acts}${more}</div></div>
+      ${chips.length ? `<div class="walerts tk-warns no-print">${chips.join("")}</div>` : ""}
+      ${pre}
+      <div class="tkx${run ? " run" : ""}">
+      <aside class="tkx-side">
+        ${run ? `<div class="tkx-card no-print${g.k === "done" ? " ok" : ""}">
+          ${tkStepsHtml(t, st, man, g)}
+          <p class="tkx-now">${g.txt}</p>
+          ${mainBtn || voiceBtn || relBtn ? `<div class="tkx-dock"><div class="tkx-acts">${mainBtn}${relBtn}${voiceBtn}${tkBusy === "dl" ? `<span class="small muted">جارٍ التنزيل…</span>` : tkBusy === "check" ? `<span class="small muted">جارٍ الفحص…</span>` : ""}</div></div>` : tkBusy ? `<p class="small muted">${tkBusy === "dl" ? "جارٍ التنزيل…" : "جارٍ الفحص…"}</p>` : ""}
+        </div>` : ""}
+        ${info}
       </aside>
       <section class="tkx-main">
       <div class="tkx-lh"><h3 class="sec-t">كشف الطلبة</h3></div>
@@ -4346,9 +4365,12 @@
       ${run ? `<div class="savebar" id="tkSave" ${Object.keys(tkEdits).length ? "" : "hidden"}><span id="tkDirty"></span><button class="btn ghost" id="tkUndo">تراجع</button><button class="btn primary" id="tkSaveBtn">حفظ الدرجات</button></div>` : ""}
       ${run ? `<details class="tk-help no-print"><summary>طريقة رصد الدرجات</summary><p class="small muted">اكتب الدرجة ثم اضغط «التالي» (أو Enter) للانتقال إلى الطالب التالي، وفي النهاية اضغط «حفظ الدرجات». لا يرى الطلبة الدرجات حتى تعلنها.${full ? " البونص درجة إضافية تُضاف إلى الدرجة، ولا تتجاوز الأعمال الفصلية في كشف الدرجات نهايتها العظمى." : ""}${man ? "" : " بعد رصد درجة الطالب لا يستطيع تغيير تسليمه."}</p></details>` : ""}
       </section></div>`;
-    const dirtyCount = () => { const n = Object.keys(tkEdits).length, b = $("#tkSave"); if (b) { b.hidden = !n; $("#tkDirty").textContent = n + " تغيير لم يُحفظ"; } };
+    const dirtyCount = () => { const n = Object.keys(tkEdits).length, b = $("#tkSave"); if (b) { b.hidden = !n; $("#tkDirty").textContent = NU ? HXT.changes(n) : n + " تغيير لم يُحفظ"; } };
     dirtyCount();
     $("#tkBack").onclick = () => { if (Object.keys(tkEdits).length && confirmKey !== "tkleave") { confirmKey = "tkleave"; toast("لديك درجات لم تُحفظ. اضغط «حفظ الدرجات»، أو اضغط الرجوع مرة أخرى لتجاهلها."); setTimeout(() => { if (confirmKey === "tkleave") confirmKey = null; }, 5000); return; } confirmKey = null; if (goRet()) return; if (tkBackHist()) { tkEdits = {}; history.back(); return; } tkSel = null; tkEdits = {}; tkForm = null; gimp = null; renderTasks(); navMark(); tkListRestore(); };
+    el.querySelectorAll("[data-tkc]").forEach(b => b.onclick = () => { tkFilter = b.dataset.tkc; renderTasks(); const x = el.querySelector(`[data-tkc="${tkFilter}"]`); if (x) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: "nearest", inline: "center" }); } });
+    const nh = el.querySelector("[data-hader]"); if (nh) nh.onclick = () => nHader();
+    const tgs = $("#tkAllSheet"); if (tgs) tgs.onclick = () => { if (Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم افتح كشف المادة."); nBack = null; const back = t.id; nSheet(back); };
     const fsel = $("#tkF"); if (fsel) fsel.onchange = () => { tkFilter = fsel.value; renderTasks(); };
     const ful = $("#tkFull"); if (ful) ful.onclick = () => { tkFull = !tkFull; store.set("cm_tkfull", tkFull ? "1" : "0"); renderTasks(); };
     const ao = $("#tkAddOpen"); if (ao) ao.onclick = () => { tkAddOpen = tkAddOpen === t.id ? null : t.id; renderTasks(); const x = $("#tkAddX"); if (x) x.closest(".tk-addx").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
@@ -4367,7 +4389,7 @@
     const qi = $("#tkQ");
     if (qi) { let tkQCap = 40;
       const applyTkQ = () => { const q = normAr(qi.value); let shown = 0, match = 0;
-        el.querySelectorAll("#tkWrap tbody tr[data-qname]").forEach(tr => { const m = !q || tr.dataset.qname.includes(q) || tr.dataset.qcode.includes(q);
+        el.querySelectorAll("#tkWrap [data-qname]").forEach(tr => { const m = !q || tr.dataset.qname.includes(q) || tr.dataset.qcode.includes(q);
           if (m) match++; const vis = m && (!q || shown < tkQCap); tr.style.display = vis ? "" : "none"; if (vis) shown++; });
         const more = $("#tkQMore"), emp = $("#tkQEmpty");
         if (more) { more.hidden = !(q && match > shown); more.textContent = "عرض المزيد (" + (match - shown) + " طالب آخر)"; }
@@ -4376,14 +4398,14 @@
       const mq = $("#tkQMore"); if (mq) mq.onclick = () => { tkQCap += 40; applyTkQ(); };
       if (tkQ) applyTkQ(); }
     const onIn = (i, code, k) => { setEdit(t, code, k, i.value.trim()); if (k !== "feedback") i.classList.toggle("bad", badVal(i.value, +t.max_grade));
-      const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
+      const tr = i.closest("[data-qname]"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount(); };
     const gins = [...el.querySelectorAll("[data-g]")];
     const nav = (arr, idx, ev) => { if (ev.key === "Enter") { ev.preventDefault(); const n = arr[idx + (ev.shiftKey ? -1 : 1)]; if (n) { n.focus(); n.select(); } } };
     gins.forEach((i, idx) => { i.oninput = () => onIn(i, i.dataset.g, "grade"); i.onkeydown = ev => nav(gins, idx, ev); });
     const pins = [...el.querySelectorAll("[data-p]")];
     pins.forEach((i, idx) => {
       i.oninput = ev => { const code = i.dataset.p, pi = +i.dataset.pi, s = subOf(t, code); setEdit(t, code, "p" + pi, i.value.trim()); i.classList.toggle("bad", badVal(i.value, +partsOf(t)[pi].max));
-        setEdit(t, code, "grade", partsSum(t, code, s)); const tr = i.closest("tr"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount();
+        setEdit(t, code, "grade", partsSum(t, code, s)); const tr = i.closest("[data-qname]"); tr.classList.toggle("dirty", !!tkEdits[code]); const tt = el.querySelector(`[data-tot="${CSS.escape(code)}"]`); if (tt) tt.textContent = liveTotal(t, code); dirtyCount();
         if (!ev || !/^delete/.test(ev.inputType || "")) wirePartAdvance(i, +partsOf(t)[pi].max, () => pins[idx + 1] && !pins[idx + 1].disabled ? pins[idx + 1] : null); };
       i.onkeydown = ev => nav(pins, idx, ev); });
     const bins = [...el.querySelectorAll("[data-b]")];
@@ -4425,6 +4447,21 @@
     const ix = $("#tkImpX"); if (ix) ix.onchange = () => { const f = ix.files[0]; ix.value = ""; if (f) importEntrySheet(t, f); };
     const ip = $("#tkImpP"); if (ip) ip.onchange = () => { const fs = [...ip.files]; ip.value = ""; if (fs.length) openPhoto(t, fs); };
     wireImp2(t);
+  }
+  // صفحة التكليف في الشكل الجديد: البيانات والمعرّفات نفسها، والرسم في hx/grade.js
+  function nTaskPage(el, c, t, x) {
+    const { rows, st, g, run, man, P, full } = x, max = +t.max_grade, en = CM.lang === "en", L = (a, b) => en ? b : a;
+    const B = { grade: ["بحاجة لتصحيح", "warn"], wait: ["بانتظار التسليم", "info"], rel: ["جاهز للإعلان", "info"], done: ["الدرجات معلنة", "ok"], empty: ["بلا طلبة", "info"] }[g.k], at = (man ? { grade: 1, rel: 2, done: 3 } : { wait: 1, grade: 2, rel: 3, done: 4 })[g.k] || 0, cls = i => i < at || (t.released && i === (man ? 2 : 3)) ? "done" : i === at ? "on" : "";
+    el.innerHTML = HXG.task({ run, course: c.name, max, grp: t.grp, title: t.title, mid: midChip(t), hader: true, more: x.more, warn: x.chips.length ? `<div class="walerts tk-warns no-print">${x.chips.join("")}</div>` : "", pre: x.pre, info: x.info, appeal: x.acts, badge: B,
+      count: man ? L(`${st.graded}/${st.n} مرصود`, `${st.graded}/${st.n} graded`) : L(`${st.sub}/${st.n} سلّم · ${st.subGraded || 0}/${Math.max(0, st.sub - (st.rejected || 0))} مصحّح`, `${st.sub}/${st.n} submitted · ${st.subGraded || 0}/${Math.max(0, st.sub - (st.rejected || 0))} graded`),
+      steps: (man ? ["① الرصد", "② الإعلان"] : ["① التسليمات", "② التصحيح", "③ الإعلان"]).map((l, i) => [l, cls(i + 1)]), txt: g.k === "grade" ? "" : g.txt, main: x.mainId, voice: x.voiceSide, rel: x.relSide, busy: tkBusy === "dl" ? "جارٍ التنزيل…" : tkBusy === "check" ? "جارٍ الفحص…" : "", filters: x.FT, filter: tkFilter, find: CM.fq({ id: "tkQ", ph: "ابحث بالاسم أو الكود", value: tkQ }),
+      add: tkAddOpen === t.id && x.extraOut.length ? `<div class="tk-addx no-print small"><span class="muted">طالب من مجموعة أخرى سلّم مع هذه المجموعة؟</span><select id="tkAddX" data-spick="ابحث عن الطالب لإضافته استثناءً…"><option value="">أضفه إلى الكشف استثناءً…</option>${x.extraOut.map(e => `<option value="${esc(e.student_code)}">${esc(e.name)} · ${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</option>`).join("")}</select><button class="btn sm ghost" id="tkAddX0">إغلاق</button></div>` : "",
+      rows: x.list.map(e => { const s = subOf(t, e.student_code), code = e.student_code, V = k => valOf(code, k, s), ck = s && s.kind === "drive" ? CHECK[s.check_state] : null;
+        return HXG.row({ run, name: e.name, code, nn: e._nn || (e._nn = normAr(e.name)), grp: groupsOf().length > 1 && !t.grp ? e.grp : "", dirty: !!tkEdits[code], dis: refusedFor(t, e), max, work: !!(s && s.url),
+          sub: man ? null : s && s.submitted_at ? [`${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}${s.version > 1 ? L(" · التسليم ", " · submission ") + s.version : ""}${effLate(t, s) ? " · " + CM.t("متأخر") : ""}`, effLate(t, s) ? "warn" : "ok"] : ["لم يسلّم", "no"],
+          tags: (extraChip(t, e) + absChip(t, e).split(excBtn(t, e)).join("") + minusChip(t, code) + latePenaltyChip(t, s) + fixChip(s) + (man ? "" : extCell(t, e, s, false)) + (ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]} small">${ck[1]}</span>` : "") + (s && s.rejected_at ? `<span class="chip bad small">مرفوض</span>` : "") + (s && s.note ? `<span class="hxg-nt">«<bdi data-keep dir="auto">${esc(s.note)}</bdi>»</span>` : "")).trim(),
+          more: rowMore(t, e, s, run, man), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: V("p" + i), bad: badVal(V("p" + i), +p.max) })) : null, grade: V("grade"), bad: badVal(V("grade"), max), full, bonus: V("bonus"), bbad: badVal(V("bonus"), max), fb: V("feedback"),
+          total: run ? liveTotal(t, code) : gN(totalOf(s)), show: !run || !!P || full || !!minusOf(t, code) || !!latePenaltyOf(t, s), stamp: !!(x.stampCol && s && s.kind === "drive" && s.grade != null && HD.stampable(s.mime)) }); }) });
   }
   // يجمع التعديلات ويحفظها مرة واحدة
   function editRows(t) {
@@ -4743,7 +4780,7 @@
     if (!D || !D.tasks.some(x => x.id === t.id)) return;
     let f = "sub", order = graderOrder(t, f);
     if (code && !order.includes(code)) { f = "all"; order = graderOrder(t, f); }
-    grader = { tid: t.id, f, order, i: Math.max(0, code ? order.indexOf(code) : 0), msg: "", det: false };
+    grader = { tid: t.id, f, order, i: Math.max(0, code ? order.indexOf(code) : 0), msg: "", det: false, draft: {} };
     gxLook(); $("#grOv").hidden = false; document.body.classList.add("noscroll"); gxFit(); drawGrader(true);
   }
   // شاشة المعاينة خارج إطار التطبيق، فتأخذ منه المظهر نفسه (فاتح/داكن، اللون، حجم الخط) لتظهر بالتصميم الجديد
@@ -4765,14 +4802,17 @@
   // قبل الإغلاق: لو فيه أعمال لسه ماتصححتش أو ملفات فيها مشكلة، ننبّه المصحح
   function graderAskClose() {
     const t = grader && D.tasks.find(x => x.id === grader.tid); if (!t) return closeGrader();
+    // درجات كُتبت ولم تُعتمد: لا تُغلق الشاشة عليها دون سؤال
+    const dr = Object.keys(grader.draft), dn = dr.length, drop = () => { grader.draft = {}; graderAskClose(); }, dGo = () => { const c = dr.find(c => grader.order.includes(c)); if (c && c !== grader.order[grader.i]) { grader.i = grader.order.indexOf(c); grader.msg = ""; drawGrader(true); } };
+    if (dn && NU) { if (!document.querySelector("dialog[open]")) HX.dialog({ title: dn === 1 ? "درجة لم تُعتمد" : "درجات لم تُعتمد", body: `<p>${CM.lang === "en" ? `You typed a mark or a note for ${dn} student(s) and did not approve it:` : `كتبت درجة أو ملاحظة ولم تعتمدها لـ${dn === 1 ? "طالب واحد" : dn === 2 ? "طالبين" : CM.n(dn, CM.W.student)}:`} <b data-keep dir="auto">${esc(dr.slice(0, 3).map(nameOf).join("، "))}</b></p>`, actions: [{ t: "أكمل التصحيح", primary: 1, done: dGo }, { t: "تجاهلها وأغلق", danger: 1, done: drop }] }); return; }
     const rows = taskRows(t), S = e => subOf(t, e.student_code);
     const ung = rows.filter(e => needsGrade(S(e)) && !fixOpen(S(e)));
     const bad = rows.filter(e => { const x = S(e); return x && x.kind === "drive" && x.check_state === "missing" && !x.fix_at; });
     const wait = rows.filter(e => fixOpen(S(e)));
-    if (!ung.length && !bad.length) return closeGrader();
+    if (!ung.length && !bad.length && !dn) return closeGrader();
     const box = $("#grAsk"); box.hidden = false;
     box.innerHTML = `<div class="gx-ask" role="alertdialog" aria-modal="true" aria-labelledby="gxAskT"><h3 id="gxAskT">قبل الإغلاق</h3>
-      <ul>${ung.length ? `<li><b>${ung.length}</b> ${ung.length === 1 ? "مشروع سُلّم ولم يُصحَّح بعد" : "مشاريع سُلّمت ولم تُصحَّح بعد"}</li>` : ""}
+      <ul>${dn ? `<li class="bad">درجات كتبتها ولم تعتمدها: <b>${dn}</b></li>` : ""}${ung.length ? `<li><b>${ung.length}</b> ${ung.length === 1 ? "مشروع سُلّم ولم يُصحَّح بعد" : "مشاريع سُلّمت ولم تُصحَّح بعد"}</li>` : ""}
         ${bad.length ? `<li class="bad"><b>${bad.length}</b> ${bad.length === 1 ? "ملف محذوف من Drive الطالب" : "ملفات محذوفة من Drive الطلبة"} ولم تُرسل لأصحابها بعد</li>` : ""}
         ${wait.length ? `<li class="muted"><b>${wait.length}</b> بانتظار أن يعيد الطلبة الرفع</li>` : ""}</ul>
       <div class="gx-ask-b">${ung.length ? `<button class="btn primary" id="gxGoOn">أكمل التصحيح (${ung.length})</button>` : ""}
@@ -4794,7 +4834,10 @@
     const t = grader && D.tasks.find(x => x.id === grader.tid); if (!t) return closeGrader();
     const ov = $("#grOv"), code = grader.order[grader.i], e = D.enroll.find(x => x.student_code === code), s = code ? subOf(t, code) : null;
     const ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, c = course(), P = partsOf(t);
-    if (newPreview || !$("#grPrev")) ov.innerHTML = `<div class="gr gx">
+    const host = s && s.url && s.kind !== "drive" ? (() => { try { return new URL(s.url).hostname.replace(/^www\./, ""); } catch (x) { return ""; } })() : "", nEn = CM.lang === "en";
+    if (NU && (newPreview || !$("#grPrev"))) ov.innerHTML = HXG.frame({ name: e && e.name, task: t.title, course: c.name, grp: e && e.grp, f: grader.f, url: s && s.url, file: !e ? "" : s && s.url ? (s.kind === "drive" ? s.file_name || CM.t("ملف الطالب") : host || CM.t("رابط")) : CM.t("لم يسلّم"),
+      meta: s && s.submitted_at ? [(nEn ? "Uploaded " : "تم الرفع ") + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at), s.version > 1 ? (nEn ? "submission " : "التسليم ") + s.version : "", sizeTxt(s.size)].filter(Boolean).join(" • ") : "", state: s && s.submitted_at ? effLate(t, s) ? ["متأخر", "warn"] : t.due_at && !isManual(t) ? ["في الموعد", "ok"] : null : null });
+    else if (newPreview || !$("#grPrev")) ov.innerHTML = `<div class="gr gx">
       <div class="gr-prev" id="grPrev"></div>
       <header class="gx-top">
         <button class="gx-x" id="grClose" aria-label="إغلاق والرجوع للتكليف">${ICO('<path d="M6 6l12 12M18 6L6 18"/>')}<span>إغلاق</span></button>
@@ -4812,15 +4855,19 @@
       <button class="gx-arr gx-na" id="grNext" aria-label="الطالب التالي">${GX_ARR(1)}</button>
       <section class="gx-panel" id="grSide" aria-label="درجة الطالب"></section>
       <div class="gx-ask-w" id="grAsk" hidden></div></div>`;
-    $("#grN").textContent = grader.order.length ? (grader.i + 1) + " / " + grader.order.length : "0";
+    $("#grN").textContent = NU ? (grader.order.length ? (nEn ? "Student " : "طالب ") + (grader.i + 1) + (nEn ? " of " : " من ") + grader.order.length : "0") : grader.order.length ? (grader.i + 1) + " / " + grader.order.length : "0";
     if (newPreview) $("#grPrev").innerHTML = e ? previewHtml(s) : "";
     const on = $("#grOpenNew"); if (on) { on.hidden = !(s && s.url); if (s && s.url) on.href = s.url; }
     $("#grPrevB").disabled = grader.i <= 0; $("#grNext").disabled = grader.i >= grader.order.length - 1;
-    const v = k => s ? origOf(s, k) : "";
+    const v = k => { const d = grader.draft[code]; return d && k in d ? d[k] : origOf(s, k); };   // ما كُتب ولم يُعتمد يبقى مع صاحبه حتى يُحفظ
     const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}${latePenaltyChip(t, s)}`;
     const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
-    $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
+    if (NU && $("#grChips")) $("#grChips").innerHTML = chips.replace(`<span class="chip warn">متأخر</span>`, "");
+    if (NU) $("#grSide").innerHTML = !e ? HXG.empty(grader.f) : HXG.dock({ msg: grader.msg ? `<p class="hxg-msg ${grader.msg.startsWith("!") ? "bad" : "ok"}" role="${grader.msg.startsWith("!") ? "alert" : "status"}">${esc(grader.msg.replace(/^!/, ""))}</p>` : "", refused: refusedFor(t, e) ? (nEn ? "Refused, absent on " : "مرفوض لغيابه ") + CM.t(DL(t)) + "." : "", max: +t.max_grade, grade: v("grade"), bonus: v("bonus"), note: v("feedback"), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: v("p" + i) })) : null, det: grader.det, vcOn: !!grader.vcOn, said: s && s.note,
+      vcTxt: P ? (nEn ? "Say the part marks in order: " : "قل درجات المشاريع الفرعية بالترتيب: ") + P.map(x => `<bdi data-keep dir="auto">${esc(x.name)}</bdi> (${gN(x.max)})`).join(nEn ? " then " : " ثم ") + (nEn ? ". They are saved and we move on." : "، وستُحفظ وننتقل إلى التالي.") : "قل الدرجة فقط، وستُحفظ وننتقل إلى التالي.",
+      quick: P ? [] : [1, .9, .8, .7, .6, .5].map(p => Math.round(t.max_grade * p * 4) / 4), extra: (s && s.submitted_at ? fixBoxHtml(s) : "") + (s && s.kind === "drive" && s.grade != null && HD.canCheck && HD.stampable(s.mime) ? `<button class="btn sm ghost" id="grStamp">نسخة مختومة</button>` : "") });
+    else $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
       ${grader.det ? "" : msgH}
       <div class="gx-bar">
         <div class="gx-who"><b class="gx-name" title="${esc(e.name)}">${esc(e.name)}</b>
@@ -4863,9 +4910,13 @@
     const ge = $("#grExc"); if (ge) ge.onclick = () => excuseToggle(t, code, true, () => drawGrader(false));
     if (refusedFor(t, e)) { G.disabled = B.disabled = true; $("#grSave").disabled = true; G.placeholder = "مرفوض"; }
     const PI = [...$("#grSide").querySelectorAll(".grP")];
+    const keepD = () => { const d = { grade: G.value.trim(), bonus: B.value.trim(), feedback: fb0 ? fb0.value.trim() : "" }; PI.forEach(i => d["p" + i.dataset.pi] = i.value.trim()); if (Object.keys(d).every(k => d[k] === String(origOf(s, k)).trim())) delete grader.draft[code]; else grader.draft[code] = d; };
+    if (fb0) fb0.oninput = keepD;
     if (refusedFor(t, e)) PI.forEach(i => i.disabled = true);
     const pSum = () => { let any = false, sum = 0; PI.forEach(i => { const x = toNum(i.value); if (x !== "") { any = true; sum += Number(x) || 0; } i.classList.toggle("bad", badVal(i.value, +P[+i.dataset.pi].max)); }); G.value = any ? gN(Math.round(sum * 100) / 100) : ""; };
-    const upd = () => { if (PI.length) pSum(); const g = toNum(G.value), b = toNum(B.value); G.classList.toggle("bad", badVal(G.value, +t.max_grade)); B.classList.toggle("bad", badVal(B.value, +t.max_grade)); T.textContent = g === "" || isNaN(+g) ? "—" : gN(totalFormula(+g, +b || 0, minusOf(t, code), latePenaltyOf(t, s))); };
+    const upd = () => { if (PI.length) pSum(); const g = toNum(G.value), b = toNum(B.value); G.classList.toggle("bad", badVal(G.value, +t.max_grade)); B.classList.toggle("bad", badVal(B.value, +t.max_grade)); T.textContent = g === "" || isNaN(+g) ? "—" : gN(totalFormula(+g, +b || 0, minusOf(t, code), latePenaltyOf(t, s)));
+      if (NU) { T.parentElement.hidden = !P && T.textContent === g; HXG.syncRange(G.value, +t.max_grade); } keepD(); };
+    if (NU) HXG.wireViewer(ov, { max: +t.max_grade, prev: () => nPrev(t, e) });
     upd(); G.oninput = upd; B.oninput = upd; PI.forEach((i, k) => i.oninput = ev => { upd(); if (P && (!ev || !/^delete/.test(ev.inputType || ""))) wirePartAdvance(i, +P[k].max, () => PI[k + 1] || B); });
     PI.forEach((i, k) => i.onkeydown = ev => { if (ev.key !== "Enter") return; ev.preventDefault(); if (PI[k + 1]) { PI[k + 1].focus(); PI[k + 1].select(); } else graderSave(t, code); });
     $("#grSide").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { G.value = b.dataset.q; upd(); G.focus(); });
@@ -4875,7 +4926,15 @@
     wireFix(t, code, s);
     const gvb = $("#grVc"); if (gvb) gvb.onclick = () => { if (grader.vcOn) { gvStop(); drawGrader(false); } else gvStart(); };
     // على الكمبيوتر بس: المؤشر في خانة الدرجة. على الموبايل منفتحش الكيبورد لوحده عشان العمل يفضل باين
-    if (!grader.vcOn && !touchUI() && !fixUi) setTimeout(() => { const f0 = PI[0] || G; f0.focus(); f0.select(); }, 30);
+    if (!grader.vcOn && !touchUI() && !fixUi) setTimeout(() => { if (document.querySelector("dialog[open]")) return; const f0 = NU && grader && grader.det ? $("#grFb") : PI[0] || G; f0.focus({ preventScroll: true }); if (f0 !== $("#grFb")) f0.select(); }, 30);
+  }
+  // أعمال الطالب الأخرى في المادة، وملاحظة سريعة على العمل المعروض
+  async function nPrev(t, e) {
+    const ts = D.tasks.filter(x => x.id !== t.id && (inTaskGrp(x, e) || hasWork(x, e.student_code)));
+    try { await ensureSubDetails(ts.map(x => x.id)); } catch (x) { return showErr(x); }
+    if (!grader || grader.order[grader.i] !== e.student_code || document.querySelector("dialog[open]")) return;
+    HXG.prev({ name: e.name, note: $("#grFb") ? $("#grFb").value : "", works: ts.map(x => { const s = subOf(x, e.student_code); return { title: x.title, date: s && s.submitted_at || cmpDate(x) || x.due_at, max: +x.max_grade, total: s && s.grade != null ? totalOf(s) : null, note: s && s.feedback, url: s && s.url }; }),
+      save: txt => { const f = $("#grFb"); if (f) { f.value = txt; f.oninput(); } drawGrader(false); } });
   }
   /* ---------- الرصد بالصوت جوه «عرض الأعمال وتصحيحها»: الطالب معروف، فالكلام درجة بس ---------- */
   const gvTxt = (m, bad) => { const x = $("#grVcTxt"); if (x) { x.textContent = m; x.classList.toggle("bad-t", !!bad); } };
@@ -4984,7 +5043,7 @@
     const btn = $("#grSave"); btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
     try {
       await rpc("grade_many", { tid: t.id, rows: [row], p_source: null });
-      await refreshSubs(t); delete tkEdits[code];
+      delete grader.draft[code]; await refreshSubs(t); delete tkEdits[code];
       const name = nameOf(code);
       if (grader.f === "ungraded") { grader.order = graderOrder(t, "ungraded"); grader.i = Math.min(grader.i, Math.max(0, grader.order.length - 1)); }
       else grader.i = Math.min(grader.i + 1, grader.order.length - 1);
@@ -4993,8 +5052,8 @@
     } catch (e) { grader.msg = "!" + errText(e); drawGrader(false); }
   }
   document.addEventListener("keydown", ev => {
-    if (ev.key !== "Escape") return;
-    if (grader) { const ask = $("#grAsk"); if (ask && !ask.hidden) { ask.hidden = true; ask.innerHTML = ""; } else graderAskClose(); } else if (photo) closePhoto(); else if (voice) closeVoice();
+    if (ev.key !== "Escape" || document.querySelector("dialog[open]")) return;
+    if (NU && grader && grader.det && $("#grDetX")) $("#grDetX").click(); else if (grader) { const ask = $("#grAsk"); if (ask && !ask.hidden) { ask.hidden = true; ask.innerHTML = ""; } else graderAskClose(); } else if (photo) closePhoto(); else if (voice) closeVoice();
   });
 
   /* ---------- تنزيل كل ملفات التكليف: مرقّمة بأسماء الطلبة + فهرس ---------- */
@@ -5073,7 +5132,7 @@
     } catch (e) { showErr(e); }
     if (btn) { btn.disabled = false; btn.textContent = lbl; }
   }
-  async function importEntrySheet(t, file) {
+  async function readEntrySheet(t, file) {
     try {
       await loadExcelJS();
       const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
@@ -5130,10 +5189,13 @@
         const same = s && Number(s.grade) === Number(x.grade) && s.grade != null && Number(s.bonus || 0) === b && (fb == null || (s.feedback || "") === fb) && (!withP || JSON.stringify((s.parts || []).map(v => v == null ? null : Number(v))) === JSON.stringify(pv));
         if (!same) out.push({ ...x, old: s && s.grade != null ? gN(totalOf(s)) : "" });
       }
-      gimp = { tid: t.id, file: file.name, rows: out, errs, warn };
-      renderTasks();
-      const box = $("#impBox"); if (box) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    } catch (e) { showErr(e.message && !/[a-z_]{6,}/.test(e.message) ? e : { message: "تعذّرت قراءة الملف: " + (e.message || e) }); }
+      return { file: file.name, rows: out, errs, warn };
+    } catch (e) { throw e.message && !/[a-z_]{6,}/.test(e.message) ? e : { message: "تعذّرت قراءة الملف: " + (e.message || e) }; }
+  }
+  async function importEntrySheet(t, file) {
+    try { gimp = { tid: t.id, ...(await readEntrySheet(t, file)) }; } catch (e) { return showErr(e); }
+    renderTasks();
+    const box = $("#impBox"); if (box) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   /* ---------- استيراد عدة تكليفات من ملف إكسل: عمود لكل تكليف باسمه وتحته درجات الطلبة ---------- */
   let mimp = null;   // { file, cols: [{ j, title, max, grp, on, rows: [{code, grade}], errs: [], exist }], unk: [], warn: [] }
@@ -5659,7 +5721,7 @@
     // المحفوظ تلقائيًا معتمد، فلا تحذير عند القفل إلا لو بقي سطر فعلًا غير محفوظ
     const unsaved = voice.entries.filter(e => !e.saved).length;
     if (!force && unsaved && confirmKey !== "vcclose") { confirmKey = "vcclose"; voice.msg = "!لديك " + unsaved + " سطر لم يُحفظ بعد. اضغط «إغلاق» مرة أخرى لتجاهله، أو راجِعه واعتمده."; drawVoice(); setTimeout(() => { if (confirmKey === "vcclose") confirmKey = null; }, 5000); return; }
-    confirmKey = null; vcStop(); voice = null; $("#vcOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks();
+    confirmKey = null; vcStop(); voice = null; $("#vcOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks(); nReturn();
   }
   // الاستماع على دفعات قصيرة: كل جملة جلسة تعرّف مستقلة تنتهي بعد سكتة قصيرة، فتصل النتيجة في ثانية تقريبًا
   // (الوضع المستمر في Chrome على أندرويد يؤخر النتيجة النهائية ويكررها)
@@ -5669,8 +5731,8 @@
     if (!voice) return;
     const b = $("#vcMic"), st = document.querySelector("#vcOv .vc-state");
     if (b) { b.className = "vc-btn " + (voice.listening ? "on" : voice.started ? "paused" : ""); b.setAttribute("aria-pressed", voice.listening);
-      b.innerHTML = (voice.listening ? ICO('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>') : ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')) + "<span>" + (voice.listening ? "إيقاف مؤقت" : voice.started ? "استكمال الإملاء" : "ابدأ الإملاء") + "</span><small>" + (voice.listening ? "أو اضغط مسافة" : voice.started ? "متوقف مؤقتًا · اضغط مسافة للاستكمال" : "") + "</small>"; }
-    if (st) { st.className = "vc-state " + (voice.listening ? "on" : voice.started ? "paused" : ""); st.innerHTML = "<i></i>" + (voice.listening ? "يستمع الآن" : voice.started ? "متوقف مؤقتًا، ولن يُسجَّل أي كلام" : "لم يبدأ الاستماع بعد") + (voice.entries.length ? " · " + voice.entries.length + " درجة في القائمة" : ""); }
+      b.innerHTML = (NU ? HX.icon("mic") : voice.listening ? ICO('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>') : ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')) + "<span>" + (voice.listening ? "إيقاف مؤقت" : voice.started ? "استكمال الإملاء" : "ابدأ الإملاء") + "</span><small>" + (voice.listening ? "أو اضغط مسافة" : voice.started ? "متوقف مؤقتًا · اضغط مسافة للاستكمال" : "") + "</small>"; }
+    if (st) { st.className = "vc-state " + (voice.listening ? "on" : voice.started ? "paused" : ""); st.innerHTML = "<i></i>" + (voice.listening ? NU ? "يستمع الآن · اضغط للإيقاف" : "يستمع الآن" : voice.started ? NU ? "متوقف مؤقتًا · اضغط للاستكمال" : "متوقف مؤقتًا، ولن يُسجَّل أي كلام" : NU ? "اضغط لتبدأ الاستماع" : "لم يبدأ الاستماع بعد") + (!NU && voice.entries.length ? " · " + voice.entries.length + " درجة في القائمة" : ""); }
     paintInterim();
   }
   function vcStart() {
@@ -5812,7 +5874,7 @@
     if (needAlert) vcAlert(); else vcTone(voice.speak || !voice.listening ? "done" : "ok");
     if (said.length) { if (needAlert) setTimeout(() => vcSay(said.join("، ")), 560); else vcSay(said.join("، ")); }
   }
-  function paintInterim() { const el = $("#vcInterim"); if (el && voice) el.textContent = voice.interim ? "…" + voice.interim.slice(-70) : (voice.listening ? (voice.speaking ? "يؤكّد بالصوت…" : "أسمعك…") : ""); }
+  function paintInterim() { const el = $("#vcInterim"); if (el && voice) el.textContent = voice.interim ? "…" + voice.interim.slice(-70) : (voice.listening ? CM.t(voice.speaking ? "يؤكّد بالصوت…" : "أسمعك…") : ""); }
   const vcWhy = (t, e) => { if (!e.code) return "اختر الطالب"; if (e.reject) return ""; const w = D.enroll.find(x => x.student_code === e.code); if (w && refusedFor(t, w)) return "مرفوض لغيابه " + DL(t); const P = partsOf(t);
     if (P) { if (e.extra) return "سمعت درجات أكثر من المشاريع الفرعية (" + P.length + "). راجِع السطر أو قله مرة أخرى، ولن يُعتمد كما هو"; const bad = P.findIndex((x, i) => e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max)); if (bad >= 0) return "درجة «" + P[bad].name + "» يجب أن تكون من 0 إلى " + gN(P[bad].max); if (!e.parts || e.parts.every(v => v === "")) return "اكتب درجة واحدة على الأقل"; }
     else { if (e.grade === "") return "اكتب الدرجة"; if (badVal(e.grade, +t.max_grade)) return "الدرجة يجب أن تكون من 0 إلى " + gN(t.max_grade); }
@@ -5821,7 +5883,16 @@
   function drawVoice() {
     const t = D.tasks.find(x => x.id === voice.tid), ov = $("#vcOv"), sup = HV.supported(), P = partsOf(t);
     const exG = P ? P.map((x, i) => Math.min([60, 50, 60, 40, 50, 45][i % 6], +x.max || 60)) : null, exW = { 40: "أربعين", 45: "خمسة وأربعين", 50: "خمسين", 60: "ستين" };
-    ov.innerHTML = `<div class="gr">
+    const tips = `<details class="vc-tips small" ${store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
+            ${P ? `<span class="vc-order">${P.map((x, i) => `<span class="vc-ord"><bdi>${i + 1}</bdi> ${esc(x.name)} <small>من <bdi>${gN(x.max)}</bdi></small></span>`).join("")}</span><span>مثال: «محمد أحمد علي ${exG.map(v => exW[v] || v).join(" ")}»</span>` : `<span>مثال: «محمد أحمد علي سبعتاشر»</span>`}
+            <details class="vc-more"><summary>تفاصيل إضافية</summary>
+            ${P ? `<span>وإن قلت درجات أقل من المشاريع، يبقى الباقي كما هو.</span>` : `<span>«سلمى خالد خمستاشر ونص»</span>`}
+            <span>للبونص: «… ستة عشر وبونص اثنان»</span>
+            <span>للرفض: «محمد أحمد علي مرفوض»، فيظهر للطالب «مشروعك مرفوض. توجّه لأستاذ المادة»</span>
+            <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span></details>
+          </details>`, noSup = sup ? "" : `<div class="msg warn small">هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome، أو اكتب الجمل في الخانة أعلاه.</div>`;
+    if (NU) ov.innerHTML = HXG.voice({ title: t.title, max: +t.max_grade, parts: P, on: voice.listening, sup, msg: voice.msg, speak: SR_IOS ? "" : `<label class="hxg-spk"><input type="checkbox" role="switch" id="vcSpeak" ${voice.speak ? "checked" : ""}><span>تأكيد بالصوت</span></label>`, kbd: SR_IOS ? `<button type="button" class="nu-b vc-kbd" id="vcKbd">ميكروفون لوحة المفاتيح</button>` : "", ex: P ? "مثلًا: محمد أحمد علي " + exG.join(" ") : "مثلًا: محمد أحمد علي 17", tips: noSup + tips.replace(/(<details class="vc-tips small") open/, "$1") });
+    else ov.innerHTML = `<div class="gr">
       <header class="gr-h"><div class="gr-t"><span class="eyebrow">رصد بالإملاء الصوتي · من ${gN(t.max_grade)}</span><b data-keep dir="auto">${esc(t.title)}</b></div>
         ${SR_IOS ? "" : `<label class="row small" style="gap:6px"><input type="checkbox" id="vcSpeak" ${voice.speak ? "checked" : ""}> تأكيد بالصوت</label>`}
         <button class="btn sm" id="vcClose">إغلاق</button></header>
@@ -5833,14 +5904,7 @@
           <div class="vc-int" id="vcInterim" aria-live="polite"></div>
           <div id="vcMsg" class="msg small ${voice.msg.startsWith("!") ? "bad" : "ok"}" ${voice.msg ? "" : "hidden"}>${esc(voice.msg.replace(/^!/, ""))}</div>
           ${SR_IOS ? `<button type="button" class="btn vc-kbd" id="vcKbd">ميكروفون لوحة المفاتيح</button>` : ""}
-          <details class="vc-tips small" ${store.get("cm_vc_tips") === "1" || (store.get("cm_vc_tips") == null && innerWidth > 820) ? "open" : ""}><summary><b>${P ? "قل اسم الطالب ثم درجاته بالترتيب، ثم الطالب التالي" : "قل اسم الطالب ثم درجته، ثم الطالب التالي"}</b></summary>
-            ${P ? `<span class="vc-order">${P.map((x, i) => `<span class="vc-ord"><bdi>${i + 1}</bdi> ${esc(x.name)} <small>من <bdi>${gN(x.max)}</bdi></small></span>`).join("")}</span><span>مثال: «محمد أحمد علي ${exG.map(v => exW[v] || v).join(" ")}»</span>` : `<span>مثال: «محمد أحمد علي سبعتاشر»</span>`}
-            <details class="vc-more"><summary>تفاصيل إضافية</summary>
-            ${P ? `<span>وإن قلت درجات أقل من المشاريع، يبقى الباقي كما هو.</span>` : `<span>«سلمى خالد خمستاشر ونص»</span>`}
-            <span>للبونص: «… ستة عشر وبونص اثنان»</span>
-            <span>للرفض: «محمد أحمد علي مرفوض»، فيظهر للطالب «مشروعك مرفوض. توجّه لأستاذ المادة»</span>
-            <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span></details>
-          </details>
+          ${tips}
           <label class="f"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="${P ? "مثلًا: محمد أحمد علي " + exG.join(" ") : "مثلًا: محمد أحمد علي 17"}" autocomplete="off"></label>
           ${sup ? "" : `<div class="msg warn small">هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome، أو اكتب الجمل في الخانة أعلاه.</div>`}
         </section>
@@ -5854,7 +5918,7 @@
     const ty = $("#vcType"), kb = SR_IOS && kbdDictate(ty, { keep: true, ready: x => voice && voice.kbd ? vcDelay(x) : 0, heard: x => vcHear(x) });
     ty.onkeydown = e => { if (e.key !== "Enter" || !ty.value.trim()) return; if (kb && voice.kbd) { kb.flush(); kb.clear(); } else { vcHear(ty.value); ty.value = ""; } };
     if (kb) $("#vcKbd").onclick = () => { if (voice.listening) { vcStop(); paintVcBtn(); } voice.kbd = true; $("#vcPerm").innerHTML = ""; ty.focus(); vcMsg("اضغط علامة الميكروفون في لوحة المفاتيح العربية، ثم أملِ الأسماء والدرجات. تُحفظ كل جملة وحدها."); };
-    paintInterim(); drawVoiceList(); vcPerm();
+    if (NU) paintVcBtn(); paintInterim(); drawVoiceList(); vcPerm();
   }
   // إذن الميكروفون: حالة الإذن + زرار يطلبه من المتصفح، ولو كان مرفوض نشرح إزاي يتفتح من إعدادات المتصفح
   let micPerm = null;
@@ -5918,7 +5982,7 @@
     const t = D.tasks.find(x => x.id === voice.tid), roster = vcRows(t), nIn = taskRows(t).length, n = voice.entries.filter(e => vcValid(t, e)).length, P = partsOf(t);
     const keepScroll2 = el.scrollTop;
     const seen = {}; voice.entries.slice().reverse().forEach(e => { if (e.code) seen[e.code] = (seen[e.code] || 0) + 1; });
-    el.innerHTML = `<div class="row between"><h3>${voice.entries.length ? "راجع قبل الاعتماد" : "ستظهر هنا الدرجات التي تمليها"}</h3>${voice.entries.length ? `<button class="btn sm ghost" id="vcClear">مسح الكل</button>` : ""}</div>
+    el.innerHTML = `<div class="row between"><h3>${NU ? (CM.lang === "en" ? "Marks heard" : "الدرجات المستخرجة") + ` (${voice.entries.length})` : voice.entries.length ? "راجع قبل الاعتماد" : "ستظهر هنا الدرجات التي تمليها"}</h3>${voice.entries.length ? `<button class="btn sm ghost" id="vcClear">مسح الكل</button>` : ""}</div>
       ${voice.entries.length ? `<p class="small muted">الأخضر: البرنامج متأكد من الطالب. الأصفر: راجِع الاختيار. يُعتمد آخر ما قلته إن تكرر الطالب.</p>
       <div class="vc-rows">${voice.entries.slice(0, 25).map(e => { const ok = e.saved || vcValid(t, e), dup = e.code && seen[e.code] > 1;
         const ids = [...new Set([...e.cands.map(c => c.code), ...(e.code ? [e.code] : [])])], who = e.code && roster.find(r => r.student_code === e.code);
@@ -5942,7 +6006,7 @@
       const vx = row.querySelector("[data-vexc]"); if (vx) vx.onclick = () => { if (e.code) excuseToggle(t, e.code, true, () => drawVoiceList()); };
     });
     const bar = $("#vcBar"), nBad = voice.entries.filter(e => !e.saved).length - n, nSaved = voice.entries.filter(e => e.saved).length;
-    if (bar) bar.innerHTML = voice.entries.length ? (n ? `<button class="btn primary vc-save" id="vcSave">${n === 1 ? "اعتماد طالب واحد" : "اعتماد " + n + " طالب"}</button>` : `<span class="vc-bar-s">حُفظ تلقائيًا ✓</span>`) + `<span class="vc-bar-s">${nBad ? `<b>${nBad}</b> تحتاج إلى مراجعة` : nSaved ? "كل الدرجات محفوظة" : "كل الدرجات جاهزة"}</span>` : `<span class="vc-bar-s">ستظهر هنا الدرجات التي تمليها</span>`;
+    if (bar) bar.innerHTML = voice.entries.length ? (n ? `<button class="btn primary vc-save" id="vcSave">${NU ? HX.icon("check_circle") + `<span>${CM.lang === "en" ? "Approve into the sheet" : P ? "اعتماد الدرجات والأجزاء في الكشف" : "اعتماد الدرجات في الكشف"} (${n})</span>` : n === 1 ? "اعتماد طالب واحد" : "اعتماد " + n + " طالب"}</button>` : `<span class="vc-bar-s">حُفظ تلقائيًا ✓</span>`) + `<span class="vc-bar-s">${nBad ? `<b>${nBad}</b> تحتاج إلى مراجعة` : n ? "جاهزة للاعتماد" : nSaved ? "كل الدرجات محفوظة" : "كل الدرجات جاهزة"}</span>` : `<span class="vc-bar-s">ستظهر هنا الدرجات التي تمليها</span>`;
     el.querySelectorAll("[data-vdel]").forEach(b => b.onclick = () => { voice.entries = voice.entries.filter(x => x.id !== +b.dataset.vdel); drawVoiceList(); });
     const cl = $("#vcClear"); if (cl) cl.onclick = () => { voice.entries = []; drawVoiceList(); };
     voice.flash = null; el.scrollTop = keepScroll2;
@@ -5968,7 +6032,7 @@
     photo = { tid: t.id, urls: files.map(f => URL.createObjectURL(f)), idx: 0, rot: 0, zoom: 1 };
     $("#phOv").hidden = false; document.body.classList.add("noscroll"); drawPhoto(true);
   }
-  function closePhoto() { if (!photo) return; photo.urls.forEach(u => URL.revokeObjectURL(u)); photo = null; $("#phOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks(); }
+  function closePhoto() { if (!photo) return; photo.urls.forEach(u => URL.revokeObjectURL(u)); photo = null; $("#phOv").hidden = true; document.body.classList.remove("noscroll"); renderTasks(); nReturn(); }
   function drawPhoto(full) {
     const t = D.tasks.find(x => x.id === photo.tid), rows = taskRows(t), ov = $("#phOv");
     if (full) ov.innerHTML = `<div class="gr">
@@ -6108,11 +6172,11 @@
   }
   const GRADES = [[89, "امتياز", "FF1E7A4F", "FFFFFFFF"], [76, "جيد جدا", "FF8CCB9E", "FF0E3B24"], [70, "جيد", "FFCFE8F7", "FF0D3D5C"], [60, "مقبول", "FFFCE3A6", "FF6B4A00"], [0, "راسب", "FFF4C2C2", "FF8F1D1D"]];
   const gradeOf = pct => pct == null ? null : GRADES.find(g => pct >= g[0]);
-  async function exportGrades(pdf) {
+  async function exportGrades(pdf, x) {
     const btn = $(pdf ? "#tkPdf" : "#tkXls"), lbl = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "جارٍ التجهيز…"; }
     try {
       await loadExcelJS();
-      const G = tkXg !== "all" && courseGroups().includes(tkXg) ? tkXg : null, gl = G ? " · مجموعة " + G : "";
+      const G = !x && tkXg !== "all" && courseGroups().includes(tkXg) ? tkXg : null, gl = G ? " · مجموعة " + G : "";
       const c0 = course(), c = G ? { ...c0, name: c0.name + gl } : c0, wb = new ExcelJS.Workbook();
       // كشف مجموعة: طلبتها، ثم طلبة المجموعات الأخرى الذين رُصدت لهم درجة في تكليفات هذه المجموعة (استثناءً) في آخر الكشف
       const own = D.enroll.filter(e => !G || e.grp === G).slice().sort(byGroupName);
@@ -6252,6 +6316,8 @@
         rr++; }));
       wd.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(rr - 1, 5), column: 15 } };
       [24, 12, 28, 9, 18, 7, 13, 30, 16, 8, 9, 10, 8, 9, 30].forEach((w2, j) => { wd.getColumn(j + 1).width = w2; });
+      if (x && !x.notes) for (let r = 5; r < rr; r++) wd.getRow(r).getCell(15).value = "";
+      if (x && !x.sign) wb.worksheets.forEach(w => { if (w.hadroPage) w.hadroPage.sign = null; if (w.headerFooter) w.headerFooter.oddFooter = ""; });
       const nm = HD.fileName("كشف الكنترول والمراجعة - " + c0.name + (G ? " - مجموعة " + G : "") + " " + new Date().toLocaleDateString("en-CA"));
       if (pdf) await HP.wbToPdf(wb, ["كشف الكنترول", "كشف المراجعة"], nm + ".pdf"); else await saveWb(wb, nm + ".xlsx");
     } catch (e) { showErr(e); }

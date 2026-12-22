@@ -202,8 +202,8 @@ test("a chosen option and the helper's field are readable, and assignment and gr
     for (const q of [".hxf [data-type][aria-pressed=true]", ".hxf [data-place][aria-pressed=true]", ".hxf .hxf-l"]) assert.ok(await ratio(q) >= 4.5, q + " " + await ratio(q));
     const grey = q => s.page.evaluate(q => getComputedStyle(document.querySelector(q)).backgroundColor, q);
     assert.equal(await grey(".hxf [data-k=title]"), "rgb(236, 234, 227)");
-    await s.page.keyboard.press("Escape"); await go(s.page, { v: "course", t: "tasks", tk: "22222222-2222-4222-8222-222222222221" }); await s.page.waitForSelector("input.gin");
-    assert.equal(await grey("input.gin"), "rgb(236, 234, 227)");
+    await s.page.keyboard.press("Escape"); await go(s.page, { v: "course", t: "tasks", tk: "22222222-2222-4222-8222-222222222221" }); await s.page.waitForSelector(".hxg-in");
+    assert.equal(await grey(".hxg-in"), "rgb(236, 234, 227)");
     await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); assert.ok(await ratio(".nu-hader input") >= 4.5);
   } finally { await s.close(); }
 });

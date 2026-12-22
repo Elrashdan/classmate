@@ -187,7 +187,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const x = D.createElement("button"); x.type = "button"; x.className = "hd-toastpop-x";
     x.setAttribute("aria-label", D.documentElement.lang === "en" ? "Dismiss" : "تجاهل"); x.textContent = "×";
     const bar = D.createElement("i"); bar.className = "hd-toastpop-bar";
-    el.append(tx, x, bar); D.body.appendChild(el);
+    el.append(tx, x, bar); ([...D.querySelectorAll("dialog[open]")].pop() || D.body).appendChild(el);   // النافذة المفتوحة تغطي الصفحة، فتظهر الرسالة داخلها
     requestAnimationFrame(() => el.classList.add("on"));
     let gone = false;
     const kill = () => { if (gone) return; gone = true; el.classList.remove("on"); setTimeout(() => el.remove(), 220); };
