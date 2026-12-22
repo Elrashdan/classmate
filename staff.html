@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b437"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b438"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,7 +28,8 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b437"></script>
+<script src="hx/ui.js?v=b438"></script>
+<script src="hx/tasks.js?v=b438"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -64,7 +65,7 @@
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b437"></script>
+<script src="hd.js?v=b438"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -532,7 +533,7 @@
     return D.subDetP[key];
   }
   async function loadCourse0() {
-    stopLoops();
+    stopLoops(); if (NU) HXT.stale();
     const c = course();
     if (!c) { D = null; return render(); }
     store.set("cm_course", c.id);
@@ -1318,7 +1319,7 @@
   // feedErr: فشل أول تحميل (شبكة متقطعة). قبل كده شاشة التصحيح كانت تفضل «جارٍ التحميل» لحد الاستطلاع الجاي بعد دقيقتين؛
   // دلوقتي رسالة واضحة وزر «أعد المحاولة»، ومحاولة تلقائية بعد ثوانٍ
   let feedErr = null, feedRetryT = null;
-  async function loadFeed() { loadFeed.tried = 1; const had = !!feed; try { feed = await rpc("staff_feed"); feedErr = null; } catch (e) { if (!feed) { feed = null; feedErr = errText(e); clearTimeout(feedRetryT); feedRetryT = setTimeout(() => { if (!feed) loadFeed(); }, 8000); if (view === "grade" || view === "courses") render(); } } bellBadge(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (view === "home") dhRefresh(); else if (!had && (view === "grade" || view === "courses")) render(); }
+  async function loadFeed() { loadFeed.tried = 1; const had = !!feed; try { feed = await rpc("staff_feed"); feedErr = null; } catch (e) { if (!feed) { feed = null; feedErr = errText(e); clearTimeout(feedRetryT); feedRetryT = setTimeout(() => { if (!feed) loadFeed(); }, 8000); if (view === "grade" || view === "courses") render(); } } bellBadge(); if (view === "all") HXT.draw(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (view === "home") dhRefresh(); else if (!had && (view === "grade" || view === "courses")) render(); }
   function bellBadge() { meRefresh(); const n = bellCount(), b = $("#bellN"); if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; } const bt = $("#bellBtn"); if (bt) { bt.classList.toggle("on", !!n); if (NU) { let i = bt.querySelector(".dot"); if (n && !i) { i = document.createElement("span"); i.className = "dot"; bt.append(i); } if (i && !n) i.remove(); else if (i) i.textContent = n > 9 ? "9+" : n; bt.setAttribute("aria-label", "الإشعارات" + (n ? " (" + n + " غير مقروءة)" : "")); } } }
   function bellItem(it, dept) {
     const k = FK[it.kind] || FK.appeal;
@@ -1565,14 +1566,15 @@
   // الشكل الجديد: شاشات تُفتح من الشريط مباشرة (بلا «رجوع» ولا أقسام المادة فوقها)، وكل واحدة منها قسم في المادة المختارة
   const NTOP = { live: "live", grade: "tasks", students: "students", warnings: "report", team: "team" };
   const nTop = () => NU && view === "course" && !retV && !tkSel && !tkStu && NTOP[sview] === ctab;
-  function nNavOn() { if (view !== "course") return view === "timetable" ? "tt" : view === "profile" ? "" : view === "grade" ? "tasks" : view === "admin" && atab === "research" && me.role === "admin" ? "research" : view;
+  function nNavOn() { if (view !== "course") return view === "timetable" ? "tt" : view === "profile" ? "" : view === "grade" || view === "all" ? "tasks" : view === "admin" && atab === "research" && me.role === "admin" ? "research" : view;
     const k = { live: "live", tasks: "tasks", students: "students", report: "warnings", team: "team" }[ctab] || "courses"; return innerWidth < 600 && !["live", "tasks"].includes(k) ? "courses" : k; }
   function sNavOn() { if (NU) return nNavOn(); return view === "course" ? (ctab === "live" && (sview === "live" || (D && running())) ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
-  const RETT = { home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
+  const RETT = { all: "التكليفات", home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
   /* b310: زر «ابدأ محاضرة» في الشريط يفتح شاشة المحاضرة نفسها، لا صفحة المادة تحت «موادي» */
   function liveMode() { return view === "course" && sview === "live" && ctab === "live"; }
   function sTitle(c) {
     if (view === "home") return dhHiHtml(c);
+    if (view === "all") return { title: "التكليفات", sub: "كل موادك في قائمة واحدة", back: 0 };
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
     if (c && nTop()) return { title: { grade: "التكليفات", students: "الطلبة", warnings: "الإنذارات والتقرير", team: "الفريق" }[sview] || "", sub: esc(c.name), back: 0 };
     if (view === "course" && c && ctab === "live" && D && running()) return { title: "المحاضرة الجارية", sub: "", back: 1 };
@@ -1607,6 +1609,18 @@
     if (!courses.length) return [];
     return [{ t: live ? "المحاضرة الجارية" : "ابدأ محاضرة", icon: "person_check", attr: 'data-sgo="live"' }, ...(courses.some(canRun) ? [{ t: "تكليف جديد", icon: "note_add", attr: 'data-sgo="new"' }] : []),
       { t: "طلبات الطلبة", icon: "gavel", attr: 'data-sgo="requests"' }, { t: "اسأل حاضر", icon: "inbox", attr: 'data-sgo="help"' }];
+  }
+  // قائمة تكليفات كل المواد (hx/tasks.js). الفتح يعيد الشخص إلى القائمة نفسها ومكانها.
+  function nTask(cid, tid, then) {
+    retSave(); HXT.stale(); curId = cid; store.set("cm_course", curId); ctab = "tasks"; store.set("cm_tab", ctab); view = "course"; sview = "grade";
+    flash = {}; gradeSeg = "grade"; tkQ2 = "list"; qTask = null; qSel = null; tkStu = null; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; tkSel = tid || null;
+    render(); loadCourse().then(() => { H.scrollTop(); const t = D && D.tasks.find(x => x.id === tid); if (then && (t || !tid)) then(t); }).catch(showErr);
+  }
+  function nAllTasks() {
+    HXT.mount({ sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: () => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; },
+      canGrade: cid => canRun(courses.find(x => x.id === cid)), waiting: k => feed && feed.mine ? feed.mine.filter(x => x.kind === k).map(x => ({ task_id: x.ref, n: x.n })) : [], changed: () => { D = null; boardAt = 0; tkCacheDrop(); loadFeed(); },
+      openTask: (cid, tid) => nTask(cid, tid), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
+      openRequests: cid => { if (cid) { curId = cid; store.set("cm_course", curId); } sGo("requests"); } });
   }
   // حاضر: ثلاثة أعمال تناسب الشاشة المفتوحة، وسؤال مكتوب ينقل إلى الشاشة المطلوبة
   function nHader() {
@@ -1711,6 +1725,7 @@
     return true;
   }
   function sGoSkel(g) {
+    if (g === "tasks" && NU) { skSeq++; skHide(true); return sGo(g); }
     if (g === "tasks") g = "grade";
     if (!["grade", "live", "home", "courses"].includes(g) || skReady(g)) { skSeq++; skHide(true); return sGo(g); }
     const seq = ++skSeq;
@@ -1722,8 +1737,9 @@
   }
   // أزرار القائمة الجانبية والرجوع
   function sGo(g) {
-    if (g === "tasks") g = "grade";
+    if (g === "tasks" && !NU) g = "grade";
     closeFpop(); retV = null; navOnly = true;
+    if (g === "tasks") { if (view === "admin" || view === "timetable") stopLoops(); view = "all"; sview = "grade"; render(); H.scrollTop(); return; }
     if (g === "home") { view = "home"; sview = "home"; render(); }
     else if (g === "courses") { if (view === "admin" || view === "timetable") stopLoops(); view = "courses"; sview = "courses"; render(); }
     else if (g === "live") {
@@ -1930,7 +1946,7 @@
     const fast = pg && shellCid === String(curId || "") && ["home", "courses", "course", "profile"].includes(view) && !app.querySelector(".sht.on,.pop.on");
     const nav = navOnly; navOnly = false; pgRestored = false;
     let body = null;
-    const makeBody = () => body ??= view === "home" ? homeHtml(c) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
+    const makeBody = () => body ??= view === "home" ? homeHtml(c) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "all" ? HXT.html() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
     if (fast) {
       if (pgCacheD !== D) { pgCache = {}; pgDropKept(); pgCacheD = D; }
       const pgKey = view === "course" && ctab === "tasks" ? tkCacheKey() : view + ":" + (view === "course" ? ctab : "") + ":" + (curId || "");
@@ -2002,6 +2018,7 @@
       if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
       if (view === "courses") wireCourses();
       if (view === "grade") wireDash();
+      if (view === "all") nAllTasks();
       document.querySelectorAll("[data-ct]").forEach(b => b.onclick = e => { e.preventDefault(); showTab(b.dataset.ct); });
       renderTail(c);
       // إن بقيت كروت لم تُضف لأن قائمة أخرى أخذت مكانها، تُستكمل بعد أول رسم لا قبله

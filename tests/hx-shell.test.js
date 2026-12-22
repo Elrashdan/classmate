@@ -21,7 +21,7 @@ for (const [size, vp] of Object.entries(SIZES)) {
       for (const st of [{ v: "home" }, { v: "courses" }, { v: "timetable" }, { v: "profile" }, { v: "course", t: "reg" }]) {
         await go(s.page, st); await s.page.waitForTimeout(350);
         await item(s.page, "التكليفات").click();
-        await s.page.waitForFunction(() => { const p = document.querySelector("#tasksPanel"); return p && p.offsetParent && p.textContent.includes("مشروع الواجهة الداخلية"); });
+        await s.page.waitForFunction(() => { const p = document.querySelector("#hxt"); return p && p.offsetParent && p.textContent.includes("مشروع الواجهة الداخلية"); });
         assert.match(await current(s.page), /التكليفات/, `from ${st.v}`);
         await go(s.page, st); await s.page.waitForTimeout(350);
         await item(s.page, "ابدأ").click();
@@ -80,14 +80,14 @@ test("larger screens list students, warnings, team and messages, and each opens"
 test("Back returns to the previous screen and its scroll position", async () => {
   const s = await staff({ width: 390, height: 600 });
   try {
-    await item(s.page, "المواد").click(); await s.page.waitForTimeout(400); await item(s.page, "التكليفات").click(); await s.page.waitForSelector("#tasksPanel .btn[data-tkgo]"); await s.page.waitForTimeout(400);
+    await item(s.page, "المواد").click(); await s.page.waitForTimeout(400); await item(s.page, "التكليفات").click(); await s.page.waitForSelector(".hxt-row"); await s.page.waitForTimeout(400);
     const y = await s.page.evaluate(() => { const m = document.querySelector("#hdMain"); m.scrollTop = 160; return m.scrollTop; });
     assert.ok(y > 40, "the list is long enough to scroll");
-    await s.page.evaluate(() => { const b = [...document.querySelectorAll("#tasksPanel .btn[data-tkgo]")].find(x => x.offsetParent); b.click(); });
+    await s.page.evaluate(() => document.querySelector(".hxt-row").click());
     await s.page.waitForSelector("#tkVoice", { state: "attached" }); await s.page.waitForTimeout(300);
     await s.page.evaluate(() => history.back()); await s.page.waitForTimeout(700);
     assert.match(await current(s.page), /التكليفات/); assert.ok(Math.abs(await s.page.evaluate(() => document.querySelector("#hdMain").scrollTop) - y) < 4, "same place in the list");
-    assert.equal(await s.page.evaluate(() => document.querySelector(".nu-app").dataset.top), "1", "still the assignments screen, not a course tab");
+    assert.equal(await s.page.locator("#hxt").count(), 1, "still the list of all assignments, not a course tab");
     await s.page.evaluate(() => history.back()); await s.page.waitForTimeout(500);
     assert.match(await current(s.page), /المواد/);
   } finally { await s.close(); }
