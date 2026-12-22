@@ -9,7 +9,7 @@
       S.starts++; S.lang.push(this.lang); S.log.push("start:" + this.lang);
       const fail = S.failNext || S.failAlways; S.failNext = null;
       if (fail && (!fail.lang || fail.lang === this.lang)) {
-        setTimeout(() => { this.onerror && this.onerror({ error: fail.error || fail }); this._end(); }, 5);
+        setTimeout(() => { this.onerror && this.onerror({ error: fail.error || fail, message: fail.message || "" }); this._end(); }, 5);
         return;
       }
       if (S.active && S.active !== this) S.active._end();
@@ -26,6 +26,8 @@
     }
   }
   S.say = (text, o) => { if (!S.active) return false; S.active._emit(text, !o || o.final !== false); return true; };
+  // WebKit keeps one growing list for the whole session: S.list([["text", isFinal], ...])
+  S.list = items => { const a = S.active; if (!a) return false; const rs = items.map(([t, f]) => { const r = [{ transcript: t, confidence: 0 }]; r.isFinal = !!f; return r; }); a.onresult && a.onresult({ results: rs, resultIndex: rs.length - 1 }); return true; };
   S.interim = text => S.say(text, { final: false });
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
   // Speech synthesis + audio are not needed in tests: keep them silent and instant.

@@ -109,6 +109,41 @@
     return null;
   };
 
+  /* ---------- جلسة سماع واحدة لعدة طلبة (الآيفون وإملاء لوحة المفاتيح) ----------
+     النص يكبر طول الجلسة ولا يُمسح، فنتذكر ما اعتمدناه منه ونقرأ الجديد فقط.
+     المقارنة بعد توحيد الأعداد («خمسة عشر» = «15») لأن المتصفح يعيد كتابة ما قيل قبل ذلك. */
+  const tokens = text => {
+    const ws = norm(text).split(" ").filter(Boolean), out = [];
+    for (let i = 0; i < ws.length;) { const n = readNumber(ws, i); if (n) { out.push({ k: "#" + n.v, w: ws.slice(i, i + n.n).join(" ") }); i += n.n; } else { out.push({ k: ws[i], w: ws[i] }); i++; } }
+    return out;
+  };
+  const keys = a => a.map(x => x.k).join(" ");
+  const begins = (a, b) => b.length <= a.length && b.every((x, i) => x.k === a[i].k);
+  // كم كلمة من أول a تقابل ما اعتُمد (b)، حتى لو تغيّرت كتابتها قليلًا
+  const consumed = (a, b) => {
+    if (!b.length) return 0; if (begins(a, b)) return b.length;
+    let best = Math.min(a.length, b.length), cost = Infinity; const want = keys(b), end = b[b.length - 1].k;   // آخر درجة اعتُمدت علامة ثابتة: لا تُترك فتلتصق بالطالب التالي
+    for (let k = Math.max(0, b.length - 2); k <= Math.min(a.length, b.length + 2); k++) { const c = lev(keys(a.slice(0, k)), want) + Math.abs(k - b.length) * .1 - (k && end[0] === "#" && a[k - 1].k === end ? 6 : 0); if (c < cost) { cost = c; best = k; } }
+    return best;
+  };
+  HV.stream = () => {
+    let base = 0, used = [], prev = [];
+    const flat = R => R.slice(base).reduce((a, r) => a.concat(tokens(r.t)), []);
+    const cutAt = (R, all) => used.length ? consumed(all, used) : prev.length > 1 && begins(all, prev) ? prev.length : 0;
+    return {
+      // R: [{t: النص, fin: نهائي؟}] · يُرجع ما لم يُعتمد بعد
+      rest(R) {
+        if (R.length < base) { base = 0; used = []; prev = []; }
+        while (used.length && base < R.length - 1 && R[base].fin) { const n = consumed(tokens(R[base].t), used.slice(0, tokens(R[base].t).length)); prev = used.slice(0, n); used = used.slice(n); base++; }
+        const all = flat(R); return all.slice(cutAt(R, all)).map(x => x.w).join(" ");
+      },
+      // يعتمد كل ما سُمع، إلا آخر keep كلمة (بداية اسم الطالب التالي)
+      take(R, keep) { const all = flat(R); used = all.slice(0, all.length - (keep || 0)); }
+    };
+  };
+  // عدد الكلمات بعد آخر درجة: بداية اسم لم يكتمل، فلا تضيع مع الجملة التي قبلها
+  HV.tail = text => { const a = tokens(text); let n = 0; for (let i = a.length - 1; i >= 0; i--) { if (a[i].k[0] === "#" || REJ.test(a[i].w)) return n; if (SKIP.test(a[i].w) || BONUS.test(a[i].w)) return n; n++; } return 0; };
+
   /* ---------- مطابقة الاسم بكشف المادة ---------- */
   function lev(a, b) {
     if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n;

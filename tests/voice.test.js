@@ -64,6 +64,7 @@ test("an ambiguous or unknown name is held for review, never auto-saved", async 
 test("microphone denied: listening stops and the user is told how to allow it", async () => {
   const s = await openDictation({ init: () => { window.__srPreset = { failAlways: { error: "not-allowed" } }; } });
   try {
+    await s.page.waitForFunction(() => window.__sr.active, null, { timeout: 3000 });
     await s.page.evaluate(() => { window.__sr.failAlways = { error: "not-allowed" }; });
     await s.page.locator("#vcMic").click();   // user pauses the auto-start round
     await s.page.locator("#vcMic").click();   // and starts again: now the browser refuses
