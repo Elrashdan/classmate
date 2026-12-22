@@ -60,7 +60,7 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
     await tap("تكليف جديد"); await s.page.waitForSelector(".hxf [data-k=title]");
     await s.page.locator(".hxf [data-close]").click(); await s.page.waitForTimeout(300);
     await tap("ابدأ محاضرة"); await s.page.waitForFunction(() => { const p = document.querySelector("#sessionArea"); return p && p.offsetParent && /ابدأ المحاضرة/.test(p.textContent); });
-    await tap("طلبات الطلبة"); await s.page.waitForFunction(() => { const p = document.querySelector("#tasksPanel"); return p && p.offsetParent && p.dataset.q === "req"; });
+    await tap("طلبات الطلبة"); await s.page.waitForSelector(".hxr .hxr-b"); await s.page.locator(".hxr-h [data-x]").click(); await s.page.waitForTimeout(300);
     await tap("اسأل حاضر"); await s.page.waitForSelector(".nu-hader[open]");
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }

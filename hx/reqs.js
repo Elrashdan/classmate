@@ -1,0 +1,181 @@
+// التظلمات والالتماسات من كل المواد في شاشة واحدة، ونافذة المرفق والقرار والأعمال السابقة (الشكل الجديد).
+(function () {
+  "use strict";
+  if (!window.HX || !HX.on) return;
+  const HXR = window.HXR = {}, I = (n, c) => HX.icon(n, c), DAY = 864e5;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const L2 = (ar, en) => CM.lang === "en" ? en : ar, own = t => `<bdi data-keep dir="auto">${esc(t)}</bdi>`;
+  const g2 = n => n == null || !isFinite(Number(n)) ? "—" : String(Math.round(Number(n) * 100) / 100), of = (v, m) => `<span class="num" dir="ltr">${g2(v)}${m == null ? "" : " / " + g2(m)}</span>`;
+  const num = v => { const s = CM.normDigits(v == null ? "" : String(v)).replace("٫", ".").replace(",", ".").trim(); return /^\d+(\.\d+)?$/.test(s) ? +s : NaN; };
+  const dT = d => new Date(d).toLocaleDateString(CM.LOC, { weekday: "long", day: "numeric", month: L2("long", "short") }), hT = d => new Date(d).toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" }), dh = d => dT(d) + " • " + hT(d);
+  const dayEnd = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 23, 59); };
+  const WHY = { not_graded: "سلّم ولم تُرصد درجته", wrong_grade: "الدرجة مرصودة خطأ", other: "سبب آخر" }, KIND = { sick: "عذر مرضي", other: "سبب آخر" };
+  let C, S, page = null, seq = 0;
+
+  /* ---------- البيانات: طلبات كل المواد معًا، ومادة لا تُحمَّل لا تُسقط الباقي ---------- */
+  async function load() {
+    const me = ++seq, cs = C.courses(), ids = cs.map(c => c.id), miss = [];
+    try {
+      const tq = ids.length ? await C.sb.from("tasks").select("*").in("course_id", ids) : { data: [] }; if (tq.error) throw tq.error;
+      const tasks = Object.fromEntries(tq.data.map(t => [t.id, t]));
+      const get = (fn, k) => Promise.all(cs.map(c => C.rpc(fn, { cid: c.id }).then(l => (l || []).map(x => Object.assign(x, { k, cid: c.id, t: tasks[x.task_id] || null })), () => { if (!miss.includes(c)) miss.push(c); return []; }))).then(l => l.flat());
+      const [ap, pt] = await Promise.all([get("course_appeals", "ap"), get("course_petitions", "pt")]);
+      // ما سلّمه أصحاب الطلبات المفتوحة: للدرجة الحالية بعد الخصم، ولمعرفة من انتهت مهلته ولم يسلّم
+      const need = [...ap.filter(x => x.status === "pending"), ...pt.filter(x => x.status === "pending" || x.status === "accepted")], t2 = [...new Set(need.map(x => x.task_id))], who = [...new Set(need.map(x => x.student_code))];
+      const pick = tb => need.length ? CM.fetchAll(() => C.sb.from(tb).select("*").in("task_id", t2).in("student_code", who).order("task_id").order("student_code")) : [];
+      const [subs, exts] = await Promise.all([pick("submissions"), pick("task_extensions")]);
+      if (me !== seq || !page) return;
+      const at = (l, x) => l.find(s => s.task_id === x.task_id && s.student_code === x.student_code) || null;
+      [...ap, ...pt].forEach(x => { x.sub = at(subs, x); x.ext = at(exts, x); x.ext = x.ext && x.ext.active !== false ? x.ext : null; });
+      pt.forEach(x => { x.lapsed = x.status === "accepted" && !!x.until && new Date(x.until) < new Date() && !(x.sub && x.sub.submitted_at); });
+      S.data = [...ap, ...pt]; S.miss = miss; S.err = miss.length && miss.length === cs.length ? "تعذّر الوصول إلى الخادم." : "";
+    } catch (e) { if (me !== seq) return; S.err = HX.errText(e); }
+    draw();
+  }
+  const isOpen = r => r.status === "pending" || !!r.lapsed, course = id => C.courses().find(c => c.id === id) || {};
+  const shown = () => (S.data || []).filter(r => (!S.cid || r.cid === S.cid) && (!S.tid || r.task_id === S.tid));
+  const open = k => shown().filter(r => r.k === k && isOpen(r)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)), old = k => shown().filter(r => r.k === k && !isOpen(r)).sort((a, b) => Date.parse(b.decided_at || b.created_at) - Date.parse(a.decided_at || a.created_at));
+  const max = r => Number(r.max != null ? r.max : (r.t || {}).max_grade), cut = r => (r.t && r.t.minus && Number(r.t.minus[r.student_code]) || 0) + C.penalty(r.t, r.sub, r.ext), bonus = r => Number((r.sub || {}).bonus || r.cur_bonus || 0);
+  const base = r => r.sub ? r.sub.grade : r.cur_grade, total = (r, g) => g == null || !isFinite(g) ? null : Math.max(0, Number(g) - cut(r)) + bonus(r);
+  const split = r => !!(r.t && r.t.parts && r.t.parts.length), nameOf = r => r.name || r.student_code;
+
+  /* ---------- القائمة ---------- */
+  const badge = r => r.k === "ap" ? HX.badge("bad", "تظلّم") : r.lapsed ? HX.badge("bad", "انتهت المهلة") : HX.badge("warn", "التماس بعذر");
+  const said = r => r.note ? `<p class="hxr-q">${I("format_quote")}<span><small>${r.k === "ap" ? "تعليق الطالب:" : "عذر الطالب:"}</small> <b data-keep dir="auto">«${esc(r.note)}»</b></span></p>` : "";
+  const why = r => r.k === "ap" ? WHY[r.reason] || WHY.other : KIND[r.kind] || KIND.other;
+  const result = r => r.status === "accepted" ? (r.k === "ap" ? L2("قُبل: ", "Accepted: ") + `<span class="num" dir="ltr">${g2(r.old_grade)} → ${g2(r.new_grade)}</span>` : L2("قُبل حتى ", "Accepted until ") + dT(r.until)) : L2("رُفض: ", "Rejected: ") + own(r.reply);
+  function cardHtml(r) {
+    const can = C.can(r.cid), f = !!(r.file_url || r.file_id);
+    return `<article class="hxr-card" data-r="${esc(r.id)}"><div class="hxr-m"><div class="hxr-1">${badge(r)}<small>${own(course(r.cid).name)} • ${own(r.task)}</small><i class="nu-bdg">${r.k === "ap" ? of(total(r, base(r)), max(r)) : why(r)}</i></div>
+        <h2><b data-keep dir="auto">${esc(nameOf(r))}</b> <small class="num" dir="ltr">(${esc(r.student_code)})</small></h2><small class="hxr-w">${r.k === "ap" ? why(r) + " · " : ""}${C.ago(r.created_at)}</small>${said(r)}</div>
+      <div class="hxr-a"><button type="button" class="nu-b ink" data-see>${I("visibility")}<span>${f ? "عرض المرفق والتعليق" : "عرض التفاصيل"}</span></button>${can ? `<button type="button" class="nu-b pri" data-ok>${r.k === "ap" ? "قبول وتعديل الدرجة" : r.lapsed ? "مدّ المهلة" : "قبول التمديد"}</button>${r.lapsed ? "" : `<button type="button" class="nu-b" data-no>رفض</button>`}` : ""}</div></article>`;
+  }
+  const oldHtml = l => l.length ? `<details class="hxr-old" ${S.old ? "open" : ""}><summary><span>${L2("القرارات السابقة", "Earlier decisions")} (${l.length})</span>${I("keyboard_arrow_up", "dn")}</summary>${l.map(r => `<button type="button" class="hxr-o" data-r="${esc(r.id)}" data-see><span><b data-keep dir="auto">${esc(nameOf(r))}</b><small>${own(r.task)}${r.decided_by ? " · " + own(r.decided_by) : ""}</small></span><i class="${r.status === "accepted" ? "ok" : "bad"}">${result(r)}</i></button>`).join("")}</details>` : "";
+  function draw() {
+    if (!page) return; const el = page.el, b = el.querySelector(".hxr-b"), y = b.scrollTop, l = open(S.tab), n = k => S.data ? ` (${open(k).length})` : "";
+    CM.html(el.querySelector(".hxr-t"), [["ap", L2("التظلمات", "Appeals")], ["pt", L2("الالتماسات", "Petitions")]].map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t}${n(k)}</button>`).join(""));
+    const only = S.tid ? (Object.values(S.data || []).find(r => r.task_id === S.tid) || {}).task || S.name : S.cid ? course(S.cid).name : "";
+    CM.html(b, `${S.said ? `<p class="hxr-said" role="status">${I("check_circle")}<span>${S.said}</span></p>` : ""}${(S.cid || S.tid) && only ? `<p class="hxr-only"><span>${L2("تعرض طلبات:", "Showing requests for:")} ${own(only)}</span><button type="button" class="nu-b" data-all>كل المواد</button></p>` : ""}
+      ${S.data && S.miss.length && !S.err ? `<p class="hxr-miss" role="alert"><span>${L2("تعذّر تحميل طلبات:", "Couldn't load requests for:")} ${S.miss.map(c => own(c.name)).join("، ")}</span><button type="button" class="nu-b" data-again>حاول مرة أخرى</button></p>` : ""}
+      ${S.err ? HX.failed({ title: "تعذّر تحميل الطلبات", sub: S.err, a: "data-again" }) : !S.data ? HX.loading("جارٍ تحميل الطلبات") : (l.map(cardHtml).join("") || HX.empty(S.tab === "ap" ? { title: "لا تظلمات بانتظار قرارك", sub: "حين يتظلم طالب من درجته يظهر طلبه هنا." } : { title: "لا التماسات بانتظار قرارك", sub: "حين يطلب طالب فتح التسليم بعد الموعد يظهر طلبه هنا." })) + oldHtml(old(S.tab))}`);
+    b.scrollTop = y;
+  }
+
+  /* ---------- القرار: القطعة نفسها في النافذة الصغيرة وبجانب المرفق ---------- */
+  const fresh = r => ({ grade: base(r) == null ? "" : g2(base(r)), reply: "", days: 2, date: null, was: base(r) == null ? "" : g2(base(r)) });
+  const until = g => g.date || dayEnd(g.days);
+  function gradeBox(r, g) {
+    return `<div class="hxr-f"><label for="hxrG">${L2("الدرجة الجديدة بعد المراجعة", "New mark after review")} (${L2("من", "out of")} ${g2(max(r))})</label><div class="hxr-st"><button type="button" class="nu-b" data-step="-1" aria-label="أنقص درجة">−</button><input id="hxrG" type="text" inputmode="decimal" dir="ltr" data-grade value="${esc(g.grade)}" autocomplete="off"><button type="button" class="nu-b" data-step="1" aria-label="زد درجة">+</button></div><small data-net></small>${split(r) ? `<small>هذا التكليف مقسّم إلى أجزاء. القبول يضع درجة واحدة مكان درجات الأجزاء.</small>` : ""}</div>`;
+  }
+  const net = (r, g) => { const v = num(g.grade), t = total(r, v); return isFinite(v) && t !== v ? L2("تظهر للطالب بعد الخصم والبونص: ", "The student sees, after deductions and bonus: ") + g2(t) : ""; };
+  const D = [[1, "غدًا"], [2, "يومان"], [3, "3 أيام"], [7, "أسبوع"]];
+  const dayBox = g => `<div class="hxr-f"><span>افتح له التسليم حتى</span><div class="hxr-d">${D.map(([d, t]) => `<button type="button" data-days="${d}" aria-pressed="${!g.date && g.days === d}"><b>${t}</b><small>${dayEnd(d).toLocaleDateString(CM.LOC, { day: "numeric", month: L2("long", "short") })}</small></button>`).join("")}</div><button type="button" class="nu-b" data-other aria-expanded="false">${I("calendar_month")}<span data-otht>${g.date ? dT(g.date) : "يوم آخر"}</span></button><div data-cal hidden></div></div>`;
+  const replyBox = (g, l) => `<label class="hxr-f"><span>${l}</span><textarea rows="3" maxlength="300" data-reply placeholder="${CM.t("اكتب ردًا يصل إلى الطالب…")}">${esc(g.reply)}</textarea></label>`;
+  // يربط الخانات بالقيم g، ويستدعي upd بعد كل تغيير
+  function wire(el, r, g, upd) {
+    el.addEventListener("click", e => {
+      const s = e.target.closest("[data-step]"), d = e.target.closest("[data-days]"), o = e.target.closest("[data-other]");
+      if (s) { const i = el.querySelector("[data-grade]"), v = num(i.value); i.value = g.grade = g2(Math.min(max(r), Math.max(0, (isFinite(v) ? v : 0) + +s.dataset.step))); upd(); }
+      if (d) { g.days = +d.dataset.days; g.date = null; days(); }
+      if (o) { const c = el.querySelector("[data-cal]"); c.hidden = !c.hidden; o.setAttribute("aria-expanded", String(!c.hidden)); if (!c.firstChild) c.append(HX.calendar({ value: g.date, onPick: x => { g.date = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 23, 59); days(); } })); if (!c.hidden) c.scrollIntoView({ block: "nearest" }); }
+    });
+    const days = () => { el.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", String(!g.date && +b.dataset.days === g.days))); el.querySelector("[data-otht]").textContent = g.date ? dT(g.date) : "يوم آخر"; upd(); };
+    el.addEventListener("input", e => { if ("grade" in e.target.dataset) g.grade = e.target.value; else if ("reply" in e.target.dataset) g.reply = e.target.value; else return; upd(); });
+  }
+  function check(r, g, ok) {
+    if (!ok) return g.reply.trim().length < 3 ? "اكتب سبب الرفض ليصل إلى الطالب." : "";
+    if (r.k === "ap") { const v = num(g.grade); return v >= 0 && v <= max(r) ? "" : L2("اكتب رقمًا من 0 إلى ", "Enter a number from 0 to ") + g2(max(r)); }
+    return until(g) > new Date() && until(g) - Date.now() < 60 * DAY ? "" : "اختر يومًا خلال 60 يومًا من الآن.";
+  }
+  async function send(r, g, ok) {
+    const bad = check(r, g, ok); if (bad) throw { message: bad }; const v = num(g.grade), u = until(g), reply = g.reply.trim();
+    try { await (r.k === "ap" ? C.rpc("appeal_decide", { aid: r.id, p_accept: ok, p_grade: ok ? v : null, p_reply: reply }) : C.rpc("petition_decide", { pid: r.id, p_accept: ok, p_until: ok ? u.toISOString() : null, p_reply: reply })); }
+    catch (e) { if (!/appeal_decided/.test(String((e && e.message) || ""))) throw e; S.said = L2("سبق أن قرّر زميل في هذا الطلب، فحُدّثت القائمة.", "A colleague already decided this request. The list is up to date."); C.changed(r.cid); load(); return; }
+    Object.assign(r, { status: ok ? "accepted" : "rejected", reply, decided_at: new Date().toISOString(), decided_by: C.me, lapsed: false }, ok && r.k === "ap" ? { new_grade: v, old_grade: r.old_grade == null ? base(r) : r.old_grade } : {}, ok && r.k === "pt" ? { until: u.toISOString() } : {});
+    if (ok && r.k === "ap") r.sub = Object.assign({}, r.sub, { grade: v, parts: null });
+    const n = own(nameOf(r)); S.said = !ok ? L2(`رُفض طلب ${n}، ووصل السبب إلى الطالب.`, `${n}'s request was rejected and the reason was sent.`) : r.k === "ap" ? L2(`قُبل تظلم ${n}، ودرجته الآن ${g2(v)} من ${g2(max(r))}.`, `${n}'s appeal was accepted. The mark is now ${g2(v)} out of ${g2(max(r))}.`) : L2(`قُبل التماس ${n}، والتسليم مفتوح له حتى ${dh(u)}.`, `${n}'s petition was accepted. They can submit until ${dh(u)}.`);
+    S.done = true; C.changed(r.cid); draw();
+  }
+  const FINAL = `<p class="hxr-fin">${"القرار نهائي، ويصل إلى الطالب فورًا."}</p>`;
+  function quick(r, ok) {
+    const g = fresh(r), box = document.createElement("div"); box.className = "hxr-dec";
+    CM.html(box, `<p class="hxr-who"><b data-keep dir="auto">${esc(nameOf(r))}</b><small>${own(r.task)}${r.k === "ap" ? " · " + L2("الدرجة الحالية", "Current mark") + " " + of(total(r, base(r)), max(r)) : ""}</small></p>${ok ? (r.k === "ap" ? gradeBox(r, g) : dayBox(g)) : ""}${ok && r.k === "pt" ? "" : replyBox(g, ok ? "رد للطالب (اختياري)" : "سبب الرفض")}${FINAL}`);
+    const upd = () => { const e = dl.el.querySelector(".nu-err"); e.hidden = true; const n = box.querySelector("[data-net]"); if (n) n.textContent = net(r, g); };
+    const dl = HX.dialog({ title: !ok ? "رفض الطلب" : r.k === "ap" ? "قبول وتعديل الدرجة" : r.lapsed ? "مدّ المهلة" : "قبول التمديد", body: box, actions: [ok ? { t: r.k === "ap" ? "اقبل وارصد الدرجة" : "اقبل وافتح التسليم", primary: 1, run: () => send(r, g, true) } : { t: "ارفض وأرسل السبب", danger: 1, run: () => send(r, g, false) }] });
+    dl.el.classList.add("hxr-dl"); wire(box, r, g, upd); upd();
+  }
+
+  /* ---------- نافذة المرفق: الملف، والقرار بجانبه، والأعمال السابقة ---------- */
+  function see(r) {
+    const g = fresh(r), V = { prev: false, z: 1, ask: "", err: "", busy: false, works: null, werr: "", w: null, fails: "", print: "" }, can = C.can(r.cid) && isOpen(r); let gone = false;
+    const pg = HX.page({ cls: "hxr-ev", label: r.k === "ap" ? "مرفق التظلم والقرار" : "مرفق الالتماس والقرار", small: true, busy: () => V.busy, dirty: () => can && !V.sent && (g.grade !== g.was || !!g.reply.trim()), onClose: () => { gone = true; } }), el = pg.el;
+    const shot = (id, url, name, z) => { const img = /\.(png|jpe?g|webp|gif|heic)$/i.test(name || ""), src = id ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w1600" : img && /^https:/.test(url || "") ? url : ""; const ic = img ? "image" : r.k === "pt" && !z ? "medical_information" : "note_add";
+      return `<div class="hxr-shot${src ? "" : " no"}" ${src ? 'tabindex="0" role="group" aria-label="صورة المرفق"' : ""}>${src ? `<img data-shot src="${esc(src)}" alt="${esc(name || "المرفق")}" data-no-i18n referrerpolicy="no-referrer" style="width:${100 * V.z}%">` : ""}<div class="hxr-nf"><i>${I(ic)}</i><b data-keep dir="auto">${esc(name || "")}</b><small>${id || url ? "لا تظهر معاينة لهذا الملف هنا. افتحه لتراه كاملًا." : z ? "لا ملف مسلَّم لهذا العمل." : "لم يُرفق الطالب ملفًا مع هذا الطلب."}</small></div></div>`; };
+    const link = u => /^https:/.test(u || "") ? `<a class="nu-b" href="${esc(u)}" target="_blank" rel="noopener">${I("open_in_new")}<span>افتح الملف</span></a>` : "";
+    const cur = () => total(r, base(r));
+    const state = () => r.k === "ap" ? of(cur(), max(r)) : r.sub && r.sub.submitted_at ? "سلّم عمله" : r.lapsed ? "انتهت مهلته ولم يسلّم" : r.t && r.t.due_at && new Date(r.t.due_at) > new Date() ? "لم يسلّم بعد" : "فاته الموعد";
+    const want = () => r.k === "ap" ? of(total(r, num(g.grade)), max(r)) : `<span>${until(g).toLocaleDateString(CM.LOC, { day: "numeric", month: L2("long", "short") })} • ${hT(until(g))}</span>`;
+    const okText = () => r.k === "ap" ? L2("قبول التظلم وتحديث الدرجة", "Accept and set the mark") + ` (<span class="num" dir="ltr">${g2(num(g.grade))} / ${g2(max(r))}</span>)` : r.lapsed ? "مدّ المهلة وافتح التسليم" : "قبول الالتماس وفتح التسليم";
+    const acts = () => V.ask ? `<div class="hxr-ask" role="group"><span><b>${V.ask === "ok" ? "تأكيد القبول؟" : "تأكيد الرفض؟"}</b><small>القرار نهائي، ويصل إلى الطالب فورًا.</small></span><button type="button" class="nu-b ${V.ask === "ok" ? "pri" : "dng"}" data-sure ${V.busy ? 'disabled aria-busy="true"' : ""}>${V.ask === "ok" ? "نعم، اقبل" : "نعم، ارفض"}</button><button type="button" class="nu-b" data-nosure ${V.busy ? "disabled" : ""}>رجوع</button></div>` : `<button type="button" class="nu-b pri" data-yes>${I("check_circle")}<span>${okText()}</span></button>${r.lapsed ? "" : `<button type="button" class="nu-b red" data-rej>${I("cancel")}<span>رفض الطلب مع إرسال السبب</span></button>`}`;
+    const decision = () => `<div class="hxr-c hxr-dc"><h3>قرار عضو هيئة التدريس</h3><div class="hxr-2"><div><small>${r.k === "ap" ? "الدرجة الحالية" : "الحالة الحالية"}</small><b>${state()}</b></div>${can ? `<div class="t"><small>${r.k === "ap" ? "الدرجة بعد القبول" : "يُفتح التسليم حتى"}</small><b data-want>${want()}</b></div>` : ""}</div>
+      ${can ? (r.k === "ap" ? gradeBox(r, g) : dayBox(g)) : ""}</div><div class="hxr-c hxr-dr">${can ? `${replyBox(g, "ملاحظة الرد للطالب")}<p class="nu-err" role="alert" ${V.err ? "" : "hidden"}>${esc(V.err)}</p><div class="hxr-go">${acts()}</div>` : `<p class="hxr-res">${isOpen(r) ? "القرار لصاحب المادة أو المعيد." : result(r)}</p>${r.reply && r.status === "accepted" ? `<p class="hxr-res">${own(r.reply)}</p>` : ""}`}</div>`;
+    const main = () => `<div class="hxr-v"><div class="hxr-c hxr-fl"><div class="hxr-fh"><span>${I(r.k === "pt" ? "medical_information" : "image")}<b data-keep dir="auto">${esc(r.file_name || "")}</b>${r.file_name ? "" : `<b>${r.file_url ? "المرفق" : "بلا مرفق"}</b>`}</span><div><button type="button" class="nu-ib" data-z="1" aria-label="تكبير" disabled>${I("zoom_in")}</button><button type="button" class="nu-ib" data-z="-1" aria-label="تصغير" disabled>${I("zoom_out")}</button>${link(r.file_url)}</div></div>
+        ${shot(r.file_id, r.file_url, r.file_name)}<div class="hxr-meta"><small>${L2("وصل الطلب", "Sent")} ${dh(r.created_at)}</small><span data-print>${V.print}</span></div>${said(r)}${V.fails}</div><div class="hxr-d2">${decision()}</div></div>`;
+    const wt = w => w.s && w.s.grade != null ? Math.max(0, Number(w.s.grade) - (w.t.minus && Number(w.t.minus[r.student_code]) || 0) - C.penalty(w.t, w.s, w.x)) + Number(w.s.bonus || 0) : null;
+    const pc = w => { const v = wt(w); return v == null ? null : v / Number(w.t.max_grade) * 100; };
+    function before() {
+      const L = V.works, done = (L || []).filter(w => pc(w) != null), avg = done.length ? done.reduce((a, w) => a + pc(w), 0) / done.length : null, sb = (L || []).filter(w => w.s && w.s.submitted_at), w = L && (L.find(x => x.t.id === V.w) || done[done.length - 1] || L[0]), mine = cur() == null ? null : cur() / max(r) * 100, i = L ? L.indexOf(w) : 0;
+      const top = `<div class="hxr-pt"><div><h3>الأعمال السابقة للطالب</h3><small>${own(course(r.cid).name)} · ${L2("اضغط على أي عمل لتراه مع ملاحظة تصحيحه", "Pick a work to see it with its feedback")}</small></div>${avg != null ? `<div><i class="nu-bdg">${L2("في الموعد", "On time")}: <span class="num" dir="ltr">${sb.filter(x => !x.s.late).length} / ${sb.length}</span></i><i class="nu-bdg t">${L2("متوسط هذه الأعمال", "Average of these works")}: <span class="num" dir="ltr">${g2(avg)}%</span></i></div>` : ""}</div>`;
+      if (V.werr) return top + HX.failed({ title: "تعذّر تحميل الأعمال السابقة", sub: V.werr, a: "data-wagain" }); if (!L) return top + HX.loading("جارٍ تحميل الأعمال السابقة"); if (!L.length) return top + HX.empty({ title: "لا أعمال أخرى لهذا الطالب في هذه المادة" });
+      const st = x => wt(x) != null ? "مصحَّح" : x.s && x.s.submitted_at ? "لم يُصحَّح بعد" : x.t.mode === "submit" ? "لم يسلّم" : "بلا درجة", v = wt(w), un = w.s && w.s.submitted_at;
+      return `${top}<div class="hxr-v"><div class="hxr-c hxr-wl"><div class="hxr-ws">${L.map((x, n) => `<button type="button" data-w="${esc(x.t.id)}" aria-pressed="${x === w}"><i class="${pc(x) == null ? "" : pc(x) >= 85 ? "ok" : pc(x) >= 60 ? "warn" : "bad"}">${g2(wt(x))}</i><span><b>${L2("عمل", "Work")} ${n + 1}</b><small data-keep dir="auto">${esc(x.t.title)}</small></span></button>`).join("")}</div>
+          <div class="hxr-wi"><div><small>${L2("عمل", "Work")} ${i + 1}${un ? " • " + dT(w.s.submitted_at) + " • " + (w.s.late ? L2("متأخر", "late") : L2("في الموعد", "on time")) : ""}</small><b data-keep dir="auto">${esc(w.t.title)}</b></div><i>${of(v, w.t.max_grade)}</i></div>
+          ${r.k === "ap" && mine != null && avg != null ? `<p class="hxr-df"><span>${L2("الدرجة محل التظلم", "The mark in question")}: <b>${of(cur(), max(r))}</b></span><span>${L2("الفارق عن المتوسط", "Against the average")}: <b class="num" dir="ltr">${mine - avg > 0 ? "+" : ""}${g2(mine - avg)}%</b></span></p>` : ""}</div>
+        <div class="hxr-c"><div class="hxr-fh"><span>${I("image")}<b data-keep dir="auto">${esc((w.s && w.s.file_name) || w.t.title)}</b></span><div>${HX.badge(wt(w) != null ? "ok" : "", st(w))}${link(w.s && w.s.url)}</div></div>${shot(w.s && w.s.file_id, w.s && w.s.url, w.s && w.s.file_name, 1)}<div class="hxr-wn"><p>${w.s && w.s.feedback ? L2("ملاحظة المصحح:", "Feedback:") + ` <b data-keep dir="auto">«${esc(w.s.feedback)}»</b>` : "لا ملاحظة تصحيح على هذا العمل."}</p><button type="button" class="nu-b pri" data-back>${can ? "العودة إلى القرار" : "العودة إلى الطلب"}</button></div></div></div>`;
+    }
+    CM.html(el, `<header class="hxr-eh"><div class="hxr-et">${r.k === "ap" ? HX.badge("bad", "مرفق تظلّم") : HX.badge("warn", "عذر الطالب")}<div><h1><b data-keep dir="auto">${esc(nameOf(r))}</b> — <b data-keep dir="auto">${esc(r.task)}</b></h1><small>${L2("الكود", "Code")}: <span class="num" dir="ltr">${esc(r.student_code)}</span> • ${own(course(r.cid).name)}${r.grp ? ` (${L2("مجموعة", "Group")} ${own(r.grp)})` : ""}</small></div></div><div class="hxr-eb"></div><button type="button" class="nu-ib" data-x aria-label="إغلاق">${I("close")}</button></header><div class="hxr-body"></div>`);
+    const body = el.querySelector(".hxr-body");
+    const paint = () => { if (gone) return; CM.html(el.querySelector(".hxr-eb"), `<button type="button" class="nu-b pri" data-prev aria-pressed="${V.prev}">${I("folder_special")}<span>الأعمال السابقة</span></button>${V.prev ? `<button type="button" class="nu-b" data-back>${I("arrow_back", "bk")}<span>العودة إلى المرفق</span></button>` : ""}`); CM.html(body, V.prev ? before() : main()); body.scrollTop = 0; shots(); };
+    const shots = () => body.querySelectorAll("img[data-shot]").forEach(i => { const box = i.closest(".hxr-shot"), ok = () => { if (!i.naturalWidth) return no(); box.classList.add("on"); zoom(); }, no = () => { box.classList.add("no"); box.removeAttribute("tabindex"); i.remove(); }; if (i.complete && i.src) ok(); else { i.onload = ok; i.onerror = no; } });
+    const zoom = () => { const i = body.querySelector("[data-shot]"); if (i) i.style.width = 100 * V.z + "%"; body.querySelectorAll("[data-z]").forEach(b => { b.disabled = !i || (b.dataset.z > 0 ? V.z >= 4 : V.z <= 1); }); };
+    const upd = () => { const w = body.querySelector("[data-want]"), n = body.querySelector("[data-net]"), e = body.querySelector(".nu-err"); if (w) CM.html(w, want()); if (n) n.textContent = net(r, g); if (e) { V.err = ""; e.hidden = true; } if (V.ask && !V.busy) V.ask = ""; go(); };
+    const go = () => { const a = body.querySelector(".hxr-go"); if (a) CM.html(a, acts()); };
+    const fail = m => { V.err = m; const e = body.querySelector(".nu-err"); e.textContent = m; e.hidden = false; const f = body.querySelector(V.ask === "ok" || !V.ask ? "[data-grade]" : "[data-reply]"); if (f) f.focus(); e.scrollIntoView({ block: "nearest" }); };
+    async function works() {
+      V.werr = ""; V.works = null; paint();
+      try { const tq = await C.sb.from("tasks").select("*").eq("course_id", r.cid).order("due_at"); if (tq.error) throw tq.error; const T = tq.data.filter(t => t.id !== r.task_id && (!t.grp || t.grp === r.grp)), ids = T.map(t => t.id), q = tb => ids.length ? C.sb.from(tb).select("*").in("task_id", ids).eq("student_code", r.student_code).then(x => { if (x.error) throw x.error; return x.data; }) : [], [ss, xs] = await Promise.all([q("submissions"), q("task_extensions")]);
+        V.works = T.map(t => ({ t, s: ss.find(s => s.task_id === t.id), x: xs.find(s => s.task_id === t.id && s.active !== false) || null })); } catch (e) { V.werr = HX.errText(e); }
+      if (V.prev) paint();
+    }
+    wire(body, r, g, upd);
+    el.addEventListener("click", async e => {
+      const b = e.target.closest("button"); if (!b || V.busy) return; const d = b.dataset;
+      if ("x" in d) return pg.leave(); if ("prev" in d) { if (V.prev) return; V.prev = true; V.ask = ""; V.works ? paint() : works(); const k = el.querySelector("[data-back]"); if (k) k.focus(); return; }
+      if ("back" in d) { V.prev = false; paint(); upd(); el.querySelector("[data-prev]").focus(); return; } if ("wagain" in d) return works(); if (d.w) { V.w = d.w; paint(); el.querySelector(`[data-w="${CSS.escape(d.w)}"]`).focus(); return; }
+      if (d.z) { V.z = Math.min(4, Math.max(1, V.z + .5 * d.z)); return zoom(); }
+      if ("yes" in d || "rej" in d) { const ok = "yes" in d, m = check(r, g, ok); V.ask = ok ? "ok" : "no"; if (m) { fail(m); V.ask = ""; return; } go(); body.querySelector("[data-sure]").focus(); return; }
+      if ("nosure" in d) { V.ask = ""; go(); body.querySelector("[data-yes]").focus(); return; }
+      if ("sure" in d) { V.busy = true; go(); try { await send(r, g, V.ask === "ok"); V.sent = true; V.busy = false; pg.close(); } catch (x) { V.busy = false; const k = V.ask; V.ask = ""; go(); V.ask = k; fail(HX.errText(x)); V.ask = ""; } }
+    });
+    paint(); upd(); el.querySelector("[data-x]").focus({ preventScroll: true });
+    if (r.k === "ap" && r.file_id) C.print(r).then(h => { V.print = h; const p = body.querySelector("[data-print]"); if (p) CM.html(p, h); }, () => {});
+    if (r.k === "pt" && r.t) C.rpc("course_upload_failures", { cid: r.cid }).then(l => { V.fails = C.fails((l || []).filter(f => f.student_code === r.student_code && f.task_id === r.task_id), r.t); const q = body.querySelector(".hxr-fl"); if (V.fails && q && !V.prev) q.insertAdjacentHTML("beforeend", V.fails); }, () => {});
+  }
+
+  /* o: {sb, rpc, me, courses(), can(cid), penalty(task, sub, ext), print(r), fails(list, task), ago(d), hader(go), go(key), changed(cid), closed(changed), start: {tab, cid, tid, name, code}} */
+  HXR.open = o => {
+    if (page) return; const st = o.start || {}; C = o; S = { tab: st.tab || "ap", cid: st.cid || "", tid: st.tid || "", name: st.name || "", data: null, miss: [], err: "", said: "", done: false, old: false };
+    page = HX.page({ cls: "hxr", label: "طلبات الطلبة: التظلمات والالتماسات", onClose: () => { page = null; seq++; C.closed(S.done); } }); const el = page.el;
+    CM.html(el, `<header class="hxr-h"><button type="button" class="nu-ib" data-x aria-label="رجوع">${I("arrow_back", "bk")}</button><div><small>التكليفات</small><h1>التظلمات والالتماسات</h1></div><button type="button" class="nu-ib hxr-hd" data-hader aria-label="المساعد حاضر"><img src="hx/hader.webp" width="28" height="28" alt=""><span>المساعد</span></button></header><div class="hxr-t" role="group" aria-label="نوع الطلب"></div><div class="hxr-b"></div>`);
+    el.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return; const d = b.dataset, w = b.closest("[data-r]"), r = w && S.data.find(x => x.id === w.dataset.r);
+      if ("x" in d) return page.leave(); if ("hader" in d) return C.hader(k => page.close().then(() => C.go(k)));
+      if (d.tab) { S.tab = d.tab; S.said = ""; S.old = false; draw(); el.querySelector(`[data-tab="${d.tab}"]`).focus(); el.querySelector(".hxr-b").scrollTop = 0; return; }
+      if ("all" in d) { S.cid = S.tid = ""; return draw(); } if ("again" in d) { S.data = null; S.err = ""; draw(); return load(); }
+      if (!r) return; S.said = ""; if ("see" in d) see(r); else if ("ok" in d) quick(r, true); else if ("no" in d) quick(r, false);
+    });
+    el.addEventListener("toggle", e => { if (e.target.matches(".hxr-old")) S.old = e.target.open; }, true);
+    draw(); el.querySelector("[data-x]").focus({ preventScroll: true });
+    load().then(() => { if (!page || !S.data) return; if (!st.tab && !open("ap").length && open("pt").length) { S.tab = "pt"; draw(); } const r = st.code && open(S.tab).find(x => x.student_code === st.code && (!st.tid || x.task_id === st.tid)); if (r) see(r); });
+  };
+})();

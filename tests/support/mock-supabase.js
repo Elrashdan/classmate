@@ -34,6 +34,19 @@ function fixtures() {
 
 // The student side: one course with an open lecture (o.live !== false), one with a first warning, three tasks.
 // Field names follow student_home / student_tasks / student_timetable / student_notifications in schema.sql.
+// Requests of students in two courses: two appeals and a petition here, a petition whose extra time ran out there.
+const C2 = "11111111-1111-4111-8111-111111111112", T4 = "22222222-2222-4222-8222-222222222224";
+function requests(db) {
+  const iso = d => new Date(Date.now() + d * 36e5).toISOString(), who = i => ({ student_code: db.enrollments[i].student_code, name: db.enrollments[i].name, grp: db.enrollments[i].grp });
+  db.courses.push(Object.assign({}, db.courses[0], { id: C2, name: "تاريخ الأثاث" })); db.enrollments.push(Object.assign({}, db.enrollments[2], { course_id: C2 }));
+  db.tasks.push(Object.assign({}, db.tasks.find(t => t.id === T3), { id: T4, course_id: C2, title: "بحث الطرز", due_at: iso(-90) }));
+  db.submissions.push(...[[T1, 0, 14], [T3, 0, 16]].map(([task_id, i, grade]) => ({ task_id, student_code: db.enrollments[i].student_code, kind: "link", url: "https://example.com/w", note: "", submitted_at: iso(-72), late: false, version: 1, grade, bonus: 0, feedback: "تكوين متوازن", parts: null })).filter(x => !db.submissions.some(s => s.task_id === x.task_id && s.student_code === x.student_code)));
+  const a = { reason: "wrong_grade", note: "أرفقت صفحة التحليل اللوني ولم تُحتسب.", file_id: "f1", file_url: "https://example.com/a.jpg", file_name: "التحليل_اللوني.jpg", max: 20, cur_grade: 14, cur_bonus: 0, old_grade: 14, status: "pending", reply: "" };
+  db.appeals = [{ id: "a1", task_id: T1, task: "مشروع الواجهة", ...who(0), ...a, created_at: iso(-20) }, { id: "a2", task_id: T3, task: "بحث الخامات", ...who(1), ...a, note: "", reason: "not_graded", file_id: null, cur_grade: null, old_grade: null, created_at: iso(-5) }];
+  const p = { note: "دخلت المستشفى يوم التسليم.", file_id: "f2", file_url: "https://example.com/c.pdf", file_name: "تقرير_طبي.pdf", kind: "sick", status: "pending", reply: "", until: null };
+  db.petitions = [{ id: "p1", task_id: T3, task: "بحث الخامات", ...who(3), ...p, created_at: iso(-10) }, { id: "p2", task_id: T4, task: "بحث الطرز", ...who(2), ...p, kind: "other", file_id: null, file_url: null, status: "accepted", until: iso(-3), created_at: iso(-60) },
+    { id: "p3", task_id: T3, task: "بحث الخامات", ...who(4), ...p, status: "rejected", reply: "الشهادة غير واضحة", decided_by: "د. أحمد راشد", created_at: iso(-200) }];
+}
 const S1 = "44444444-4444-4444-8444-444444444441";
 function studentFixtures(o = {}) {
   const now = Date.now(), iso = d => new Date(now + d).toISOString(), day = new Date().getDay();
@@ -61,8 +74,17 @@ function rpcResult(db, name, args, calls) {
     case "staff_me": return { email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" };
     case "staff_gate": return null;
     case "course_profs": return {};
-    case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_appeals": case "course_push_status":
-    case "course_petitions": case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
+    case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_push_status":
+    case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
+    case "course_appeals": return (db.appeals || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
+    case "course_petitions": return (db.petitions || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
+    case "appeal_decide": case "petition_decide": {
+      const l = name === "appeal_decide" ? db.appeals : db.petitions, x = l.find(y => y.id === (args.aid || args.pid)); if (calls.decided) { x.status = "accepted"; return { __error: "appeal_decided" }; }
+      Object.assign(x, { status: args.p_accept ? "accepted" : "rejected", reply: args.p_reply, new_grade: args.p_grade, until: args.p_until, decided_by: "د. أحمد راشد", decided_at: new Date().toISOString() }); return null;
+    }
+    case "set_task_released": { const t = db.tasks.find(x => x.id === args.tid); t.released = args.p_released; return null; }
+    case "set_task_appeals": { const t = db.tasks.find(x => x.id === args.tid); Object.assign(t, { appeal_mode: args.p_mode, appeal_from: args.p_from, appeal_until: args.p_until }); return null; }
+    case "delete_task": db.tasks.splice(db.tasks.findIndex(x => x.id === args.tid), 1); return null;
     case "staff_feed": return db.feed || { mine: [], notes: [], unread: 0 };
     case "grade_many": {
       if (calls.failGrade) return { __error: "network down" };
@@ -114,6 +136,7 @@ async function install(ctx, opts = {}) {
   if (opts.longNames) db.courses[0].name = "تصميمات العمارة الداخلية 5 المتقدم في الأثاث والمنشآت المؤقتة والمعارض الفنية";
   if (opts.noCourses) db.courses = [];
   if (opts.feed) { const at = d => new Date(Date.now() - d).toISOString(); db.feed = { mine: [], dept: [], unread: 2, notes: [{ id: 3, title: "تظلم جديد", body: "سلمى خالد حسن · مشروع الواجهة", at: at(6e5), read: false }, { id: 2, title: "سُلّم بحث الخامات", body: "3 تسليمات جديدة", at: at(72e5), read: false }, { id: 1, title: "أُغلقت المحاضرة 3", body: "حضر 9 من 12", at: at(9e7), read: true }] }; }
+  if (opts.requests) requests(db);
   const calls = { rpc: [], failGrade: false, failRpc: new Set(opts.failRpc || []) };
   if (opts.loggedIn !== false) {
     const s = session();
@@ -161,4 +184,4 @@ async function install(ctx, opts = {}) {
   return { db, calls };
 }
 
-module.exports = { install, ME, CID, T1, T2, T3, NAMES };
+module.exports = { install, ME, CID, C2, T1, T2, T3, T4, NAMES };

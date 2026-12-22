@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b440"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b441"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,9 +28,10 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b440"></script>
-<script src="hx/tasks.js?v=b440"></script>
-<script src="hx/form.js?v=b440"></script>
+<script src="hx/ui.js?v=b441"></script>
+<script src="hx/tasks.js?v=b441"></script>
+<script src="hx/form.js?v=b441"></script>
+<script src="hx/reqs.js?v=b441"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -1393,6 +1394,7 @@
   function bellGo(cid, kind, ref, code) {
     bellClose();
     if (!courses.some(c => c.id === cid)) { toast("هذه المادة غير متاحة في قائمتك."); return; }
+    if (NU && (kind === "appeal" || kind === "petition")) return nReqs({ tab: kind === "appeal" ? "ap" : "pt", cid: ref ? "" : cid, tid: ref || "", code });
     retSave();
     curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses";
     flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; startState = null; tkSel = kind === "grade" || kind === "task" ? ref : null; tkForm = null; qSel = null; qTask = null; if (kind === "appeal" || kind === "petition") tkQ2 = kind === "appeal" ? "ap" : "pt"; else if (kind === "grade" || kind === "task") tkQ2 = "list";
@@ -1621,7 +1623,23 @@
     HXT.mount({ sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: () => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; },
       canGrade: cid => canRun(courses.find(x => x.id === cid)), waiting: k => feed && feed.mine ? feed.mine.filter(x => x.kind === k).map(x => ({ task_id: x.ref, n: x.n })) : [], changed: () => { D = null; boardAt = 0; tkCacheDrop(); loadFeed(); },
       openTask: (cid, tid) => nTask(cid, tid), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
-      openRequests: cid => { if (cid) { curId = cid; store.set("cm_course", curId); } sGo("requests"); } });
+      openRequests: nReqs, api: nApi, canEdit: (cid, t) => !!t && canEditTask(courses.find(x => x.id === cid), t), edit: nForm });
+  }
+  // أعمال التكليف وطلبات الطلبة في الشكل الجديد (hx/tasks.js وhx/reqs.js): النداءات نفسها التي تستعملها الشاشات القديمة
+  const nApi = {
+    release: (t, on) => rpc("set_task_released", { tid: t.id, p_released: on }), remove: (t, typed) => rpc("delete_task", { tid: t.id, p_confirm: typed }),
+    appeals: (t, days) => { const u = new Date(); u.setDate(u.getDate() + days); u.setHours(23, 59, 0, 0); return rpc("set_task_appeals", { tid: t.id, p_mode: days ? "window" : "auto", p_from: days ? new Date().toISOString() : null, p_until: days ? u.toISOString() : null }); },
+    extend: (t, due) => rpc("update_task", { tid: t.id, p_title: t.title, p_details: t.details || "", p_max: t.max_grade, p_due: due, p_late: t.late, p_grp: t.grp || null })
+  };
+  function nTaskAct(k, t, st) {
+    const subs = Object.values(D.subs[t.id] || {});
+    HXT[k](t, { api: nApi, n: st.n, none: st.n - st.graded, work: subs.filter(s => s.submitted_at || s.grade != null).length, appeals: canRun(course()), done: (x, gone) => { boardAt = 0; tkCacheDrop(); loadFeed(); HXT.stale(); say("tasks", gone ? "حُذف «" + t.title + "»." : k === "release" ? "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته." : k === "hide" ? "أُخفيت الدرجات عن الطلبة." : "مُدّد الموعد 48 ساعة.");
+      if (!gone) return loadCourse().catch(showErr); confirmKey = null; tkEdits = {}; if (goRet()) return HXT.reset(); tkSel = null; loadCourse().catch(showErr); } });
+  }
+  function nReqs(start) {
+    const l = courses.filter(c => !c.archived), m = l.filter(mineC);
+    HXR.open({ sb, rpc, me: me.name || me.email, courses: () => m.length ? m : l, can: cid => canRun(courses.find(x => x.id === cid)), penalty: latePenaltyOf, print: apPrint, fails: (l2, t) => l2.length ? ufHtml(l2[0].student_code, t.id, false, l2, t) : "", ago, hader: nHader, go: sGo, start,
+      changed: () => { boardAt = 0; tkCacheDrop(); loadFeed(); HXT.stale(); }, closed: did => { if (!did) return; if (view === "course") loadCourse().catch(showErr); else { D = null; render(); } } });
   }
   // حاضر: ثلاثة أعمال تناسب الشاشة المفتوحة، وسؤال مكتوب ينقل إلى الشاشة المطلوبة
   // قائمة الحساب: ثلاثة بنود وقسم الإدارة لأصحابه، والباقي داخل «الإعدادات»
@@ -1634,9 +1652,10 @@
   function nForm(t) {
     const mine = courses.filter(c => canRun(c) && !c.archived), now = filtered().filter(c => mine.includes(c) && mineC(c)), l = now.length ? now : mine, inC = view === "course" && D && D.cid === curId, want = inC ? curId : (view === "all" && HXT.course()) || curId, cur = mine.find(c => c.id === want);
     if (!t && !l.length) return toast("لا تملك صلاحية إنشاء تكليف في أي مادة.");
-    HXF.open({ sb, errText, task: t || null, courses: t ? [course()] : cur && !l.includes(cur) ? [cur, ...l] : l, cid: (cur || l[0] || {}).id, drive: !!HD.ready, penalty: !!(settings && settings.late_penalty_from && new Date(settings.late_penalty_from) <= new Date()), hand: hasDueDay, check: checkTask, save: saveTask, hader: nHader, go: sGo,
+    HXF.open({ sb, errText, task: t || null, courses: t ? [courses.find(c => c.id === t.course_id) || course()] : cur && !l.includes(cur) ? [cur, ...l] : l, cid: t ? t.course_id : (cur || l[0] || {}).id, drive: !!HD.ready, penalty: !!(settings && settings.late_penalty_from && new Date(settings.late_penalty_from) <= new Date()), hand: hasDueDay, check: checkTask, save: saveTask, hader: nHader, go: sGo,
       done: (id, cid, man, old) => {
         boardAt = 0; tkCacheDrop(); loadFeed(); say("tasks", taskSaid(man, old));
+        if (old && view !== "course") { D = null; HXT.stale(); return render(); }
         if (old || (inC && cid === curId && view === "course" && ctab === "tasks")) { if (!old) tkSel = id; HXT.stale(); return loadCourse().catch(showErr); }
         D = null; HXT.fresh(id); sGo("tasks");
       } });
@@ -1780,7 +1799,7 @@
     else if (NU && g === "warnings") nOpen("warnings");
     else if (NU && g === "team") nOpen("team");
     else if (NU && g === "new") return nForm();
-    else if (NU && g === "requests") nOpen("grade", () => { tkQ2 = "req"; renderTasks(); });
+    else if (NU && g === "requests") return nReqs();
     else if (NU && g === "help") return nHader();
     else if (NU && g === "msgs") return openStaffHelp("list");
     else if (NU && g === "research") { atab = "research"; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }
@@ -3437,12 +3456,12 @@
   const minusChip = (t, code) => minusOf(t, code) ? ` <span class="chip bad small" title="${esc(t.minus_note || "خصم محدّد لهذا الطالب في التكليف")}">خصم ${gN(minusOf(t, code))}</span>` : "";
   // خصم التأخير: 10 درجات من الدرجة قبل البونص، للتسليمات بعد وقت التفعيل فقط.
   // التأخير الزمني فقط؛ الاستثنائي والتعديل اليدوي «في الموعد» يلغيان الخصم، والغياب وحده لا يخصم.
-  const latePenaltyOf = (t, s) => {
+  const latePenaltyOf = (t, s, ext) => {
     const from = settings && settings.late_penalty_from;
     if (!from || !t || !s || !s.submitted_at || !t.due_at) return 0;
     const sub = new Date(s.submitted_at).getTime();
     if (!(sub >= new Date(from).getTime() && sub > new Date(t.due_at).getTime())) return 0;
-    if (extnOf(t, s.student_code) || (s.late_by && !s.late)) return 0;
+    if ((ext === undefined ? extnOf(t, s.student_code) : ext) || (s.late_by && !s.late)) return 0;
     return 10;
   };
   const latePenaltyOfSub = s => s ? latePenaltyOf(D && D.tasks.find(t => t.id === s.task_id), s) : 0;
@@ -4122,7 +4141,7 @@
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
     const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; clearTimeout(window._tkT); window._tkT=setTimeout(()=>{renderTasks(); const r2=$("#tkFindQ"); if(r2){r2.focus(); r2.setSelectionRange(r2.value.length,r2.value.length);}},250); return; renderTasks(); const r2 = $("#tkFindQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
     el.querySelectorAll("[data-tkseg]").forEach(b => b.onclick = () => { tkQ2 = b.dataset.tkseg; qTask = null; qSel = null; ptDec = null; renderTasks(); });
-    const rqb = $("#tkReqs"); if (rqb) rqb.onclick = () => { tkQ2 = tkQ2 === "list" ? "req" : "list"; qTask = null; qSel = null; ptDec = null; renderTasks(); };
+    const rqb = $("#tkReqs"); if (rqb) rqb.onclick = () => { if (NU) return nReqs({ cid: D.cid }); tkQ2 = tkQ2 === "list" ? "req" : "list"; qTask = null; qSel = null; ptDec = null; renderTasks(); };
     el.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; renderTasks(); });
     segShow(el);
     wireTkGo(el); tkWireMore(el);
@@ -4243,7 +4262,7 @@
     const extraOut = run && t.grp ? D.enroll.filter(e => !rows.includes(e)).slice().sort(byGroupName) : [];
     const DOTS = ICO('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'), MIC = ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
     const more = CM.dd(DOTS + `<span class="sr">خيارات التكليف</span>`, [
-      ...(edit ? [`<div class="dd-h">التكليف</div>`, `<button class="dd-i" id="tkEdit"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>`,
+      ...(edit ? [`<div class="dd-h">التكليف</div>`, `<button class="dd-i" id="tkEdit"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>`, NU && !man ? `<button class="dd-i" id="tkExt48"><i class="dd-ic">${H.I("cal")}</i>تمديد الموعد +48 ساعة</button>` : "",
         isOwner(c) ? `<button class="dd-i" id="tkMid" title="${isMid(t) ? "يعود تكليفًا عاديًّا يدخل في حساب أعلى التكليفات" : "درجته تُحسب " + gN(mtPct(c)) + "% ثابتة من الأعمال الفصلية في كشف الكنترول، ولا تُستبعد أبدًا"}"><i class="dd-ic">${ICO(MIDI)}</i>${isMid(t) ? "إلغاء تعيينه ميدترم" : "اجعله الميدترم (" + gN(mtPct(c)) + "%)"}</button>` : ""] : []),
       ...(run && topItems.length ? [`<hr><div class="dd-h">التصحيح والإعلان</div>`, ...topItems] : []),
       ...(run ? [`<hr><div class="dd-h">كشف الرصد</div>`,
@@ -4375,14 +4394,16 @@
     wireAppealCtl(c, t);
     const rl = $("#tkRel"); if (rl) rl.onclick = async () => {
       if (!t.released && Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم أعلنها.");
+      if (NU) return nTaskAct(t.released ? "hide" : "release", t, st);
       const noG = st.n - st.graded;
       if (!t.released && noG > 0 && !(await CM.confirm(`${CM.n(noG, CM.W.student)} بلا درجة حتى الآن، وسيظهر لكل منهم «لم تُرصد لك درجة». أي درجة ترصدها بعد الإعلان تظهر لصاحبها مباشرة.`, { ok: "إعلان الدرجات", cancel: "رجوع", title: "إعلان الدرجات المرصودة؟" }))) return;
       act(() => rpc("set_task_released", { tid: t.id, p_released: !t.released }), async () => { t.released = !t.released; boardAt = 0; say("tasks", t.released ? "أُعلنت الدرجات، ويراها كل طالب مع ملاحظتك في صفحته." : "أُخفيت الدرجات عن الطلبة."); renderTasks(); });
     };
     const ed = $("#tkEdit"); if (ed) ed.onclick = () => { if (NU) return nForm(t); tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
+    const e48 = $("#tkExt48"); if (e48) e48.onclick = () => nTaskAct("extend", t, st);
     const mdb = $("#tkMid"); if (mdb) mdb.onclick = () => setMid(t, !isMid(t));
     wireTaskForm(el, t);
-    const dl = $("#tkDel"); if (dl) dl.onclick = () => { confirmKey = "deltask"; renderTasks(); const i = $("#tdName"); if (i) i.focus(); };
+    const dl = $("#tkDel"); if (dl) dl.onclick = () => { if (NU) return nTaskAct("remove", t, st); confirmKey = "deltask"; renderTasks(); const i = $("#tdName"); if (i) i.focus(); };
     const dc = $("#tdCancel"); if (dc) dc.onclick = () => { confirmKey = null; renderTasks(); };
     const dg = $("#tdGo"); if (dg) dg.onclick = async () => {
       const typed = ($("#tdName") || {}).value || "";
@@ -5339,10 +5360,10 @@
   const ufWhen = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" });
   const ufOf = (code, tid) => ((D && D.upfails) || []).filter(f => f.student_code === code && f.task_id === tid);
   const ufMB = n => n ? " · " + (n / 1048576).toFixed(1) + " م.ب" : "";
-  function ufHtml(code, tid, open) {
-    const L = ufOf(code, tid);
+  function ufHtml(code, tid, open, list, task) {
+    const L = list || ufOf(code, tid);
     if (!L.length) return `<div class="small muted uf-none">لا توجد محاولات رفع فاشلة مسجَّلة لهذا الطالب على هذا التكليف.</div>`;
-    const approx = L.some(f => !f.exact), last = L[L.length - 1], t = D.tasks.find(x => x.id === tid), due = t && t.due_at ? new Date(t.due_at) : null;
+    const approx = L.some(f => !f.exact), last = L[L.length - 1], t = task || D.tasks.find(x => x.id === tid), due = t && t.due_at ? new Date(t.due_at) : null;
     const before = due ? L.filter(f => new Date(f.at) <= due).length : null;
     return `<details class="uf"${open ? " open" : ""}><summary><span class="chip warn">${L.length === 1 ? "حاول الرفع مرة واحدة وفشل" : "حاول الرفع " + CM.n(L.length, CM.W.attempt) + " وفشل"}</span> <span class="small">آخر محاولة ${esc(ufWhen(last.at))}${due ? (before === L.length ? " · كلها قبل الموعد" : before ? " · " + CM.n(before, CM.W.attempt) + " قبل الموعد" : " · بعد الموعد") : ""}</span></summary>
       <ol class="uf-list small">${L.map(f => `<li><b>${esc(ufWhen(f.at))}</b> · ${esc(UF_ST[f.stage] || f.stage)}: ${esc(ufErr(f.err))}${ufMB(f.size)}${f.exact ? "" : ` <span class="muted">(تقريبي)</span>`}</li>`).join("")}</ol>
@@ -5478,15 +5499,18 @@
   }
   // بصمة الملف المرفق بالتظلم مقابل بصمة التسليم الأصلي المسجّلة وقت الرفع
   const apFp = {};
+  async function apPrint(a) {
+    if (!HD.canCheck || !a.file_id) return "";
+    if (!apFp[a.id]) { const [m, o] = await Promise.all([HD.meta(a.file_id), a.sub_file_id ? HD.meta(a.sub_file_id) : null]); apFp[a.id] = { m, o }; }
+    const { m, o } = apFp[a.id], same = a.sub_md5 && m && m.md5Checksum && m.md5Checksum === a.sub_md5, gone = o && (o.missing || o.trashed), chip = (k, t) => NU ? HX.badge(k, t) : `<span class="chip ${k}">${t}</span>`;
+    return (same ? chip("ok", "✓ الملف نفسه الذي سُلّم في الموعد (البصمة متطابقة)") : a.sub_md5 && m && m.md5Checksum ? chip("warn", "ملف مختلف عن الذي سُلّم في الموعد") : "") + (gone ? " " + chip("bad", "حُذف ملف التسليم الأصلي من Drive الطالب أو أُوقفت مشاركته") : "");
+  }
   async function appealPrints(el) {
     if (!HD.canCheck) return;
     for (const a of (D.appeals || []).filter(x => x.status === "pending" && x.file_id)) {
       const box = el.querySelector(`[data-apfp="${a.id}"]`); if (!box) continue;
       try {
-        if (!apFp[a.id]) { const [m, o] = await Promise.all([HD.meta(a.file_id), a.sub_file_id ? HD.meta(a.sub_file_id) : null]); apFp[a.id] = { m, o }; }
-        const { m, o } = apFp[a.id], same = a.sub_md5 && m && m.md5Checksum && m.md5Checksum === a.sub_md5, gone = o && (o.missing || o.trashed);
-        box.innerHTML = (same ? `<span class="chip ok">✓ الملف نفسه الذي سُلّم في الموعد (البصمة متطابقة)</span>` : a.sub_md5 && m && m.md5Checksum ? `<span class="chip warn">ملف مختلف عن الذي سُلّم في الموعد</span>` : "")
-          + (gone ? ` <span class="chip bad">حُذف ملف التسليم الأصلي من Drive الطالب أو أُوقفت مشاركته</span>` : "");
+        box.innerHTML = await apPrint(a);
       } catch (e) {}
     }
   }
