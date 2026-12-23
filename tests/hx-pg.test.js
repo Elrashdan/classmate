@@ -94,7 +94,7 @@ test("the number of places cannot go under those already registered: it says why
 });
 test("removing a professor or a student asks first", async () => {
   const s = await office("desktop"), p = s.page; try {
-    await p.click('[data-rm="o5"]'); await p.locator(".nu-dlg footer .dng").click(); await p.waitForFunction(() => !document.querySelector('[data-rm="o5"]')); await tab(p, "students"); await p.locator("[data-drop]").first().click(); const d = p.locator(".nu-dlg"); await d.waitFor(); assert.equal(sent(s, "pg_admin_drop").length, 0); await d.locator("footer .dng").click(); await d.waitFor({ state: "detached" }); assert.equal(sent(s, "pg_admin_drop").length, 1);
+    await p.click('[data-rm="o5"]'); await p.locator(".nu-dlg footer .dng").click(); await p.waitForFunction(() => !document.querySelector('[data-rm="o5"]') && !document.querySelector(".nu-dlg")); await tab(p, "students"); await p.locator("[data-drop]").first().click(); const d = p.locator(".nu-dlg"); await d.waitFor(); assert.equal(sent(s, "pg_admin_drop").length, 0); await d.locator("footer .dng").click(); await d.waitFor({ state: "detached" }); for (let i = 0; i < 40 && !sent(s, "pg_admin_drop").length; i++) await p.waitForTimeout(50); assert.equal(sent(s, "pg_admin_drop").length, 1);
   } finally { await s.close(); }
 });
 test("students: search by name keeps the field, and the hours show who is under the minimum", async () => {
