@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b448">');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b451">');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -145,7 +145,7 @@
   HX.mark = () => MARK;
   HX.nav = o => {
     const H = window.HDS, it = i => `<a href="#" role="button" class="${i.ctr ? "act" : ""}${i.x6 ? " x6" : ""}${i.x10 ? " x10" : ""}${i.k === o.on ? " on" : ""}"${i.k === o.on ? ' aria-current="page"' : ""} ${i.a || ""}>${i.ctr ? `<b class="nu-act-i">${icon(i.ic)}</b>` : icon(i.ic)}<span>${esc(i.l)}</span>${i.n ? `<i class="n${i.bad ? " bad" : ""}">${esc(i.n)}</i>` : ""}</a>`;
-    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}><img src="hx/hader.webp" alt=""><span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u>${esc(H.ini(o.me.name))}</u><span><b class="w">${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
+    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small data-keep>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}><img src="hx/hader.webp" alt=""><span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u data-keep>${esc(H.ini(o.me.name))}</u><span><b class="w" data-keep>${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
   };
   // قائمة الحساب القصيرة كما في التصميم: ما عليه m يظهر فيها، والباقي في «الإعدادات»
   HX.acct = o => { const mi = i => `<button type="button" role="menuitem" class="mi${i.dng ? " dng" : ""}${i.top ? " top" : ""}" ${i.a}>${icon(i.m)}<span>${esc(i.t)}</span>${i.tag ? `<i class="tag">${esc(i.tag)}</i>` : ""}</button>`;

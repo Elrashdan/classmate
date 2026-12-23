@@ -1156,12 +1156,12 @@
         if (!declined) {
           if (!o.querySelector("#cgCons").checked) { err("علّم على الموافقة على المشاركة في أول الاستطلاع."); o.querySelector(".cg-consent").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           const miss = [...o.querySelectorAll(".cg-q[data-q]")].filter(q => ans[q.dataset.q] == null);
-          if (miss.length) { miss.forEach(q => q.classList.add("miss")); err("فاضل " + miss.length + " عبارة من غير إجابة."); miss[0].scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+          if (miss.length) { miss.forEach(q => q.classList.add("miss")); err("لم تُجب بعد عن " + CM.n(miss.length, ["عبارة", "عبارتين", "عبارات", "عبارة"]) + "."); miss[0].scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           ex.forEach(x => { if (x.opts) { const r = o.querySelector(`input[name="cgx_${x.k}"]:checked`); if (r) ans[x.k] = r.value; } else { const v = (o.querySelector(`[data-x="${x.k}"]`).value || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim(); if (v && !isNaN(+v)) ans[x.k] = +v; } });
           CM.SURVEY.open.forEach(([k]) => { const v = o.querySelector(`[data-o="${k}"]`).value.trim(); if (v) ans[k] = v.slice(0, 600); });
         }
         b.disabled = true;
-        try { await api.submit(sv.id, declined ? {} : ans, declined, !declined, Math.round((Date.now() - t0) / 1000)); card.innerHTML = `<div class="cg-thx">${CM.markHtml()}<b>${declined ? "تمام، شكرًا لك." : "شكرًا لمشاركتك!"}</b><span class="small muted">${declined ? "لن يظهر لك هذا الاستطلاع مرة أخرى." : "سُجّلت إجاباتك بمعرّف مجهول."}</span></div>`; setTimeout(() => { done(); res(); }, 1400); }
+        try { await api.submit(sv.id, declined ? {} : ans, declined, !declined, Math.round((Date.now() - t0) / 1000)); card.innerHTML = `<div class="cg-thx">${window.HX && HX.on ? HDS.R(declined ? "wave" : "joy", "cg-r") : CM.markHtml()}<b>${declined ? "شكرًا لك." : "شكرًا لمشاركتك!"}</b><span class="small muted">${declined ? "لن يظهر لك هذا الاستطلاع مرة أخرى." : "سُجّلت إجاباتك بمعرّف مجهول."}</span></div>`; setTimeout(() => { done(); res(); }, 1400); }
         catch (e) { b.disabled = false; err(api.err ? api.err(e) : "تعذّر الإرسال. حاول مرة أخرى."); }
       };
       o.querySelector("#cgSend").onclick = () => send(false);
@@ -1329,7 +1329,11 @@ document.addEventListener("click", ev => {
       const s = slides[i], last = i === slides.length - 1, many = slides.length > 1;
       const btns = last && o.actions ? o.actions.map((a, k) => `<button type="button" class="btn ${k ? "" : "primary"} block" data-a="${a.v}">${a.t}</button>`).join("")
         : `<button type="button" class="btn primary block" data-n>${last ? (o.doneText || "فهمت، لنبدأ") : "التالي"}</button>`;
-      CM.html(ov, `<div class="hdi-box">
+      const NG = window.HX && HX.on;   // الشكل الجديد: زر «السابق»، ورقم الخطوة، وشريط التقدم المقسوم
+      CM.html(ov, NG ? `<div class="hdi-box"><header class="hxi-h">${HX.mark()}<div>${s.eb ? `<b>${s.eb.replace(/ · \d+ من \d+$/, "")}</b>` : ""}${many ? `<small class="hxi-st">${CM.lang === "en" ? `Step ${i + 1} of ${slides.length}` : `الخطوة ${i + 1} من ${slides.length}`}</small>` : ""}</div><button type="button" class="nu-b wh" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></header>
+        <div class="hxi-g"><div class="hdi-art">${s.art}</div><div class="hxi-f"><div class="hdi-txt" aria-live="polite"><h2 id="hdiT">${s.t}</h2><p>${s.p}</p>${s.tips ? `<ul class="hdi-tips">${s.tips.map(x => `<li>${HX.icon("check_circle")}<span>${x}</span></li>`).join("")}</ul>` : ""}</div>
+        ${many ? `<div class="hxi-p" aria-hidden="true">${slides.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>` : ""}
+        <div class="hdi-btns">${i ? `<button type="button" class="btn" data-b>السابق</button>` : ""}${btns}</div></div></div></div>` : `<div class="hdi-box">
         <div class="hdi-top">${s.eb ? `<span class="hdi-eb">${s.eb}</span>` : "<span></span>"}<button type="button" class="hdi-skip" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></div>
         <div class="hdi-art">${s.art}</div>
         <div class="hdi-txt" aria-live="polite"><h2 id="hdiT">${s.t}</h2><p>${s.p}</p>${s.tips ? `<ul class="hdi-tips">${s.tips.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}</div>
@@ -1338,6 +1342,7 @@ document.addEventListener("click", ev => {
       ov.setAttribute("aria-labelledby", "hdiT");
       ov.querySelector("[data-x]").onclick = () => close("skip");
       const n = ov.querySelector("[data-n]"); if (n) { n.onclick = () => last ? close("done") : go(1); setTimeout(() => n.focus(), 30); }
+      const bk = ov.querySelector("[data-b]"); if (bk) bk.onclick = () => go(-1);
       ov.querySelectorAll("[data-a]").forEach(b => b.onclick = () => close(b.dataset.a));
     };
     const kd = e => { if (e.key === "Escape") close("skip"); else if (e.key === "ArrowLeft") go(1); else if (e.key === "ArrowRight") go(-1);

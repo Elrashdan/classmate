@@ -70,6 +70,8 @@ function studentFixtures(o = {}) {
 // RPCs whose result shape matters for the pages under test. Unknown RPCs return null (the app guards these).
 function rpcResult(db, name, args, calls) {
   if (db.student && name in db.student) return db.student[name];
+  if (/^(research_|admin_survey)/.test(name)) return require("./mock-research")(db, name, args);
+  if (/^pg_/.test(name)) return require("./mock-pg")(db, name, args);
   switch (name) {
     case "staff_me": return Object.assign({ email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" }, db.me);
     case "staff_gate": return null;
@@ -174,7 +176,7 @@ async function install(ctx, opts = {}) {
   const calls = { rpc: [], failGrade: false, failRpc: new Set(opts.failRpc || []) };
   if (opts.loggedIn !== false) {
     const s = session();
-    await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("cm_vc_speak", "0"); } catch (e) {} }, ["sb-bzurzvcfxlpfhcnuksyd-auth-token", JSON.stringify(s)]);
+    await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); localStorage.setItem("cm_vc_speak", "0"); if (!localStorage.getItem("hadro-pg-auth")) localStorage.setItem("hadro-pg-auth", v); } catch (e) {} }, ["sb-bzurzvcfxlpfhcnuksyd-auth-token", JSON.stringify(s)]);
   }
   // No push support: the first-login "turn on notifications" step would cover every screen in a test browser.
   if (opts.student) await ctx.addInitScript(() => { try { delete window.PushManager; if (!localStorage.getItem("cm_token")) { localStorage.setItem("cm_token", "test-token"); localStorage.setItem("cm_last_code", "122400100"); } } catch (e) {} });

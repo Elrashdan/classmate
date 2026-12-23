@@ -22,19 +22,23 @@
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b434">
+<script src="hx/ui.js?v=b451"></script>
+<script>if(window.HX&&HX.on){window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b451"><\/script>');}}catch(e){}}</script>
 </head>
 <body class="hd">
 <div class="screen pgx" id="scr"><div class="app bare"><main class="main" id="hdMain"><div class="pg" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div></main></div></div>
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b377"></script>
-<script src="hd.js?v=b449"></script>
+<script src="common.js?v=b451"></script>
+<script src="hd.js?v=b451"></script>
+<script src="hx/gate.js?v=b451"></script>
+<script src="hx/pg.js?v=b451"></script>
 <script src="drive.js?v=b231"></script>
 <script src="pack.js?v=b231"></script>
 <script>
 (function () {
   const { $, esc, rpc, sb } = CM;
-  const app = $("#app");
+  const NG = window.HXPG, app = NG ? $("#scr") : $("#app"); if (NG) app.className = "screen";
   if (window.HDS) HDS.look();
   const I = (n, c) => window.HDS ? HDS.I(n, c) : "";
   if (!CM.configured) { app.innerHTML = CM.setupNotice(); return; }
@@ -46,17 +50,17 @@
   const hero = (t, sub, pose) => `<section class="pgx-hero"><div><small>الدراسات العليا · قسم الديكور</small><h2>${t}</h2><p>${sub}</p></div>${window.HDS ? HDS.R(pose || "tablet", "rb") : ""}</section>`;
   let A = null, termId = null, prog = null, tab = "offer", msg = null, q = "";
   const say = (k, t) => { msg = { k, t }; };
-  const err = e => { const m = String((e && e.message) || e || ""); return /pg_has_regs/.test(m) ? "لا يمكن حذف أستاذ سجّل معه طلبة. خفّض العدد أو احذف تسجيلاتهم أولًا." : /pg_capacity_below/.test(m) ? "العدد أقل من المسجلين فعلًا (" + (m.split(":")[1] || "") + ")." : /not_allowed/.test(m) ? "هذه الصفحة لمسؤول النظام ورئيس القسم فقط." : CM.errText(e); };
+  const err = e => { const m = String((e && e.message) || e || ""); if (NG && CM.lang === "en") for (const k of ["pg_has_regs", "not_allowed"]) if (m.includes(k)) return NG.ERR[k]; if (NG && CM.lang === "en" && /pg_capacity_below/.test(m)) return "That is under the number already registered (" + (m.split(":")[1] || "") + ")."; return /pg_has_regs/.test(m) ? "لا يمكن حذف أستاذ سجّل معه طلبة. خفّض العدد أو احذف تسجيلاتهم أولًا." : /pg_capacity_below/.test(m) ? "العدد أقل من المسجلين فعلًا (" + (m.split(":")[1] || "") + ")." : /not_allowed/.test(m) ? "هذه الصفحة لمسؤول النظام ورئيس القسم فقط." : CM.errText(e); };
 
   async function load(keep) {
     try {
       const { data } = await sb.auth.getSession();
-      if (!data || !data.session) { app.innerHTML = header() + `<section class="card panel pgx-gate">${window.HDS ? HDS.R("wave", "rb") : ""}<h2>سجّل الدخول أولًا</h2><p class="muted">ادخل من صفحة المحاضرين بحساب المسؤول أو رئيس القسم، ثم ارجع إلى هذه الصفحة.</p><a class="btn primary" href="staff.html">صفحة المحاضرين</a></section>`; return; }
+      if (!data || !data.session) { if (NG) { CM.html(app, NG.gate()); return; } app.innerHTML = header() + `<section class="card panel pgx-gate">${window.HDS ? HDS.R("wave", "rb") : ""}<h2>سجّل الدخول أولًا</h2><p class="muted">ادخل من صفحة المحاضرين بحساب المسؤول أو رئيس القسم، ثم ارجع إلى هذه الصفحة.</p><a class="btn primary" href="staff.html">صفحة المحاضرين</a></section>`; return; }
       A = await rpc("pg_admin_data");
       if (!keep || !A.terms.find(t => t.id === termId)) termId = (A.terms.find(t => t.status === "open") || A.terms[0] || {}).id || null;
       if (!prog) prog = A.programs[0].id;
       render();
-    } catch (e) { app.innerHTML = header() + `<section class="card panel"><div class="msg bad">${esc(err(e))}</div></section>`; }
+    } catch (e) { if (NG) { app.innerHTML = NG.fail(err(e), 1); $("#rl").onclick = () => load(); return; } app.innerHTML = header() + `<section class="card panel"><div class="msg bad">${esc(err(e))}</div></section>`; }
   }
   const P = id => A.programs.find(p => p.id === id);
   const courseOf = (pid, code) => A.courses.find(c => c.program_id === pid && c.code === code) || {};
@@ -65,6 +69,7 @@
   const regsOf = oid => A.regs.filter(r => r.offering_id === oid);
 
   function render() {
+    if (NG) return NG.admin(app, { data: () => A, term: v => v ? (termId = v, msg = null) : termId, prog: v => v ? (prog = v, msg = null) : prog, msg: () => msg, act, rpc, err, sheets: exportLists });
     const T = A.terms.find(t => t.id === termId), p = P(prog);
     app.innerHTML = header() + hero("إدارة التسجيل الأكاديمي", T ? esc(T.name) + " · " + (T.status === "open" ? "التسجيل مفتوح" : T.status === "closed" ? "مغلق" : "مسودة") : "أنشئ ترمًا لتبدأ") + `
       ${msg ? `<div class="msg ${msg.k}">${esc(msg.t)}</div>` : ""}
@@ -138,11 +143,11 @@
     const sq = $("#sQ"); if (sq) sq.oninput = () => { q = sq.value.trim(); render(); const x = $("#sQ"); x.focus(); x.setSelectionRange(x.value.length, x.value.length); };
     const ls = $("#lSave"); if (ls) ls.onclick = () => act(() => rpc("pg_set_limits", { p_program: p.id, p_min: +$("#lMin").value, p_max: +$("#lMax").value }), "حُفظت حدود الساعات.");
   }
-  async function act(fn, ok) { try { await fn(); say("ok", ok); } catch (e) { say("bad", err(e)); } await load(true); }
+  async function act(fn, ok) { try { if (fn) await fn(); say("ok", ok); } catch (e) { say("bad", err(e)); } await load(true); }
 
   /* ---------- الكشوف: ورقة لكل مرحلة وشعبة + ورقة لكل أستاذ ---------- */
   async function exportLists(T, pdf) {
-    const btn = $(pdf ? "#xPdf" : "#xXls"), lbl = btn.textContent; btn.disabled = true; btn.textContent = "جارٍ التجهيز…";
+    const btn = $(pdf ? "#xPdf" : "#xXls"), lbl = btn.innerHTML; btn.disabled = true; btn.textContent = NG && CM.lang === "en" ? "Preparing…" : "جارٍ التجهيز…";
     try {
       await HP.loadExcelJS();
       const wb = new ExcelJS.Workbook(), names = [];
@@ -181,7 +186,7 @@
       if (pdf) await HP.wbToPdf(wb, names, fn + ".pdf");
       else { HP.finishWb(wb, fn + ".xlsx"); HD.saveBytes(await wb.xlsx.writeBuffer(), fn + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
     } catch (e) { say("bad", err(e)); render(); return; }
-    btn.disabled = false; btn.textContent = lbl;
+    btn.disabled = false; btn.innerHTML = lbl;
   }
   load();
 })();

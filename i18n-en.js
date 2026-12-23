@@ -150,6 +150,8 @@ window.HADRO_EN = {
 "المحاضرات والكشوف والإنذارات": "Lectures, registers and warnings",
 "غيّرت هاتفك؟ ادخل بكودك وكلمة السر كالمعتاد، وسيظهر لك زر «نقل الحساب».": "Changed your phone? Sign in with your code and password as usual, and a “Move account” button will appear.",
 "احفظ الموقع على الشاشة الرئيسية": "Save the site to your home screen",
+"تعرّف على حاضرو": "Meet Hadro",
+"من أين تأتي هذه الأرقام؟": "Where do these numbers come from?",
 "تعرّف على حاضرو · 1 من 3": "Meet Hadro · 1 of 3",
 "سجّل حضورك في ثوانٍ": "Record your attendance in seconds",
 "امسح رمز المحاضرة من شاشة القاعة، أو اكتب الرمز بيدك إن تعذّر المسح.": "Scan the lecture code on the hall screen, or type the code by hand if scanning doesn't work.",

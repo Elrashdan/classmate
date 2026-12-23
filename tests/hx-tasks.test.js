@@ -43,7 +43,7 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: every tab's count
 });
 test("no course yet: says so and opens the new course window", async () => {
   const s = await list(SIZES.phone, { noCourses: true });
-  try { await s.page.getByRole("button", { name: "أضف أول مادة" }).click(); await s.page.waitForSelector('.sht.on[data-pop="newc"]'); } finally { await s.close(); }
+  try { await s.page.getByRole("button", { name: "أضف أول مادة" }).click(); await s.page.waitForSelector(".nu-dlg .hxs-nw"); } finally { await s.close(); }
 });
 test("a list that cannot load offers another try, and the try works", async () => {
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.phone }); await staffReady(s.page);

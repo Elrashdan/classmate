@@ -6,6 +6,7 @@
 (function () {
   const RS = window.RS = {};
   const esc = s => CM.esc(s);
+  const HOW = "مؤشرات محسوبة من سجلات المنصة التي تُكتب آليًا بتوقيت الخادم: الحضور، والتسليم، والتصحيح، والتظلمات، وعبء العمل. لا يظهر في أي ناتج اسم طالب أو كوده أو بريد أي عضو. التقرير يُنزَّل ملف Word مكتوبًا بصياغة أكاديمية بجداوله وتوثيقه، والبيانات تُنزَّل ملف Excel لتحليلها في SPSS أو غيره.";
   let X = null;   // { el, ctx, data, hash, opt }
 
   /* ---------------- أدوات حساب ---------------- */
@@ -69,8 +70,8 @@
   function draw() {
     const { el, ctx, opt: o } = X, list = ctx.courses.filter(c => !c.archived);
     el.innerHTML = `<div class="panel-h"><div><div class="eyebrow">للمسؤول فقط · بيانات مجمّعة ومجهّلة</div><h2>تقارير البحث العلمي</h2></div></div>
-      <p class="muted small">مؤشرات محسوبة من سجلات المنصة التي تُكتب آليًا بتوقيت الخادم: الحضور، والتسليم، والتصحيح، والتظلمات، وعبء العمل. لا يظهر في أي ناتج اسم طالب أو كوده أو بريد أي عضو. التقرير يُنزَّل ملف Word مكتوبًا بصياغة أكاديمية بجداوله وتوثيقه، والبيانات تُنزَّل ملف Excel لتحليلها في SPSS أو غيره.</p>
-      <div class="rs-form">
+      ${window.HX && HX.on ? `<details class="rs-cs rs-how"><summary>من أين تأتي هذه الأرقام؟</summary><p>${HOW}</p></details>` : `<p class="muted small">${HOW}</p>`}
+      <section class="rs-set"><div class="rs-form">
         <label class="f"><span>من تاريخ</span><input type="date" id="rsFrom" value="${esc(o.from)}"></label>
         <label class="f"><span>إلى تاريخ</span><input type="date" id="rsTo" value="${esc(o.to)}"></label>
         <label class="f"><span>زمن نداء الطالب الواحد يدويًا (ثانية) <small class="muted">من ملاحظتك الميدانية، اختياري</small></span><input type="text" inputmode="decimal" id="rsMan" value="${esc(o.manualSec)}" placeholder="مثلًا: 6"></label>
@@ -79,7 +80,7 @@
       <details class="rs-cs"><summary>المواد المشمولة: ${o.courses ? o.courses.length + " مادة مختارة" : "كل المواد التي فيها نشاط في الفترة"}</summary>
         <div class="rs-cl">${list.map(c => `<label><input type="checkbox" data-rsc="${c.id}" ${!o.courses || o.courses.includes(c.id) ? "checked" : ""}> ${esc(c.name)} <small class="muted">${esc(ctx.clsLabel(c))}</small></label>`).join("")}</div>
         <div class="row"><button class="btn xs ghost" id="rsAll">الكل</button><button class="btn xs ghost" id="rsNone">ولا مادة</button></div></details>
-      <div class="row"><button class="btn primary" id="rsRun">احسب المؤشرات</button>${X.data ? `<button class="btn" id="rsDoc">${ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>')} تنزيل التقرير (Word)</button><button class="btn" id="rsXl">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>')} تنزيل البيانات (Excel)</button>` : ""}<span class="small" id="rsMsg"></span></div>
+      <div class="row"><button class="btn primary" id="rsRun">احسب المؤشرات</button>${X.data ? `<button class="btn" id="rsDoc">${ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>')} تنزيل التقرير (Word)</button><button class="btn" id="rsXl">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>')} تنزيل البيانات (Excel)</button>` : ""}<span class="small" id="rsMsg" role="status"></span></div></section>
       <div id="rsOut">${X.data ? dash() : ""}</div>
       ${svBox()}
       ${valBox()}`;
@@ -140,7 +141,7 @@
       <p class="small muted">عند إطلاقه يظهر لكل مستخدم فور فتح البرنامج، ولا يستطيع المتابعة حتى يجيب. الاستطلاع: مقياس سهولة الاستخدام SUS (10 عبارات) ومحاور من نموذج قبول التقنية TAM (الفائدة، والثقة، والرضا، وعبء العمل للفريق)، وأسئلة مفتوحة. الإجابات تُحفظ بمعرّف مجهول.</p>
       ${L == null ? `<p class="small muted"><span class="spinner"></span> جارٍ التحميل…</p>` : `
       ${act ? "" : `<div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="f" style="margin:0"><span>يظهر لـ</span><select id="rsAud">${Object.entries(AUD).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
-        <label class="row small" style="gap:6px"><input type="checkbox" id="rsDec" checked> اسمح بزرار «أعتذر عن المشاركة»</label>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="rsDec" checked> اسمح بزر «أعتذر عن المشاركة»</label>
         <button class="btn primary" id="rsSvGo">إطلاق الاستطلاع</button></div>
         <p class="small muted" id="rsDecNote">تشترط لجان أخلاقيات البحث أن تكون المشاركة اختيارية، فالإجابة الإجبارية تُضعف مصداقية البيانات (من لا يرغب في الإجابة يختار أي إجابة). سيظهر الاستطلاع للجميع، ويستطيع من لا يرغب في المشاركة أن يعتذر، ويُحتسب عدد المعتذرين في التقرير. إذا أزلت العلامة يصبح الرد إجباريًا.</p>`}
       ${L.length ? `<div class="list">${L.map(x => `<div class="rs-sv"><div><b>${dstr(x.created_at)} · ${AUD[x.audience]}</b><div class="small muted">${x.n} إجابة · ${x.declined} اعتذار${x.allow_decline ? "" : " · إجباري"}${x.closed_at ? " · أُغلق " + dstr(x.closed_at) : ""}</div></div>
