@@ -68,7 +68,7 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
 test("larger screens list students, warnings, team and messages, and each opens", async () => {
   const s = await staff(SIZES.desktop);
   try {
-    for (const [name, sel] of [["الطلبة", "#rosterPanel"], ["الإنذارات", "#reportPanel"], ["الفريق", "#teamPanel"]]) {
+    for (const [name, sel] of [["الطلبة", "#rosterPanel"], ["الإنذارات", "#hxs"], ["الفريق", "#teamPanel"]]) {
       await item(s.page, name).click(); await s.page.waitForFunction(q => { const p = document.querySelector(q); return p && p.offsetParent && p.textContent.trim().length > 20; }, sel);
       assert.match(await current(s.page), new RegExp(name));
     }
@@ -185,13 +185,13 @@ for (const who of ["staff", "student"]) test(`${who} · phone on its side: the p
 test("writing fields and page backgrounds carry the design values, with no older yellowish tone left", async () => {
   const seen = async (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility()).map(e => { const c = getComputedStyle(e); return [e.id, c.backgroundColor, c.borderTopColor].join(" "); }), sel);
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.desktop, loggedIn: false });
-  try { await s.page.waitForSelector("#lgEmail"); assert.deepEqual(await seen(s.page, "#lgEmail,#lgPass"), ["lgEmail rgb(255, 255, 255) rgb(224, 221, 212)", "lgPass rgb(255, 255, 255) rgb(224, 221, 212)"]);
-    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(246, 245, 241)"); } finally { await s.close(); }
+  try { await s.page.waitForSelector("#lgEmail"); assert.deepEqual(await seen(s.page, "#lgEmail,#lgPass"), ["lgEmail rgb(255, 255, 255) rgb(222, 222, 222)", "lgPass rgb(255, 255, 255) rgb(222, 222, 222)"]);
+    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(245, 245, 245)"); } finally { await s.close(); }
   const t = await staff(SIZES.desktop);
-  try { await go(t.page, { v: "course", t: "students" }); await t.page.waitForSelector("#stCode", { state: "attached" });
-    const b = await t.page.evaluate(() => ["#stCode", "#stName"].map(q => { const c = getComputedStyle(document.querySelector(q)); return c.backgroundColor + " " + c.borderTopColor; })); assert.deepEqual(b, Array(2).fill("rgb(255, 255, 255) rgb(224, 221, 212)")); } finally { await t.close(); }
+  try { await go(t.page, { v: "course", t: "team", sv: "team" }); await t.page.waitForSelector("#cName");
+    const b = await t.page.evaluate(() => ["#cName", "#blCode"].map(q => { const c = getComputedStyle(document.querySelector(q)); return c.backgroundColor + " " + c.borderTopColor; })); assert.deepEqual(b, Array(2).fill("rgb(255, 255, 255) rgb(222, 222, 222)")); } finally { await t.close(); }
 });
-test("a chosen option and the helper's field are readable, and assignment and grade fields are the warm grey", async () => {
+test("a chosen option and the helper's field are readable, and assignment and grade fields are plain grey", async () => {
   const s = await staff(SIZES.desktop);
   const ratio = (sel) => s.page.evaluate(sel => { const e = document.querySelector(sel), n = c => c.match(/[\d.]+/g).map(Number), L = c => { const [r, g, b] = n(c).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
     const c = getComputedStyle(e); let bg = c.backgroundColor, p = e; while (n(bg)[3] !== undefined && n(bg)[3] < .5) bg = getComputedStyle(p = p.parentElement).backgroundColor; const [a, b] = [L(c.color), L(bg)].sort((x, y) => y - x); return (a + .05) / (b + .05); }, sel);
@@ -200,9 +200,9 @@ test("a chosen option and the helper's field are readable, and assignment and gr
     await s.page.locator("button:visible,a:visible", { hasText: "تكليف جديد" }).first().click(); await s.page.waitForSelector(".hxf:not([data-wait]) [data-k=title]");
     for (const q of [".hxf [data-type][aria-pressed=true]", ".hxf [data-place][aria-pressed=true]", ".hxf .hxf-l"]) assert.ok(await ratio(q) >= 4.5, q + " " + await ratio(q));
     const grey = q => s.page.evaluate(q => getComputedStyle(document.querySelector(q)).backgroundColor, q);
-    assert.equal(await grey(".hxf [data-k=title]"), "rgb(236, 234, 227)");
+    assert.equal(await grey(".hxf [data-k=title]"), "rgb(234, 234, 234)");
     await s.page.keyboard.press("Escape"); await go(s.page, { v: "course", t: "tasks", tk: "22222222-2222-4222-8222-222222222221" }); await s.page.waitForSelector(".hxg-in");
-    assert.equal(await grey(".hxg-in"), "rgb(236, 234, 227)");
+    assert.equal(await grey(".hxg-in"), "rgb(234, 234, 234)");
     await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); assert.ok(await ratio(".nu-hader input") >= 4.5);
   } finally { await s.close(); }
 });

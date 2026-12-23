@@ -31,9 +31,9 @@ Repeated edits left the interface with seven stylesheets (1.1 MB) that override 
 | Token | Light | Dark |
 |---|---|---|
 | frame-outer | `#16181D` | `#090A0D` |
-| frame-inner | `#F6F5F1` | `#121419` |
-| card / muted | `#FFFFFF` / `#ECEAE3` | `#1A1D24` / `#22262F` |
-| border | `#E0DDD4` | `#2B303B` |
+| frame-inner | `#F5F5F5` | `#121419` |
+| card / muted | `#FFFFFF` / `#EAEAEA` | `#1A1D24` / `#22262F` |
+| border | `#DEDEDE` | `#2B303B` |
 | ink / ink-muted | `#141519` / `#585C66` | `#F4F5F7` / `#9CA3AF` |
 
 - Accents (accent, on-accent, light tint): lime `#C8F23A #141519 #EFF9C8` (default), blue `#2F5BEA #FFFFFF #E5ECFF`, amber `#D97706 #FFFFFF #FFF0D9`, emerald `#15803D #FFFFFF #E2F6EA`.
@@ -72,4 +72,4 @@ These are left out, not faked. Adding them needs a database change and the owner
 
 ## Writing fields and backgrounds (measured in the pictures)
 
-Page `#F6F5F1`, cards `#FFFFFF`. Writing fields are white with a `#E0DDD4` border, radius 12. The warm grey `#ECEAE3` is for fields of the assignment form, grade boxes and the phone student windows only. The export's code gives most fields the grey class, but its CSS library paints them white, so follow the pictures, not the class name. No other pale tone may appear in the new look.
+Page `#F5F5F5`, cards `#FFFFFF`. Writing fields are white with a `#DEDEDE` border, radius 12. The warm grey `#EAEAEA` is for fields of the assignment form, grade boxes and the phone student windows only. The export's code gives most fields the grey class, but its CSS library paints them white, so follow the pictures, not the class name. No other pale tone may appear in the new look.
