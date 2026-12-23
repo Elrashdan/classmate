@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b435"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b436"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -56,7 +56,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b433"></script>
+<script src="common.js?v=b437"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -3279,6 +3279,10 @@
   const MIDI = '<path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>';
   const midChip = t => isMid(t) ? `<span class="chip ok mt-chip" title="الميدترم: ${mtPct()}% ثابتة من الأعمال الفصلية، لا تُستبعد">ميدترم</span>` : "";
   const isExtra = (t, e) => !inTaskGrp(t, e);
+  // مشروع مجموعته الحالية تغني عنه درجته على المشروع نفسه في مجموعته القديمة (CM.altGraded)
+  const altOf = (t, e) => inTaskGrp(t, e) && !hasWork(t, e.student_code) ? CM.altGraded(t, D.tasks, u => { const s = subOf(u, e.student_code); return !!(s && s.grade != null); }) : null;
+  // التكليف محسوب على الطالب: في المتوسط وكشوف الإكسل
+  const counts = (t, e) => (inTaskGrp(t, e) || hasWork(t, e.student_code)) && !altOf(t, e);
   // من القائمة المرتبة جاهزًا: الأساسيون أولًا ثم الاستثناءات، وكل فئة بترتيب الكشف نفسه من غير إعادة ترتيب
   const taskRows = t => { const own = [], extra = [];
     for (const e of sortedEnroll()) { if (inTaskGrp(t, e)) own.push(e); else if (hasWork(t, e.student_code) || (tkExtra[t.id] && tkExtra[t.id].has(e.student_code))) extra.push(e); }
@@ -3611,7 +3615,7 @@
   /* ---------- كشف الدرجات: الطلبة صفوف والتكليفات أعمدة، والرصد في الخانة مباشرة ويُحفظ تلقائيًّا ---------- */
   const gbAvg = e => {
     const BN = 0;
-    const all = D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, e.student_code)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
+    const all = D.tasks.filter(t => counts(t, e)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
     const mid = all.filter(x => isMid(x.t)).slice(0, 1), mine = all.filter(x => !isMid(x.t));
     const kept = !BN ? mine : mine.slice().sort((a, b) => b.p - a.p).slice(0, Math.max(1, mine.length - BN));
     let got = 0, den = 0, any = false;
@@ -5323,7 +5327,7 @@
   // والمتوسط بنفس حساب كشف الدرجات على الشاشة (gbAvg) من دون تغيير.
   function qPrevHtml(a) {
     const e = D.enroll.find(x => x.student_code === a.student_code) || { student_code: a.student_code, grp: a.grp || null };
-    const list = tkOrdered(D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, a.student_code)));
+    const list = tkOrdered(D.tasks.filter(t => counts(t, e)));
     const rows = list.map((t, i) => {
       const sb = subOf(t, a.student_code), g = sb && sb.grade != null ? totalOf(sb) : null;
       const st = g != null ? "مرصودة" : sb && sb.submitted_at ? "سلّم ولم تُرصد" : t.mode === "submit" ? "لم يسلّم" : "لم تُرصد";
@@ -5997,7 +6001,7 @@
       const BN = tkBestN();
       // التكليفات اللي بتتحسب للطالب: كلها، أو أعلى BN منها بنسبة درجته في كل تكليف (اللي مالوش درجة = صفر)
       const keptOf = e => {
-        const all = D.tasks.filter(t => inTaskGrp(t, e) || hasWork(t, e.student_code)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
+        const all = D.tasks.filter(t => counts(t, e)).map(t => { const sb = subOf(t, e.student_code), g = sb && sb.grade != null ? totalOf(sb) : null; return { t, g, p: g == null ? 0 : g / (Number(t.max_grade) || 1) }; });
         // الميدترم ثابت دائمًا، و«أعلى N» يُطبَّق على باقي التكليفات فقط
         const mid = all.filter(x => isMid(x.t)).slice(0, 1), mine = all.filter(x => !isMid(x.t));
         if (!BN) return mid.concat(mine);
@@ -6077,7 +6081,7 @@
         [i + 1, isNaN(+e.student_code) ? e.student_code : +e.student_code, e.name, e.grp || "—"].forEach((v, j) => { row.getCell(j + 1).value = v; });
         let sumV = null;
         blocks.forEach(b => {
-          const t = b.t, inT = inTaskGrp(t, e) || hasWork(t, e.student_code), s2 = subOf(t, e.student_code);
+          const t = b.t, inT = counts(t, e), s2 = subOf(t, e.student_code);
           const tv = !inT ? "—" : s2 && s2.grade != null ? totalOf(s2) : null;
           if (typeof tv === "number") sumV = (sumV || 0) + tv;
           if (b.P) b.P.forEach((p, k) => { row.getCell(b.c0 + k).value = !inT ? "—" : s2 && Array.isArray(s2.parts) && s2.parts[k] != null ? Number(s2.parts[k]) : null; });
@@ -6093,15 +6097,15 @@
         const gr = gradeOf(pctOf(e)), grC = k; row.getCell(k).value = gr ? gr[1] : ""; k++;
         row.getCell(k).value = ab; row.getCell(k + 1).value = CM.warnOf(ab).t;
         row.eachCell({ includeEmpty: true }, (cl, j) => { if (j > N) return; cl.border = box; cl.font = { name: "Arial", size: 10.5 }; cl.alignment = { horizontal: j === 3 ? "right" : "center", vertical: "middle", readingOrder: "rtl" }; if (i % 2) cl.fill = fill(XC.band); });
-        const droppedIds = BN ? new Set(D.tasks.filter(x => !isMid(x) && (inTaskGrp(x, e) || hasWork(x, e.student_code))).map(x => x.id).filter(id => !keptOf(e).some(x => x.t.id === id))) : new Set();
+        const droppedIds = BN ? new Set(D.tasks.filter(x => !isMid(x) && counts(x, e)).map(x => x.id).filter(id => !keptOf(e).some(x => x.t.id === id))) : new Set();
         blocks.forEach(b => { const t = b.t, s2 = subOf(t, e.student_code);
           if (droppedIds.has(t.id)) for (let x = b.c0; x <= b.tot; x++) { const dc = row.getCell(x); dc.fill = fill("FFD9D9D9"); dc.font = { name: "Arial", size: 10.5, strike: true, color: { argb: "FF666666" } }; }
-          else if ((inTaskGrp(t, e) || hasWork(t, e.student_code)) && !(s2 && s2.submitted_at) && !(s2 && s2.grade != null)) for (let x = b.c0; x <= b.tot; x++) row.getCell(x).fill = fill("FFF7E0DD");
+          else if (counts(t, e) && !(s2 && s2.submitted_at) && !(s2 && s2.grade != null)) for (let x = b.c0; x <= b.tot; x++) row.getCell(x).fill = fill("FFF7E0DD");
           if (b.P) row.getCell(b.tot).font = { name: "Arial", size: 10.5, bold: true }; });
         [sumC, ...(hasCw ? [sumC + 1] : []), grC - 1].forEach(j => { row.getCell(j).font = { name: "Arial", size: 10.5, bold: true }; });
         if (gr) { const gc = row.getCell(grC); gc.fill = fill(gr[2]); gc.font = { name: "Arial", size: 10.5, bold: true, color: { argb: gr[3] } }; }
         if (kept) { const on = new Set(kept.map(x => x.t.id));
-          blocks.forEach(b => { if (on.has(b.t.id) || !(inTaskGrp(b.t, e) || hasWork(b.t, e.student_code))) return;
+          blocks.forEach(b => { if (on.has(b.t.id) || !counts(b.t, e)) return;
             for (let x = b.c0; x <= b.tot; x++) { const cl = row.getCell(x); cl.fill = fill("FFE6E8E7"); cl.font = { name: "Arial", size: 10.5, strike: true, color: { argb: "FF8A9692" } }; } }); }
         const stc = row.getCell(k + 1); stc.fill = fill(WARNX[w][0]); stc.font = { name: "Arial", size: 10, bold: true, color: { argb: WARNX[w][1] } };
       });

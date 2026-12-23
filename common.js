@@ -1452,3 +1452,17 @@ document.addEventListener("click", ev => {
 /* ===== b170: مسافة بعد اللقب في الأسماء («أ.د.محمد» ← «أ.د. محمد»)، وزر «التالي» في كيبورد الموبايل لخانات الدرجات ===== */
 CM.tname = n => String(n == null ? "" : n).replace(/(^|[\s(،])((?:أ\.\s?م\.\s?د|أ\.\s?د|م\.\s?م|د|م|أ)\.)\s*(?=[^\s.\d])/g, "$1$2 ");
 document.addEventListener("focusin", e => { const t = e.target; if (t && t.matches && t.matches("input.gb-in, input.gin")) { t.enterKeyHint = "next"; if (!t.getAttribute("inputmode")) t.setAttribute("inputmode", "decimal"); } });
+
+/* ===== طالب نُقل بين المجموعات: درجته على مشروع مجموعته القديمة تغني عن المشروع ذي الرقم نفسه في مجموعته الحالية =====
+   بقرار أستاذ المادة، ولذلك تعمل في المواد المذكورة هنا فقط. المطابقة برقم المشروع في العنوان («المشروع الخامس …»). */
+CM.ALT_COURSES = ["60e0b49d-997f-49d6-b540-0feb26d3baa8"];   // دراسة المرئيات 5
+CM.projNo = title => {
+  const m = /^\s*المشروع\s+(الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|الحادي عشر|الثاني عشر)(\s+عشر)?(?![\u0621-\u064a])/.exec(String(title || "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي"));
+  return m ? m[1] + (m[2] ? " عشر" : "") : null;
+};
+// t: مشروع لمجموعة الطالب لا عمل له فيه · all: مشاريع المادة · graded(u): هل رُصدت له درجة في u؟
+CM.altGraded = (t, all, graded) => {
+  if (!t.grp || !CM.ALT_COURSES.includes(t.course_id) || !(new Date(t.due_at).getTime() < Date.now())) return null;
+  const n = CM.projNo(t.title); if (!n) return null;
+  return all.find(u => u.course_id === t.course_id && u.grp && u.grp !== t.grp && CM.projNo(u.title) === n && graded(u)) || null;
+};
