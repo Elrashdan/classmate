@@ -260,11 +260,11 @@ for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(Object.
     assert.ok(m.r.l >= -1 && m.r.t >= 0 && m.b.r <= m.W && m.b.b <= m.H && m.b.t >= 0, "all on the screen " + JSON.stringify(m)); if (size !== "phone") assert.ok(m.b.l > m.r.c, "words beside him");
   } finally { await s.close(); }
 });
-for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the home, lecture and help screens too`, async () => {
+for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the lecture and help screens too`, async () => {
   const s = await staff(SIZES.phone, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
   const left = async (img, txt) => { await s.page.waitForSelector(img); const [a, b] = await s.page.evaluate(q => q.map(x => { const r = [...document.querySelectorAll(x)].find(e => e.offsetParent).getBoundingClientRect(); return { c: (r.left + r.right) / 2, h: r.height }; }), [img, txt]); assert.ok(a.c < b.c, img + " is on the left"); assert.ok(a.h >= 130, img + " height " + a.h); };
   try {
-    await left(".dh-rb", ".dh-t>div"); await s.page.evaluate(() => document.querySelector('[data-sgo="live"]').click()); await s.page.waitForTimeout(700); await left(".lv-rb", ".lvh-t");
+    await s.page.evaluate(() => document.querySelector('[data-sgo="live"]').click()); await s.page.waitForTimeout(700); await left(".lv-rb", ".lvh-t");
     await s.page.evaluate(() => document.querySelector("#goHelp").click()); await left(".hc-rb", ".hc-bub");
   } finally { await s.close(); }
 });

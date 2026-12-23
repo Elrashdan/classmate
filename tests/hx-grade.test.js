@@ -9,7 +9,7 @@ let env;
 test.before(async () => { env = await boot(); });
 test.after(async () => { await env.close(); });
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 834, height: 1194 }, desktop: { width: 1440, height: 900 } };
-const start = async (viewport, o = {}) => { const s = await open(env, "staff.html?ui=new", { viewport, ...o }); await staffReady(s.page); if (o.data) o.data(s.db); return s; };
+const start = async (viewport, o = {}) => { const s = await open(env, "staff.html?ui=new", { viewport, tweak: o.data, ...o }); await staffReady(s.page); return s; };
 const viewer = async (viewport, o) => { const s = await start(viewport, o); await goTask(s.page, T3); await s.page.locator("#tkGrader").click(); await s.page.waitForSelector("#grSide #grG", { state: "attached" }); return s; };
 const sheet = async (viewport, o) => { const s = await start(viewport, o); await s.page.locator('.nu-nav [data-sgo="tasks"]').first().click(); await s.page.locator("[data-gsheet]").click(); await s.page.waitForSelector(".hxg-sheet [data-cell]"); return s; };
 const sent = s => s.calls.rpc.filter(x => x.name === "grade_many").map(x => x.args);

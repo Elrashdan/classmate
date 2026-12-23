@@ -114,7 +114,9 @@
   CM.setLang = async l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
     // إشعارات الموبايل تتغير لغتها مع الصفحة (بحد أقصى ثانيتين عشان التحميل مايتأخرش)
     if (CM.pushLangSync) await Promise.race([CM.pushLangSync(l), new Promise(r => setTimeout(r, 2000))]);
-    const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
+    const u = new URL(location.href); u.searchParams.delete("lang");
+    // عنوان فيه «#» لا يُعاد تحميله بمجرد الانتقال إليه، فكانت اللغة لا تتغير: نصحّح العنوان ثم نعيد التحميل صراحة
+    history.replaceState(history.state, "", u.href); location.reload(); };
   CM.i18nOn = () => !!window.HADRO_I18N;   // b204: اختيار اللغة ظاهر للكل في الصفحات المترجمة
   // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
   CM.langBtn = cls => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; return `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}">${o === "en" ? "English" : "العربية"}</button>`; };

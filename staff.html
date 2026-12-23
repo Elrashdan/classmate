@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b442"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b444"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,8 +28,10 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b443"></script>
-<script src="hx/tasks.js?v=b442"></script>
+<script src="hx/ui.js?v=b444"></script>
+<script src="hx/pick.js?v=b444"></script>
+<script src="hx/tasks.js?v=b444"></script>
+<script src="hx/today.js?v=b444"></script>
 <script src="hx/form.js?v=b442"></script>
 <script src="hx/reqs.js?v=b442"></script>
 <script src="hx/grade.js?v=b442"></script>
@@ -61,7 +63,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b433"></script>
+<script src="common.js?v=b444"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -652,7 +654,7 @@
     if (i >= 0) D.sessions[i] = ss.data;
     if (!changed && !auditChanged) return;
     tabBadges(); scanCount();
-    if (view === "home") { if ($("#dhTodo")) dhRefresh(); return; }
+    if (view === "home") { if ($("#dhTodo,#hxd")) dhRefresh(); return; }
     if (view !== "course") return;
     if (ctab === "live") { if (!manFor) renderLive(); if (wasOpen !== isOpen(ss.data)) renderSession(); }
     else if (ctab === "reg") renderRegister();
@@ -934,7 +936,7 @@
       else if (k === "tt") { view = "timetable"; stopLoops(); render(); H.scrollTop(); }
       else if (k === "bell") bellOpen(); else if (k === "look") CM.appearance(); });
   }
-  const meRefresh = () => { const m = $("#meCard"); if (m && view === "home") { m.outerHTML = meCardHtml(); wireMe(); } if (view === "home" && $("#dhTodo")) dhRefresh(); };
+  const meRefresh = () => { const m = $("#meCard"); if (m && view === "home") { m.outerHTML = meCardHtml(); wireMe(); } if (view === "home" && $("#dhTodo,#hxd")) dhRefresh(); };
   function tileWidget(k, c) {
     if (!D || D.cid !== c.id) return "";
     const w = h => h ? `<span class="mw mw-k-${k}" aria-hidden="true">${h}</span>` : "";
@@ -1166,7 +1168,7 @@
     return `<div class="hm-cp">${coursePick(c, cScopeOn() ? (cAllOn() ? courses.filter(mineC).concat(courses.filter(x => !mineC(x))) : courses.filter(x => mineC(x) || (c && String(x.id) === String(c.id)))) : courses, "المادة المعروضة")}</div><div class="cols"><div class="stack">${dhHero(c)}${dhAdmCard()}${dhKpis(c)}${dhChart(c)}${homeAlertsHtml()}</div><div class="stack">${dhTodoHtml()}${dhDayHtml()}</div></div><div hidden>${myTTHtml()}</div>`;
   }
   function dhRefresh() {
-    if (view !== "home") return; const c = course();
+    if (view !== "home") return; if (NU) { HXD.draw(); return; } const c = course();
     const r = (id, h) => { const el = $("#" + id); if (el && h) el.outerHTML = h; };
     const t = dhHiHtml(c), tt = document.querySelector(".top .ttl"); if (tt) tt.innerHTML = `<b>${t.title}</b><small>${t.sub}</small>`;
     r("dhHero", c && dhHero(c)); if (c) { r("dhKpis", dhKpis(c)); r("dhChart", dhChart(c)); } r("dhDay", dhDayHtml()); r("dhTodo", dhTodoHtml()); wireDash();
@@ -1195,7 +1197,7 @@
   /* ---------- موادي ---------- */
   let cArch = false;
   function coursesHtml() {
-    const all = scopedC(filtered()), cur = all.filter(x => !x.archived), arc = scopedC(courses).filter(x => x.archived).sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar")), list = cArch ? arc : cur;
+    const all = scopedC(filtered()).filter(nLv), cur = all.filter(x => !x.archived), arc = scopedC(courses).filter(x => x.archived).sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar")), list = cArch ? arc : cur;
     const fm = feed && feed.mine ? bVis(feed.mine) : [];
     const ug = id => fm.filter(x => String(x.course_id) === String(id) && x.kind === "grade").reduce((s, x) => s + (Number(x.n) || 1), 0);
     const wn = id => fm.filter(x => String(x.course_id) === String(id) && x.kind === "warn").reduce((s, x) => s + (Number(x.n) || 1), 0);
@@ -1206,10 +1208,10 @@
     const tLab = k => k === "all" ? "كل الفصول" : TERMS[k].replace("الفصل الدراسي ", "الفصل ");
     const pLab = [fYear === "all" ? "كل الأعوام" : "\u2066" + fYear + "\u2069", tLab(fTerm)].join(" · ");
     const pChip = (attr, v, cur, lab) => `<button type="button" class="pchip${cur === v ? " on" : ""}" ${attr}="${esc(v)}" aria-pressed="${cur === v}">${cur === v ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>` : ""}${lab}</button>`;
-    const filt = `<details class="dd crs-prd"><summary aria-label="اختيار العام والفصل"><span class="prd-i" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="prd-t"><small>الفترة</small><b>${esc(pLab)}</b></span><svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    const filt = NU ? HXC.button([esc(CM.t(tLab(fTerm))), fYear === "all" ? CM.t("كل الأعوام") : `<bdi dir="ltr">${esc(fYear)}</bdi>`, esc(nScopeName())].filter(Boolean).join(" · "), { cls: "lt" }) : `<details class="dd crs-prd"><summary aria-label="اختيار العام والفصل"><span class="prd-i" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="prd-t"><small>الفترة</small><b>${esc(pLab)}</b></span><svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="dd-m prd-m"><div class="dd-h">العام الدراسي</div><div class="prd-g">${["all", ...yearList()].map(v => pChip("data-pky", v, fYear, (v === "all" ? "كل الأعوام" : esc(v)) + (v === nowYear() ? " · الحالي" : ""))).join("")}</div>
       <div class="dd-h">الفصل</div><div class="prd-g">${["all", ...Object.keys(TERMS)].map(k => pChip("data-pkt", k, fTerm, esc(tLab(k)))).join("")}</div></div></details>`;
-    const base = cArch ? courses.filter(x => x.archived) : filtered().filter(x => !x.archived), sAll = cAllOn();
+    const base = cArch ? courses.filter(x => x.archived) : filtered().filter(x => !x.archived && nLv(x)), sAll = cAllOn();
     const scope = cScopeOn() ? `<div class="crs-scope" role="group" aria-label="المواد المعروضة"><button type="button" class="${sAll ? "" : "on"}" data-cscope="0" aria-pressed="${!sAll}">موادي في الجدول<i>${base.filter(mineC).length}</i></button><button type="button" class="${sAll ? "on" : ""}" data-cscope="1" aria-pressed="${sAll}">كل مواد القسم<i>${base.length}</i></button></div>` : "";
     const card = (x, i) => { const s = D && D.cid === x.id ? D : null, st = s ? lectureStats(s.sessions, s.enroll) : null, avg = st && st.length ? Math.round(st.reduce((a, y) => a + y.pct, 0) / st.length) : null, g = ug(x.id), w = wn(x.id), on = lv(x.id), r = rl(x);
       return `<button type="button" class="card crs" data-pkc="${x.id}"><div style="display:flex;gap:10px;align-items:center"><span class="ico ${cols[i % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0;text-align:start"><b>${esc(x.name)}</b><small class="mut crs-meta">${[cCode(x) ? `<bdi class="num" dir="ltr">${esc(cCode(x))}</bdi>` : "", esc(clsLabel(x).replace(/\d{4}\/\d{4}/, m => "\u2066" + m + "\u2069"))].filter(Boolean).join(" · ")}</small></div>${on ? `<span class="chip ok">جارية</span>` : r ? `<span class="chip">${r}</span>` : ""}</div>
@@ -1577,14 +1579,16 @@
   /* b310: زر «ابدأ محاضرة» في الشريط يفتح شاشة المحاضرة نفسها، لا صفحة المادة تحت «موادي» */
   function liveMode() { return view === "course" && sview === "live" && ctab === "live"; }
   function sTitle(c) {
+    if (view === "home" && NU) { const d = new Date(), f = o => esc(d.toLocaleDateString(CM.LOC, o)); return { title: `<span>اليوم</span><span class="nu-wd"> • ${f({ weekday: "long", day: "numeric", month: "long" })}</span><span class="nu-ph" data-d> • ${f({ day: "numeric", month: "long" })}</span>`, sub: `<span class="nu-wd">المطلوب منك مرتّبًا حسب الأولوية</span><span class="nu-ph" data-keep>${esc(me.name || "")}</span>` }; }
     if (view === "home") return dhHiHtml(c);
+    if (view === "all" && NU && courses.length) { HXT.use(nCtx()); return { title: "التكليفات", sub: HXT.filter(), back: 0 }; }
     if (view === "all") return { title: "التكليفات", sub: "كل موادك في قائمة واحدة", back: 0 };
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
     if (c && nTop()) return { title: { grade: "التكليفات", students: "الطلبة", warnings: "الإنذارات والتقرير", team: "الفريق" }[sview] || "", sub: esc(c.name), back: 0 };
     if (view === "course" && c && ctab === "live" && D && running()) return { title: "المحاضرة الجارية", sub: "", back: 1 };
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: ctab === "tasks" ? "التكليفات" : "موادي", sub: "", back: 1 };
     if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
-    if (view === "courses") { const cur = scopedC(filtered()).filter(x => !x.archived).length; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة في الفترة المعروضة" : CM.n(cur, CM.W.course) + " في الفترة المعروضة") : "لا مواد في الفترة المعروضة" }; }
+    if (view === "courses") { const cur = scopedC(filtered()).filter(x => !x.archived && nLv(x)).length; if (NU && CM.lang === "en") return { title: "موادي", sub: `<span data-keep>${cur} ${cur === 1 ? "course" : "courses"} in the shown term</span>` }; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة في الفترة المعروضة" : CM.n(cur, CM.W.course) + " في الفترة المعروضة") : "لا مواد في الفترة المعروضة" }; }
     if (view === "admin") return { title: me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
     if (view === "timetable") return { title: "الجدول الدراسي", sub: isDept() ? "الأيام والفترات والأماكن" : "كما نشره المسؤول" };
     if (view === "profile") return { title: "ملفي الشخصي", sub: ROLE[me.role] || "" };
@@ -1620,12 +1624,48 @@
     flash = {}; gradeSeg = "grade"; tkQ2 = "list"; qTask = null; qSel = null; tkStu = null; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; tkSel = tid || null;
     render(); const q = loadCourse(); q.then(() => { H.scrollTop(); const t = D && D.tasks.find(x => x.id === tid); if (then && (t || !tid)) then(t); }).catch(showErr); return q;
   }
-  function nAllTasks() {
-    HXT.mount({ sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: () => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; },
+  /* فلتر المواد الواحد (hx/pick.js): الترم محفوظ على الجهاز كما كان، والمستوى والشعبة لهذه الجلسة */
+  let fLvl = "all", fTrk = "all";
+  const nLv = c => !NU || ((fLvl === "all" || lvKey(c) === fLvl) && (fTrk === "all" || c.track === fTrk));
+  const nMine = () => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; };
+  const nShown = () => { const f = { year: fYear, term: fTerm, lvl: fLvl, trk: fTrk }, r = HXC.steps(nMine(), f, lvKey); fLvl = f.lvl; fTrk = f.trk; return r.list; };
+  const nTermT = k => k === "all" ? "كل الفصول" : (TERMS[k] || "").replace("الفصل الدراسي ", "الفصل "), nScopeName = () => [fLvl !== "all" && lvLabel(fLvl), fTrk !== "all" && fTrk].filter(Boolean).map(t => CM.t(t)).join(" · ");
+  /* o: {from, cid, any, all, scope, local: لا يغيّر فترة العرض، change, pick} */
+  function nFilter(o) {
+    const now = { year: courses.some(c => !c.academic_year || c.academic_year === nowYear()) ? nowYear() : "all", term: String(nowTerm()), lvl: "all", trk: "all" }, f = o.local || { year: fYear, term: fTerm, lvl: fLvl, trk: fTrk };
+    return HXC.open({ from: o.from, f, cid: o.cid, any: o.any, scope: o.scope, all: o.all || (() => { const l = courses.filter(x => !x.archived), m = l.filter(mineC); return m.length ? m : l; }), lv: lvKey, lvName: k => CM.t(lvLabel(k)), years: yearList(), nowYear: nowYear(), terms: Object.keys(TERMS).map(k => [k, CM.t(nTermT(k))]), sub: c => [CM.t(lvLabel(lvKey(c))), c.track && CM.t(c.track), f.term === "all" && c.term && CM.t(nTermT(String(c.term))), f.year === "all" && c.academic_year && "\u2066" + c.academic_year + "\u2069"].filter(Boolean).join(" · "), norm: normAr, reset: o.reset || now,
+      change: () => { if (!o.local) { fYear = f.year; fTerm = f.term; fLvl = f.lvl; fTrk = f.trk; store.set("cm_year", fYear); store.set("cm_term", fTerm); } if (o.change) o.change(); }, pick: o.pick });
+  }
+  // «تغيير المادة» من داخل المادة: الفلتر نفسه، ولا يغيّر الفترة المعروضة في باقي الشاشات
+  function nSwitch(from) {
+    const c = course(), inP = c && inFilter(c), local = { year: inP ? fYear : "all", term: inP ? fTerm : "all", lvl: "all", trk: "all" }, live = courses.filter(x => !x.archived), sc = cScopeOn();
+    nFilter({ from, cid: curId, local, reset: { ...local }, all: () => sc && !cAllOn() ? live.filter(x => mineC(x) || String(x.id) === String(curId)) : live, scope: sc ? { on: () => !cAllOn(), set: on => { cAll = on ? "0" : "1"; }, n: [live.filter(mineC).length, live.length] } : null,
+      pick: id => { if (String(id) === String(curId)) return; retV = null; pk.open = false; curId = id; store.set("cm_course", curId); flash = {}; liveTab = "all"; regGroup = "all"; startState = null; loadCourse().catch(showErr); } });
+  }
+  const nCourseOpen = id => { retV = null; curId = id; store.set("cm_course", curId); view = "course"; sview = "courses"; ctab = "live"; store.set("cm_tab", ctab); flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; tkFind = ""; tkStuQ = ""; startState = null; loadCourse().catch(showErr); };
+  document.addEventListener("click", e => { if (!NU || !me || !e.target.closest) return; const b = e.target.closest("[data-cfilter],[data-chg]"); if (!b) return; e.preventDefault();
+    if ("chg" in b.dataset) return nSwitch(b); if (view === "all") return HXT.pick(b); nFilter({ from: b, change: () => { render(); }, pick: nCourseOpen }); });
+  // شاشة «اليوم» (hx/today.js)
+  function nToday() {
+    HXT.use(nCtx()); const off = (fYear !== "all" && fYear !== nowYear()) || (fTerm !== "all" && fTerm !== String(nowTerm()));
+    HXD.mount({ ...nCtx(), course: id => courses.find(c => String(c.id) === String(id)), feed: () => feed && bVis(feed.mine), feedErr: () => feedErr, reload: loadFeed, canStart: () => courses.some(canRun), timetable: () => myTT === undefined ? null : myTT === null ? null : myTT || {},
+      period: () => off ? `<bdi>${esc(CM.t(nTermT(fTerm)))}</bdi> · <bdi dir="ltr">${esc(fYear === "all" ? CM.t("كل الأعوام") : fYear)}</bdi>` : "", thisTerm: () => { fYear = nowYear(); fTerm = String(nowTerm()); fLvl = fTrk = "all"; store.set("cm_year", fYear); store.set("cm_term", fTerm); render(); },
+      openLive: id => { if (id) { curId = id; store.set("cm_course", curId); } sGo("live"); }, openItem: x => bellGo(x.course_id, x.kind, x.ref || "", (x.codes || [])[0] || ""), admin: nTodayAdm });
+  }
+  function nTodayAdm() {
+    if (me.role !== "admin" || !feed) return []; const a = feed.admin || {}, to = t => () => { atab = t; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }, L = (ar, en) => CM.lang === "en" ? en : ar, l = [];
+    if (+a.requests) l.push({ k: "adm", n: +a.requests, ic: "person_check", t: L("طلبات تسجيل جديدة", "New account requests") + " (" + a.requests + ")", sub: L("محاضرون ومعيدون بانتظار موافقتك", "Staff waiting for your approval"), go: to("requests") });
+    if (+a.tickets) l.push({ k: "adm", n: +a.tickets, ic: "inbox", t: L("رسائل بانتظار ردك", "Messages waiting for your reply") + " (" + a.tickets + ")", sub: L("استفسارات وشكاوى ومقترحات", "Questions, complaints and ideas"), go: to("inbox") });
+    if (staffPush === false && CM.pushState() === "ask") l.push({ k: "adm", n: 1, ic: "campaign", t: L("فعّل إشعارات الهاتف", "Turn on phone notifications"), sub: L("يصلك إشعار بطلبات التسجيل والرسائل فور وصولها", "Get account requests and messages as they arrive"), go: async b => { b.disabled = true; try { await rpc("staff_push_subscribe", { p_sub: await CM.pushSubscribe(), p_label: navigator.platform || "" }); staffPush = true; HXD.draw(); } catch (e) { b.disabled = false; toast(errText(e)); } } });
+    return l;
+  }
+  function nAllTasks() { HXT.mount(nCtx()); }
+  function nCtx() {
+    return { sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: nMine, shown: nShown, scopeName: nScopeName, filter: nFilter,
       canGrade: cid => canRun(courses.find(x => x.id === cid)), waiting: k => feed && feed.mine ? feed.mine.filter(x => x.kind === k).map(x => ({ task_id: x.ref, n: x.n })) : [], changed: () => { D = null; boardAt = 0; tkCacheDrop(); loadFeed(); },
       openTask: (cid, tid) => nTask(cid, tid), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
       openSheet: cid => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC), cs = cid ? [{ id: cid }] : m.length ? m : l; HXG.pickCourse(cs, c => { let q = nTask(c); nSheet(null, () => { const p = q || loadCourse(); q = null; return p; }, true); }); },
-      openRequests: nReqs, api: nApi, canEdit: (cid, t) => !!t && canEditTask(courses.find(x => x.id === cid), t), edit: nForm });
+      openRequests: nReqs, api: nApi, canEdit: (cid, t) => !!t && canEditTask(courses.find(x => x.id === cid), t), edit: nForm };
   }
   // أعمال التكليف وطلبات الطلبة في الشكل الجديد (hx/tasks.js وhx/reqs.js): النداءات نفسها التي تستعملها الشاشات القديمة
   const nApi = {
@@ -1834,7 +1874,7 @@
     const meta = [cCode(c) ? `<bdi dir="ltr">${esc(cCode(c))}</bdi>` : "", n == null ? "" : CM.n(n, CM.W.student), gs > 1 ? CM.n(gs, ["مجموعة", "مجموعتان", "مجموعات", "مجموعة"]) : "", esc(TERMS[c.term] ? TERMS[c.term].replace("الفصل الدراسي ", "الفصل ") : ""), c.archived ? "مؤرشفة" : ""].filter(Boolean).map(x=>`<span class="chd-mc">${x}</span>`).join("");
     const ci = Math.max(0, courses.findIndex(x => x.id === c.id));
     const lv = liveMode();
-    return `<div class="chd${lv ? " lv" : ""}"><div class="chd-t"><span class="ico ${CCOL[ci % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0">${lv ? `<small class="chd-k">المادة</small>` : ""}${courses.length > 1 && !lv ? `<button type="button" class="chd-name" data-open="cpick" aria-haspopup="dialog"><b>${esc(c.name)}</b>${H.I("chevd")}</button>` : `<b>${esc(c.name)}</b>`}<small class="chd-meta">${meta}</small></div>${courses.length > 1 ? `<button type="button" class="btn sm out dd" data-open="cpick" aria-haspopup="dialog"><span${lv ? "" : ' class="hide-ph"'}>${lv ? "تغيير" : "تغيير المادة"}</span>${H.I("chevd")}</button>` : ""}</div>
+    return `<div class="chd${lv ? " lv" : ""}"><div class="chd-t"><span class="ico ${CCOL[ci % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0">${lv ? `<small class="chd-k">المادة</small>` : ""}${courses.length > 1 && !lv ? `<button type="button" class="chd-name" ${NU ? "data-chg" : `data-open="cpick"`} aria-haspopup="dialog"><b>${esc(c.name)}</b>${H.I("chevd")}</button>` : `<b>${esc(c.name)}</b>`}<small class="chd-meta">${meta}</small></div>${courses.length > 1 ? `<button type="button" class="btn sm out dd" ${NU ? "data-chg" : `data-open="cpick"`} aria-haspopup="dialog"><span${lv ? "" : ' class="hide-ph"'}>${lv ? "تغيير" : "تغيير المادة"}</span>${H.I("chevd")}</button>` : ""}</div>
       ${lv ? "" : `<nav class="tabs ctb" role="tablist" aria-label="أقسام المادة">${CT2.map(([k, l, ic]) => `<a href="#" role="tab" data-ct="${k}" class="${ctab === k ? "on" : ""}" aria-selected="${ctab === k}" aria-controls="pane-${k}">${H.I(ic)}${l}<i data-tbx="${k}"></i></a>`).join("")}</nav>`}</div>`;
   }
   function sPickSheet() {
@@ -1999,7 +2039,7 @@
     const fast = pg && shellCid === String(curId || "") && ["home", "courses", "course", "profile"].includes(view) && !app.querySelector(".sht.on,.pop.on");
     const nav = navOnly; navOnly = false; pgRestored = false;
     let body = null;
-    const makeBody = () => body ??= view === "home" ? homeHtml(c) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "all" ? HXT.html() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
+    const makeBody = () => body ??= view === "home" ? (NU ? HXD.html() + `<div hidden>${myTTHtml()}</div>` : homeHtml(c)) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "all" ? HXT.html() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
     if (fast) {
       if (pgCacheD !== D) { pgCache = {}; pgDropKept(); pgCacheD = D; }
       const pgKey = view === "course" && ctab === "tasks" ? tkCacheKey() : view + ":" + (view === "course" ? ctab : "") + ":" + (curId || "");
@@ -2068,7 +2108,8 @@
     if (!deferWire) navMark();
     const wireAll = () => {
       wireHome(c); bellBadge();
-      if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
+      if (view === "home" && NU) nToday();
+      else if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
       if (view === "courses") wireCourses();
       if (view === "grade") wireDash();
       if (view === "all") nAllTasks();

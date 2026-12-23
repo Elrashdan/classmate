@@ -4314,4 +4314,8 @@ window.HADRO_EN = {
   "متوقف مؤقتًا · اضغط للاستكمال": "Paused · press to continue",
   "اضغط لتبدأ الاستماع": "Press to start listening",
   "جاهزة للاعتماد": "Ready to approve",
+  "المطلوب منك مرتّبًا حسب الأولوية": "What needs you, most urgent first",
+  "تعذّر تحميل المطلوب منك": "Could not load what needs you",
+  "أضف أول مادة لتبدأ.": "Add your first course to begin.",
+  "عندما يضيفك محاضر إلى مادة يظهر عملك هنا.": "When a lecturer adds you to a course, your work appears here.",
 };

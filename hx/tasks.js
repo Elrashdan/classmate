@@ -32,7 +32,13 @@
     return k === 0 ? "اليوم " + h : k === 1 ? "غدًا " + h : k === -1 ? "أمس" : new Date(d).toLocaleDateString(CM.LOC, { weekday: "short", day: "numeric", month: "short" }); };
   const kind = r => r.parts && r.parts.length ? "مقسّم إلى أجزاء" : r.mode === "submit" ? "يُسلَّم من التطبيق" : "رصد يدوي";
   const course = id => C.courses().find(c => c.id === id) || {};
-  const rows = () => S.data ? HXT.sort(HXT.build(S.data.tasks, S.data.subs, C.waiting("appeal"), C.waiting("petition"), Date.now(), S.data.en)).filter(r => !S.cid || r.cid === S.cid).sort((a, b) => (b.id === S.fresh) - (a.id === S.fresh)) : [];
+  const every = () => S.data ? HXT.sort(HXT.build(S.data.tasks, S.data.subs, C.waiting("appeal"), C.waiting("petition"), Date.now(), S.data.en)) : [];
+  const rows = () => { const ids = new Set(C.shown().map(c => c.id)); return every().filter(r => S.cid ? r.cid === S.cid : ids.has(r.cid)).sort((a, b) => (b.id === S.fresh) - (a.id === S.fresh)); };
+  // ما تحتاجه شاشة «اليوم» من البيانات نفسها
+  HXT.all = every; HXT.ready = () => !!S.data; HXT.error = () => S.data ? "" : S.err; HXT.task = id => S.data && S.data.tasks.find(t => t.id === id); HXT.people = (cid, grp) => S.data ? S.data.en.filter(e => e.course_id === cid && (!grp || e.grp === grp)) : [];
+  HXT.use = ctx => { C = ctx; }; HXT.act = (k, id) => { const r = every().find(x => x.id === id); if (r) act(k, r); };
+  const key = () => C.courses().map(c => c.id).join();
+  HXT.need = () => { if (S.key !== undefined && S.key !== key()) { HXT.reset(); S.busy = false; } if (C.courses().length ? !S.data || Date.now() - S.at > 30000 : !S.data) load(); };
 
   HXT.reset = () => { S.data = null; S.det = null; S.err = ""; S.at = 0; };
   HXT.stale = () => { S.at = 0; if (!HXT.dirty()) S.det = null; };
@@ -41,13 +47,13 @@
   HXT.fresh = id => { HXT.reset(); S.tab = "all"; S.cid = ""; S.f = "all"; S.fresh = id; };
   HXT.dirty = () => Object.keys(S.edits).length;
   async function load() {
-    if (S.busy) return; S.busy = true; S.err = ""; const ids = C.courses().map(c => c.id), me = ++seq;
+    if (S.busy) return; S.busy = true; S.err = ""; S.key = key(); const ids = C.courses().map(c => c.id), me = ++seq;
     try {
       const tk = ids.length ? await C.sb.from("tasks").select("*").in("course_id", ids).order("due_at") : { data: [] }; if (tk.error) throw tk.error;
       const tid = tk.data.map(t => t.id), [en, subs] = ids.length ? await Promise.all([CM.fetchAll(() => C.sb.from("enrollments").select("course_id,student_code,name,grp").in("course_id", ids).order("course_id").order("student_code")), tid.length ? CM.fetchAll(() => C.sb.from("submissions").select(SUB).in("task_id", tid).order("task_id").order("student_code")) : []]) : [[], []];
       if (me === seq) { S.data = { tasks: tk.data, en, subs }; S.at = Date.now(); }
     } catch (e) { if (me === seq && !S.data) S.err = HX.errText(e); }
-    S.busy = false; HXT.draw();
+    if (me !== seq) return; S.busy = false; HXT.draw();
   }
   async function detail(r) {
     if (S.det && S.det.id === r.id && !S.det.err) return; S.det = { id: r.id, subs: null, err: "" };
@@ -120,6 +126,7 @@
   HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
   HXT.draw = () => {
+    if (HXT.hook) HXT.hook();
     const el = document.getElementById("hxt"); if (!el || !C) return; const keep = el.querySelector(".hxt-list"), y = keep ? keep.scrollTop : 0, tb = el.querySelector(".hxt-tb"), ty = tb ? tb.scrollTop : 0, fc = document.activeElement && el.contains(document.activeElement) && document.activeElement.dataset.code;
     const cs = C.courses();
     if (!cs.length) CM.html(el, C.anyCourse() ? HX.empty({ title: "لا مواد في هذه الفترة", sub: "غيّر العام أو الفصل من «المواد».", action: { t: "افتح المواد", attr: 'data-sgo="courses"' } }) : HX.empty({ title: "لا مواد بعد", sub: C.canCreate() ? "تظهر هنا تكليفات كل موادك." : "عندما يضيفك محاضر إلى مادة ستظهر تكليفاتها هنا.", action: C.canCreate() ? { t: "أضف أول مادة", attr: 'data-sgo="newc"' } : null }));
@@ -129,7 +136,7 @@
       const all = rows(), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = all.filter(r => S.tab === "all" || r.state === S.tab), ap = num([{ n: all.reduce((a, r) => a + r.appeals + r.petitions, 0) }]);
       if (wide() && !HXT.dirty() && !show.some(r => r.id === S.sel)) { S.sel = (show[0] || {}).id || null; S.f = "all"; }
       const cur = all.find(r => r.id === S.sel);
-      CM.html(el, `<div class="hxt-side"><div class="hxt-top">${cs.length > 1 ? `<label class="hxt-c"><span class="sr">المادة</span><select data-course><option value="">كل المواد (${cs.length})</option>${cs.map(c => `<option value="${c.id}" ${S.cid === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}<button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
+      CM.html(el, `<div class="hxt-side"><div class="hxt-top"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
         <div class="hxt-smart"><span><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح · ${n("ready")} للإعلان${ap ? " · " + CM.n(ap, ["طلب", "طلبان", "طلبات", "طلبًا"]) : ""}</small></span><button type="button" class="nu-b" data-reqs>الطلبات</button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">تكليف جديد</button>` : ""}</div>
         <div class="hxt-list">${show.map(row).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
       if (wide() && cur) detail(cur);
@@ -137,9 +144,14 @@
       if (fc) { const i = el.querySelector(`.hxt-g[data-code="${CSS.escape(fc)}"]`); if (i) { i.focus({ preventScroll: true }); } }
     }
   };
+  // زر الفلتر في الشريط العلوي: اسم المادة، أو المستوى والشعبة، أو «كل المواد»
+  HXT.filter = () => HXC.button(label(), { icon: "assignment" });
+  const label = () => { const c = S.cid && course(S.cid), n = C ? C.shown().length : 0; return c && c.name ? `<bdi data-keep dir="auto">${esc(c.name)}</bdi>` : (C && C.scopeName() ? esc(C.scopeName()) : L2("كل المواد", "All courses")) + ` (${n})`; };
+  HXT.head = () => { const b = document.querySelector("header.top [data-cfilter]>span"); if (b && document.getElementById("hxt")) CM.html(b, label()); };
+  HXT.pick = from => leave(() => C.filter({ from, cid: S.cid, any: 1, change: () => { if (S.cid && !C.shown().some(c => c.id === S.cid)) S.cid = ""; HXT.need(); HXT.draw(); HXT.head(); }, pick: id => { S.cid = id; HXT.draw(); HXT.head(); } }));
   HXT.mount = ctx => {
     C = ctx; const el = document.getElementById("hxt"); if (!el) return; if (S.cid && !C.courses().some(c => c.id === S.cid)) S.cid = "";
-    HXT.draw(); if (C.courses().length && (!S.data || Date.now() - S.at > 30000)) load();
+    HXT.need(); HXT.draw(); HXT.head();
     el.onclick = e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset, all = rows(), r = all.find(x => x.id === (d.row || S.sel));
       if (d.tab) return leave(() => { S.tab = d.tab; S.fresh = ""; HXT.draw(); });
       if (d.row) { if (!wide()) return C.openTask(r.cid, r.id); if (d.row !== S.sel) leave(() => { S.sel = d.row; S.f = "all"; S.det = null; HXT.draw(); }); return; }
@@ -150,7 +162,6 @@
       if ("reload" in d) { S.err = ""; HXT.draw(); return load(); } if ("again" in d) { S.det = null; return HXT.draw(); }
       if (d.f) { S.f = d.f; return HXT.draw(); } if ("drop" in d) { S.edits = {}; S.saveErr = ""; return HXT.draw(); } if ("save" in d) return save(r);
       if ("grade" in d) return leave(() => C.openGrader(r.cid, r.id)); if (d.view) return leave(() => C.openGrader(r.cid, r.id, d.view)); if ("voice" in d) return leave(() => C.openVoice(r.cid, r.id)); if ("openTk" in d) return leave(() => C.openTask(r.cid, r.id)); };
-    el.onchange = e => { if ("course" in e.target.dataset) leave(() => { S.cid = e.target.value; HXT.draw(); }); };
     el.oninput = e => { const c = e.target.dataset.code; if (!c) return; const s = (S.det.subs[c] || {}).grade, r = rows().find(x => x.id === S.sel), v = e.target.value; if (v.trim() === (s == null ? "" : String(s))) delete S.edits[c]; else S.edits[c] = v; S.saveErr = "";
       const bad = !valid(v, r); e.target.classList.toggle("bad", bad); if (bad) e.target.setAttribute("aria-invalid", "true"); else e.target.removeAttribute("aria-invalid"); const o = el.querySelector(".hxt-save"), h = foot(r); if (o) o.remove(); if (h) el.querySelector(".hxt-pane").insertAdjacentHTML("beforeend", h); };
     el.onkeydown = e => { if (e.key !== "Enter" || !e.target.dataset.code) return; e.preventDefault(); const l = [...el.querySelectorAll(".hxt-g")], n = l[l.indexOf(e.target) + 1]; if (n) { n.focus(); n.select(); } };

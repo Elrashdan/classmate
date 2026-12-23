@@ -49,7 +49,7 @@ test("a list that cannot load offers another try, and the try works", async () =
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.phone }); await staffReady(s.page);
   try {
     let fail = true; await s.page.route(/rest\/v1\/submissions/, r => fail ? r.fulfill({ status: 503, contentType: "application/json", body: '{"message":"down"}' }) : r.fallback());
-    await s.page.evaluate(() => {}); await s.page.locator('.nu-list [data-sgo="tasks"]').click(); await s.page.getByRole("button", { name: "حاول مرة أخرى" }).waitFor();
+    await s.page.reload(); await staffReady(s.page); await s.page.locator("#hxd").getByRole("button", { name: "حاول مرة أخرى" }).waitFor(); await s.page.locator('.nu-list [data-sgo="tasks"]').click(); await s.page.getByRole("button", { name: "حاول مرة أخرى" }).waitFor();
     fail = false; await s.page.getByRole("button", { name: "حاول مرة أخرى" }).click(); await s.page.waitForSelector(".hxt-row");
   } finally { await s.close(); }
 });

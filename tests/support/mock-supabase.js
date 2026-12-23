@@ -85,6 +85,8 @@ function rpcResult(db, name, args, calls) {
     case "set_task_released": { const t = db.tasks.find(x => x.id === args.tid); t.released = args.p_released; return null; }
     case "set_task_appeals": { const t = db.tasks.find(x => x.id === args.tid); Object.assign(t, { appeal_mode: args.p_mode, appeal_from: args.p_from, appeal_until: args.p_until }); return null; }
     case "delete_task": db.tasks.splice(db.tasks.findIndex(x => x.id === args.tid), 1); return null;
+    case "tt_list": return db.tt ? [{ id: "tt1", published: true }] : null;
+    case "tt_get": return db.tt || null;
     case "staff_feed": return db.feed || { mine: [], notes: [], unread: 0 };
     case "grade_many": {
       if (calls.failGrade) return { __error: "network down" };
