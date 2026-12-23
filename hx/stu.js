@@ -79,7 +79,7 @@
   }
   function due(m) {
     const h = L2("مواعيد التسليم القادمة", "Coming deadlines"), all = link(L2("كل التكليفات", "All assignments"), 'data-stab="tasks"');
-    if (m.tasks == null) return card("hxu-due", h, "", m.tasksErr ? fail() : none(L2("جارٍ تحميل التكليفات…", "Loading assignments…")));
+    if (m.tasks == null) return card("hxu-due", h, "", m.tasksErr ? fail() : none(L2("جارٍ تحميل التكليفات…", "Loading assignments…"), "list"));
     const l = m.tasks.filter(t => m.cat(t) === "todo").sort(m.order).slice(0, 4);
     return card("hxu-due", h, all, l.length ? `<div class="hxu-l">${l.map(t => { const ms = Date.parse(t.due_at) - m.now(), fix = t.mine && (t.mine.fix || t.mine.rejected), st = m.state(t); return `<div class="hxu-r"><div><b>${own(t.title)}</b><small class="${fix || ms < D.SHORT ? "b" : ""}">${esc(CM.t(fix ? st[1] : m.rel(t)))}</small><small>${own(m.cname(t.course_id))}</small></div><button type="button" class="nu-b ${ms < D.SHORT || fix ? "dark" : "wh"}" data-task="${t.id}">${fix || t.mode === "manual" || ms >= D.SHORT ? L2("التفاصيل", "Details") : L2("سلّم", "Submit")}</button></div>`; }).join("")}</div>` : none(L2("لا توجد تكليفات مطلوبة منك الآن.", "Nothing is due from you now.")));
   }
@@ -136,7 +136,7 @@
 
   /* ---------- الدرجات ---------- */
   HXU.grades = m => {
-    if (m.tasks == null) return wrap("grades", seg(m, "grades") + `<section class="hxu-k hxu-em">${m.tasksErr ? fail() : HX.loading(L2("جارٍ تحميل الدرجات…", "Loading marks…"))}</section>`);
+    if (m.tasks == null) return wrap("grades", seg(m, "grades") + `<section class="hxu-k hxu-em">${m.tasksErr ? fail() : HX.loading(L2("جارٍ تحميل الدرجات…", "Loading marks…"), "list")}</section>`);
     const per = m.courses.map(c => { const l = m.tasks.filter(t => t.course_id === c.id); return { c, l, avg: m.avg(l) }; }).filter(x => x.l.length);
     if (!per.length) return wrap("grades", seg(m, "grades") + empty("peace", L2("لا توجد درجات بعد", "No marks yet"), L2("تظهر هنا درجة كل تكليف حين يعلنها المحاضر.", "Each mark shows here when the lecturer announces it.")));
     const one = x => { const ap = x.l.filter(m.canAp);

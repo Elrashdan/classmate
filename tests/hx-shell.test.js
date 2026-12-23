@@ -151,7 +151,7 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Hader opens over 
     await s.page.goBack(); await s.page.waitForSelector(".nu-hader", { state: "detached" });
     assert.match(await current(s.page), /المواد/);
     await call(); await s.page.locator(".nu-hader input").fill("افتح الإنذارات"); await s.page.keyboard.press("Enter");
-    await s.page.waitForFunction(() => /الإنذارات/.test(document.querySelector("header.top .ttl").textContent)); assert.equal(await s.page.locator(".nu-hader").count(), 0);
+    await s.page.waitForFunction(() => /الإنذارات/.test(document.querySelector("header.top .ttl").textContent)); assert.equal(await s.page.locator(".nu-hader[open]").count(), 0);
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });

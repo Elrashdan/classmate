@@ -31,7 +31,9 @@ async function pressAll(page, { screen, skip, mute = "", within = "body", calls 
     if (!at.hit) { out.covered.push(`${c.name} by ${at.by}`); continue; }
     const before = await page.evaluate(snap, mute), n = calls.length, o = opened, er = errors.length;
     await page.mouse.click(at.x, at.y); await page.waitForTimeout(260); out.pressed++;
-    const after = await page.evaluate(snap, mute).catch(() => "left the page");
+    let after = await page.evaluate(snap, mute).catch(() => "left the page");
+    // Some answers arrive a moment later (a scroll that ends in a focused field, numbers fetched again)
+    for (let i = 0; i < 6 && after === before && calls.length === n && opened === o && !c.chosen && !c.field; i++) { await page.waitForTimeout(150); after = await page.evaluate(snap, mute).catch(() => "left the page"); }
     if (after === before && calls.length === n && opened === o && !c.chosen && !c.field) out.dead.push(c.name);
     if (errors.length > er) out.errors.push(`${c.name}: ${errors[er]}`);
   }

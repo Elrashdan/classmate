@@ -35,7 +35,7 @@ test("accept needs a grade from 0 to the maximum, and is sent once", async () =>
 test("reject needs a reason, which reaches the student", async () => {
   const s = await reqs(SIZES.phone);
   try {
-    await card(s, "a1").locator("[data-no]").click(); const d = s.page.locator(".nu-dlg"); await d.locator("footer .dng").click(); assert.match(await d.locator(".nu-err").innerText(), /سبب الرفض/); assert.equal(sent(s, "appeal_decide").length, 0);
+    await card(s, "a1").locator(".hm-mn summary").click(); await card(s, "a1").locator("[data-no]").click(); const d = s.page.locator(".nu-dlg"); await d.locator("footer .dng").click(); assert.match(await d.locator(".nu-err").innerText(), /سبب الرفض/); assert.equal(sent(s, "appeal_decide").length, 0);
     await d.locator("textarea").fill("الدرجة صحيحة"); await d.locator("footer .dng").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg"));
     assert.deepEqual(sent(s, "appeal_decide"), [{ aid: "a1", p_accept: false, p_grade: null, p_reply: "الدرجة صحيحة" }]);
   } finally { await s.close(); }
@@ -92,7 +92,7 @@ test("English: no Arabic app words outside names and what people wrote", async (
   const clean = async sel => { await s.page.waitForSelector(sel); await s.page.waitForTimeout(150); assert.deepEqual(await s.page.evaluate(sel => { const c = document.querySelector(sel).cloneNode(true); c.querySelectorAll("[data-keep],[data-no-i18n]").forEach(e => e.remove()); const at = [...c.querySelectorAll("*")].flatMap(e => ["placeholder", "aria-label", "alt"].map(a => e.getAttribute(a) || "")); return [...c.innerText.split("\n"), ...at].filter(x => /[\u0600-\u06FF]/.test(x)); }, sel), [], sel); };
   const x = () => s.page.locator(".nu-dlg [data-x], .hxr-ev [data-x]").last().click();
   try {
-    await clean(".hxr"); await card(s, "a1").locator("[data-ok]").click(); await clean(".nu-dlg"); await x(); await card(s, "a1").locator("[data-no]").click(); await clean(".nu-dlg"); await x();
+    await clean(".hxr"); await card(s, "a1").locator("[data-ok]").click(); await clean(".nu-dlg"); await x(); await card(s, "a1").locator(".hm-mn summary").click(); await card(s, "a1").locator("[data-no]").click(); await clean(".nu-dlg"); await x();
     await card(s, "a1").locator("[data-see]").click(); await clean(".hxr-ev"); await s.page.locator("[data-yes]").click(); await clean(".hxr-ev"); await s.page.locator("[data-nosure]").click(); await s.page.locator("[data-prev]").click(); await s.page.waitForSelector("[data-w]"); await clean(".hxr-ev"); await x();
     await s.page.locator('.hxr [data-tab="pt"]').click(); await clean(".hxr"); await card(s, "p1").locator("[data-ok]").click(); await clean(".nu-dlg"); await x(); await card(s, "p1").locator("[data-see]").click(); await clean(".hxr-ev");
   } finally { await s.close(); }
@@ -131,7 +131,7 @@ test("assignment menu: more time, edit, full sheet, and delete that asks for the
     const menu = async k => { await s.page.locator(".hxt-pane .hxt-mn summary").click(); await s.page.locator(`.hxt-mn [data-m="${k}"]`).click(); }, { title: name, due_at } = s.db.tasks.find(t => t.id === T3), due = +new Date(due_at);
     await menu("time"); await s.page.locator(".nu-dlg footer .pri").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg")); const u = sent(s, "update_task")[0]; assert.equal(u.tid, T3); assert.ok(Math.abs(+new Date(u.p_due) - Math.max(due, Date.now()) - 48 * 36e5) < 6e4); assert.equal(u.p_title, name);
     await menu("edit"); await s.page.waitForSelector(".hxf:not([data-wait])"); assert.equal(await s.page.locator(".hxf [data-k=title]").inputValue(), name); await s.page.keyboard.press("Escape"); await s.page.waitForFunction(() => !document.querySelector(".hxf"));
-    await menu("del"); const d = s.page.locator(".nu-dlg"); await d.locator("footer .dng").click(); assert.match(await d.locator(".nu-err").innerText(), /اسم التكليف/); assert.equal(sent(s, "delete_task").length, 0); await d.locator("input").fill(name); await d.locator("footer .dng").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg"));
+    await menu("del"); const d = s.page.locator(".nu-dlg"); await d.locator("footer .dng").click({ delay: 950 }); assert.match(await d.locator(".nu-err").innerText(), /اسم التكليف/); assert.equal(sent(s, "delete_task").length, 0); await d.locator("input").fill(name); await d.locator("footer .dng").click({ delay: 950 }); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg"));
     assert.deepEqual(sent(s, "delete_task"), [{ tid: T3, p_confirm: name }]); assert.equal(await s.page.locator(".hxt-row", { hasText: "بحث الخامات" }).count(), 0);
   } finally { await s.close(); }
 });

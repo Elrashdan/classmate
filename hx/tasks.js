@@ -26,7 +26,7 @@
   const SUB = "task_id,student_code,submitted_at,late,grade,bonus,parts,rejected_at";
   const S = { data: null, err: "", busy: false, at: 0, tab: "all", cid: "", sel: null, det: null, f: "all", edits: {}, saving: false, saveErr: "", y: 0 };
   let C = null, seq = 0;
-  const wide = () => matchMedia("(min-width:600px) and (min-height:500px)").matches;
+  const wide = () => HX.room() >= 912 && HX.tall(); // القائمة والتكليف جنبًا إلى جنب حين يتسع المكان لهما فقط
   const bdg = (t, k) => HX.badge(k || "", t || "");
   const when = d => { if (!d) return "بلا موعد"; const x = new Date(d), t = new Date(); x.setHours(0, 0, 0, 0); t.setHours(0, 0, 0, 0); const k = Math.round((x - t) / 864e5), h = new Date(d).toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" });
     return k === 0 ? "اليوم " + h : k === 1 ? "غدًا " + h : k === -1 ? "أمس" : new Date(d).toLocaleDateString(CM.LOC, { weekday: "short", day: "numeric", month: "short" }); };
@@ -116,7 +116,7 @@
   HXT.extend = (t, o) => { const u = new Date(Math.max(Date.now(), Date.parse(t.due_at) || 0) + 48 * 36e5), f = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     HX.dialog({ title: "تمديد الموعد 48 ساعة", body: `<div class="hxf-sum"><div><span>الموعد الحالي</span><b>${t.due_at ? f(t.due_at) : "بلا موعد"}</b></div><div><span>الموعد الجديد</span><b>${f(u)}</b></div></div>`, actions: [{ t: "تمديد الموعد", primary: 1, run: () => o.api.extend(t, u.toISOString()).then(() => { t.due_at = u.toISOString(); }), done: () => o.done(t) }, { t: "رجوع" }] }); };
   HXT.remove = (t, o) => HX.dialog({ title: "حذف التكليف؟", body: o.work ? `<p>${L2("سيُحذف معه ", "This also deletes ")}<b>${L2(o.work === 1 ? "عمل طالب واحد" : o.work === 2 ? "عمل طالبين" : "أعمال " + CM.n(o.work, CM.W.student), "the work of " + CM.n(o.work, CM.W.student))}</b>${L2("، ولا يمكن التراجع.", ". It cannot be undone.")}</p><label><span>اكتب اسم التكليف للتأكيد: <b data-keep dir="auto">${esc(t.title)}</b></span><input type="text" autocomplete="off" data-no-i18n></label>` : `<p><b data-keep dir="auto">${esc(t.title)}</b></p><p>لا تسليمات فيه ولا درجات. لا يمكن التراجع عن الحذف.</p>`,
-    actions: [{ t: "حذف التكليف", danger: 1, run: el => { const i = el.querySelector("input"), v = i ? i.value : ""; if (i && v.trim() !== t.title.trim()) { i.focus(); throw { message: "اكتب اسم التكليف كما هو لتأكيد الحذف." }; } return o.api.remove(t, v.trim()); }, done: () => o.done(t, true) }, { t: "رجوع" }] });
+    actions: [{ t: "حذف التكليف", danger: 1, hold: 1, run: el => { const i = el.querySelector("input"), v = i ? i.value : ""; if (i && v.trim() !== t.title.trim()) { i.focus(); throw { message: "اكتب اسم التكليف كما هو لتأكيد الحذف." }; } return o.api.remove(t, v.trim()); }, done: () => o.done(t, true) }, { t: "رجوع" }] });
   // المهمة من قائمة هذه الشاشة: الأعداد من البيانات المحمّلة، ثم تُحدَّث القائمة
   function act(k, r) {
     const t = S.data.tasks.find(x => x.id === r.id), all = S.data.subs.filter(s => s.task_id === r.id), o = { api: C.api, n: r.n, none: Math.max(0, r.n - all.filter(s => s.grade != null).length), work: all.filter(s => s.submitted_at || s.grade != null).length, appeals: C.canGrade(r.cid),
@@ -130,21 +130,23 @@
 
   HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
-  HXT.draw = () => {
+  // الصف الباقي ينتقل إلى مكانه الجديد حين يتغير التبويب أو تتغير حالة تكليف
+  HXT.draw = () => { const el = document.getElementById("hxt"); return HX.flip && el ? HX.flip(el, ".hxt-list>[data-row]", x => x.dataset.row, paint) : paint(); };
+  const paint = () => {
     if (HXT.hook) HXT.hook();
     const el = document.getElementById("hxt"); if (!el || !C) return; const keep = el.querySelector(".hxt-list"), y = keep ? keep.scrollTop : 0, tb = el.querySelector(".hxt-tb"), ty = tb ? tb.scrollTop : 0, fc = document.activeElement && el.contains(document.activeElement) && document.activeElement.dataset.code;
     const cs = C.courses();
     if (!cs.length) CM.html(el, C.anyCourse() ? HX.empty({ title: "لا مواد في هذه الفترة", sub: "غيّر العام أو الفصل من «المواد».", action: { t: "افتح المواد", attr: 'data-sgo="courses"' } }) : HX.empty({ title: "لا مواد بعد", sub: C.canCreate() ? "تظهر هنا تكليفات كل موادك." : "عندما يضيفك محاضر إلى مادة ستظهر تكليفاتها هنا.", action: C.canCreate() ? { t: "أضف أول مادة", attr: 'data-sgo="newc"' } : null }));
     else if (S.err) CM.html(el, HX.failed({ title: "تعذّر تحميل التكليفات", sub: S.err, a: "data-reload" }));
-    else if (!S.data) CM.html(el, HX.loading("جارٍ تحميل التكليفات"));
+    else if (!S.data) CM.html(el, HX.loading("جارٍ تحميل التكليفات", "list"));
     else {
       const all = rows(), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = all.filter(r => S.tab === "all" || r.state === S.tab), ap = num([{ n: all.reduce((a, r) => a + r.appeals + r.petitions, 0) }]);
       if (wide() && !HXT.dirty() && !show.some(r => r.id === S.sel)) { S.sel = (show[0] || {}).id || null; S.f = "all"; }
-      const cur = all.find(r => r.id === S.sel);
+      const cur = wide() || HXT.dirty() ? all.find(r => r.id === S.sel) : null;
       CM.html(el, `<div class="hxt-side"><div class="hxt-top"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
         <div class="hxt-smart"><span><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح · ${n("ready")} للإعلان${ap ? " · " + CM.n(ap, ["طلب", "طلبان", "طلبات", "طلبًا"]) : ""}</small></span><button type="button" class="nu-b" data-reqs>الطلبات</button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">تكليف جديد</button>` : ""}</div>
         <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
-      if (wide() && cur) detail(cur);
+      if (cur) detail(cur);
       const l = el.querySelector(".hxt-list"), t2 = el.querySelector(".hxt-tb"); if (l) l.scrollTop = y; if (t2) t2.scrollTop = ty;
       if (fc) { const i = el.querySelector(`.hxt-g[data-code="${CSS.escape(fc)}"]`); if (i) { i.focus({ preventScroll: true }); } }
     }
@@ -171,7 +173,7 @@
       const bad = !valid(v, r); e.target.classList.toggle("bad", bad); if (bad) e.target.setAttribute("aria-invalid", "true"); else e.target.removeAttribute("aria-invalid"); const o = el.querySelector(".hxt-save"), h = foot(r); if (o) o.remove(); if (h) el.querySelector(".hxt-pane").insertAdjacentHTML("beforeend", h); };
     el.onkeydown = e => { if (e.key !== "Enter" || !e.target.dataset.code) return; e.preventDefault(); const l = [...el.querySelectorAll(".hxt-g")], n = l[l.indexOf(e.target) + 1]; if (n) { n.focus(); n.select(); } };
   };
-  let rz = 0, was = wide(); addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (was !== wide()) { was = wide(); HXT.draw(); } }, 120); });
+  let was = wide(); HX.onRoom(() => { if (was !== wide()) { was = wide(); HXT.draw(); } });
   document.addEventListener("click", e => document.querySelectorAll(".hxt-mn[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }));
   document.addEventListener("keydown", e => { const m = e.key === "Escape" && document.querySelector(".hxt-mn[open]"); if (m) { m.open = false; m.querySelector("summary").focus(); } });
   addEventListener("beforeunload", e => { if (HXT.dirty()) e.preventDefault(); });

@@ -40,7 +40,7 @@ test("students: a student's window changes the group, marks a missed lecture and
     const o = async () => { await s.page.locator("#hxp [data-p]").first().click(); await s.page.waitForSelector("dialog[open] .hxs-pr"); return s.page.locator("dialog[open]"); };
     let d = await o(); await d.getByText("المجموعة", { exact: false }).last().click(); await s.page.locator('dialog[open] [data-g="ب"]').click(); await s.page.waitForTimeout(400); assert.equal(sent(s, "set_group").length, 1); assert.equal(sent(s, "set_group")[0].p_grp, "ب");
     d = await o(); await d.locator("[data-mark]").first().click(); await s.page.locator("dialog[open] [data-r]").first().click(); await s.page.waitForTimeout(400); assert.equal(sent(s, "mark_manual").length, 1);
-    d = await o(); await d.getByText("الحساب والإزالة").click(); await s.page.locator("dialog[open] [data-rm]").click(); assert.equal(sent(s, "remove_student").length, 0, "asks first"); await s.page.locator("dialog[open] footer .danger, dialog[open] footer .dan, dialog[open] footer button").last().click(); await s.page.waitForTimeout(400); assert.equal(sent(s, "remove_student").length, 1); assert.deepEqual(s.errors, []);
+    d = await o(); await d.getByText("الحساب والإزالة").click(); await s.page.locator("dialog[open] [data-rm]").click(); assert.equal(sent(s, "remove_student").length, 0, "asks first"); await s.page.locator("dialog[open] footer .danger, dialog[open] footer .dan, dialog[open] footer button").last().click({ delay: 950 }); await s.page.waitForTimeout(400); assert.equal(sent(s, "remove_student").length, 1); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("students: those without a group are split, and the new groups are shown before", async () => {

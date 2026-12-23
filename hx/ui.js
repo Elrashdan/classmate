@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b453">');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b454"><link rel="stylesheet" href="hx/motion.css?v=b454"><script src="hx/motion.js?v=b454"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -115,7 +115,7 @@
   };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const put = (el, html) => { if (window.CM && CM.html) CM.html(el, html); else el.innerHTML = html; };
-  const icon = (HX.icon = (n, c) => `<svg class="nu-i ${c || ""}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${ICONS[n] || ""}"/></svg>`);
+  const icon = (HX.icon = (n, c) => `<svg class="nu-i ${c || ""}${n === "download" ? " dl" : ""}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${ICONS[n] || ""}"/></svg>`);
 
   /* ---------- الألوان ---------- */
   HX.ACCENTS = [["lime", "#C8F23A", "ليموني"], ["blue", "#2F5BEA", "أزرق"], ["amber", "#D97706", "عنبر"], ["emerald", "#15803D", "أخضر"]];
@@ -135,12 +135,32 @@
   HX.empty = o => `<div class="nu-emp"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}${o.action ? `<button type="button" class="nu-b pri" ${o.action.attr}>${esc(o.action.t)}</button>` : ""}</div>`;
 
   // الشكل نفسه للتحميل والخطأ. a: خاصية زر المحاولة.
-  HX.loading = t => `<div class="nu-emp" role="status"><span class="nu-spin" aria-hidden="true"></span><p>${esc(t || "جارٍ التحميل")}</p></div>`;
+  // kind: sheet نقاط للكشوفات، list هيكل للقوائم، وما عداهما «المد»
+  HX.loading = (t, kind) => { const x = esc(t || "جارٍ التحميل");
+    if (kind === "list") return `<div class="hm-sk" role="status"><span class="hm-sr">${x}</span>${'<div aria-hidden="true"><i></i><span><i></i><i></i></span></div>'.repeat(4)}</div>`;
+    return `<div class="nu-emp" role="status">${kind === "sheet" ? `<span class="hm-dots" aria-hidden="true">${[0, 1, 2, 1, 2, 3, 2, 3, 4].map(n => `<i style="--n:${n}"></i>`).join("")}</span>` : '<span class="hm-tide" aria-hidden="true"></span>'}<p>${x}</p></div>`; };
+  // عمل ينتظر الخادم من زر يبقى مكانه: مشغول، ثم «تم». الخطأ يعود لصاحبه والزر يرجع كما كان.
+  HX.work = async (b, fn, label) => { if (b && b.getAttribute("aria-busy")) return; if (b) b.setAttribute("aria-busy", "true"); let r; try { r = await fn(); } finally { if (b) b.removeAttribute("aria-busy"); } if (b && r !== false && HX.done) HX.done(b, label); return r; };
+  // موجات الصوت: تُرسم فقط والميكروفون مفتوح
+  HX.bars = () => `<span class="hm-bars" aria-hidden="true">${[0, 1, 2, 3, 4].map(n => `<i style="--n:${n}"></i>`).join("")}</span>`;
   HX.failed = o => `<div class="nu-emp" role="alert"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}<button type="button" class="nu-b pri" ${o.a}>حاول مرة أخرى</button></div>`;
 
   /* ---------- الإطار ----------
      نفس مدخلات HDS.shell. العنصر ctr هو العمل الأول (ابدأ / سجّل حضورك): في منتصف شريط الهاتف وأعلى الشريط الجانبي.
      x6: يظهر من التابلت فأكبر. x10: على الكمبيوتر فقط. */
+  /* نظام العرض المتكيف: القرار بعرض مساحة المحتوى نفسها (بعد القائمة الجانبية)، لا بعرض الشاشة.
+     في CSS: @container pane. وهنا: HX.room() للمقاس، وHX.onRoom(f) تعيد الرسم حين يتغير. */
+  const pane = () => D.querySelector(".nu-app>.main");
+  HX.room = () => { const m = pane(); return m && m.clientWidth || innerWidth; };
+  HX.tall = () => innerHeight >= 500;
+  const roomFs = new Set(); let roomEl = null, roomRo = null, roomW = 0;
+  const roomSee = () => { const w = roomEl && roomEl.clientWidth; if (!w || w === roomW) return; roomW = w; requestAnimationFrame(() => roomFs.forEach(g => g(w))); };
+  // المساحة تُنشأ من جديد مع كل رسم للإطار، فنتأكد أننا نراقب الموجودة الآن
+  const roomTie = () => { const m = pane(); if (!m || m === roomEl || !window.ResizeObserver) return; if (roomRo) roomRo.disconnect(); roomEl = m; roomW = roomW || m.clientWidth; roomRo = new ResizeObserver(roomSee); roomRo.observe(m); };
+  HX.onRoom = f => { roomFs.add(f); roomTie(); };
+  addEventListener("resize", () => { roomTie(); roomSee(); });
+  // دخول الشاشة: الحركة عند الانتقال من القائمة فقط، لا مع كل تحديث للبيانات
+  let goT = 0; D.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".nu-nav a,.nu-nav [data-sgo],[data-stab],[data-pgt],[data-at]")) return; R.classList.add("nu-go"); clearTimeout(goT); goT = setTimeout(() => R.classList.remove("nu-go"), 900); }, true);
   const MARK = `<span class="nu-mark" aria-hidden="true"><img src="hx/mark.webp" alt=""></span>`;
   HX.mark = () => MARK;
   HX.nav = o => {
@@ -156,7 +176,7 @@
     return `<div class="app nu-app">${H.topbar(o.top || {})}<main class="main" id="hdMain">${o.body}</main>${HX.nav(o.nav)}${o.quick && o.quick.length ? HX.quick(o.quick) : ""}<div class="scrim" data-close></div>${o.acct ? HX.acct(Object.assign({ more: o.nav.items.filter(i => (i.x6 || i.x10) && i.k !== "admin") }, o.acct)) : ""}${o.extra || ""}</div>`; };
   // زر الإجراءات السريعة: للهاتف والتابلت، لأن الكمبيوتر يعرض كل شيء في الشريط الجانبي
   HX.quick = items => `<div class="nu-fab"><div class="nu-fab-l" hidden>${items.map(i => `<a href="#" role="button" ${i.attr}><span>${esc(i.t)}</span>${icon(i.icon)}</a>`).join("")}</div><button type="button" aria-expanded="false" aria-label="إجراءات سريعة">${icon("add")}</button></div>`;
-  const fab = on => D.querySelectorAll(".nu-fab").forEach(f => { f.querySelector(".nu-fab-l").hidden = !on; const b = f.querySelector(":scope>button"); b.setAttribute("aria-expanded", String(on)); });
+  const fab = on => D.querySelectorAll(".nu-fab").forEach(f => { const l = f.querySelector(".nu-fab-l"); clearTimeout(l._t); delete l.dataset.out; if (on || l.hidden || !HX.still || HX.still()) l.hidden = !on; else { l.dataset.out = ""; l._t = setTimeout(() => { l.hidden = true; delete l.dataset.out; }, 140); } const b = f.querySelector(":scope>button"); b.setAttribute("aria-expanded", String(on)); });
   D.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest(".nu-fab>button");
     if (t) { fab(t.getAttribute("aria-expanded") !== "true"); return; }
@@ -177,9 +197,9 @@
   // طبقة فوق الشاشة: تُفتح، وتُغلق مرة واحدة، ويعود التركيز إلى ما فتحها
   const layer = (el, onClose) => {
     const from = D.activeElement; let shut = null;
-    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); };
+    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); HX.bye ? HX.bye(el) : el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); };
     const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
-    const me = { el, close, drop, leave: close, open() { D.body.append(el); el.showModal(); stack.push(me); mark(); } };
+    const me = { el, close, drop, leave: close, open() { D.querySelectorAll("dialog.nu-bye").forEach(x => x.remove()); D.body.append(el); el.showModal(); stack.push(me); mark(); } };
     el.addEventListener("cancel", e => { e.preventDefault(); me.leave(); });
     return me;
   };
@@ -204,7 +224,7 @@
   HX.dialog = o => {
     const el = D.createElement("dialog"), id = "nud" + Date.now().toString(36); el.className = "nu-dlg"; el.setAttribute("aria-labelledby", id);
     const acts = o.actions || [], me = layer(el, o.onClose), close = me.close;
-    put(el, `<div class="nu-dlg-in"><header><h2 id="${id}">${o.kick ? `<small data-keep dir="auto">${esc(o.kick)}</small>` : ""}${esc(o.title)}</h2><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></header><div class="nu-dlg-b">${typeof o.body === "string" ? o.body : ""}</div><p class="nu-err" role="alert" hidden></p>${acts.length ? `<footer>${acts.map((a, i) => `<button type="button" class="nu-b${a.primary ? " pri" : ""}${a.danger ? " dng" : ""}" data-i="${i}">${esc(a.t)}</button>`).join("")}</footer>` : ""}</div>`);
+    put(el, `<div class="nu-dlg-in"><header><h2 id="${id}">${o.kick ? `<small data-keep dir="auto">${esc(o.kick)}</small>` : ""}${esc(o.title)}</h2><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></header><div class="nu-dlg-b">${typeof o.body === "string" ? o.body : ""}</div><p class="nu-err" role="alert" hidden></p>${acts.length ? `<footer>${acts.map((a, i) => `<button type="button" class="nu-b${a.primary ? " pri" : ""}${a.danger ? " dng" : ""}" data-i="${i}" ${a.hold ? "data-hold" : ""}>${esc(a.t)}</button>`).join("")}</footer>` : ""}</div>`);
     if (o.body && typeof o.body !== "string") el.querySelector(".nu-dlg-b").append(o.body);
     const err = el.querySelector(".nu-err");
     el.addEventListener("click", async e => {
@@ -214,6 +234,7 @@
       const a = acts[+b.dataset.i]; el.dataset.busy = "1"; err.hidden = true; b.setAttribute("aria-busy", "true"); acts.length && el.querySelectorAll("footer button").forEach(x => x.disabled = true);
       let ok = true; try { ok = a.run ? await a.run(el) : true; } catch (x) { ok = false; put(err, esc(HX.errText(x))); err.hidden = false; }
       if (ok === false) { delete el.dataset.busy; b.removeAttribute("aria-busy"); el.querySelectorAll("footer button").forEach(x => x.disabled = false); return; }
+      if (a.run && !a.danger && HX.done && !HX.still()) await HX.done(b, "", 260);
       await close(); if (a.done) a.done();
     });
     me.open();
@@ -263,16 +284,17 @@
 
   /* ---------- السحب للتأكيد: لا يعمل إلا بعد بلوغ النهاية، وEnter يؤكد لمن لا يسحب ---------- */
   HX.swipe = (el, label, onDone) => {
-    put(el, `<div class="nu-sw"><span>${esc(label)}</span><button type="button" aria-label="${esc(label)}">${icon("arrow_back", "dir")}</button></div>`);
+    put(el, `<div class="nu-sw"><span>${esc(label)}<i class="hm-ch" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></i></span><button type="button" aria-label="${esc(label)}">${icon("arrow_back", "dir")}</button></div>`);
     const tr = el.querySelector(".nu-sw"), b = tr.querySelector("button"); let x0 = null, dx = 0, done = false;
+    requestAnimationFrame(() => { const t = tr.firstChild; if (t.clientHeight > 1.6 * parseFloat(getComputedStyle(t).lineHeight || 24)) t.querySelector(".hm-ch").remove(); });   // الجملة أولى بالمكان من الأسهم
     const sign = () => getComputedStyle(tr).direction === "rtl" ? -1 : 1, max = () => tr.clientWidth - b.offsetWidth - 8;
-    const fire = () => { if (done) return; done = true; tr.classList.add("ok"); b.style.transform = `translateX(${sign() * max()}px)`; onDone(); };
-    b.addEventListener("pointerdown", e => { if (done) return; x0 = e.clientX; dx = 0; b.setPointerCapture(e.pointerId); b.style.transition = "none"; });
-    b.addEventListener("pointermove", e => { if (x0 == null) return; dx = Math.max(0, Math.min(max(), (e.clientX - x0) * sign())); b.style.transform = `translateX(${dx * sign()}px)`; });
-    const end = () => { if (x0 == null) return; x0 = null; b.style.transition = ""; if (dx > max() * .85) fire(); else b.style.transform = ""; };
+    const arrow = b.innerHTML, fire = () => { if (done) return; done = true; tr.classList.add("ok"); b.innerHTML = '<svg class="hm-tick" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>'; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} b.style.transform = `translateX(${sign() * max()}px)`; onDone(); };
+    b.addEventListener("pointerdown", e => { if (done) return; x0 = e.clientX; dx = 0; b.setPointerCapture(e.pointerId); b.style.transition = "none"; tr.dataset.drag = ""; });
+    b.addEventListener("pointermove", e => { if (x0 == null) return; dx = Math.max(0, Math.min(max(), (e.clientX - x0) * sign())); tr.style.setProperty("--g", max() ? dx / max() : 0); b.style.transform = `translateX(${dx * sign()}px)`; });
+    const end = () => { if (x0 == null) return; x0 = null; b.style.transition = ""; delete tr.dataset.drag; tr.style.removeProperty("--g"); if (dx > max() * .85) fire(); else b.style.transform = ""; };
     b.addEventListener("pointerup", end); b.addEventListener("pointercancel", () => { dx = 0; end(); });
     b.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fire(); } });
     b.addEventListener("click", e => { if (e.detail === 0) fire(); });   // قارئ الشاشة يضغط ولا يسحب
-    return { reset() { done = false; tr.classList.remove("ok"); b.style.transform = ""; } };
+    return { reset() { done = false; tr.classList.remove("ok"); b.innerHTML = arrow; b.style.transform = ""; } };
   };
 })();

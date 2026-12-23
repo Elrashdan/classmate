@@ -4014,6 +4014,7 @@ window.HADRO_EN = {
   "ابقَ هنا": "Stay here",
   "تجاهلها": "Discard them",
   "لا مواد في هذه الفترة": "No courses in this period",
+  "نظرة عامة": "Overview", "قرار آخر": "Other decision", "لا مواد في هذا اليوم": "No courses on this day",
   "غيّر العام أو الفصل من «المواد».": "Change the year or term in “Courses”.",
   "افتح المواد": "Open courses",
   "لا مواد بعد": "No courses yet",

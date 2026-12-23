@@ -1,0 +1,158 @@
+/* حركة الواجهة الجديدة: الأزرار والقوائم والتحميل. الأنماط اختارها أحمد من 29 نموذجًا في 2026-12-23.
+   Patterns adapted from UI Moments, (c) Guanmo, MIT License (hx/UI-MOMENTS-LICENSE.txt).
+   الأزمنة: ضغطة 120، دخول 200، خروج 140، انتقال 260. الاتجاه من --hm-sx. لا !important إلا لإيقاف الحركة. */
+.nu{--hm-in:200ms;--hm-out:140ms;--hm-move:260ms;--hm-ease:cubic-bezier(.16,1,.3,1);--hm-exit:cubic-bezier(.4,0,1,1);--hm-sx:1;interpolate-size:allow-keywords}
+.nu[dir=rtl],.nu [dir=rtl]{--hm-sx:-1}
+
+/* الزر المشغول: الحلقة تأخذ مكان الأيقونة أو هامش الزر، فلا يتغير عرضه */
+.nu .nu-b[aria-busy=true]{position:relative}
+.nu.nu .nu-b[aria-busy=true]::before{flex:none;box-sizing:border-box;width:14px;height:14px;margin-inline-end:-2px}
+.nu.nu.nu.nu .nu-b[aria-busy=true]:not(:has(.nu-i)){padding-inline:6px}
+.nu.nu .nu-b[aria-busy=true]:has(.nu-i)::before{width:18px;height:18px;margin-inline:2px}
+.nu.nu .nu-b[aria-busy=true] .nu-i{display:none}
+/* ينتهي بعلامة تُرسم فوق الزر نفسه */
+.nu [data-hm=done],.nu [data-hm=fly]{position:relative;overflow:hidden}
+.nu.nu.nu.nu.nu.nu.nu [data-hm=done]{color:transparent}
+.nu [data-hm=done]>:not(.hm-okl),.nu.nu [data-hm=done]::before{opacity:0}
+.nu .hm-okl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--hm-c);white-space:nowrap;animation:hm-up .2s var(--hm-ease);pointer-events:none}
+.nu .hm-tick{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.nu .hm-tick path{stroke-dasharray:1;animation:hm-draw .3s var(--hm-ease) .06s backwards}
+@keyframes hm-draw{from{stroke-dashoffset:1}}
+@keyframes hm-up{from{transform:translateY(60%);opacity:0}}
+/* الإرسال: الطائرة تغادر في اتجاه القراءة */
+.nu .hm-fly{position:absolute;inset:0;margin:auto;width:20px;height:20px;pointer-events:none;animation:hm-fly .46s cubic-bezier(.5,0,.75,0) both}
+.nu .hm-fly svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transform:scaleX(var(--hm-sx))}
+@keyframes hm-fly{20%{transform:translate(calc(-4px*var(--hm-sx)),3px)}to{transform:translate(calc(52px*var(--hm-sx)),-30px) scale(.5);opacity:0}}
+
+/* التصدير: «المد» ما دام التقدم غير معروف */
+@property --hm-sweep{syntax:'<percentage>';inherits:false;initial-value:10%}
+.nu .hm-tide,.nu.nu.nu .nu-b.nu-b[aria-busy=true]:has(.nu-i.dl)::before,.nu .hxg-ex[aria-busy=true]>i::after,.nu .hxs-mi[aria-busy=true]::before{content:"";box-sizing:border-box;border:0;border-radius:50%;background:currentColor;
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px)) intersect,conic-gradient(#000 var(--hm-sweep),rgba(0,0,0,.18) 0);mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px)) intersect,conic-gradient(#000 var(--hm-sweep),rgba(0,0,0,.18) 0);
+  animation:hm-tide 1.6s cubic-bezier(.55,.1,.35,.95) infinite,hm-turn 2.4s linear infinite}
+@keyframes hm-tide{0%,100%{--hm-sweep:8%}50%{--hm-sweep:72%}}
+@keyframes hm-turn{to{rotate:1turn}}
+.nu .hm-tide{display:block;width:40px;height:40px;color:var(--nu-accent-ink)}
+.nu .hxg-ex[aria-busy=true]>i{display:grid;place-items:center}
+.nu .hxg-ex[aria-busy=true]>i>*{display:none}
+.nu .hxg-ex[aria-busy=true]>i::after{width:24px;height:24px}
+.nu .hxg-ex[aria-busy=true]{opacity:1}
+
+/* الضغط المطوّل: لما لا يمكن التراجع عنه */
+.nu [data-hold]{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.nu [data-hold]::after{content:"";position:absolute;inset:0;background:#000;opacity:.28;transform:scaleX(0);transform-origin:left;transition:transform var(--hm-in) var(--hm-ease);pointer-events:none}
+.nu[dir=rtl] [data-hold]::after{transform-origin:right}
+.nu [data-hold][data-holding]::after{transform:none;transition:transform .8s linear}
+
+/* السحب للتأكيد: أسهم تشير إلى الاتجاه، ثم علامة */
+.nu .nu-sw>span{display:inline-flex;align-items:center;gap:8px;opacity:calc(1 - var(--g,0));transition:opacity .15s}
+.nu .nu-sw .hm-ch{display:inline-flex;transform:scaleX(var(--hm-sx))}
+.nu .nu-sw .hm-ch i{width:7px;height:7px;margin-inline-start:-1px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);animation:hm-hint 1.6s ease-in-out calc(var(--n)*.16s) infinite}
+@keyframes hm-hint{0%,100%{opacity:.2}40%{opacity:1}}
+.nu .nu-sw[data-drag] .hm-ch i,.nu .nu-sw.ok .hm-ch i{animation:none}
+
+/* المؤشر المنزلق خلف الاختيار */
+.nu .hm-thumb{position:absolute;z-index:-1;left:0;top:0;margin:0;padding:0;border:0;pointer-events:none;box-sizing:border-box}
+
+/* القوائم المنسدلة والأقسام المطوية: الخروج بحركة الدخول نفسها وأسرع */
+.nu :is(details.dd,.hxt-mn,.hm-mn,.tt-more)::details-content{opacity:0;transition:opacity var(--hm-out) var(--hm-exit),content-visibility var(--hm-out) allow-discrete}
+.nu :is(details.dd,.hxt-mn,.hm-mn,.tt-more)[open]::details-content{opacity:1;transition-duration:var(--hm-in)}
+.nu :is(details.dd,.hxt-mn,.hm-mn,.tt-more)>:not(summary){translate:0 -6px;transition:translate var(--hm-out) var(--hm-exit)}
+.nu :is(details.dd,.hxt-mn,.hm-mn,.tt-more)[open]>:not(summary){translate:0 0}
+.nu :is(.hxr-old,.tk-info,.hxl-sf details,.hxac-d,.hxg-read details)::details-content{block-size:0;overflow:clip;opacity:0;transition:block-size var(--hm-move) var(--hm-ease),opacity var(--hm-in),overflow 0s,content-visibility var(--hm-move) allow-discrete}
+.nu :is(.hxr-old,.tk-info,.hxl-sf details,.hxac-d,.hxg-read details)[open]::details-content{block-size:auto;overflow:visible;opacity:1;transition:block-size var(--hm-move) var(--hm-ease),opacity var(--hm-in),overflow 0s var(--hm-move) allow-discrete,content-visibility var(--hm-move) allow-discrete}
+.nu summary .nu-i.dn{transition:rotate var(--hm-in) var(--hm-ease)}
+
+/* خروج النافذة والصفحة */
+.nu dialog.nu-bye{display:block;z-index:1300;pointer-events:none;box-shadow:0 0 0 100vmax rgba(9,10,13,.6);animation:hm-bye var(--hm-out) var(--hm-exit) forwards}
+.nu dialog.nu-page.nu-bye:not(.sm){box-shadow:none}
+.nu dialog.nu-hader.nu-bye{box-shadow:none}
+@keyframes hm-bye{to{opacity:0;transform:translateY(28px)}}
+
+/* الإجراءات السريعة: تصعد واحدًا بعد الآخر من الزر */
+.nu .nu-fab-l a{animation:hm-fab .26s var(--hm-ease) backwards}
+.nu .nu-fab-l a:nth-last-child(2){animation-delay:.035s}.nu .nu-fab-l a:nth-last-child(3){animation-delay:.07s}.nu .nu-fab-l a:nth-last-child(n+4){animation-delay:.105s}
+.nu .nu-fab-l[data-out] a{animation:hm-fab var(--hm-out) var(--hm-exit) reverse forwards}
+@keyframes hm-fab{from{opacity:0;transform:translateY(18px) scale(.92)}}
+
+/* الجرس يرن حين يصل إشعار جديد */
+.nu .hm-ringing svg{animation:hm-bell .6s ease-out;transform-origin:50% 12%}.nu .hm-ringing .dot{animation:hm-pop .26s var(--hm-ease)}
+@keyframes hm-bell{20%{rotate:14deg}40%{rotate:-11deg}60%{rotate:7deg}80%{rotate:-4deg}}
+@keyframes hm-pop{from{transform:scale(0)}}
+
+/* موجات الصوت: لا تظهر إلا والميكروفون مفتوح */
+.nu .hm-bars{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;min-width:27px;flex:none}
+.nu .hm-bars i{display:block;width:3px;height:100%;margin:0;padding:0;border-radius:3px;background:currentColor;box-shadow:none;transform:scaleY(.25);animation:hm-level 1.2s ease-in-out calc(var(--n)*-.31s) infinite}
+@keyframes hm-level{0%,100%{transform:scaleY(.25)}30%{transform:scaleY(1)}60%{transform:scaleY(.5)}}
+.nu .vc-btn .hm-bars{height:44px;gap:5px}.nu .vc-btn .hm-bars i{width:5px}
+.nu .mic-s .hm-bars{display:none}.nu .mic-s.on .hm-bars{display:inline-flex;height:18px;gap:2px;min-width:0}.nu .mic-s.on svg{display:none}
+
+/* رمز الحضور الخاطئ */
+.nu .hxu-code.bad .otp{animation:hm-shake .4s ease-out}
+@keyframes hm-shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+
+/* قوة كلمة السر */
+.nu .hm-pw{display:grid;gap:6px;margin-top:-2px}
+.nu .hm-pw>span{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nu .hm-pw i{display:block;height:5px;border-radius:5px;background:var(--nu-border-soft);overflow:hidden}
+.nu .hm-pw i::after{content:"";display:block;height:100%;background:var(--t);transform:scaleX(0);transform-origin:left;transition:transform var(--hm-move) var(--hm-ease) calc(var(--n)*40ms),background-color var(--hm-in)}
+.nu[dir=rtl] .hm-pw i::after{transform-origin:right}.nu .hm-pw i[data-on]::after{transform:none}
+.nu .hm-pw small{font-size:13px;line-height:20px;font-weight:700;color:var(--nu-ink-muted)}
+
+/* مربعات الاختيار: العلامة تُرسم */
+.nu.nu.nu.nu.nu.nu.nu input[type=checkbox]:not([role=switch],.tgl,[hidden]){-webkit-appearance:none;appearance:none;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;flex:none;margin:0;padding:0;border:2px solid var(--nu-ink-muted);border-radius:7px;background:var(--nu-card-bg);box-shadow:none;display:inline-grid;place-items:center;cursor:pointer;transition:background-color .15s,border-color .15s}
+.nu.nu.nu.nu.nu.nu.nu input[type=checkbox]:not([role=switch],.tgl,[hidden])::after{content:"";width:12px;height:9px;background:var(--nu-on-accent);clip-path:polygon(0 52%,14% 36%,38% 64%,86% 0,100% 15%,39% 100%);-webkit-mask:linear-gradient(90deg,#000 50%,transparent 50%) 100% 0/200% 100%;mask:linear-gradient(90deg,#000 50%,transparent 50%) 100% 0/200% 100%;transition:mask-position var(--hm-in) var(--hm-ease),-webkit-mask-position var(--hm-in) var(--hm-ease)}
+.nu.nu.nu.nu.nu.nu.nu input[type=checkbox]:not([role=switch],.tgl,[hidden]):checked{background:var(--nu-accent);border-color:var(--nu-ink)}
+.nu.nu.nu.nu.nu.nu.nu input[type=checkbox]:not([role=switch],.tgl,[hidden]):checked::after{-webkit-mask-position:0 0;mask-position:0 0}
+.nu.nu.nu.nu.nu.nu.nu input[type=checkbox]:not([role=switch],.tgl):disabled{opacity:.45;cursor:default}
+
+/* الأرقام: كل خانة تدور إلى قيمتها الجديدة */
+.nu .hm-roll{display:inline-flex;direction:ltr;overflow:hidden;height:1.3em;line-height:1.3em;vertical-align:bottom}
+.nu .hm-roll>span{display:block;height:2.6em;animation:hm-roll .36s var(--hm-ease) both}
+.nu .hm-roll>span.dn{animation-direction:reverse;animation-timing-function:var(--hm-exit);animation-duration:.26s}
+.nu .hm-roll i{display:block;height:1.3em;font-style:normal}
+@keyframes hm-roll{from{transform:none}to{transform:translateY(-50%)}}
+.nu .hm-over{position:absolute;display:grid;place-items:center;pointer-events:none}
+
+/* التحديث بالسحب، للمس فقط */
+.nu .hm-pull{position:absolute;z-index:5;top:8px;left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--nu-card-bg);color:var(--nu-ink);border:1px solid var(--nu-border-soft);box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;place-items:center;transform:translateY(calc(var(--y,0)*1px - 60px));pointer-events:none}
+.nu .hm-pull:not([data-drag]){transition:transform var(--hm-move) var(--hm-ease)}
+.nu .hm-pull svg{width:22px;height:22px;rotate:-90deg;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round}
+.nu .hm-pull circle{stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p,0))}
+.nu .hm-pull[data-busy] svg{animation:hm-turn .8s linear infinite}
+
+/* خطوات الاستيراد */
+.nu .hm-steps{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:0;list-style:none;position:relative;font-size:13px;line-height:20px;font-weight:700;color:var(--nu-ink-muted)}
+.nu .hm-steps li{display:grid;justify-items:center;gap:4px;text-align:center;position:relative}
+.nu .hm-steps li::before{content:"";width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--nu-border-soft);background:var(--nu-card-bg);z-index:1;transition:background-color var(--hm-in)}
+.nu .hm-steps li[data-on]{color:var(--nu-ink)}.nu .hm-steps li[data-on]::before{background:var(--nu-accent);border-color:var(--nu-ink)}
+.nu .hm-steps li+li::after{content:"";position:absolute;top:6px;inset-inline:-50% 50%;height:2px;background:var(--nu-border-soft)}
+.nu .hm-steps li+li[data-on]::after{background:var(--nu-ink)}
+.nu .hm-steps li+li[data-new]::after{animation:hm-line .4s var(--hm-ease);transform-origin:left}.nu[dir=rtl] .hm-steps li+li[data-new]::after{transform-origin:right}
+@keyframes hm-line{from{transform:scaleX(0)}}
+
+/* التحميل: نقاط للكشوفات، وهيكل للقوائم، ومدّ لما عداهما */
+.nu .hm-dots{display:grid;grid-template-columns:repeat(3,12px);gap:8px;margin:4px auto 8px}
+.nu .hm-dots i{width:12px;height:12px;border-radius:50%;background:var(--nu-ink);animation:hm-dot 1.4s ease-in-out calc(var(--n)*.14s) infinite}
+@keyframes hm-dot{0%,60%,100%{transform:scale(.45);opacity:.35}25%{transform:none;opacity:1}}
+.nu .hm-sk{display:grid;gap:10px;position:relative;overflow:hidden;border-radius:16px}
+.nu .hm-sk>div{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;min-height:76px;padding:12px 14px;box-sizing:border-box;border-radius:16px;background:var(--nu-card-bg);border:1px solid var(--nu-border-soft)}
+.nu .hm-sk i{display:block;border-radius:12px;background:var(--nu-card-muted)}.nu .hm-sk>div>i{width:44px;height:44px}.nu .hm-sk span{display:grid;gap:10px}.nu .hm-sk span i{height:14px;width:70%}.nu .hm-sk span i+i{height:12px;width:42%}
+.nu .hm-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:hm-sweep 1.4s linear infinite}.nu.dk .hm-sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+@keyframes hm-sweep{from{transform:translateX(calc(-100%*var(--hm-sx)))}to{transform:translateX(calc(100%*var(--hm-sx)))}}
+.nu .hm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* زر مقسوم: القبول ظاهر، والباقي تحت السهم */
+.nu .hm-split{display:flex;gap:2px;min-width:0}
+.nu.nu.nu .hm-split>.nu-b{flex:1;border-start-end-radius:4px;border-end-end-radius:4px}
+.nu .hm-mn{position:relative}
+.nu .hm-mn>summary{list-style:none}.nu .hm-mn>summary::-webkit-details-marker{display:none}
+.nu.nu.nu .hm-split .hm-mn>summary{height:100%;width:44px;padding:0;box-sizing:border-box;border-start-start-radius:4px;border-end-start-radius:4px}
+.nu.nu.nu .hm-mn>summary .nu-i{transition:rotate var(--hm-in) var(--hm-ease);rotate:180deg}.nu.nu.nu .hm-mn[open]>summary .nu-i{rotate:0deg}
+.nu .hm-mn>div{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline-end:0;min-width:190px;padding:6px;border-radius:16px;background:var(--nu-card-bg);border:1px solid var(--nu-border-soft);box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.nu.nu.nu .hm-mn>div .nu-b{width:100%;justify-content:flex-start;background:none}.nu.nu.nu .hm-mn>div .nu-b:hover{background:var(--nu-card-muted)}
+
+/* إيقاف الحركة: من الجهاز أو من إعدادات حاضرو. النتيجة تبقى والحركة تذهب */
+@media(prefers-reduced-motion:reduce){.nu :is([class*=hm-],[class*=hm-] *,[data-hold],.nu-sw *,.nu-fab *,.hxu-code *,[aria-busy=true]),.nu :is([class*=hm-],[class*=hm-] *,[data-hold],[aria-busy=true],[aria-busy=true]>i,input,details,details>*)::after,.nu [aria-busy=true]::before,.nu details::details-content{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+.nu[data-motion=off] :is([class*=hm-],[class*=hm-] *,[data-hold],.nu-sw *,.nu-fab *,.hxu-code *,[aria-busy=true]),.nu[data-motion=off] :is([class*=hm-],[class*=hm-] *,[data-hold],[aria-busy=true],[aria-busy=true]>i,input,details,details>*)::after,.nu[data-motion=off] [aria-busy=true]::before,.nu[data-motion=off] details::details-content{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+@container pane (max-width:559px){.nu.nu .hxr-card .hxr-a{display:flex;flex-direction:column;align-items:stretch}}
+.nu dialog .hxr-card .hm-split{flex:1 1 auto}.nu.nu.nu .hm-split>.nu-b{white-space:nowrap}

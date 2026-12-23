@@ -88,7 +88,7 @@ test("computer: a new assignment starts from the list", async () => {
   const s = await list(SIZES.desktop);
   try { await s.page.locator('.hxt [data-sgo="new"]').click(); await s.page.waitForSelector(".hxf [data-k=title]"); } finally { await s.close(); }
 });
-test("tablet: the round button never sits on the save bar", async () => {
-  const s = await list(SIZES.tablet);
+test("small laptop: the round button never sits on the save bar", async () => {
+  const s = await list({ width: 1280, height: 800 });
   try { await s.page.locator(".hxt-row", { hasText: "بحث الخامات" }).click(); await s.page.locator('.hxt-g[data-code="122400100"]').fill("12"); assert.equal(await s.page.locator(".hxt-save [role=status]").innerText(), "تغيير واحد لم يُحفظ"); await s.page.locator(".hxt-save [data-save]").click({ timeout: 3000 }); await s.page.waitForFunction(() => !document.querySelector(".hxt-save")); } finally { await s.close(); }
 });
