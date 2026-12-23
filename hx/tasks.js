@@ -63,7 +63,7 @@
     HXT.draw();
   }
   const bar = r => { const base = r.mode === "submit" ? r.submitted : r.n; return `<span class="hxt-bar" role="img" aria-label="${r.graded} / ${base}"><i style="width:${base ? Math.min(100, Math.round(r.graded / base * 100)) : 0}%"></i></span>`; };
-  const row = r => `<button type="button" class="hxt-row${wide() && S.sel === r.id ? " on" : ""}" data-row="${r.id}" ${wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${esc(course(r.cid).name)}${r.grp ? " · مجموعة " + esc(r.grp) : ""}</small>${bdg(...ST[r.state])}</span><b data-keep dir="auto">${esc(r.title)}</b>
+  const row = (r, own) => `<button type="button" class="hxt-row${!own && wide() && S.sel === r.id ? " on" : ""}" ${own ? "data-tk" : "data-row"}="${r.id}" ${!own && wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${own ? (r.grp ? "مجموعة " + esc(r.grp) : "كل المجموعات") : esc(course(r.cid).name) + (r.grp ? " · مجموعة " + esc(r.grp) : "")}</small>${bdg(...ST[r.state])}</span><b data-keep dir="auto">${esc(r.title)}</b>
       <span class="hxt-r1"><small class="num">${r.mode === "submit" ? `سلّم ${r.submitted} من ${r.n} · ` : ""}صُحّح ${r.graded}${r.mode === "submit" ? "" : " من " + r.n}</small><small>${esc(when(r.due))}</small></span>${bar(r)}
       <span class="hxt-r2"><i class="nu-bdg">${kind(r)}</i>${r.appeals ? bdg(CM.n(r.appeals, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]), "bad") : ""}${r.petitions ? bdg(CM.n(r.petitions, ["التماس", "التماسان", "التماسات", "التماسًا"]), "warn") : ""}</span></button>`;
   const menu = r => `<details class="hxt-mn"><summary aria-label="خيارات التكليف">${HX.icon("more_vert")}</summary><div role="menu">${[["edit", "edit", "تعديل التكليف"], ...(r.mode === "submit" ? [["time", "more_time", "تمديد الموعد +48 ساعة"]] : []), ["sheet", "table_view", "فتح كشف الدرجات"], ...(r.state === "published" ? [["hide", "visibility_off", "إخفاء الدرجات"]] : []), ["del", "delete", "حذف التكليف"]].map(([k, i, t]) => `<button type="button" role="menuitem" data-m="${k}">${HX.icon(i)}<span>${t}</span></button>`).join("")}</div></details>`;
@@ -124,6 +124,10 @@
     if (k === "edit") return C.edit(t); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
   }
 
+  // تكليفات مادة واحدة داخل صفحتها: الصفوف نفسها، من بيانات المادة المفتوحة. الضغط يفتح صفحة التكليف (data-tk)
+  HXT.inCourse = (all, tab, can) => { const n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = HXT.sort(all).filter(r => tab === "all" || r.state === tab);
+    return `<div class="hxt-in" id="hxcT">${all.length ? `<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-ctb="${k}" aria-pressed="${tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>` : ""}<div class="hxt-list">${show.map(r => row(r, true)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: can ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: can ? { t: "تكليف جديد", attr: "data-ctnew" } : null })}</div></div>`; };
+
   HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
   HXT.draw = () => {
@@ -139,7 +143,7 @@
       const cur = all.find(r => r.id === S.sel);
       CM.html(el, `<div class="hxt-side"><div class="hxt-top"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div></div>
         <div class="hxt-smart"><span><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح · ${n("ready")} للإعلان${ap ? " · " + CM.n(ap, ["طلب", "طلبان", "طلبات", "طلبًا"]) : ""}</small></span><button type="button" class="nu-b" data-reqs>الطلبات</button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">تكليف جديد</button>` : ""}</div>
-        <div class="hxt-list">${show.map(row).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
+        <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
       if (wide() && cur) detail(cur);
       const l = el.querySelector(".hxt-list"), t2 = el.querySelector(".hxt-tb"); if (l) l.scrollTop = y; if (t2) t2.scrollTop = ty;
       if (fc) { const i = el.querySelector(`.hxt-g[data-code="${CSS.escape(fc)}"]`); if (i) { i.focus({ preventScroll: true }); } }

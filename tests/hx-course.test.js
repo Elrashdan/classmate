@@ -61,6 +61,46 @@ test("overview: a course card opens on it", async () => {
   const s = await at("over", "phone"); try { await s.page.evaluate(() => { const b = document.createElement("a"); b.dataset.sgo = "courses"; document.querySelector(".app").append(b); b.click(); b.remove(); }); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-open]`).first().click(); await s.page.waitForSelector("#hxo"); assert.ok(await s.page.locator("#hxo").isVisible()); } finally { await s.close(); }
 });
 
+/* ---------- Assignments, team and settings of the course ---------- */
+const tabAt = async (t, size, o = {}) => { const s = await open(env, "staff.html?ui=new", { viewport: SIZES[size] || size, requests: true, feed: true, ...o, init: o.en ? () => { localStorage.setItem("cm_lang", "en"); localStorage.setItem("cm_course", "11111111-1111-4111-8111-111111111111"); } : () => localStorage.setItem("cm_course", "11111111-1111-4111-8111-111111111111") }); await staffReady(s.page); await goTab(s.page, t); return s; };
+for (const size of Object.keys(SIZES)) test(`assignments · ${size}: the course lists its own in the same rows as the assignments page, and one opens`, async () => {
+  const s = await tabAt("tasks", size); try { const p = s.page; await p.waitForSelector(".pg:not([data-kept]) #hxcT .hxt-row"); assert.equal(await p.locator(".pg:not([data-kept]) #hxcT .hxt-row").count(), 3); assert.equal(await p.locator("#tasksPanel :is(.tk-card,.tk-bar,.tk-seg):visible").count(), 0, "nothing of the old list");
+    for (const b of await p.locator(".pg:not([data-kept]) #hxcT [data-ctb]").all()) { await b.click(); const n = +(await b.locator("i").innerText()); assert.equal(await p.locator(".pg:not([data-kept]) #hxcT .hxt-row").count(), n); }
+    await p.locator(".pg:not([data-kept]) #hxcT [data-ctb=all]").click(); await p.locator(".pg:not([data-kept]) #tkGs").click(); await p.waitForSelector("dialog[open]"); await p.keyboard.press("Escape"); await p.waitForSelector("dialog[open]", { state: "detached" });
+    const name = await p.locator(".pg:not([data-kept]) #hxcT .hxt-row b").first().innerText(); await p.locator(".pg:not([data-kept]) #hxcT .hxt-row").first().click(); await p.waitForFunction(n => !document.querySelector(".pg:not([data-kept]) #hxcT") && document.body.innerText.includes(n), name); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("assignments: an empty course says so, and offers a new one", async () => {
+  const s = await tabAt("tasks", "phone", { tweak: db => { db.tasks = []; } }); try { await s.page.waitForSelector(".pg:not([data-kept]) #hxcT .nu-emp"); assert.match(await s.page.locator(".pg:not([data-kept]) #hxcT").innerText(), /لا تكليفات بعد/); await s.page.locator(".pg:not([data-kept]) #hxcT button").click(); await s.page.waitForSelector("dialog[open]"); } finally { await s.close(); }
+});
+for (const size of ["phone", { width: 320, height: 640 }]) test(`team · ${size.width || size}: archive and delete explain themselves on full lines`, async () => {
+  const s = await tabAt("team", size); try { await s.page.waitForSelector(".pg:not([data-kept]) #delAsk"); const w = await s.page.evaluate(() => [...document.querySelectorAll(".pg:not([data-kept]) .tm-r .t")].map(e => e.getBoundingClientRect().width)); assert.ok(w.length >= 2 && w.every(x => x >= 145), w.join()); const t = await s.page.locator(".pg:not([data-kept]) #teamPanel").innerText(); assert.doesNotMatch(t, /عضو لهم|أعضاء لهم/); assert.equal(await s.page.evaluate(() => { const e = document.querySelector(".tm-empty .empty,.tm-empty>*"); return e ? getComputedStyle(e).borderTopWidth : "0px"; }), "0px"); } finally { await s.close(); }
+});
+for (const [n, vp] of Object.entries({ small: { width: 320, height: 640 }, phone: SIZES.phone, tablet: SIZES.tablet, desktop: SIZES.desktop })) test(`assignments, team, log · ${n}: nothing off the screen or thin, in both languages`, async () => {
+  for (const en of [false, true]) for (const t of ["tasks", "team", "log"]) { const s = await tabAt(t, vp, { en }); try { await s.page.waitForTimeout(700); const bad = await s.page.evaluate(desk => { const o = [], W = innerWidth, M = document.querySelector(".pg:not([data-kept])"); if (document.documentElement.scrollWidth > W) o.push("scrolls");
+    M.querySelectorAll("button,input,h3,h4").forEach(e => { if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || e.closest(".sht,.pop,.dd-m,.nu-x,.tabs,.hxt-tabs,[inert]")) return; const r = e.getBoundingClientRect(); if (!r.width) return; const nm = (e.id || e.className) + " " + e.textContent.trim().slice(0, 20); if (r.left < -1 || r.right > W + 1) o.push("off " + nm); if (/^(BUTTON|INPUT)$/.test(e.tagName) && !/checkbox|radio/.test(e.type) && r.height < (desk ? 36 : 44) - .5) o.push("small " + Math.round(r.height) + " " + nm); if (/^H/.test(e.tagName) && +getComputedStyle(e).fontWeight < 800) o.push("thin " + nm); }); return [...new Set(o)].slice(0, 10); }, vp.width >= 1024); assert.deepEqual(bad, [], t + (en ? " en" : "")); } finally { await s.close(); } }
+});
+
+/* ---------- Files in and out ---------- */
+const XLS = rows => `window.XLSX = { read: () => ({ SheetNames: ["a"], Sheets: { a: 1 } }), utils: { sheet_to_json: () => ${JSON.stringify(rows)} } };`;
+const upload = async (p, name) => { await p.locator("#hxp").getByText("استيراد وتصدير").first().click(); const [c] = await Promise.all([p.waitForEvent("filechooser"), p.getByText("رفع ملف إكسل").first().click()]); await c.setFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from("x") }); };
+test("a student file says who is new and who would leave the list before anything changes", async () => {
+  const s = await at("students", "phone"); try { const p = s.page; await p.evaluate(XLS([["الكود", "الاسم", "المجموعة"], ["122400900", "سارة محمود فتحي", "أ"], ["122400100", "محمد أحمد علي", "أ"]]));
+    await upload(p, "new.xlsx"); const d = p.locator("dialog[open]"); await d.getByText("new.xlsx").waitFor(); const t = await d.innerText(); assert.match(t, /جديد[\s\S]*1/); assert.match(t, /11/); assert.match(t, /سلمى خالد حسن/); assert.equal(sent(s, "replace_roster").length, 0);
+    await d.getByRole("button", { name: "استبدل القائمة" }).click(); await p.waitForFunction(() => !document.querySelector("dialog[open]")); const c = sent(s, "replace_roster"); assert.equal(c.length, 1); assert.deepEqual(c[0].rows.map(r => r.code), ["122400900", "122400100"]); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("a student file that removes nobody is plain, and cancel sends nothing", async () => {
+  const s = await at("students", "desktop"); try { const p = s.page, all = s.db.enrollments.filter(e => e.course_id === CID).map(e => [e.student_code, e.name, e.grp]); await p.evaluate(XLS([["الكود", "الاسم", "المجموعة"], ...all, ["122400900", "سارة محمود فتحي", "أ"]]));
+    await upload(p, "add.xlsx"); const d = p.locator("dialog[open]"); await d.getByText("add.xlsx").waitFor(); assert.doesNotMatch(await d.innerText(), /سيخرجون|سيخرج/); await d.getByRole("button", { name: "إلغاء" }).click(); await p.waitForTimeout(300); assert.equal(sent(s, "replace_roster").length, 0);
+  } finally { await s.close(); }
+});
+for (const size of Object.keys(SIZES)) test(`sheets and tools · ${size}: opens as the design's window, with every tool inside the screen`, async () => {
+  const s = await tabAt("tasks", size); try { const p = s.page; await p.locator(".pg:not([data-kept]) #tkTools").click(); const d = p.locator("dialog[open]"); await d.waitFor(); for (const x of [/بصيغة Excel/, /بصيغة PDF/, /استيراد تكليفات ودرجات/]) await d.getByRole("button", { name: x }).waitFor();
+    const bad = await d.evaluate(e => [...e.querySelectorAll("button,select,input")].filter(b => { const r = b.getBoundingClientRect(); return r.height < 40 || r.left < 0 || r.right > innerWidth; }).map(b => b.outerHTML.slice(0, 80))); assert.deepEqual(bad, []); if (await d.locator("#ntDrop").count()) { await d.locator("#ntDrop").selectOption("1"); assert.equal(await p.evaluate(c => localStorage.getItem("cm_tkbest_" + c), CID), "1"); } assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
 /* ---------- Every size, language and control ---------- */
 const FITS = { small: { width: 320, height: 640 }, ...SIZES, wide: { width: 844, height: 390 }, tabletWide: { width: 1194, height: 834 } };
 for (const [size, vp] of Object.entries(FITS)) test(`${size}: nothing is cut, small or off the screen, in both languages`, async () => {

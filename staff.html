@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b451"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b452"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,15 +28,15 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b451"></script>
+<script src="hx/ui.js?v=b452"></script>
 <script src="hx/gate.js?v=b451"></script>
 <script src="hx/acct.js?v=b449"></script>
 <script src="hx/pick.js?v=b448"></script>
-<script src="hx/tasks.js?v=b448"></script>
+<script src="hx/tasks.js?v=b452"></script>
 <script src="hx/today.js?v=b448"></script>
 <script src="hx/live.js?v=b448"></script>
 <script src="hx/staff.js?v=b448"></script>
-<script src="hx/course.js?v=b448"></script>
+<script src="hx/course.js?v=b452"></script>
 <script src="hx/form.js?v=b442"></script>
 <script src="hx/reqs.js?v=b442"></script>
 <script src="hx/grade.js?v=b442"></script>
@@ -1694,7 +1694,7 @@
       rows: r.rows.map(x => { const ts = T.filter(t => inTaskGrp(t, x.e) && !altOf(t, x.e)); return { ...x, acc: accOf(x.e), push: !!(D.push && D.push.has(x.e.student_code)), gr: gbAvg(x.e), tot: ts.length, done: ts.filter(t => { const s = subOf(t, x.e.student_code); return s && !s.rejected_at && (s.submitted_at || s.grade != null); }).length }; }),
       binding: code => D.bindings[code] || {}, locked: code => !!(D.locked && D.locked.has(code)), call, reload, act: async (fn, a, t) => { try { await call(fn, a); await reload(t); } catch (e) { showErr(e); } }, approve: async code => { try { await rpc("approve_attendance", { sid: ms.id, code }); await reload("تمت الموافقة على حضوره."); } catch (e) { showErr(e); } }, mark: (sid, code) => HXL.why([{ sid, codes: [code] }], nameOf(code), false),
       add: async v => { await call("add_student", { p_code: v.code, p_name: v.name, p_grp: v.grp, p_pin: v.pin }); await reload(CM.lang === "en" ? "Student added." : "أُضيف " + v.name + "."); }, splitNames: S => splitNames(S), split: async S => { await call("split_groups", { p_names: S.names, p_order: S.order, p_all: S.all }); await reload("تم تقسيم الطلبة على المجموعات."); },
-      importFile, template: () => rosterTemplate().catch(showErr), xls: pdf => exportXlsx(pdf).catch(showErr), alert: () => HXS.group(c.id), grades: code => { sview = "courses"; ctab = "tasks"; store.set("cm_tab", ctab); render(); openStu(code); }, person: nPerson,
+      importFile: f => importFile(f), template: () => rosterTemplate().catch(showErr), xls: pdf => exportXlsx(pdf).catch(showErr), alert: () => HXS.group(c.id), grades: code => { sview = "courses"; ctab = "tasks"; store.set("cm_tab", ctab); render(); openStu(code); }, person: nPerson,
       remind: async () => { const off = D.enroll.filter(e => !D.push.has(e.student_code)).sort(byGroupName), t = pushText(c, off); try { await navigator.clipboard.writeText(t); H.toast("نُسخ التذكير، الصقه في مجموعة المادة."); } catch (e) { prompt("انسخ الرسالة:", t); } } });
   }
   function nNewCourse() {
@@ -1723,6 +1723,29 @@
     return l;
   }
   function nAllTasks() { HXT.mount(nCtx()); }
+  // الكشوف والأدوات: ما كان في القائمة القديمة نفسه، في نافذة التصميم
+  function nTools() {
+    const c = course(), L = (ar, en) => CM.lang === "en" ? en : ar, run = canRun(c), has = D.tasks.length, gs = courseGroups();
+    const files = HD.canCheck ? D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)) : [], un = files.filter(z => !z.check_state).length;
+    const rw = (k, ic, cls, t, sm) => `<button type="button" class="hxg-ex" data-nt="${k}"><i class="${cls}">${HX.icon(ic)}</i><span><b>${t}</b><small>${sm}</small></span>${HX.icon("chevron_left", "dir")}</button>`;
+    const sel = has ? (gs.length > 1 ? `<label><span>المجموعة</span><select id="ntGrp"><option value="all">كل المجموعات</option>${gs.map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>${L("مجموعة ", "Group ")}${esc(g)}</option>`).join("")}</select></label>` : "")
+      + (tkMaxN() > 1 ? `<label><span>احذف أقل درجات</span><select id="ntDrop"><option value="">لا حذف</option>${Array.from({ length: tkMaxN() - 1 }, (_, i) => i + 1).map(n => `<option value="${n}" ${tkBestN() === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : "")
+      + (D.tasks.some(isMid) && isOwner(c) ? `<label class="w"><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="ntMid" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}"></label>` : "") : "";
+    const d = HX.dialog({ title: has ? "الكشوف والأدوات" : "استيراد", kick: c.name, body: `<div class="hxt-tools">${sel ? `<div class="s">${sel}</div>` : ""}${has ? rw("xls", "table_view", "xls", "تصدير بصيغة Excel (.xlsx)", "كشف الكنترول وكشف المراجعة في ملف واحد") + rw("pdf", "picture_as_pdf", "pdf", "تصدير بصيغة PDF", "كشف الكنترول والمراجعة، جاهز للطباعة والتوقيع") : ""}${run ? rw("multi", "upload_file", "", "استيراد تكليفات ودرجات", "ملف Excel فيه عمود لكل تكليف، وتراجعه قبل الحفظ") : ""}${files.length ? rw("check", "check_circle", "", "فحص ملفات كل التكليفات", un ? L(un + " ملف لم يُفحص بعد", un + " file(s) not checked yet") : "التأكد من أن ملفات الطلبة ما زالت على Drive") : ""}</div>` });
+    d.el.addEventListener("change", e => { const i = e.target; if (i.id === "ntGrp") { tkXg = i.value; store.set("cm_tkxg", tkXg); } if (i.id === "ntDrop") store.set("cm_tkbest_" + c.id, i.value || "0"); if (i.id === "ntMid") setMidPct(i.value); });
+    d.el.addEventListener("click", async e => { const b = e.target.closest("[data-nt]"); if (!b) return; const k = b.dataset.nt;
+      if (k === "multi") { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) d.close().then(() => importMulti(f.files[0])); }; return f.click(); }
+      if (k === "check") return d.close().then(() => checkAllFiles()); b.disabled = true; b.setAttribute("aria-busy", "true"); try { await exportGrades(k === "pdf"); } catch (x) { showErr(x); } b.disabled = false; b.removeAttribute("aria-busy"); });
+  }
+  // ملف الطلبة: من الجديد ومن سيخرج من القائمة، قبل أن يتغير شيء
+  function nRosterAsk(list, file, go) {
+    const L = (ar, en) => CM.lang === "en" ? en : ar, codes = new Set(list.map(x => x.code)), have = new Set(D.enroll.map(e => e.student_code)), out = D.enroll.filter(e => e.source !== "form" && !codes.has(e.student_code)), add = [...codes].filter(x => !have.has(x)).length;
+    if (!D.enroll.length) return go(); const k = (n, t, c) => `<div class="${c || ""}"><small>${t}</small><b>${n}</b></div>`;
+    HX.dialog({ title: L("راجع ملف الطلبة", "Check the student file"), kick: file, body: `<div class="hxp-im"><div class="k">${k(add, L("جديد", "New"))}${k(codes.size - add, L("موجود من قبل", "Already listed"))}${k(out.length, L("خارج الملف", "Not in the file"), out.length ? "b" : "")}</div>${out.length ? `<p><b>${L(out.length === 1 ? "سيخرج طالب واحد من القائمة:" : "سيخرجون من القائمة:", "These leave the list:")}</b></p><ul>${out.map(e => `<li><span data-keep dir="auto">${esc(e.name)}</span><bdi>${esc(e.student_code)}</bdi></li>`).join("")}</ul>` : `<p>${L("لن يخرج أحد من القائمة.", "Nobody leaves the list.")}</p>`}<p>${L("الحضور السابق يبقى محفوظًا.", "Past attendance is kept.")}</p></div>`,
+      actions: [{ t: L("إلغاء", "Cancel") }, { t: out.length ? L("استبدل القائمة", "Replace the list") : L("حدّث القائمة", "Update the list"), danger: out.length ? 1 : 0, primary: out.length ? 0 : 1, run: () => go() }] });
+  }
+  // تكليفات المادة المفتوحة بحساب صفحة «التكليفات» نفسه
+  let nCtab = "all"; const nInCourse = () => HXT.build(D.tasks, D.tasks.flatMap(t => Object.values(D.subs[t.id] || {}).map(x => Object.assign({}, x, { task_id: t.id }))), apOpenL(), ptOpenL(), Date.now(), D.enroll.map(e => Object.assign({}, e, { course_id: D.cid })));
   /* المحاضرة وكشف الحضور (hx/live.js): الحساب والنداءات والمؤقتات من هنا، والرسم هناك */
   const nRunnable = () => { const l = courses.filter(c => canRun(c) && !c.archived), f = l.filter(c => mineC(c)); return f.length ? f.concat(l.filter(c => !f.includes(c))) : l; };
   function nLiveCtx() {
@@ -4280,13 +4303,13 @@
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
     el.dataset.q = tkQ2;
     el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>التكليفات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + "<span class=\"tk-sum2\">مجموع الدرجات \u2066" + gN(totalMax) + "\u2069</span>" : esc(c.name)}</small></div>
-      <div class="rg-ha no-print">${(D.appeals || []).length || (D.petitions || []).length ? `<button type="button" class="btn sm ${tkQ2 === "list" ? "out" : "pri"}" id="tkReqs" aria-pressed="${tkQ2 !== "list"}">${H.I("inbox")} الطلبات${apOpenL().length + ptOpenL().length ? ` <span class="chip warn small">${apOpenL().length + ptOpenL().length}</span>` : ""}</button>` : ""}${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span class="hide-ph">تكليف جديد</span><span class="only-ph">تكليف</span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [`<div class="dd-title">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</div>`, D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel"><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel"><span>احذف أقل درجات</span><select id="tkBest" aria-label="عدد أقل الدرجات المحذوفة من المتوسط"><option value="">لا حذف</option>${Array.from({length:tkMaxN()-1},(_,i)=>i+1).map(n=>`<option value="${n}" ${tkBestN()===n?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}${D.tasks.some(isMid) && isOwner(c) ? `<label class="dd-sel" data-keep><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="tkMtPct" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}" aria-label="نسبة الميدترم من الأعمال الفصلية"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل إكسل</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل PDF</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات"><span class="dd-ic">⇪</span> استيراد تكليفات ودرجات</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
+      <div class="rg-ha no-print">${(D.appeals || []).length || (D.petitions || []).length ? `<button type="button" class="btn sm ${tkQ2 === "list" ? "out" : "pri"}" id="tkReqs" aria-pressed="${tkQ2 !== "list"}">${H.I("inbox")} الطلبات${apOpenL().length + ptOpenL().length ? ` <span class="chip warn small">${apOpenL().length + ptOpenL().length}</span>` : ""}</button>` : ""}${NU && D.tasks.length ? `<button type="button" class="btn sm out" id="tkGs">${H.I("grid")}<span>كشف الدرجات</span></button>` : ""}${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span class="hide-ph">تكليف جديد</span><span class="only-ph">تكليف</span></button>` : ""}${NU ? (D.tasks.length || canRun(c) ? `<button type="button" class="btn sm out" id="tkTools" ${tkBusy === "check" ? 'disabled aria-busy="true"' : ""}>${H.I("download")}<span>${tkBusy === "check" ? "جارٍ الفحص…" : D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span></button>` : "") : CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [`<div class="dd-title">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</div>`, D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel"><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel"><span>احذف أقل درجات</span><select id="tkBest" aria-label="عدد أقل الدرجات المحذوفة من المتوسط"><option value="">لا حذف</option>${Array.from({length:tkMaxN()-1},(_,i)=>i+1).map(n=>`<option value="${n}" ${tkBestN()===n?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}${D.tasks.some(isMid) && isOwner(c) ? `<label class="dd-sel" data-keep><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="tkMtPct" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}" aria-label="نسبة الميدترم من الأعمال الفصلية"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل إكسل</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل PDF</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات"><span class="dd-ic">⇪</span> استيراد تكليفات ودرجات</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true, cls: "tk-tools", title: D.tasks.length ? "الكشوف والأدوات" : "استيراد" })}</div></div>
-      ${msgHtml("tasks")}${D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
-      ${tkQ2 === "list" && D.tasks.length ? tkToolbar() : ""}
+      ${msgHtml("tasks")}${!NU && D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
+      ${!NU && tkQ2 === "list" && D.tasks.length ? tkToolbar() : ""}
       ${tkQ2 === "req" ? tkReqHtml(c) : tkQ2 === "pt" ? petitionsHtml(c) + tkQSheet(c) : tkQ2 === "ap" ? appealsHtml(c) + tkQSheet(c) : `${mimp ? mimpBox() : ""}
       ${tkForm === "new" ? H.sheet("tkform", `<div class="no-drag">${taskFormHtml(null)}</div>`, { label: "تكليف جديد", cls: "tkform-sh" }) : ""}
-      ${D.tasks.length ? tkGqHtml(c)
+      ${NU ? HXT.inCourse(nInCourse(), nCtab, canRun(c)) : D.tasks.length ? tkGqHtml(c)
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${tkSetCard(c)}`}
       ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
@@ -4299,6 +4322,7 @@
     el.querySelectorAll("[data-tkseg]").forEach(b => b.onclick = () => { tkQ2 = b.dataset.tkseg; qTask = null; qSel = null; ptDec = null; renderTasks(); });
     const rqb = $("#tkReqs"); if (rqb) rqb.onclick = () => { if (NU) return nReqs({ cid: D.cid }); tkQ2 = tkQ2 === "list" ? "req" : "list"; qTask = null; qSel = null; ptDec = null; renderTasks(); };
     el.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; renderTasks(); });
+    if (NU) { const gs = el.querySelector("#tkGs"), cn = el.querySelector("[data-ctnew]"); const tl = el.querySelector("#tkTools"); if (gs) gs.onclick = () => nSheet(); if (tl) tl.onclick = () => nTools(); if (cn) cn.onclick = () => nForm(); el.querySelectorAll("[data-ctb]").forEach(b => b.onclick = () => { nCtab = b.dataset.ctb; renderTasks(); const f = el.querySelector(`#hxcT [data-ctb="${nCtab}"]`); if (f) { f.focus(); f.scrollIntoView({ block: "nearest", inline: "center" }); } }); }
     segShow(el);
     wireTkGo(el); tkWireMore(el);
     el.querySelectorAll("[data-mtset]").forEach(b => b.onclick = () => { const x = D.tasks.find(y => y.id === b.dataset.mtset); const d = b.closest("details"); if (d) d.open = false; if (x) setMid(x, true); });
@@ -5749,7 +5773,7 @@
         </div>`; }).join("")}</div>
       ${g.unk.length ? `<details class="small"><summary class="bad-t">${g.unk.length} صف لم يُطابَق بطالب من المادة</summary><ul class="imp-err">${g.unk.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
       ${g.cols.some(c => c.errs.length) ? `<details class="small"><summary>الخانات غير المفهومة</summary><ul class="imp-err">${g.cols.flatMap(c => c.errs.map(x => c.title + " · " + x)).slice(0, 40).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
-      <div class="row"><button class="btn primary" id="mimpGo" ${n ? "" : "disabled"}>${on.filter(c => !c.exist).length ? "إنشاء " + CM.n(on.filter(c => !c.exist).length, CM.W.task) + " و" : ""}رصد ${n} درجة</button></div></div>`;
+      <div class="row"><button class="btn primary" id="mimpGo" ${n ? "" : "disabled"}>${on.filter(c => !c.exist).length ? "إنشاء " + CM.n(on.filter(c => !c.exist).length, CM.W.task) + " و" : ""}رصد ${CM.n(n, CM.W.grade)}</button></div></div>`;
   }
   function wireMimp() {
     if (!mimp) return;
@@ -6833,7 +6857,7 @@
       const cl = hs.getCell(i + 1, 1); cl.value = t; cl.alignment = { horizontal: "right", wrapText: true }; cl.font = { name: "Arial", size: i === 0 ? 15 : 12, bold: i === 0, color: { argb: i === 0 ? "FF1D6B58" : "FF15211E" } }; });
     await saveWb(wb, "نموذج الطلبة - " + c.name.replace(/[\\/:*?"<>|]/g, " ") + ".xlsx");
   }
-  function importFile(file) {
+  function importFile(file, ok) {
     if (!file) return;
     const c = course(), fr = new FileReader();
     fr.onload = async ev => {
@@ -6854,11 +6878,12 @@
         const normG = v => { v = String(v ?? "").trim(); const m = { a: "أ", b: "ب", c: "ج", "1": "أ", "2": "ب", "3": "ج", "ا": "أ" }; return m[v.toLowerCase()] || v.slice(0, 10); };
         const list = rows.slice(start).map(r => ({ code: CM.normDigits(r[ci]), name: String(r[ni]).trim(), grp: gi >= 0 ? normG(r[gi]) : "", pin: pi >= 0 ? CM.normDigits(r[pi]).slice(-4) : "" })).filter(r => r.code && r.name);
         if (!list.length) throw { message: "empty_roster" };
+        if (NU && !ok) return nRosterAsk(list, file.name, () => new Promise(done => importFile(file, done)));
         const n = await rpc("replace_roster", { cid: c.id, rows: list, p_file: file.name });
         const gs = [...new Set(list.map(x => x.grp).filter(Boolean))].sort();
         say("roster", "أُضيف " + CM.n(n, CM.W.student) + " من «" + file.name + "»" + (gs.length > 1 ? "، موزّعين على " + gs.map(g => "مجموعة " + g + " (" + list.filter(x => x.grp === g).length + ")").join(" و") : "") + (list.some(x => x.pin) ? "، ومعهم رموز تفعيل" : "") + ".");
       } catch (e) { say("roster", "!" + (e.message === "empty_roster" ? errText(e) : "تعذّرت قراءة الملف. تأكّد من وجود عمود للكود وعمود للاسم. " + errText(e))); }
-      await loadCourse().catch(showErr);
+      await loadCourse().catch(showErr); if (typeof ok === "function") ok();
     };
     fr.readAsArrayBuffer(file);
   }
@@ -6873,7 +6898,7 @@
     const ttChip = t => `<span class="chip s info" title="${esc(t)}">من الجدول</span>`;
     const aud = (D.audit || []).slice(0, 4);
     const nTeam = (c.no_owner ? 0 : 1) + team.length, tmOpen = [...el.querySelectorAll(".sht.on[data-pop],.pop.on[data-pop]")].map(x => x.dataset.pop);
-    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">${CM.n(nTeam, CM.W.member)} لهم صلاحيات في المادة · ${esc(c.name)}</small></div></div>
+    el.innerHTML = `<div class="rg-h"><div class="rg-ht"><h3>فريق المادة</h3><small class="mut">أصحاب الصلاحيات في المادة: <b class="num">${nTeam}</b> · <bdi data-keep dir="auto">${esc(c.name)}</bdi></small></div></div>
       ${msgHtml("team")}
       <div class="cols e tm-cols">
         <div class="card pad0 tm-card"><div class="ch"><h4>القائمون على المادة</h4>${mng && cands.length ? `<button type="button" class="btn sm out" data-open="tmadd">${H.I("plus")}<span>إضافة</span></button>` : ""}</div>
@@ -7055,7 +7080,7 @@
       ${hd ? "" : adminReqHtml()}
       ${hd ? "" : adminInboxHtml()}
       ${hd ? "" : `<section class="panel" data-apane="staff" ${atab === "staff" ? "" : "hidden"}>
-        <div class="panel-h"><div><div class="eyebrow">${CM.n(staff.length, CM.W.account)}</div><h2>المحاضرون والمعيدون</h2></div><button type="button" class="btn sm pri" id="stfAddGo">${H.I("plus")}<span>إضافة حساب</span></button></div>
+        <div class="panel-h"><div><div class="eyebrow">${CM.lang === "en" ? CM.n(staff.length, CM.W.account) : CM.n(staff.length, ["حساب", "حسابان", "حسابات", "حسابًا"])}</div><h2>المحاضرون والمعيدون</h2></div><button type="button" class="btn sm pri" id="stfAddGo">${H.I("plus")}<span>إضافة حساب</span></button></div>
         ${msgHtml("admin")}
         ${tmpPw ? `<div class="card tpw"><div class="eyebrow">كلمة سر مؤقتة لـ${esc(tmpPw.name)} · تظهر هنا مرة واحدة</div>
           <div class="tpw-v mono" dir="ltr">${esc(tmpPw.password)}</div>
@@ -7066,7 +7091,7 @@
         <div class="adm-hd" role="row"><span></span><span role="columnheader">الاسم</span><span role="columnheader">الدور</span><span role="columnheader">المواد</span><span role="columnheader">الحالة</span><span></span></div>
         ${staff.map(u => { const own = courses.filter(c => c.owner_email === u.email && !c.no_owner && !c.archived);
           const o = own.length, co = tasAll.filter(x => x.email === u.email && x.kind === "co" && live(x.course_id)).length, t = tasAll.filter(x => x.email === u.email && x.kind !== "co" && live(x.course_id)).length;
-          const parts = [o && `صاحب ${o} ${o === 1 ? "مادة" : "مواد"}`, co && `محاضر مشارك في ${co}`, t && `معيد في ${t}`].filter(Boolean), s = STS[u.status] || STS.suspended;
+          const parts = [o && (CM.lang === "en" ? `Owner of ${o} ${o === 1 ? "course" : "courses"}` : "صاحب " + CM.n(o, ["مادة", "مادتين", "مواد", "مادة"])), co && `محاضر مشارك في ${co}`, t && `معيد في ${t}`].filter(Boolean), s = STS[u.status] || STS.suspended;
           const tip = [...own.map(c => c.name + " (صاحبها)"), ...tasAll.filter(x => x.email === u.email && live(x.course_id)).map(x => ((courses.find(c => c.id === x.course_id) || {}).name || "") + (x.kind === "co" ? " (محاضر مشارك)" : " (معيد)"))].join("\n");
           return `<div class="adm-r stf-r" role="row" data-q="${esc(((u.name || "") + " " + u.email).toLowerCase())}" data-st="${esc(u.status)}">
             <span class="av s ${H.avc(u.name || u.email)}" aria-hidden="true">${esc(H.ini(u.name || u.email))}</span>
