@@ -71,7 +71,7 @@ function studentFixtures(o = {}) {
 function rpcResult(db, name, args, calls) {
   if (db.student && name in db.student) return db.student[name];
   switch (name) {
-    case "staff_me": return { email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" };
+    case "staff_me": return Object.assign({ email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" }, db.me);
     case "staff_gate": return null;
     case "course_profs": return {};
     case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_push_status":
@@ -106,6 +106,35 @@ function rpcResult(db, name, args, calls) {
     }
     case "update_task": { const t = db.tasks.find(x => x.id === args.tid); if (t) Object.assign(t, { title: args.p_title, details: args.p_details, max_grade: args.p_max, late: args.p_late, grp: args.p_grp }, args.p_due ? { due_at: args.p_due } : {}); return null; }
     case "task_reject": return (args.codes || []).length;
+    // المحاضرة: كل نداء يغيّر البيانات كما يفعل الخادم، حتى ترى الشاشة أثره
+    case "start_session": {
+      if (db.sessions.some(x => x.course_id === args.cid && !x.ended)) return { __error: "session_running" };
+      const n = db.sessions.filter(x => x.course_id === args.cid).length + 1, id = "55555555-5555-4555-8555-" + String(db.sessions.length).padStart(12, "0"), t = Date.now();
+      db.sessions.push({ id, course_id: args.cid, n, grp: args.p_grp || null, allow_makeup: !!args.p_makeup, radius: args.p_radius, lat: args.p_lat, lng: args.p_lng, kind: args.p_kind, started_at: new Date(t).toISOString(), ends_at: new Date(t + args.p_minutes * 6e4).toISOString(), closed_at: null, ended: false, started_by: ME }); return id;
+    }
+    case "close_session": case "end_session": case "reopen_registration": case "reopen_session": {
+      const s = db.sessions.find(x => x.id === args.sid), t = new Date().toISOString();
+      if (name === "close_session") s.closed_at = t; else if (name === "end_session") { s.ended = true; s.closed_at = s.closed_at || t; } else { s.ended = false; s.closed_at = null; s.ends_at = new Date(Date.now() + (args.p_minutes || 720) * 6e4).toISOString(); }
+      return name === "reopen_session" ? { ok: true, retracted: 0 } : null;
+    }
+    case "current_code": case "current_qr": {
+      if (calls.failCode) return { __error: "network down" };
+      const s = db.sessions.find(x => x.id === args.sid), code = name === "current_code"; if (!s || s.ended || s.closed_at) return { open: false };
+      return { open: true, code: calls.code ? calls.code() : "749821", token: "tok" + calls.rpc.length, ms_left: calls.codeLeft || (code ? 28000 : 14000), step_ms: code ? 30000 : 15000, ends_in_ms: Date.parse(s.ends_at) - Date.now() };
+    }
+    case "mark_manual": case "mark_manual_many": case "approve_many": case "approve_attendance": case "cancel_attendance": case "reject_many": case "reject_attendance": {
+      const codes = args.codes || [args.code], add = !/cancel|reject/.test(name);
+      codes.forEach(code => { const i = db.attendance.findIndex(r => r.session_id === args.sid && r.student_code === code); if (i > -1) db.attendance.splice(i, 1);
+        if (add) db.attendance.push({ session_id: args.sid, student_code: code, status: /mark/.test(name) ? "manual" : "present", makeup: false, reason: args.p_reason || "", dist: null, acc: null, device_id: null, at: new Date().toISOString() }); });
+      return codes.length;
+    }
+    case "scan_student": {
+      const code = String(args.p_payload).split(":")[1], e = db.enrollments.find(x => x.student_code === code); if (!e) return { result: "not_ours" };
+      db.attendance.push({ session_id: args.sid, student_code: code, status: "present", via: "scan", makeup: false, reason: "", at: new Date().toISOString() }); return { result: "present", code, name: e.name, grp: e.grp, makeup: false };
+    }
+    case "session_edit": { const s = db.sessions.find(x => x.id === args.sid); s.started_at = args.p_date + s.started_at.slice(10); s.cancelled = args.p_cancel || null; return null; }
+    case "delete_session": db.sessions.splice(db.sessions.findIndex(x => x.id === args.sid), 1); return null;
+    case "session_add_off": db.sessions.push({ id: "66666666-6666-4666-8666-666666666666", course_id: args.cid, n: db.sessions.length + 1, grp: args.p_grp || null, started_at: args.p_date + "T09:00:00Z", ends_at: args.p_date + "T09:00:00Z", closed_at: args.p_date + "T09:00:00Z", ended: true, cancelled: args.p_reason, started_by: ME }); return null;
     default: return null;
   }
 }

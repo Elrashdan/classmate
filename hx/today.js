@@ -73,6 +73,7 @@
     busy = false; HXD.draw();
   }
   HXD.stale = () => { liveAt = 0; };
+  HXD.running = () => (live || []).filter(s => !s.ended).map(s => String(s.course_id));
   HXD.mount = ctx => {
     C = ctx; const r = root(); if (!r) return; HXT.hook = HXD.draw; HXD.draw(); HXT.need(); loadLive();
     clearInterval(tm); tm = setInterval(() => { const x = root(); if (!x || !x.isConnected) return clearInterval(tm); if (document.hidden || !x.offsetParent) return; (live || []).forEach(s => { const b = x.querySelector(`[data-left="${CSS.escape(String(s.id))}"]`), t = left(s); if (b && t) b.textContent = t; else if (b && !b.querySelector("i")) HXD.draw(); }); if ((live || []).length ? Date.now() - liveAt > 15000 : Date.now() - liveAt > 60000) loadLive(); }, 1000);

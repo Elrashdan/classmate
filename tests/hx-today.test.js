@@ -68,7 +68,7 @@ for (const [size, vp] of [...Object.entries(SIZES), ["small", { width: 320, heig
   try {
     const c = s.page.locator(".hxd-l.live"); await c.waitFor(); await s.page.waitForFunction(() => /4\s*\/\s*12/.test(document.querySelector(".hxd-l.live").innerText));
     for (const x of await s.page.locator("#hxd section:visible, #hxd button:visible").all()) { const b = await x.boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= vp.width, JSON.stringify(b)); }
-    assert.match(await c.innerText(), /محاضرة جارية الآن[\s\S]*\d\d?:\d\d/); await c.locator("button").click(); await s.page.waitForFunction(() => /المحاضرة/.test(document.querySelector(".top .ttl").innerText));
+    assert.match(await c.innerText(), /محاضرة جارية الآن[\s\S]*\d\d?:\d\d/); await c.locator("button").click(); await s.page.waitForSelector("#hxl .hxl-n");
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -77,7 +77,7 @@ test("with nothing running, the next lecture of the timetable is offered and Sta
   const s = await home(SIZES.phone, { tweak: db => { db.tt = tt; } });
   try {
     const c = s.page.locator(".hxd-l.next"); await s.page.waitForFunction(() => /B-204/.test((document.querySelector(".hxd-l.next") || {}).innerText || "")); assert.match(await c.innerText(), /غدًا[\s\S]*تاريخ الأثاث/);
-    await c.locator("button").click(); await s.page.waitForFunction(() => /تاريخ الأثاث/.test((document.querySelector(".chd") || {}).innerText || "")); assert.deepEqual(s.errors, []);
+    await c.locator("button").click(); await s.page.waitForFunction(() => /تاريخ الأثاث/.test((document.querySelector(".hxl-st [data-course]") || {}).innerText || "")); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("grades that are ready are released from Today, and the row leaves only after the server agrees", async () => {
@@ -126,8 +126,8 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Courses uses the 
     await s.page.locator('.nu-list [data-sgo="courses"]').click(); await s.page.waitForSelector(".crs"); const n = await s.page.locator(".crs:visible").count();
     await s.page.locator("[data-cfilter]:visible").click(); const d = s.page.locator("dialog.hxc[open]"); await d.locator('[data-fd="lvl"]').click(); await d.locator("[data-lvl]", { hasText: "الأول" }).click();
     await s.page.waitForFunction(() => [...document.querySelectorAll(".crs")].filter(x => x.offsetParent).length === 1); assert.ok(n > 1);
-    await d.locator("[data-cid]", { hasText: "رسم معماري" }).click(); await d.waitFor({ state: "detached" }); await s.page.waitForFunction(() => /رسم معماري/.test((document.querySelector(".chd") || {}).innerText || ""));
-    await s.page.locator('[data-chg]:visible').first().click(); await d.waitFor(); await d.locator("[data-cid]", { hasText: "تاريخ الأثاث" }).first().click(); await s.page.waitForFunction(() => /تاريخ الأثاث/.test(document.querySelector(".chd").innerText));
+    await d.locator("[data-cid]", { hasText: "رسم معماري" }).click(); await d.waitFor({ state: "detached" }); await s.page.waitForFunction(() => /رسم معماري/.test((document.querySelector(".top .ttl") || {}).innerText || ""));
+    await s.page.locator('[data-chg]:visible').first().click(); await d.waitFor(); await d.locator("[data-cid]", { hasText: "تاريخ الأثاث" }).first().click(); await s.page.waitForFunction(() => /تاريخ الأثاث/.test(document.querySelector(".top .ttl").innerText));
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });

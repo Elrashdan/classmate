@@ -19,13 +19,16 @@ test("the checker itself finds a dead and a covered button", async () => {
   } finally { await ctx.close(); }
 });
 
+// «ابدأ محاضرة» نافذة فوق الشاشة المفتوحة: تُغلق، ثم تُفتح شاشة المحاضرة نفسها
+const enter = async (p, g) => { await p.locator(`.nu-list [data-sgo="${g}"]`).click(); if (g !== "live") return; await p.waitForSelector(".nu-dlg.hxl-st"); await p.keyboard.press("Escape"); await p.waitForSelector(".nu-dlg", { state: "detached" });
+  await p.evaluate(() => { const st = { v: "course", t: "live", sv: "live" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); }); await p.waitForSelector("#hxl"); };
 const STAFF = { home: "home", assignments: "tasks", start: "live", courses: "courses", timetable: "tt" };
 for (const [size, viewport] of Object.entries(SIZES)) {
   test(`staff frame · ${size}: every button answers`, async () => {
     const s = await open(env, "staff.html?ui=new", { viewport });
     try {
       for (const [name, g] of Object.entries(STAFF)) {
-        const screen = async p => { await p.goto(env.srv.url + "/staff.html?ui=new"); await staffReady(p); await p.locator(`.nu-list [data-sgo="${g}"]`).click(); await p.waitForTimeout(350); };
+        const screen = async p => { await p.goto(env.srv.url + "/staff.html?ui=new"); await staffReady(p); await enter(p, g); await p.waitForTimeout(350); };
         const r = await pressAll(s.page, { screen, within: FRAME, calls: s.calls, errors: s.errors });
         assert.deepEqual([r.dead, r.covered, r.errors, r.noisy], [[], [], [], false], name); assert.ok(r.pressed > 5);
       }
@@ -49,7 +52,7 @@ for (const lang of ["ar", "en"]) test(`no sideways overflow at 320 px with a ver
     const m = document.querySelector("#hdMain"); return { page: document.documentElement.scrollWidth - W, main: m.scrollWidth - m.clientWidth, cut };
   });
   const a = await open(env, `staff.html?ui=new&lang=${lang}`, { viewport, longNames: true });
-  try { await staffReady(a.page); for (const g of Object.values(STAFF)) { await a.page.locator(`.nu-list [data-sgo="${g}"]`).click(); await a.page.waitForTimeout(400); assert.deepEqual(await bad(a.page), { page: 0, main: 0, cut: [] }, g); } } finally { await a.close(); }
+  try { await staffReady(a.page); for (const g of Object.values(STAFF)) { await enter(a.page, g); await a.page.waitForTimeout(400); assert.deepEqual(await bad(a.page), { page: 0, main: 0, cut: [] }, g); } } finally { await a.close(); }
   const b = await open(env, `index.html?ui=new&lang=${lang}`, { viewport, loggedIn: false, student: { longNames: true } });
   try { await studentReady(b.page); for (const g of ["home", "tasks", "abs", "grades"]) { await b.page.locator(`.nu-list [data-stab="${g}"]`).click(); await b.page.waitForTimeout(300); assert.deepEqual(await bad(b.page), { page: 0, main: 0, cut: [] }, g); } } finally { await b.close(); }
 });

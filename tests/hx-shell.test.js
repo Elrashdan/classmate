@@ -25,8 +25,7 @@ for (const [size, vp] of Object.entries(SIZES)) {
         assert.match(await current(s.page), /التكليفات/, `from ${st.v}`);
         await go(s.page, st); await s.page.waitForTimeout(350);
         await item(s.page, "ابدأ").click();
-        await s.page.waitForFunction(() => { const p = document.querySelector("#sessionArea"); return p && p.offsetParent && /ابدأ المحاضرة/.test(p.textContent); });
-        assert.match(await current(s.page), /ابدأ/);
+        await s.page.waitForSelector(".nu-dlg.hxl-st [data-g]"); await s.page.keyboard.press("Escape"); await s.page.waitForSelector(".nu-dlg", { state: "detached" });
       }
       assert.deepEqual(s.errors, []);
     } finally { await s.close(); }
@@ -59,7 +58,7 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
     const tap = async name => { await go(s.page, { v: "courses" }); await s.page.waitForTimeout(350); await s.page.locator(".nu-fab > button").click(); await s.page.locator(".nu-fab a", { hasText: name }).click(); };
     await tap("تكليف جديد"); await s.page.waitForSelector(".hxf [data-k=title]");
     await s.page.locator(".hxf [data-close]").click(); await s.page.waitForTimeout(300);
-    await tap("ابدأ محاضرة"); await s.page.waitForFunction(() => { const p = document.querySelector("#sessionArea"); return p && p.offsetParent && /ابدأ المحاضرة/.test(p.textContent); });
+    await tap("ابدأ محاضرة"); await s.page.waitForSelector(".nu-dlg.hxl-st [data-g]"); await s.page.keyboard.press("Escape"); await s.page.waitForSelector(".nu-dlg", { state: "detached" });
     await tap("طلبات الطلبة"); await s.page.waitForSelector(".hxr .hxr-b"); await s.page.locator(".hxr-h [data-x]").click(); await s.page.waitForTimeout(300);
     await tap("اسأل حاضر"); await s.page.waitForSelector(".nu-hader[open]");
     assert.deepEqual(s.errors, []);
@@ -260,11 +259,10 @@ for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(Object.
     assert.ok(m.r.l >= -1 && m.r.t >= 0 && m.b.r <= m.W && m.b.b <= m.H && m.b.t >= 0, "all on the screen " + JSON.stringify(m)); if (size !== "phone") assert.ok(m.b.l > m.r.c, "words beside him");
   } finally { await s.close(); }
 });
-for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the lecture and help screens too`, async () => {
+for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the help screen too`, async () => {
   const s = await staff(SIZES.phone, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
   const left = async (img, txt) => { await s.page.waitForSelector(img); const [a, b] = await s.page.evaluate(q => q.map(x => { const r = [...document.querySelectorAll(x)].find(e => e.offsetParent).getBoundingClientRect(); return { c: (r.left + r.right) / 2, h: r.height }; }), [img, txt]); assert.ok(a.c < b.c, img + " is on the left"); assert.ok(a.h >= 130, img + " height " + a.h); };
   try {
-    await s.page.evaluate(() => document.querySelector('[data-sgo="live"]').click()); await s.page.waitForTimeout(700); await left(".lv-rb", ".lvh-t");
     await s.page.evaluate(() => document.querySelector("#goHelp").click()); await left(".hc-rb", ".hc-bub");
   } finally { await s.close(); }
 });
