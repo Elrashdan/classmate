@@ -63,8 +63,8 @@
     HXT.draw();
   }
   const bar = r => { const base = r.mode === "submit" ? r.submitted : r.n; return `<span class="hxt-bar" role="img" aria-label="${r.graded} / ${base}"><i style="width:${base ? Math.min(100, Math.round(r.graded / base * 100)) : 0}%"></i></span>`; };
-  const row = (r, own) => `<button type="button" class="hxt-row${!own && wide() && S.sel === r.id ? " on" : ""}" ${own ? "data-tk" : "data-row"}="${r.id}" ${!own && wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${own ? (r.grp ? "مجموعة " + esc(r.grp) : "كل المجموعات") : esc(course(r.cid).name) + (r.grp ? " · مجموعة " + esc(r.grp) : "")}</small>${bdg(...ST[r.state])}</span><b data-keep dir="auto">${esc(r.title)}</b>
-      <span class="hxt-r1"><small class="num">${r.mode === "submit" ? `سلّم ${r.submitted} من ${r.n} · ` : ""}صُحّح ${r.graded}${r.mode === "submit" ? "" : " من " + r.n}</small><small>${esc(when(r.due))}</small></span>${bar(r)}
+  const row = (r, own) => `<button type="button" class="hxt-row${!own && wide() && S.sel === r.id ? " on" : ""}" ${own ? "data-tk" : "data-row"}="${r.id}" ${!own && wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${own ? (r.grp ? "مجموعة " + esc(r.grp) : "كل المجموعات") : esc(course(r.cid).name) + (r.grp ? " • مجموعة " + esc(r.grp) : "")}</small>${bdg(...ST[r.state])}</span><b data-keep dir="auto">${esc(r.title)}</b>
+      <span class="hxt-r1"><small class="num">${r.mode === "submit" ? `سلّم ${r.submitted} من ${r.n} • ` : ""}صُحّح ${r.graded}${r.mode === "submit" ? "" : " من " + r.n}</small><small>${esc(when(r.due))}</small></span>${bar(r)}
       <span class="hxt-r2"><i class="nu-bdg">${kind(r)}</i>${r.appeals ? bdg(CM.n(r.appeals, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]), "bad") : ""}${r.petitions ? bdg(CM.n(r.petitions, ["التماس", "التماسان", "التماسات", "التماسًا"]), "warn") : ""}</span></button>`;
   // أزرار التكليف: عمل أول واحد (لايم)، وثانٍ بجانبه، والباقي مجموع في ⋮ تحت عناوينه. o: {can, own}
   const deeds = (r, { can, own }) => { const g = can && r.mode === "submit" && r.submitted && ["data-grade", "assignment", "صحّح التسليمات"], v = can && ["data-voice", "mic", "رصد بالصوت"], a = own && r.state !== "published" && ["data-rel", "campaign", "أعلن الدرجات"];
@@ -150,9 +150,9 @@
       was = wide(); const cur = was || HXT.dirty() ? all.find(r => r.id === S.sel) : null;
       CM.html(el, `<div class="hxt-top"><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>
         <div class="hxt-go"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><button type="button" class="nu-b" data-reqs>${HX.icon("gavel")}<span>${L2("الطلبات", "Requests")}${ap ? ` (${ap})` : ""}</span></button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">${HX.icon("add")}<span>تكليف جديد</span></button>` : ""}</div></div>
-        <div class="hxt-side"><p class="hxt-smart"><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح · ${n("ready")} للإعلان</small></p>
-        <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && all.length ? pane(cur) : ""}`);
-      el.classList.toggle("two", !!(wide() && all.length)); if (cur) detail(cur);
+        <div class="hxt-side"><p class="hxt-smart"><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح • ${n("ready")} للإعلان</small></p>
+        <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && cur ? pane(cur) : ""}`);
+      el.classList.toggle("two", !!(wide() && cur)); if (cur) detail(cur);
       const l = el.querySelector(".hxt-list"), t2 = el.querySelector(".hxt-tb"); if (l) l.scrollTop = y; if (t2) t2.scrollTop = ty;
       if (fc) { const i = el.querySelector(`.hxt-g[data-code="${CSS.escape(fc)}"]`); if (i) { i.focus({ preventScroll: true }); } }
     }

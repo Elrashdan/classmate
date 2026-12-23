@@ -34,7 +34,7 @@
     const cal = HX.calendar({ value: v, min: F.t && v && v < new Date() ? v : new Date(), past: !o.time, lectures: lec, onPick: d => { const b = base(); set(at(d, b.getHours(), b.getMinutes())); } });
     const top = document.createElement("div"), bot = document.createElement("div"); top.className = "hxf-pre"; bot.className = "hxf-time"; if (o.presets) el.append(top); el.append(cal); if (o.time) el.append(bot);
     const next = lec.filter(d => ymd(d) > ymd(new Date())).sort((a, b) => a - b), last = lec.filter(d => ymd(d) < ymd(new Date())).sort((a, b) => b - a)[0], bef = next.map(d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)).map((d, i) => [d, next[i]]).find(x => ymd(x[0]) > ymd(plus(1)));
-    const pre = o.time ? [["اليوم", plus(0)], ["غدًا", plus(1)], ["بعد أسبوع", plus(7)], ...(bef ? [[L2("قبل محاضرة ", "Before ") + wT(bef[1]) + L2("", "'s lecture"), bef[0]]] : [])] : [["اليوم", plus(0)], ...(last ? [["آخر محاضرة", last]] : []), ...(next[0] ? [["المحاضرة القادمة", next[0]]] : [])];
+    const pre = o.time ? [["اليوم", plus(0)], ["غدًا", plus(1)], ["بعد أسبوع", plus(7)], ...(bef ? [[L2("قبل محاضرة ", "Before ") + wT(bef[1]) + L2("", "'s lecture"), bef[0]]] : [])] : [["اليوم", plus(0)], ...(last ? [["آخر محاضرة", last]] : []), ...(next[0] ? [[L2("القادمة", "Next lecture"), next[0]]] : [])];
     const draw = () => {
       CM.html(top, pre.map(([t, d], i) => `<button type="button" data-pre="${i}" aria-pressed="${!!v && ymd(v) === ymd(d)}"><b>${esc(t)}</b><small>${dT(d)}</small></button>`).join(""));
       const b = base(), hm = p2(b.getHours()) + ":" + p2(b.getMinutes());

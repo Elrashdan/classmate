@@ -120,7 +120,7 @@
     const teamLines = same ? (s.team[0] ? [s.team[0].staff.map(p => esc(p.n)).join(CM.sep)] : []) : s.team.filter(t => t.staff.length).map(t => `<b>مجموعة ${esc(gName(t.g))}</b> ${t.staff.map(p => esc(p.n)).join(CM.sep)}`);
     return `<button class="tt-s ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}" style="grid-column:${s.p_from} / span ${s.p_to - s.p_from + 1}">
       <b>${esc(s.title)}</b>
-      <span class="tt-meta">${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).sort().join("، ")}` : `${CM.n(gs.length, CM.W.group)}`}${rooms.length ? ` · <i class="tt-room">${esc(rooms.join(" / "))}</i>` : ""}</span>
+      <span class="tt-meta">${s.groups && s.groups.length ? `${s.groups.length > 1 ? "المجموعات" : "المجموعة"} ${s.groups.map(gName).sort().join("، ")}` : `${CM.n(gs.length, CM.W.group)}`}${rooms.length ? ` · <i class="tt-room">${esc(rooms.join(" / "))}</i>` : ""}</span>
       ${compact ? "" : teamLines.length ? `<span class="tt-team">${teamLines.map(l => `<span>${l.replace(/^(?!<b>)/, "")}</span>`).join("")}</span>` : `<span class="tt-team muted">بدون فريق بعد</span>`}
     </button>`;
   }
@@ -178,7 +178,7 @@
     return `<button class="tt-pc ${cf[s.id] ? "cf" : ""} ${hit === false ? "dim" : hit ? "hit" : ""}" data-tts="${s.id}">
       <span class="tt-pc-h"><span class="tt-pc-lv">${esc(cohortName(c))}</span><span class="tt-pc-e">${rooms.length ? `<span class="tt-room">${esc(rooms.join(" / "))}</span>` : ""}${cf[s.id] ? `<span class="tt-pc-w">${HI("warn")}تعارض</span>` : ""}</span></span>
       <b class="tt-pc-t">${esc(s.title)}</b>
-      <span class="tt-pc-m"><span>${pTime(tt, s.p_from, s.p_to)}${span > 1 ? ` · ${CM.n(span, CM.W.period)}` : ""}</span><span>${s.groups && s.groups.length ? `المجموعات ${s.groups.map(gName).join("، ")}` : `كل المجموعات (${ar(gs.length)})`}</span></span>
+      <span class="tt-pc-m"><span>${pTime(tt, s.p_from, s.p_to)}${span > 1 ? ` · ${CM.n(span, CM.W.period)}` : ""}</span><span>${s.groups && s.groups.length ? `${s.groups.length > 1 ? "المجموعات" : "المجموعة"} ${s.groups.map(gName).join("، ")}` : `كل المجموعات (${ar(gs.length)})`}</span></span>
       ${team.length ? `<span class="tt-pc-tm">${team.map(l => `<span>${l}</span>`).join("")}</span>` : `<span class="tt-pc-tm muted">بدون فريق بعد</span>`}
     </button>${rest.length ? `<button class="tt-add3" data-tta="${c.id}|${s.day}|${s.p_from}|${s.p_to}|${rest.join(",")}">${HI("plus")}مادة لباقي المجموعات في نفس الوقت</button>` : ""}`;
   }
@@ -302,7 +302,7 @@
       <div class="hc-h"><b>${e.id ? "تعديل مادة" : "مادة جديدة"} · ${esc(cohortName(c))}</b><button class="btn sm ghost icon" id="tseX" aria-label="إغلاق">✕</button></div>
       <div class="hc-b tt-ed">
         ${issues.length ? `<div class="msg warn small">⚠ تعارض: ${issues.map(esc).join(" · ")}</div>` : ""}
-        <label class="f"><span>المادة</span><select id="tseC"><option value="">— مادة غير مسجلة في حاضرو (اكتب اسمها) —</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+        <label class="f"><span>المادة</span><select id="tseC"><option value="">مادة غير مسجلة في حاضرو (اكتب اسمها)</option>${crs.map(x => `<option value="${x.id}" ${e.course_id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
         ${!e.course_id ? `<label class="f"><span>اسم المادة</span><input id="tseT" value="${esc(e.title)}" placeholder="مثلًا: تصميم 3"></label>` : `<p class="small muted">المادة مرتبطة بـ حاضرو، لذلك تظهر في جدول كل طالب مسجّل فيها مع فريق مجموعته ومكانها.</p>`}
         <div class="f"><span>اليوم</span><div class="cchips">${tt.days.map(d => `<button type="button" class="cchip" aria-pressed="${e.day === d}" data-sed="${d}" ${(c.off_days || []).includes(d) ? "disabled title='إجازة الفرقة'" : ""}>${DAY[d]}</button>`).join("")}</div></div>
         <div class="split-f">

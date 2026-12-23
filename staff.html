@@ -206,7 +206,7 @@
     ], { doneText: "تسجيل الدخول" }).then(() => { const e = $("#lgEmail"); if (e) e.focus(); }); }
     if (st === "req" || st === "reqst") return renderRequest();
     const NG = window.HXIN, LL = (a, e) => CM.lang === "en" ? e : a;
-    CM.html(app, `${NG ? HXIN.open({ who: "staff", dark: 1, pose: st === "pass" ? "wave" : "think", anim: st === "pass", chip: LL("حاضر", "Hader"), title: st === "pass" ? LL("أهلًا بك في يوم دراسي منظّم!", "Welcome to an organised teaching day!") : st === "code" ? LL("راجِع بريدك", "Check your email") : LL("كلمة سر آمنة", "A safe password"), sub: st === "pass" ? LL("سجّل دخولك إلى محاضرات اليوم والتصحيح وكشوف الحضور والإنذارات.", "Sign in to today's lectures, grading, attendance and warnings.") : LL("8 خانات على الأقل، ولا تشاركها مع أحد.", "At least 8 characters, and never share it.") }) : ""}<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">دخول أعضاء هيئة التدريس والمعيدين</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
+    CM.html(app, `${NG ? HXIN.open({ who: "staff", dark: 1, pose: st === "pass" ? "wave" : "think", anim: st === "pass", chip: LL("حاضر", "Hader"), title: st === "pass" ? LL("تسجيل الدخول", "Sign in") : st === "code" ? LL("راجِع بريدك", "Check your email") : LL("كلمة سر آمنة", "A safe password"), sub: st === "pass" ? LL("محاضرات اليوم، والتصحيح، وكشوف الحضور والإنذارات.", "Today's lectures, grading, attendance and warnings.") : LL("8 خانات على الأقل، ولا تشاركها مع أحد.", "At least 8 characters, and never share it.") }) : ""}<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">دخول أعضاء هيئة التدريس والمعيدين</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
       <div class="hd-authart">${st === "pass" ? CM.mascot("wave") : st === "code" ? CM.illus("notify") : CM.illus("password")}<h2>${st === "pass" ? "مرحبًا بعودتك" : st === "code" ? "تأكيد البريد" : "كلمة السر"}</h2><p>أعضاء هيئة التدريس والمعيدون</p></div>
       <section class="panel auth-panel">
       ${st === "pass" ? `
@@ -399,7 +399,7 @@
   function catOptions(list, sel) {
     const groups = new Map();
     list.forEach(e => { const g = catGroup(e); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
-    return `<option value="">— اختر مقررًا —</option>` + [...groups].map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(e => { const i = CAT.indexOf(e); return `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(catLabel(e))}</option>`; }).join("")}</optgroup>`).join("");
+    return `<option value="">اختر مقررًا</option>` + [...groups].map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(e => { const i = CAT.indexOf(e); return `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(catLabel(e))}</option>`; }).join("")}</optgroup>`).join("");
   }
   // المقررات المناسبة لمادة بحسب مستواها وشعبتها وفصلها
   function catFor(c) {
@@ -850,7 +850,7 @@
   function ncRefresh() {
     const sel = $("#ncCat"); if (!sel) return;
     const prog = $("#ncProg").value, term = +$("#ncTerm").value, list = catPick(prog, term);
-    sel.innerHTML = catOptions(list).replace("— اختر مقررًا —", list.length ? "— اختر المادة —" : "لا توجد مقررات في اللائحة لهذا الفصل") + `<option value="manual">مادة غير موجودة في اللائحة…</option>`;
+    sel.innerHTML = catOptions(list).replace("اختر مقررًا", list.length ? "اختر المادة" : "لا توجد مقررات في اللائحة لهذا الفصل") + `<option value="manual">مادة غير موجودة في اللائحة…</option>`;
     ncManual = false; ncChose();
   }
   function ncChose() {
@@ -1983,8 +1983,8 @@
     const gs = D && D.cid === c.id ? groupsOf().length : 0, n = D && D.cid === c.id ? D.enroll.length : null;
     const meta = [cCode(c) ? `<bdi dir="ltr">${esc(cCode(c))}</bdi>` : "", n == null ? "" : CM.n(n, CM.W.student), gs > 1 ? CM.n(gs, ["مجموعة", "مجموعتان", "مجموعات", "مجموعة"]) : "", esc(TERMS[c.term] ? TERMS[c.term].replace("الفصل الدراسي ", "الفصل ") : ""), c.archived ? "مؤرشفة" : ""].filter(Boolean).map(x=>`<span class="chd-mc">${x}</span>`).join("");
     const ci = Math.max(0, courses.findIndex(x => x.id === c.id));
-    if (NU && nTop() && ["students", "report", "team"].includes(ctab)) return "";
-    const lv = liveMode(); if (NU && (!nTop() || ctab === "live") && !retV && !tkSel) return lv ? "" : `<div class="chd hxl-tb"><nav class="tabs ctb" role="tablist" aria-label="أقسام المادة">${CT2.map(([k, l, ic]) => `<a href="#" role="tab" data-ct="${k}" class="${ctab === k ? "on" : ""}" aria-selected="${ctab === k}" aria-controls="pane-${k}">${H.I(ic)}${l}<i data-tbx="${k}"></i></a>`).join("")}</nav></div>`;
+    if (NU && (nTop() && ctab !== "live" || tkStu && ctab === "tasks")) return "";
+    const lv = liveMode(); if (NU) return lv ? "" : `<div class="chd hxl-tb"><nav class="tabs ctb" role="tablist" aria-label="أقسام المادة">${CT2.map(([k, l, ic]) => `<a href="#" role="tab" data-ct="${k}" class="${ctab === k ? "on" : ""}" aria-selected="${ctab === k}" aria-controls="pane-${k}">${H.I(ic)}${l}<i data-tbx="${k}"></i></a>`).join("")}</nav></div>`;
     return `<div class="chd${lv ? " lv" : ""}"><div class="chd-t"><span class="ico ${CCOL[ci % 4]}">${H.I("book")}</span><div style="flex:1;min-width:0">${lv ? `<small class="chd-k">المادة</small>` : ""}${courses.length > 1 && !lv ? `<button type="button" class="chd-name" ${NU ? "data-chg" : `data-open="cpick"`} aria-haspopup="dialog"><b>${esc(c.name)}</b>${H.I("chevd")}</button>` : `<b>${esc(c.name)}</b>`}<small class="chd-meta">${meta}</small></div>${courses.length > 1 ? `<button type="button" class="btn sm out dd" ${NU ? "data-chg" : `data-open="cpick"`} aria-haspopup="dialog"><span${lv ? "" : ' class="hide-ph"'}>${lv ? "تغيير" : "تغيير المادة"}</span>${H.I("chevd")}</button>` : ""}</div>
       ${lv ? "" : `<nav class="tabs ctb" role="tablist" aria-label="أقسام المادة">${CT2.map(([k, l, ic]) => `<a href="#" role="tab" data-ct="${k}" class="${ctab === k ? "on" : ""}" aria-selected="${ctab === k}" aria-controls="pane-${k}">${H.I(ic)}${l}<i data-tbx="${k}"></i></a>`).join("")}</nav>`}</div>`;
   }
@@ -3322,7 +3322,7 @@
       : `الغياب القادم سيصل بك إلى «${CM.WARN[l + 1].t}».`;
     return `أهلًا ${nm}،\nبخصوص مادة «${c.name}»: غيابك وصل ${CM.times(x.ab)}${x.ms.length ? " (المحاضرات: " + x.ms.join("، ") + ")" : ""}، وحالتك الآن «${CM.WARN[l].t}».\n${nxt}\nيمكنك مراجعة غيابك من صفحتك على حاضرو:\n${location.href.replace(/staff\.html.*$/, "")}`;
   }
-  const lvlGroupMsg = (c, l, rows) => `${l === 0 ? "الطلبة المنتظمون" : "تنبيه بخصوص الغياب"} في مادة «${c.name}»\n${CM.WARN[l].t} (${rows.length}):\n` + rows.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""}${x.ab ? " — غياب " + x.ab : ""}`).join("\n") + (l ? "\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحته على حاضرو." : "");
+  const lvlGroupMsg = (c, l, rows) => `${l === 0 ? "الطلبة المنتظمون" : "تنبيه بخصوص الغياب"} في مادة «${c.name}»\n${CM.WARN[l].t} (${rows.length}):\n` + rows.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""}${x.ab ? "، غياب " + x.ab : ""}`).join("\n") + (l ? "\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحته على حاضرو." : "");
   const waGo = t => { window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); };
   let lvlQ = "", lvlCur = null;
   /* b259: قائمة طلبة الحالة نافذة من التصميم: لوح سفلي على الموبايل ونافذة عائمة على التابلت والكمبيوتر */
@@ -3358,13 +3358,13 @@
   }
   function warnAnnounceText(c, p) {
     const by = [4, 3, 2, 1].map(l => [l, p.filter(x => x.l === l)]).filter(([, a]) => a.length);
-    return `تنبيه بخصوص الغياب في مادة «${c.name}»\n` + by.map(([l, a]) => `\n${CM.WARN[l].t}:\n` + a.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""} — غياب ${x.ab}`).join("\n")).join("\n")
+    return `تنبيه بخصوص الغياب في مادة «${c.name}»\n` + by.map(([l, a]) => `\n${CM.WARN[l].t}:\n` + a.map(x => `- ${x.e.student_code} ${x.e.name}${x.e.grp ? " (مجموعة " + x.e.grp + ")" : ""}، غياب ${x.ab}`).join("\n")).join("\n")
       + `\n\nيرجى الالتزام بالحضور. يمكن لكل طالب مراجعة غيابه من صفحته على حاضرو.`;
   }
   async function warnSheet(c, p, pdf) {
     await loadExcelJS();
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("الإنذارات", { views: [{ rightToLeft: true }] });
-    ws.addRow([`طلبة وصلوا إلى إنذار غياب — ${c.name}`]); ws.getRow(1).font = { bold: true, size: 14 };
+    ws.addRow([`طلبة وصلوا إلى إنذار غياب: ${c.name}`]); ws.getRow(1).font = { bold: true, size: 14 };
     ws.addRow([`حتى ${new Date().toLocaleDateString("ar-EG-u-nu-latn")}`]); ws.addRow([]);
     ws.addRow(["م", "الكود", "الاسم", "المجموعة", "مرات الغياب", "الحالة", "توقيع الطالب"]); ws.getRow(4).font = { bold: true };
     p.forEach((x, i) => ws.addRow([i + 1, isNaN(+x.e.student_code) ? x.e.student_code : +x.e.student_code, x.e.name, x.e.grp || "—", x.ab, CM.WARN[x.l].t, ""]));
@@ -3694,7 +3694,7 @@
   }
   function bylawLine(c) {
     if (!c.cw_max && !c.exam_max && !c.bylaw_code) return `<div class="msg warn small">لم تُربط المادة بمقرر في اللائحة بعد، فلن يظهر في كشف الدرجات عمود «الأعمال الفصلية» محوَّلًا إلى نهايتها العظمى.${isOwner(c) ? ` اربطها من تبويب «الفريق» ← «مقرر اللائحة».` : ""}</div>`;
-    return `<div class="ts-r byl-r"><span class="ts-i">${ICO('<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h6M8 11h6"/>')}</span><span class="ts-t"><b>مقرر اللائحة <bdi class="num">${esc(c.bylaw_code || "—")}</bdi></b><small>المجموع ${(c.cw_max || 0) + (c.exam_max || 0)} · أعمال فصلية ${c.cw_max ?? "—"} · الامتحان ${c.exam_max || "—"}</small></span></div>`;
+    return `<div class="ts-r byl-r"><span class="ts-i">${ICO('<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h6M8 11h6"/>')}</span><span class="ts-t"><b>مقرر اللائحة${c.bylaw_code ? ` <bdi class="num">${esc(c.bylaw_code)}</bdi>` : ""}</b><small>${[`المجموع ${(c.cw_max || 0) + (c.exam_max || 0)}`, c.cw_max != null ? `أعمال فصلية ${c.cw_max}` : "", c.exam_max ? `الامتحان ${c.exam_max}` : ""].filter(Boolean).join(" · ")}</small></span></div>`;
   }
   // بطاقة إعدادات التصحيح: اللائحة والميدترم في بطاقة واحدة بصفين
   function tkSetCard(c) {
@@ -3908,7 +3908,7 @@
       `<div class="tk-vw-b"><div class="dd-h">طريقة العرض</div><div class="seg tk-lay" role="group" aria-label="طريقة العرض">${[["cards", "البطاقات", "grid"], ["sheet", "كشف الدرجات", "list"]].map(([k, l, i]) => `<button type="button" class="${tkLay === k ? "on" : ""}" data-tklay="${k}" aria-pressed="${tkLay === k}">${H.I(i)}${l}</button>`).join("")}</div>
       <div class="dd-h">ترتيب التكليفات</div><div class="tk-opts" role="radiogroup" aria-label="ترتيب التكليفات">${TKSORT.map(([k, l]) => `<button type="button" class="dd-i tk-opt${tkSort === k ? " on" : ""}" role="radio" aria-checked="${tkSort === k}" data-tksort="${k}"><span>${l}</span>${ck}</button>`).join("")}</div>
       ${showG ? `<div class="dd-h">المجموعة</div><div class="seg tk-grpf" role="group" aria-label="عرض تكليفات مجموعة">${[["all", "الكل"], ...gs.map(x => [x, "مجموعة " + x])].map(([k, l]) => `<button type="button" class="${g === k ? "on" : ""}" data-tkgrp="${esc(k)}" aria-pressed="${g === k}">${esc(l)}</button>`).join("")}</div>
-      ${g === "all" ? `<label class="tk-sw"><span>تقسيم القائمة حسب المجموعة</span><input type="checkbox" class="tgl" role="switch" id="tkSplit" ${tkSplit ? "checked" : ""}></label>` : ""}` : ""}</div>`], { end: true, cls: "tk-vw", title: n ? `العرض والترتيب — ${n} من الاختيارات مفعّلة (ترتيب أو مجموعة غير الافتراضي)` : "العرض والترتيب" });
+      ${g === "all" ? `<label class="tk-sw"><span>تقسيم القائمة حسب المجموعة</span><input type="checkbox" class="tgl" role="switch" id="tkSplit" ${tkSplit ? "checked" : ""}></label>` : ""}` : ""}</div>`], { end: true, cls: "tk-vw", title: n ? `العرض والترتيب: ${n} من الاختيارات مفعّلة (ترتيب أو مجموعة غير الافتراضي)` : "العرض والترتيب" });
   };
   let tkFind = "";
   const tkStuHitsHtml = () => { const q = normAr(tkFind); if (!q) return "";
@@ -4119,7 +4119,7 @@
     const ST = { ok: "ok", late: "warn", none: "bad", wait: "none" };
     el.innerHTML = `<div class="panel-h"><div><button class="btn tk-back" id="stuBack">${ICO('<path d="M9 5l7 7-7 7"/>')} رجوع لكل التكليفات</button></div></div>
       <div class="stu-head"><div class="stu-av" aria-hidden="true">${esc((e.name || "?").trim().charAt(0))}</div>
-        <div class="stu-id"><div class="eyebrow">ملف الطالب في التكليفات · ${esc(c.name)}</div><h2>${esc(e.name)}</h2><div class="small muted"><span class="mono">${esc(code)}</span>${e.grp ? " · مجموعة " + esc(e.grp) : ""}</div></div>
+        <div class="stu-id"><div class="eyebrow">${NU ? "تكليفات الطالب" : `ملف الطالب في التكليفات · ${esc(c.name)}`}</div><h2>${esc(e.name)}</h2><div class="small muted"><span class="mono">${esc(code)}</span>${e.grp ? " · مجموعة " + esc(e.grp) : ""}</div></div>
         ${stuPickHtml()}</div>
       <div class="stu-kpis">
         <div><b>${up.filter(i => i.s && i.s.submitted_at).length}<small> من ${up.length}</small></b><span>سلّم</span></div>
@@ -4467,8 +4467,8 @@
     ], { end: true, ghost: true, cls: "tkh-more no-print", title: "خيارات التكليف" });
     const WICO = ICO('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>');
     const acts = run ? appealChip(c, t) : "";
-    const chips = [nAbs ? `<button type="button" class="walert-c warn" data-tkf="absdue">${WICO}<span><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)}</b><small>اعرضهم وحدهم في الكشف لمراجعة تسليماتهم</small></span><em>عرضهم</em></button>` : "",
-      run && st.issues ? `<button type="button" class="walert-c bad" data-tkf="issue">${WICO}<span><b>${st.issues === 1 ? "ملف واحد تغيّر بعد التسليم" : CM.n(st.issues, ["ملف", "ملفين", "ملفات", "ملفًا"]) + " تغيّرت بعد التسليم"}</b><small>اعرض هذه الملفات وحدها في الكشف</small></span><em>عرضها</em></button>` : ""].filter(Boolean);
+    const chips = [nAbs ? `<button type="button" class="walert-c warn" data-tkf="absdue">${WICO}<span><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)}</b></span><em>عرضهم</em></button>` : "",
+      run && st.issues ? `<button type="button" class="walert-c bad" data-tkf="issue">${WICO}<span><b>${st.issues === 1 ? "ملف واحد تغيّر بعد التسليم" : CM.n(st.issues, ["ملف", "ملفين", "ملفات", "ملفًا"]) + " تغيّرت بعد التسليم"}</b></span><em>عرضها</em></button>` : ""].filter(Boolean);
     const mainBtn = mainId === "tkGrader" ? `<button class="btn primary tk-main" id="tkGrader">${ICO('<rect x="3" y="4" width="13" height="16" rx="2"/><path d="M19 8v12M7 9h5M7 13h5"/>')} عرض الأعمال والتصحيح</button>`
       : mainId === "tkGoSheet" ? `<button class="btn primary tk-main" id="tkGoSheet">${ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>')} اكتب الدرجات</button>`
       : mainId === "tkRel" ? `<button class="btn primary tk-main" id="tkRel">إعلان الدرجات للطلبة</button>` : "";
@@ -4867,7 +4867,7 @@
   }
   async function excuseToggle(t, code, on, after) {
     let note = "";
-    if (on) { note = prompt("قبول عذر " + nameOf(code) + " (غاب في محاضرة " + DL(t) + ").\nاكتب السبب (مثلًا: عذر مرضي) — اختياري:", ""); if (note === null) return; }
+    if (on) { note = prompt("قبول عذر " + nameOf(code) + " (غاب في محاضرة " + DL(t) + ").\nاكتب السبب (اختياري، مثل: عذر مرضي):", ""); if (note === null) return; }
     try {
       await rpc("set_task_excuse", { tid: t.id, code, p_on: on, p_note: note || "" });
       const x = (D.excuses[t.id] = D.excuses[t.id] || {});
@@ -5556,7 +5556,7 @@
     const s = appealState(t), pend = (D.appeals || []).filter(a => a.task_id === t.id && a.status === "pending").length, m = t.appeal_mode || "auto";
     const quick = (d, l) => `<button type="button" class="dd-chip" data-apq="${d}">${l}</button>`;
     const short = !t.released && m === "auto" ? "التظلم: بعد إعلان الدرجات" : s.k === "on" ? (m === "window" && t.appeal_until ? "التظلم مفتوح حتى " + fmtDT(t.appeal_until) : "التظلم مفتوح") : s.k === "soon" ? "التظلم يُفتح " + fmtDT(t.appeal_from) : "التظلم مغلق";
-    return CM.dd(`<i class="apctl-dot"></i><span>${esc(short)}</span>${pend ? `<b class="tk-chip-n" title="تظلمات بانتظار قرارك">${pend}</b>` : ""}`, [
+    return CM.dd(`<i class="apctl-dot"></i><span>${esc(short)}</span>${pend ? NU ? HX.badge("bad", CM.lang === "en" ? pend + " waiting" : CM.n(pend, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"])) : `<b class="tk-chip-n" title="تظلمات بانتظار قرارك">${pend}</b>` : ""}`, [
       `<div class="dd-h">${esc(s.t)}</div>`,
       `<p class="small muted tk-ap-why">${t.released ? (s.k === "on" ? "يستطيع أي طالب التظلم على درجته الآن." : "لا يستطيع الطلبة تقديم تظلم جديد الآن.") : "يبدأ التظلم بعد إعلان الدرجات للطلبة."}${pend ? ` <b>${pend}</b> تظلم بانتظار قرارك.` : ""}</p>`,
       s.k === "on" ? `<button class="dd-i" id="apCloseNow"><i class="dd-ic">${H.I("lock")}</i>إغلاق باب التظلم الآن</button>` : `<button class="dd-i" id="apOpenNow"><i class="dd-ic">${H.I("undo")}</i>فتح باب التظلم</button>`,
@@ -5702,7 +5702,7 @@
       : `<div class="qd-dec"><label class="f qd-gf"><span>الدرجة الجديدة${Number.isFinite(Number(a.max))&&a.max!=null?` (من ${gN(a.max)})`:""}</span><input type="text" inputmode="decimal" dir="ltr" data-apg="${a.id}" value="${a.cur_grade != null ? esc(gN(a.cur_grade)) : ""}"></label><button type="button" class="btn pri" data-apok="${a.id}">قبول ورصد الدرجة</button>
           <details class="qd-rej"><summary class="btn dng">رفض التظلم</summary><div class="qd-rejpop"><label class="f"><span>سبب الرفض (يصل إلى الطالب)</span><input type="text" data-apr="${a.id}" maxlength="300" placeholder="مثلًا: الصورة لا تُظهر الدرجة"></label><button type="button" class="btn dng" data-apno="${a.id}">تأكيد الرفض</button></div></details></div>`;
     return H.sheet("qd", `<div class="qd qd-ap qd-judge">${qHead(a, esc(ago(a.created_at || a.at)))}
-      <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اللوحة كاملة — اضغط للتكبير</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
+      <div class="qd-art">${a.file_url ? `<a class="qd-img" href="${esc(a.file_url)}" target="_blank" rel="noopener" title="افتح اللوحة مكبرة">${imgOf ? `<img src="${esc(imgOf)}" alt="لوحة المشروع كاملة" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${H.I("eye")} اضغط لتكبير اللوحة</span></a>` : `<div class="qd-noart">${H.I("file")}<span>لا صورة مرفقة مع هذا التظلم</span></div>`}</div>
       <div class="qd-bar">
         <div class="qd-info"><b>${esc(a.task || "")}</b><span>الدرجة الحالية <b class="num" dir="ltr">${tot != null ? gN(tot) : "—"}${Number.isFinite(Number(a.max))&&a.max!=null?` / ${gN(a.max)}`:""}</b>${Number(a.late_penalty) ? ` · خصم تأخير −10` : ""} · السبب: ${esc(AP_R[a.reason] || "سبب آخر")}</span>${a.note ? `<span class="qd-note">كلام الطالب: «${esc(a.note)}»</span>` : ""}<div class="ap-fp small" data-apfp="${a.id}"></div></div>
         <div class="qd-tools">${prevHtml}${act}</div>
@@ -6164,7 +6164,7 @@
         const ids = [...new Set([...e.cands.map(c => c.code), ...(e.code ? [e.code] : [])])], who = e.code && roster.find(r => r.student_code === e.code);
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
           <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${e.saved ? ` <b class="ok-t">· ${NU ? "حُفظ" : "حُفظ تلقائيًا"} ✓</b>` : ""}${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
-          <select data-vk="code" aria-label="الطالب"><option value="">— اختر الطالب —</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${esc(r.name)}${NU && !roster.some(x => x !== r && x.name === r.name) ? "" : " · " + esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${!NU && sc && i < e.cands.length ? ` · مطابقة ${Math.round(sc.score * 100)}%` : ""}</option>`; }).join("")}</select>
+          <select data-vk="code" aria-label="الطالب"><option value="">اختر الطالب</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${esc(r.name)}${NU && !roster.some(x => x !== r && x.name === r.name) ? "" : " · " + esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${!NU && sc && i < e.cands.length ? ` · مطابقة ${Math.round(sc.score * 100)}%` : ""}</option>`; }).join("")}</select>
           ${e.reject ? `<span class="chip bad vc-rej">مرفوض</span><button class="btn xs ghost" data-vunrej="${e.id}" title="رصد درجة بدل الرفض">درجة بدلها</button>` : P ? `<div class="vc-parts">${P.map((x, i) => { const cur = e.code && subOf(t, e.code) && Array.isArray(subOf(t, e.code).parts) ? subOf(t, e.code).parts[i] : null; return `<label class="vc-part"><span>${i + 1}. ${esc(x.name)} <small>من ${gN(x.max)}</small></span><input type="text" data-vk="p${i}" class="gin ${e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max) ? "bad" : ""}" value="${esc(e.parts ? e.parts[i] : "")}" placeholder="${cur != null ? "كما هو: " + gN(cur) : "يبقى كما هو"}" inputmode="decimal" aria-label="${esc(x.name)} من ${gN(x.max)}"></label>`; }).join("")}<label class="vc-part vc-part-b"><span>بونص</span><input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص"></label></div>` : `${NU ? `<label class="vc-gr" dir="ltr">` : ""}<input type="text" data-vk="grade" class="gin ${badVal(e.grade, +t.max_grade) ? "bad" : ""}" value="${esc(e.grade)}" inputmode="decimal" aria-label="الدرجة">${NU ? `<span>/ ${gN(t.max_grade)}</span></label>` : ""}
           <input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص">`}
           <button class="btn xs ghost danger" data-vdel="${e.id}" aria-label="حذف">✕</button>

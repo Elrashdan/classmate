@@ -325,4 +325,13 @@
     b.addEventListener("click", e => { if (e.detail === 0) fire(); });   // قارئ الشاشة يضغط ولا يسحب
     return { reset() { done = false; tr.classList.remove("ok"); b.innerHTML = arrow; b.style.transform = ""; } };
   };
+
+  /* شريط الأزرار الأفقي يُعاد رسمه عند كل اختيار فيرجع إلى أوله. يبقى هنا في مكانه، والزر المختار ظاهرًا كاملًا. */
+  const strips = () => [...document.querySelectorAll('[role="group"],.tt-days,.cchips')].filter(x => x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX));
+  document.addEventListener("click", e => {
+    const g = e.target.closest && e.target.closest('[role="group"],.tt-days,.cchips'); if (!g || !e.target.closest("button") || !strips().includes(g)) return;
+    const k = g.className, l = g.getAttribute("aria-label"), at = g.scrollLeft;
+    const fix = () => { const n = strips().find(x => x.className === k && x.getAttribute("aria-label") === l); if (!n) return; if (n !== g) n.scrollLeft = at; const b = n.querySelector('[aria-pressed="true"],.on'); if (!b) return; const a = b.getBoundingClientRect(), r = n.getBoundingClientRect(), d = a.left < r.left + 8 ? a.left - r.left - 24 : a.right > r.right - 8 ? a.right - r.right + 24 : 0; if (d) n.scrollLeft += d; };
+    requestAnimationFrame(() => requestAnimationFrame(fix));
+  }, true);
 })();

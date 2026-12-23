@@ -194,7 +194,7 @@
   /* ---------- مسح بطاقة الطالب: القارئ نفسه داخل نافذة ---------- */
   let sc = null;
   HXL.scanOn = close => { const ov = $("#scanOv"), home = ov.parentNode; sc = HX.page({ cls: "hxl-sc", small: true, label: L2("مسح بطاقة حضور الطالب", "Scan a student card"), onClose: () => { sc = null; home.append(ov); close(); if (C && C.run()) C.refresh(C.run().id); } });
-    CM.html(sc.el, `<header><i>${I("qr_code_scanner")}</i><div><h1>${L2("مسح بطاقة حضور الطالب", "Scan a student card")}</h1><small>${L2("للطلاب بدون إنترنت أو موقع — تسجيل فوري", "For students without internet or GPS")}</small></div><button type="button" class="nu-ib" data-x aria-label="${L2("إغلاق", "Close")}">${I("close")}</button></header>`); sc.el.append(ov); $("[data-x]", sc.el).onclick = () => sc && sc.close(); };
+    CM.html(sc.el, `<header><i>${I("qr_code_scanner")}</i><div><h1>${L2("مسح بطاقة حضور الطالب", "Scan a student card")}</h1><small>${L2("للطلاب الذين لا يعمل عندهم الإنترنت أو الموقع", "For students whose internet or location does not work")}</small></div><button type="button" class="nu-ib" data-x aria-label="${L2("إغلاق", "Close")}">${I("close")}</button></header>`); sc.el.append(ov); $("[data-x]", sc.el).onclick = () => sc && sc.close(); };
   HXL.scanOff = () => { if (sc) sc.close(); };
 
   /* ---------- كشف محاضرة واحدة: أثناءها وبعدها ---------- */
