@@ -35,7 +35,7 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b433"></script>
+<script src="common.js?v=b437"></script>
 <script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
@@ -1634,7 +1634,9 @@
       rpc("student_petitions", { p_token: token }).then(a => { petitions = a || []; if (tkId) renderTask(); }).catch(() => {});
       rpc("student_appeal_windows", { p_token: token }).then(w => { apWins = w || {}; if (tkId) renderTask(); }).catch(() => {});
       const r = await rpc("student_tasks", { p_token: token });
-      tasks = r.tasks || []; tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now(); tasksErr = false;
+      const all = r.tasks || [], live = t => t.mine || t.ext_until;
+      tasks = all.filter(t => live(t) || !CM.altGraded(t, all, u => !!(u.mine && u.mine.graded)));
+      tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now(); tasksErr = false;
       if (home) renderHome();
       if (tkId) renderTask();
     } catch (e) {
