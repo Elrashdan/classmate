@@ -132,7 +132,7 @@ test("phone: More holds the sections the bar has no room for, and each one opens
       await s.page.waitForFunction(t => new RegExp(t).test(document.querySelector("header.top .ttl").textContent), title.source);
     }
     await s.page.locator("header.top .av[data-open=acct]").click();
-    for (const t of ["الملف الشخصي", "الإعدادات", "تسجيل الخروج"]) assert.ok(await s.page.locator(".pop.on .mi", { hasText: t }).isVisible(), t);
+    for (const t of ["الإعدادات والملف الشخصي", "تسجيل الخروج"]) assert.ok(await s.page.locator(".pop.on .mi", { hasText: t }).isVisible(), t);
   } finally { await s.close(); }
 });
 test("larger screens: the account menu does not repeat what the side bar shows", async () => {
@@ -186,7 +186,7 @@ test("writing fields and page backgrounds carry the design values, with no older
   const seen = async (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility()).map(e => { const c = getComputedStyle(e); return [e.id, c.backgroundColor, c.borderTopColor].join(" "); }), sel);
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.desktop, loggedIn: false });
   try { await s.page.waitForSelector("#lgEmail"); assert.deepEqual(await seen(s.page, "#lgEmail,#lgPass"), ["lgEmail rgb(255, 255, 255) rgb(222, 222, 222)", "lgPass rgb(255, 255, 255) rgb(222, 222, 222)"]);
-    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(245, 245, 245)"); } finally { await s.close(); }
+    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(22, 24, 29)"); } finally { await s.close(); }
   const t = await staff(SIZES.desktop);
   try { await go(t.page, { v: "course", t: "team", sv: "team" }); await t.page.waitForSelector("#cName");
     const b = await t.page.evaluate(() => ["#cName", "#blCode"].map(q => { const c = getComputedStyle(document.querySelector(q)); return c.backgroundColor + " " + c.borderTopColor; })); assert.deepEqual(b, Array(2).fill("rgb(255, 255, 255) rgb(222, 222, 222)")); } finally { await t.close(); }
@@ -231,21 +231,19 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the account menu 
   try {
     await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350);
     const m = await s.page.evaluate(() => { const p = document.querySelector(".pop.on"), r = p.getBoundingClientRect(), b = document.querySelector(".nu-foot [data-open=acct]").getBoundingClientRect(); return { t: [...p.querySelectorAll(".mi")].filter(x => x.offsetParent).map(x => x.querySelector("span").textContent), h: Math.min(...[...p.querySelectorAll(".mi")].filter(x => x.offsetParent).map(x => x.offsetHeight)), bg: getComputedStyle(p).backgroundColor, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, above: r.bottom <= b.top, same: Math.abs(r.left - b.left) < 2 && Math.abs(r.right - b.right) < 2 }; });
-    assert.deepEqual(m.t, ["الملف الشخصي", "الإعدادات", "تسجيل الخروج"]); assert.ok(m.in, "inside the screen"); assert.ok(m.h >= (size === "desktop" ? 40 : 44), "row height " + m.h);
+    assert.deepEqual(m.t, ["الإعدادات والملف الشخصي", "تسجيل الخروج"]); assert.ok(m.in, "inside the screen"); assert.ok(m.h >= (size === "desktop" ? 40 : 44), "row height " + m.h);
     assert.equal(m.bg, size === "tablet" ? "rgb(255, 255, 255)" : "rgb(30, 33, 40)");
     if (size === "desktop") assert.ok(m.above && m.same, "over the account button, as wide as it");
   } finally { await s.close(); }
 });
 test("Settings holds appearance, language, password, help and about, and each one opens", async () => {
   const s = await staff(SIZES.phone);
-  const settings = async () => { await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator(".pop.on .mi", { hasText: "الإعدادات" }).click(); await s.page.waitForSelector('.sht.on[data-pop="set"]'); };
+  const settings = async () => { await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator(".pop.on .mi", { hasText: "الإعدادات" }).click(); await s.page.waitForSelector("#hxac"); assert.equal(await s.page.locator(".pop.on").count(), 0, "the menu closes after a choice"); };
   try {
-    await settings(); assert.equal(await s.page.locator('.sht.on[data-pop="set"] .nu-set-r').count(), 5);
-    await s.page.locator('.sht.on .nu-set-r', { hasText: "المظهر" }).click(); await s.page.waitForSelector('.sht.on[data-pop="look"]');
+    await settings(); assert.equal(await s.page.locator("#hxac [data-hd-theme]").count(), 3); assert.equal(await s.page.locator("#hxac [data-lang-btn]").count(), 2); assert.equal(await s.page.locator("#hxac [data-about]").count(), 1);
+    await s.page.locator("#hxac .hxac-r", { hasText: "كلمة السر" }).click(); await s.page.waitForSelector('.sht.on[data-pop="pw"]');
     await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400);
-    await settings(); await s.page.locator('.sht.on .nu-set-r', { hasText: "كلمة السر" }).click(); await s.page.waitForSelector('.sht.on[data-pop="pw"]');
-    await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400);
-    await settings(); await s.page.locator('.sht.on .nu-set-r', { hasText: "المساعدة" }).click(); await s.page.waitForSelector(".hc-hero"); assert.equal(await s.page.locator('.sht.on[data-pop="set"]').count(), 0);
+    await settings(); await s.page.locator("#hxac .hxac-r", { hasText: "المساعدة" }).click(); await s.page.waitForSelector(".hc-hero"); assert.equal(await s.page.locator('.sht.on[data-pop="set"]').count(), 0);
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -263,7 +261,7 @@ for (const lang of ["ar", "en"]) test(`${lang}: Hader looks at the words on the 
   const s = await staff(SIZES.phone, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
   const left = async (img, txt) => { await s.page.waitForSelector(img); const [a, b] = await s.page.evaluate(q => q.map(x => { const r = [...document.querySelectorAll(x)].find(e => e.offsetParent).getBoundingClientRect(); return { c: (r.left + r.right) / 2, h: r.height }; }), [img, txt]); assert.ok(a.c < b.c, img + " is on the left"); assert.ok(a.h >= 130, img + " height " + a.h); };
   try {
-    await s.page.evaluate(() => document.querySelector("#goHelp").click()); await left(".hc-rb", ".hc-bub");
+    await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator("#goProf").click(); await s.page.locator("#acHelp").click(); await left(".hc-rb", ".hc-bub");
   } finally { await s.close(); }
 });
 test("phone on its side: the whole account menu fits", async () => {
@@ -282,7 +280,7 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the head of the s
   try {
     await s.page.route(/rpc\/staff_me/, r => r.fulfill({ json: { email: "a@hadro.test", name: "د. أحمد راشد", role: "admin", status: "active", must_change_pw: false } })); await s.page.route(/rpc\/staff_feed/, r => r.fulfill({ json: { mine: [], dept: [], notes: [], unread: 0, admin: { requests: 0, tickets: 0 } } })); await s.page.reload(); await staffReady(s.page);
     await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350); if (process.env.SHOT) await s.page.screenshot({ path: process.env.SHOT + size + ".png" });
-    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll(".pop.on .mi span")].map(x => x.textContent)), ["الملف الشخصي", "قسم الإدارة", "الإعدادات", "تسجيل الخروج"]); assert.equal(await s.page.locator(".pop.on .mi.top .tag").innerText(), "مسؤول");
-    await s.page.locator(".pop.on .mi.top").click(); await s.page.waitForSelector("#adminArea", { state: "attached" }); assert.match(await s.page.locator("header.top .ttl").innerText(), /الإدارة/);
+    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll(".pop.on .mi span")].map(x => x.textContent)), ["الإعدادات والملف الشخصي", "قسم الإدارة", "تسجيل الخروج"]); assert.equal(await s.page.locator(".pop.on .mi.top .tag").innerText(), "مسؤول");
+    await s.page.locator(".pop.on .mi.top").click(); await s.page.waitForSelector("#adminArea", { state: "attached" }); assert.match(await s.page.locator("header.top .ttl").innerText(), /إدارة القسم/);
   } finally { await s.close(); }
 });

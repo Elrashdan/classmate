@@ -149,7 +149,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (!btn || !app) return;
     if (p.dataset.pop === "acct") { ["top", "left", "right", "bottom"].forEach(k => p.style[k] = ""); p.style.insetInlineStart = p.style.insetInlineEnd = ""; p.classList.remove("fnav");
       if (btn.closest(".nav,.nu-nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), nr = btn.closest(".nav,.nu-nav").getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
-        if (NU && app.offsetWidth >= 1024) { p.style.top = r.top - a.top - p.offsetHeight - 8 + "px"; p.style.left = r.left - a.left + "px"; p.style.right = a.right - r.right + "px"; return; }
+        if (NU && app.offsetWidth >= 1024) { p.style.top = "auto"; p.style.bottom = a.bottom - r.top + 8 + "px"; p.style.left = r.left - a.left + "px"; p.style.right = a.right - r.right + "px"; return; }
         p.classList.add("fnav"); p.style.top = Math.max(12, Math.min(r.bottom - a.top - p.offsetHeight, app.offsetHeight - p.offsetHeight - 12)) + "px";
         p.style.insetInlineEnd = ""; p.style.insetInlineStart = ""; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - nr.left + 10) + "px"; } else { p.style.right = "auto"; p.style.left = (nr.right - a.left + 10) + "px"; } }
       return; }
@@ -319,6 +319,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (ign) { ign--; e.stopImmediatePropagation(); return; }
     const o = openSheets(); if (o.length && !(e.state && e.state.hdSh)) { e.stopImmediatePropagation(); o.forEach(shut); }
   });
+  // قائمة الحساب تُغلق مع أي اختيار منها، حتى لو كانت الشاشة المطلوبة مفتوحة من قبل
+  if (NU) D.addEventListener("click", e => { const m = e.target.closest && e.target.closest(".pop.nu-acct :is(.mi,.nu-more a)"); if (m && !m.dataset.open) close(m.closest(".app")); }, true);
   window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
 

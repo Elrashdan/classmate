@@ -74,6 +74,9 @@ function rpcResult(db, name, args, calls) {
     case "staff_me": return Object.assign({ email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" }, db.me);
     case "staff_gate": return null;
     case "course_profs": return {};
+    case "dept_overview": return db.courses.filter(c => !c.archived).map((c, i) => { const l = db.sessions.filter(x => x.course_id === c.id); return { course_id: c.id, students: db.enrollments.filter(e => e.course_id === c.id).length, lectures: l.length, last_at: l.length ? l[l.length - 1].started_at : null, live: false, avg_pct: l.length ? 82 - i : null, tasks: db.tasks.filter(t => t.course_id === c.id).length, graded_tasks: 1 }; });
+    case "admin_staff_requests": return db.staffReqs || []; case "admin_tickets": return db.tickets || [];
+    case "staff_push_status": return !!db.push; case "staff_update_me": return null; case "my_warning_alerts": return [];
     case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_push_status":
     case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
     case "course_appeals": return (db.appeals || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));

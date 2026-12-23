@@ -51,3 +51,15 @@ for (const size of Object.keys(SIZES)) test(`${size}: nothing is cut, small or o
     if (en) { const ar = await p.evaluate(() => { const w = document.createTreeWalker(document.querySelector("#hxin"), 4), o = []; while (w.nextNode()) { const n = w.currentNode; if (/[\u0621-\u064A]/.test(n.data) && !n.parentElement.closest("[data-keep]") && n.parentElement.checkVisibility()) o.push(n.data.trim().slice(0, 50)); } return [...new Set(o)]; }); assert.deepEqual(ar, [], f + " " + k + " left in Arabic"); }
     assert.deepEqual(s.errors, []); } finally { await s.close(); } }
 });
+
+// The steps after signing in: turn the fingerprint on, notices, account ready; and an account still tied to another phone.
+async function inside(size, o = {}) {
+  const s = await open(env, "index.html?ui=new", { viewport: SIZES[size], student: { live: false }, init: o.init, tweak: db => { db.student.student_passkey_count = o.keys ?? 0; } }); return s;
+}
+const lim = () => { localStorage.setItem("cm_limited", JSON.stringify({ label: "iPhone 13" })); Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" }); };
+for (const size of ["small", "phone", "side", "desktop"]) test(`${size}: turning the fingerprint on explains why, and gives one clear button`, async () => {
+  const s = await inside(size), p = s.page; try { await p.waitForSelector("#sgate .hxin", { timeout: 6000 }); assert.match(await p.innerText("#sgate"), /لماذا/); const b = await p.locator("#sgPk").boundingBox(); assert.ok(b.height >= 52); assert.equal(await p.evaluate(() => document.querySelector("#sgate").scrollWidth <= innerWidth), true); await p.locator("#sgPk").scrollIntoViewIfNeeded(); assert.ok(await p.locator("#sgPk").isEnabled()); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+});
+test("an account tied to another phone: both phones are named and moving it is the main button", async () => {
+  const s = await inside("phone", { init: lim, keys: 1 }), p = s.page; try { await p.waitForSelector("#hxin", { timeout: 6000 }); const t = await p.innerText("#hxin"); assert.match(t, /iPhone 13/); assert.ok(await p.locator("#pkLim,#mvLimGo").first().isVisible()); assert.ok(await p.locator("#hxin header #out").isVisible()); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+});

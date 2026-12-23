@@ -1413,7 +1413,11 @@ document.addEventListener("click", ev => {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).toLowerCase();
   let n = 0;
+  // داخل .screen: صف لكل اختيار (الاسم ثم الكود تحته) وعنوان لكل مجموعة، بدل سطر واحد فيه الاثنان
+  const row = t => { const p = t.split(" · "), k = p.length > 1 && /\d{4,}/.test(p[0]); return k ? `<b><bdi data-keep dir="auto">${esc(p[1])}</bdi></b><small><bdi data-keep dir="auto">${esc([p[0], ...p.slice(2)].join(" · "))}</bdi></small>` : esc(t); };
+  const grp = (o, prev) => { const g = o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "", q = prev && prev.parentNode.tagName === "OPTGROUP" ? prev.parentNode.label : ""; return g && g !== q ? `<div class="spick-g" role="presentation">${esc(g)}</div>` : ""; };
   function enhance(sel) {
+    const NU = () => !!sel.closest(".screen");
     if (sel.dataset.spickOn) return; sel.dataset.spickOn = "1";
     const id = "spk" + (++n), wrap = document.createElement("div"), inp = document.createElement("input"), list = document.createElement("div");
     wrap.className = "spick";
@@ -1426,16 +1430,17 @@ document.addEventListener("click", ev => {
     const opts = () => [...sel.options].filter(o => o.value);
     const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); };
     const draw = () => {
-      const q = norm(inp.value.trim()), all = opts(), hit = all.filter(o => !q || norm(o.text).includes(q));
+      const cur = sel.value && sel.selectedOptions[0], q = cur && cur.text === inp.value ? "" : norm(inp.value.trim()), all = opts(), hit = all.filter(o => !q || norm(o.text).includes(q));
       shown = hit.slice(0, 50); act = Math.max(0, Math.min(act, shown.length - 1));
-      list.innerHTML = shown.length ? shown.map((o, i) => `<button type="button" role="option" id="${id}-${i}" class="spick-o${i === act ? " on" : ""}" aria-selected="${i === act}" data-i="${i}">${esc(o.text)}</button>`).join("")
+      list.innerHTML = shown.length ? shown.map((o, i) => `${NU() ? grp(o, shown[i - 1]) : ""}<button type="button" role="option" id="${id}-${i}" class="spick-o${i === act ? " on" : ""}" aria-selected="${i === act}" data-i="${i}">${NU() ? row(o.text) : esc(o.text)}</button>`).join("")
         + (hit.length > shown.length ? `<div class="spick-more">${hit.length - shown.length} آخرون · اكتب جزءًا من الاسم أو الكود لتضييق البحث</div>` : "")
         : `<div class="spick-more">لا يوجد اسم أو كود مطابق.</div>`;
       list.hidden = false; inp.setAttribute("aria-expanded", "true");
-      if (shown.length) { inp.setAttribute("aria-activedescendant", id + "-" + act); const on = list.children[act]; if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+      if (shown.length) { inp.setAttribute("aria-activedescendant", id + "-" + act); const on = document.getElementById(id + "-" + act); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
     };
     const pick = i => { const o = shown[i]; if (!o) return; sel.value = o.value; inp.value = o.text; close(); sel.dispatchEvent(new Event("change", { bubbles: true })); };
     inp.addEventListener("focus", draw);
+    inp.addEventListener("click", draw);   // الخانة قد تكون مركّزة من قبل (فُتحت النافذة عليها، أو بعد اختيار)، فلا يصل focus ثانية
     inp.addEventListener("input", () => { act = 0; if (!inp.value && sel.value) { sel.value = ""; } draw(); });
     inp.addEventListener("keydown", e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) return draw(); act = (act + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % Math.max(1, shown.length); draw(); }

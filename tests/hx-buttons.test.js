@@ -54,5 +54,5 @@ for (const lang of ["ar", "en"]) test(`no sideways overflow at 320 px with a ver
   const a = await open(env, `staff.html?ui=new&lang=${lang}`, { viewport, longNames: true });
   try { await staffReady(a.page); for (const g of Object.values(STAFF)) { await enter(a.page, g); await a.page.waitForTimeout(400); assert.deepEqual(await bad(a.page), { page: 0, main: 0, cut: [] }, g); } } finally { await a.close(); }
   const b = await open(env, `index.html?ui=new&lang=${lang}`, { viewport, loggedIn: false, student: { longNames: true } });
-  try { await studentReady(b.page); for (const g of ["home", "tasks", "abs", "grades"]) { await b.page.locator(`.nu-list [data-stab="${g}"]`).click(); await b.page.waitForTimeout(300); assert.deepEqual(await bad(b.page), { page: 0, main: 0, cut: [] }, g); } } finally { await b.close(); }
+  try { await studentReady(b.page); for (const g of ["home", "abs", "tasks", "grades"]) { await b.page.locator(g === "grades" ? '.hxu-seg [data-stab="grades"]' : `.nu-list [data-stab="${g}"]`).first().click(); await b.page.waitForTimeout(300); assert.deepEqual(await bad(b.page), { page: 0, main: 0, cut: [] }, g); } } finally { await b.close(); }
 });

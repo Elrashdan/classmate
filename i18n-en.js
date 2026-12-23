@@ -4319,4 +4319,5 @@ window.HADRO_EN = {
   "أضف أول مادة لتبدأ.": "Add your first course to begin.",
   "عندما يضيفك محاضر إلى مادة يظهر عملك هنا.": "When a lecturer adds you to a course, your work appears here.",
   "جلسة نشطة الآن": "Live now",
+  "حُدّثت الأرقام.": "Figures updated.",
 };

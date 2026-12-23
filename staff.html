@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b448"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b449"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,11 +25,12 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b434">
+<link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 <script src="hx/ui.js?v=b448"></script>
-<script src="hx/gate.js?v=b448"></script>
+<script src="hx/gate.js?v=b449"></script>
+<script src="hx/acct.js?v=b449"></script>
 <script src="hx/pick.js?v=b448"></script>
 <script src="hx/tasks.js?v=b448"></script>
 <script src="hx/today.js?v=b448"></script>
@@ -67,14 +68,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b448"></script>
+<script src="common.js?v=b449"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b448"></script>
+<script src="hd.js?v=b449"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -1492,6 +1493,7 @@
     const p = myStaff(), mine = courses.slice().sort((a, b) => String(b.academic_year || "").localeCompare(String(a.academic_year || "")) || a.name.localeCompare(b.name, "ar"));
     const rl = x => { const r = role(x); return r === "owner" ? "صاحب المادة" : r === "co" ? "محاضر مشارك" : r === "ta" ? "معيد" : r === "viewer" ? "متابعة" : "مسؤول"; };
     const own = mine.filter(x => role(x) !== "admin");
+    if (NU) return HXAC.settings({ me, p, role: ROLE[me.role], titles: TITLES, push: { on: staffPush, state: CM.pushState() }, list: own.map(x => ({ id: x.id, name: x.name, sub: clsLabel(x), role: rl(x), ta: role(x) === "ta", arch: x.archived })) });
     const nm = p.name || me.name || "", ini = esc(nm.trim().charAt(0) || "?"), meta = [p.title, ROLE[me.role], p.specialty].filter(Boolean);
     return `<div class="pf">
     <section class="pf-hero">
@@ -1526,7 +1528,9 @@
   function wireHome(c) {
     wireHomeAlerts(); wireMe();
     const gh = $("#goHome"); if (gh) gh.onclick = () => { view = "home"; render(); H.scrollTop(); };
-    const gp = $("#goProf"); if (gp) gp.onclick = () => { view = view === "profile" ? "home" : "profile"; render(); H.scrollTop(); };
+    if (NU && view === "profile") { const ab = $("#acBell"), ah = $("#acHelp"), ap = $("#acPush"); if (ab) ab.onclick = () => bellOpen(); if (ah) ah.onclick = () => openStaffHelp();
+      if (ap) ap.onclick = async () => { ap.disabled = true; try { await rpc("staff_push_subscribe", { p_sub: await CM.pushSubscribe(), p_label: navigator.platform || "" }); staffPush = true; render(); } catch (e) { ap.disabled = false; toast(errText(e)); } }; }
+    const gp = $("#goProf"); if (gp) gp.onclick = () => { view = view === "profile" && !NU ? "home" : "profile"; render(); H.scrollTop(); };
     const hp = $("#homePick"); if (hp) hp.onchange = () => { curId = hp.value; store.set("cm_course", curId); flash = {}; liveTab = "all"; regGroup = "all"; startState = null; fYear = "all"; fTerm = "all"; loadCourse().catch(showErr); };
     document.querySelectorAll("[data-tile]").forEach(b => b.onclick = () => { view = "course"; sview = b.dataset.tile === "live" ? "live" : sview === "live" ? "courses" : sview; ctab = b.dataset.tile; store.set("cm_tab", ctab); render(); H.scrollTop(); });
     document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
@@ -1601,9 +1605,9 @@
     if (view === "course" && c) return retV ? { title: RETT[retV.v] || "موادي", sub: "", back: 2 } : { title: ctab === "tasks" ? "التكليفات" : "موادي", sub: "", back: 1 };
     if (view === "grade") { if (!feed) return { title: "التصحيح", sub: "جارٍ التحميل…" }; const n = sUngraded(); return { title: "التصحيح", sub: n ? CM.n(n, ["تسليم", "تسليمان", "تسليمات", "تسليمًا"]) + " بانتظار التصحيح" : "لا تسليمات بانتظارك" }; }
     if (view === "courses") { const cur = scopedC(filtered()).filter(x => !x.archived && nLv(x)).length; if (NU && CM.lang === "en") return { title: "موادي", sub: `<span data-keep>${cur} ${cur === 1 ? "course" : "courses"} in the shown term</span>` }; return { title: "موادي", sub: cur ? (cur === 1 ? "مادة واحدة في الفترة المعروضة" : CM.n(cur, CM.W.course) + " في الفترة المعروضة") : "لا مواد في الفترة المعروضة" }; }
-    if (view === "admin") return { title: me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
+    if (view === "admin") return { title: NU ? "إدارة القسم" : me.role === "head" ? "متابعة القسم" : "الإدارة", sub: me.role === "head" ? "المواد والغياب والإنذارات" : "المحاضرون والإعدادات وتقارير القسم" };
     if (view === "timetable") return { title: "الجدول الدراسي", sub: isDept() ? "الأيام والفترات والأماكن" : "كما نشره المسؤول" };
-    if (view === "profile") return { title: "ملفي الشخصي", sub: ROLE[me.role] || "" };
+    if (view === "profile") return { title: NU ? "الإعدادات" : "ملفي الشخصي", sub: ROLE[me.role] || "" };
     return { title: VTT[view] || "", sub: "" };
   }
   function sUngraded() { if (D && String(D.cid) === String(curCid())) return exactUngradedCount() || 0; const it = feed && feed.mine ? gOf(bVis(feed.mine)).filter(x => x.kind === "grade" || x.kind === "ungraded") : []; return it.reduce((s, x) => s + (Number(x.n) || 1), 0); }
@@ -1778,9 +1782,10 @@
   // حاضر: ثلاثة أعمال تناسب الشاشة المفتوحة، وسؤال مكتوب ينقل إلى الشاشة المطلوبة
   // قائمة الحساب: ثلاثة بنود وقسم الإدارة لأصحابه، والباقي داخل «الإعدادات»
   function nAcct(l) {
-    const M = { goProf: ["person", "الملف الشخصي"], out: ["logout", "تسجيل الخروج"], admin: ["admin_panel_settings", me.role === "head" ? "متابعة القسم" : "قسم الإدارة"] }, I2 = { sun: "contrast", globe: "language", key: "key", help: "help", file: "info" };
+    const M = { goProf: ["settings", "الإعدادات والملف الشخصي"], out: ["logout", "تسجيل الخروج"], admin: ["admin_panel_settings", me.role === "head" ? "متابعة القسم" : "قسم الإدارة"] }, I2 = { sun: "contrast", globe: "language", key: "key", help: "help", file: "info" };
+    for (let j = l.length; j--;) if (["sun", "globe", "key", "help", "file"].includes(l[j].ic)) l.splice(j, 1);   // كلها في صفحة الإعدادات
     l.forEach(i => { const k = i.a && Object.keys(M).find(k => i.a.includes('"' + k + '"')); if (k) { i.m = M[k][0]; i.t = M[k][1]; if (k === "admin") { i.top = 1; i.tag = ROLE[me.role]; } } else i.s2 = I2[i.ic]; });
-    l.sort((a, b) => (a.m === "person" ? 0 : a.m ? 1 : 2) - (b.m === "person" ? 0 : b.m ? 1 : 2));
+    l.sort((a, b) => (a.m === "settings" ? 0 : a.m ? 1 : 2) - (b.m === "settings" ? 0 : b.m ? 1 : 2));
   }
   // تكليف جديد أو تعديله (hx/form.js): يفتح فوق أي شاشة دون الدخول إلى المادة أولًا
   function nForm(t) {
@@ -6984,6 +6989,15 @@
   let atab = ["requests", "inbox", "staff", "courses", "report", "log", "research"].includes(store.get("cm_atab")) ? store.get("cm_atab") : "staff";
   let deptOv = null, deptOvAt = 0;
   // «المواد»: مين بياخد الغياب في كل مادة، آخر محاضرة، متوسط الحضور، والتكليفات اللي رُصد فيها درجات (للمسؤول ورئيس القسم)
+  // بيانات «إدارة القسم» في الشكل الجديد. deptBad: تعذّر التحميل، فلا تُعرض أصفار كأنها أرقام
+  let deptBad = false, deptRows = [], deptM = null;
+  function nDept(rows) { deptRows = rows.map(({ c, o, s }) => ({ id: c.id, name: c.name, sub: clsLabel(c), own: ownerName(c), no: c.no_owner, o, s })); const act = staff.filter(u => u.status !== "suspended");
+    return { rows: deptRows, ready: !!deptOv && !deptBad, role: ROLE[me.role], add: canCreate(), scope: `<bdi>${esc(fYear === "all" ? CM.t("كل الأعوام") : fYear)}</bdi> • ${esc(CM.t(nTermT(fTerm)))}`, staff: { n: act.length, lec: act.filter(u => u.role !== "ta").length, ta: act.filter(u => u.role === "ta").length } }; }
+  async function deptXls() {
+    try { await loadExcelJS(); const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("القسم", { views: [{ rightToLeft: true }] }); ws.columns = [30, 34, 26, 10, 12, 14, 16, 16].map(width => ({ width }));
+      ws.addRow(["المقرر", "الفرقة والشعبة", "المحاضر", "الطلبة", "المحاضرات", "متوسط الحضور %", "تكليفات رُصدت", "الحالة"]).font = { bold: true };
+      deptRows.forEach(r => ws.addRow([r.name, r.sub, r.own, +r.o.students || 0, +r.o.lectures || 0, r.o.avg_pct == null ? "" : +r.o.avg_pct, +r.o.tasks ? `${+r.o.graded_tasks || 0} / ${+r.o.tasks}` : "", r.s[1]]));
+      await saveWb(wb, "تقرير القسم.xlsx"); } catch (e) { showErr(e); } }
   function deptCoursesHtml() {
     if (!deptOv) return `<div class="adm-load"><span class="spinner"></span><span>جارٍ تحميل المواد…</span></div>`;
     const by = new Map(deptOv.map(x => [x.course_id, x])), now = Date.now();
@@ -6991,6 +7005,7 @@
     const st = o => o.live ? ["ok", "محاضرة جارية"] : !+o.lectures ? ["bad", "لم تبدأ"] : (now - new Date(o.last_at)) / 864e5 > 8 ? ["warn", "متوقفة"] : ["ok", "منتظمة"];
     const rank = { bad: 0, warn: 1, ok: 2 };
     rows.forEach(r => r.s = st(r.o)); rows.sort((a, b) => rank[a.s[0]] - rank[b.s[0]] || (a.o.last_at || "").localeCompare(b.o.last_at || "") || a.c.name.localeCompare(b.c.name, "ar"));
+    if (NU) return HXAC.dept(deptM = nDept(rows));
     const n = k => rows.filter(r => r.s[0] === k).length;
     const kv = (l, v) => `<div class="dov-k" role="cell"><small>${l}</small><b>${esc(String(v))}</b></div>`;
     return `<div class="dov-sum"><span class="chip ok">${n("ok")} يُسجَّل فيها الحضور</span><span class="chip warn">${n("warn")} متوقفة منذ أكثر من 8 أيام</span><span class="chip bad">${n("bad")} لم تبدأ</span></div>
@@ -7014,7 +7029,7 @@
     const au = await sb.from("audit").select("*").order("at", { ascending: false }).limit(40);
     const hd = me.role === "head";
     if (hd && !["courses", "report", "log"].includes(atab)) atab = "courses";
-    if (atab === "courses" && (!deptOv || Date.now() - deptOvAt > 60000)) { deptOv = await rpc("dept_overview").catch(e => { showErr(e); return []; }); deptOvAt = Date.now(); }
+    if ((NU || atab === "courses") && (!deptOv || Date.now() - deptOvAt > 60000)) { deptBad = false; deptOv = await rpc("dept_overview").catch(e => { deptBad = true; showErr(e); return []; }); deptOvAt = deptBad ? 0 : Date.now(); }
     const [rqR, tkR, fq] = hd ? [[], [], null] : await Promise.all([rpc("admin_staff_requests").catch(() => []), rpc("admin_tickets", { p_status: inboxF }).catch(() => []), atab === "inbox" ? rpc("admin_faq_stats", { p_days: faqDays }).catch(() => null) : null]);
     if (view !== "admin" || !el || !el.isConnected) return;   // المستخدم خرج من اللوحة قبل ما التحميل يخلص
     adminReqs = rqR || []; adminTks = tkR || []; faqStats = fq;
@@ -7027,7 +7042,8 @@
     const scopeTxt = `كل مواد القسم · ${fYear === "all" ? "كل الأعوام" : esc(fYear)} · ${fTerm === "all" ? "كل الفصول الدراسية" : TERMS[fTerm]}`;
     if (stfF !== "all" && !staff.some(u => u.status === stfF)) stfF = "all";
     /* b220: إدارة الدراسات العليا بقت قسم في لوحة المسؤول ومتابعة القسم (للمسؤول ورئيس القسم)، وبتفتح صفحتها */
-    el.innerHTML = `<div class="adm"><nav class="adm-tabs" role="tablist" aria-label="${hd ? "متابعة القسم" : "لوحة المسؤول"}">${AT.map(([k, t, ic, n]) => `<button type="button" role="tab" class="adm-t" data-at="${k}" aria-selected="${atab === k}">${ic}<span>${t}</span>${n ? `<i class="adm-n">${n}</i>` : ""}</button>`).join("")}</nav><div class="adm-body">
+    const dHtml = deptCoursesHtml(), nHead = NU && deptM ? HXAC.head(deptM) : "";
+    el.innerHTML = `<div class="adm">${nHead}<nav class="adm-tabs" role="tablist" aria-label="${hd ? "متابعة القسم" : "لوحة المسؤول"}">${AT.map(([k, t, ic, n]) => `<button type="button" role="tab" class="adm-t" data-at="${k}" aria-selected="${atab === k}">${ic}<span>${t}</span>${n ? `<i class="adm-n">${n}</i>` : ""}</button>`).join("")}</nav><div class="adm-body">
       ${(() => { const need = courses.filter(c => c.auto_created && !c.archived && !tasAll.some(x => x.course_id === c.id)); return need.length ? `<section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}>
         <div class="panel-h"><div><div class="eyebrow">أنشأها النظام من استمارات تسجيل الطلبة</div><h2>مواد تحتاج إلى فريق <i class="adm-n">${need.length}</i></h2></div></div>
         <p class="adm-note">افتح المادة، ثم من تبويب «الفريق» أضف المحاضر (محاضر مشارك) أو المعيد المسؤول عنها، فيستطيع العمل عليها.</p>
@@ -7071,7 +7087,7 @@
           <div class="settings"><label class="f"><span>نطاق البريد الجامعي (اتركه فارغًا لقبول أي نطاق)</span><input type="text" id="domIn" dir="ltr" value="${esc(settings.domain || "")}"></label><button type="button" class="btn out" id="domSave">حفظ النطاق</button></div>
           <p class="adm-note">يُطبَّق تغيير الدور فورًا: يستطيع المحاضر إنشاء مواد، ولا يستطيع المعيد ذلك إلا إذا فعّلت الخيار أعلاه، ويطّلع المسؤول على جميع المواد ويدير الحسابات. أما صلاحيات الشخص داخل أي مادة فتحدّدها عضويته في فريق تلك المادة.</p></div>
       </section>`}
-      <section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">${scopeTxt}</div><h2>متابعة المواد</h2></div><button type="button" class="btn sm out" id="dovRef">${H.I("undo")}تحديث</button></div>${deptCoursesHtml()}</section>
+      <section class="panel" data-apane="courses" ${atab === "courses" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">${scopeTxt}</div><h2>متابعة المواد</h2></div><button type="button" class="btn sm out" id="dovRef">${H.I("undo")}تحديث</button></div>${dHtml}</section>
       <section class="panel" data-apane="report" ${atab === "report" ? "" : "hidden"}>
         <div class="panel-h"><div><div class="eyebrow">${scopeTxt}</div><h2>طلبة لديهم إنذار ثالث أو انسحاب</h2></div><button type="button" class="btn sm ${report ? "out" : "pri"}" id="repBtn">${report === "loading" ? `<span class="spinner"></span>` : report ? H.I("undo") + "تحديث" : "إعداد التقرير"}</button></div>
         ${Array.isArray(report) ? (report.length ? `<div class="adm-tbl rep-list" role="table" aria-label="طلبة لديهم إنذار ثالث أو انسحاب"><div class="adm-hd" role="row"><span role="columnheader">الطالب</span><span role="columnheader">المادة</span><span role="columnheader">المحاضر</span><span role="columnheader">الغياب</span><span role="columnheader">الحالة</span></div>
@@ -7091,6 +7107,7 @@
     wireAdminReq(el); wireAdminInbox(el);
     el.querySelectorAll("[data-autoc]").forEach(b => b.onclick = () => { curId = b.dataset.autoc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; ctab = "team"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); });
     el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { if (b.dataset.at === "pg") { location.href = "pg-admin.html"; return; } atab = b.dataset.at; store.set("cm_atab", atab); el.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-selected", x.dataset.at === atab)); b.scrollIntoView({ block: "nearest", inline: "nearest" }); H.scrollTop(); el.querySelectorAll("[data-apane]").forEach(p => p.hidden = p.dataset.apane !== atab); if (atab === "research") openResearch(); if ((atab === "inbox" && !faqStats) || (atab === "courses" && !deptOv)) renderAdmin(); });
+    if (NU) HXAC.wireDept(el, { xls: deptXls });
     if (atab === "research") openResearch();
     el.querySelectorAll("[data-sus]").forEach(b => b.onclick = () => { if (b.dataset.to === "suspended" && b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "متأكد؟ اضغط لإيقافه"; setTimeout(() => { if (b.isConnected) { b.dataset.c = ""; b.textContent = "إيقاف الحساب"; } }, 4000); return; } act(async () => { await rpc("admin_set_status", { p_email: b.dataset.sus, p_status: b.dataset.to }); say("admin", (b.dataset.to === "suspended" ? "أُوقف حساب " : "فُعِّل حساب ") + staffName(b.dataset.sus) + "."); }, async () => { await loadBase(); renderAdmin(); }); });
     el.querySelectorAll("[data-tpw]").forEach(b => b.onclick = () => act(async () => {
@@ -7113,7 +7130,7 @@
     // b181: تغيير الدور بقى محتاج تأكيد (كان بيتنفّذ من أول اختيار، و«مسؤول» بتدّي صلاحيات القسم كلها)، ولو اتلغى بيرجع للدور القديم
     el.querySelectorAll("[data-role]").forEach(sel => { sel.dataset.prev = sel.value; sel.onchange = () => { const to = sel.value, who = staffName(sel.dataset.role), big = to === "admin" || to === "head"; if (!confirm(`تغيير دور ${who} من «${ROLE[sel.dataset.prev]}» إلى «${ROLE[to]}»؟${big ? "\n\nتنبيه: هذا الدور يعطي صلاحيات على القسم كله (كل المواد والحسابات)." : ""}`)) { sel.value = sel.dataset.prev; return; } act(async () => { await rpc("admin_set_role", { p_email: sel.dataset.role, p_role: to }); say("admin", "تغيّر دور " + who + " لـ" + ROLE[to] + "."); }, async () => { await loadBase(); renderAdmin(); }); }; });
     el.querySelectorAll("[data-dopen]").forEach(b => b.onclick = () => { curId = b.dataset.dopen; store.set("cm_course", curId); ctab = "reg"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); });
-    const dr = $("#dovRef"); if (dr) dr.onclick = () => { deptOv = null; renderAdmin(); };
+    const dr = $("#dovRef"); if (dr) dr.onclick = async () => { deptOv = null; dr.disabled = true; await renderAdmin(); if (NU && !deptBad) toast("حُدّثت الأرقام."); };
     if ($("#taCreate")) $("#taCreate").onchange = ev => act(async () => { await rpc("admin_set_ta_create", { p_on: ev.target.checked }); say("admin", ev.target.checked ? "أصبح بإمكان المعيدين إنشاء مواد." : "لن يتمكن المعيدون من إنشاء مواد."); }, async () => { await loadBase(); render(); });
     if ($("#domSave")) $("#domSave").onclick = () => act(async () => { await rpc("admin_set_domain", { p_domain: $("#domIn").value }); say("admin", "حُفظ النطاق."); }, async () => { await loadBase(); renderAdmin(); });
     $("#repBtn").onclick = async () => {
