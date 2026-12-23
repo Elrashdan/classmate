@@ -18,6 +18,8 @@
   const kinds = { ok: "ok", warn: "warn", bad: "bad", none: "" };
   const cols = (main, side) => `<div class="hxu-c"><div class="hxu-m">${main}</div><div class="hxu-s">${side}</div></div>`;
   const wrap = (tab, h) => `<div class="pg"><div id="hxu" class="hxu" data-tab="${tab}">${h}</div></div>`;
+  // أول تحميل فشل: رسالة وزر إعادة بدل انتظار بلا نهاية
+  const fail = () => `<div class="hxu-fail" role="alert"><b>${L2("تعذّر تحميل التكليفات والدرجات الآن.", "Assignments and marks could not load.")}</b><p>${L2("سنحاول مرة أخرى تلقائيًّا خلال ثوانٍ.", "We will try again in a few seconds.")}</p><button type="button" class="nu-b dark" data-tkretry>${L2("أعد المحاولة", "Try again")}</button></div>`;
   const seg = (m, on) => `<div class="hxu-seg hxu-ph" role="group" aria-label="${L2("التكليفات والدرجات", "Assignments and marks")}">${[["tasks", L2("التكليفات", "Assignments")], ["grades", L2("الدرجات", "Marks")]].map(([k, t]) => `<button type="button" data-stab="${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
   const empty = (img, t, s, act) => `<section class="hxu-k hxu-em">${HDS.R(img, "hxu-er")}<h2>${t}</h2>${s ? `<p>${s}</p>` : ""}${act || ""}</section>`;
   const tm = d => new Date(d).toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" });
@@ -77,7 +79,7 @@
   }
   function due(m) {
     const h = L2("مواعيد التسليم القادمة", "Coming deadlines"), all = link(L2("كل التكليفات", "All assignments"), 'data-stab="tasks"');
-    if (m.tasks == null) return card("hxu-due", h, "", none(L2("جارٍ تحميل التكليفات…", "Loading assignments…")));
+    if (m.tasks == null) return card("hxu-due", h, "", m.tasksErr ? fail() : none(L2("جارٍ تحميل التكليفات…", "Loading assignments…")));
     const l = m.tasks.filter(t => m.cat(t) === "todo").sort(m.order).slice(0, 4);
     return card("hxu-due", h, all, l.length ? `<div class="hxu-l">${l.map(t => { const ms = Date.parse(t.due_at) - m.now(), fix = t.mine && (t.mine.fix || t.mine.rejected), st = m.state(t); return `<div class="hxu-r"><div><b>${own(t.title)}</b><small class="${fix || ms < D.SHORT ? "b" : ""}">${esc(CM.t(fix ? st[1] : m.rel(t)))}</small><small>${own(m.cname(t.course_id))}</small></div><button type="button" class="nu-b ${ms < D.SHORT || fix ? "dark" : "wh"}" data-task="${t.id}">${fix || t.mode === "manual" || ms >= D.SHORT ? L2("التفاصيل", "Details") : L2("سلّم", "Submit")}</button></div>`; }).join("")}</div>` : none(L2("لا توجد تكليفات مطلوبة منك الآن.", "Nothing is due from you now.")));
   }
@@ -117,7 +119,7 @@
     return card("hxu-rq", title, "", `<div class="hxu-l">${l.map(([x, t]) => { const s = REQ[x.status] || REQ.pending; return `<button type="button" class="hxu-r" data-task="${t.id}"><div><b>${own(t.title)}</b><small>${x.reply ? own(x.reply) : esc(CM.fmtD(x.created_at))}</small></div>${HX.badge(s[0], L2(s[1], s[2]))}</button>`; }).join("")}</div>`);
   }
   HXU.tasks = m => {
-    if (m.tasks == null) return wrap("tasks", seg(m, "tasks") + `<section class="hxu-k hxu-em">${HX.loading(L2("جارٍ تحميل التكليفات…", "Loading assignments…"))}</section>`);
+    if (m.tasks == null) return wrap("tasks", seg(m, "tasks") + `<section class="hxu-k hxu-em">${m.tasksErr ? fail() : HX.loading(L2("جارٍ تحميل التكليفات…", "Loading assignments…"))}</section>`);
     if (!m.tasks.length) return wrap("tasks", seg(m, "tasks") + empty("peace", L2("لا توجد تكليفات في موادك بعد", "No assignments in your courses yet"), L2("سيصلك إشعار حين يُنشر تكليف جديد.", "You will be notified when one is posted.")));
     const g = HXU.split(m.tasks, m.cat, m.order);
     const big = t => { const x = t.mine || {}, bad = x.fix || x.rejected, [k, s] = m.state(t), soon = Date.parse(t.due_at) - m.now() < D.SHORT;
@@ -134,7 +136,7 @@
 
   /* ---------- الدرجات ---------- */
   HXU.grades = m => {
-    if (m.tasks == null) return wrap("grades", seg(m, "grades") + `<section class="hxu-k hxu-em">${HX.loading(L2("جارٍ تحميل الدرجات…", "Loading marks…"))}</section>`);
+    if (m.tasks == null) return wrap("grades", seg(m, "grades") + `<section class="hxu-k hxu-em">${m.tasksErr ? fail() : HX.loading(L2("جارٍ تحميل الدرجات…", "Loading marks…"))}</section>`);
     const per = m.courses.map(c => { const l = m.tasks.filter(t => t.course_id === c.id); return { c, l, avg: m.avg(l) }; }).filter(x => x.l.length);
     if (!per.length) return wrap("grades", seg(m, "grades") + empty("peace", L2("لا توجد درجات بعد", "No marks yet"), L2("تظهر هنا درجة كل تكليف حين يعلنها المحاضر.", "Each mark shows here when the lecturer announces it.")));
     const one = x => { const ap = x.l.filter(m.canAp);

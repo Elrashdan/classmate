@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b449"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b450"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 <script src="hx/ui.js?v=b448"></script>
-<script src="hx/stu.js?v=b448"></script>
+<script src="hx/stu.js?v=b450"></script>
 <script src="hx/gate.js?v=b449"></script>
 </head>
 <body>
@@ -38,7 +38,7 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b449"></script>
+<script src="common.js?v=b450"></script>
 <script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
@@ -768,7 +768,7 @@
   function signOut() {
     if (token) rpc("student_logout", { p_token: token }).catch(() => {});
     clearInterval(ntTimer); ntTimer = null; nt = { items: null, unread: 0, open: false, msg: "", sub: null, busy: false };
-    closeQr(); token = null; home = null; results = {}; tasks = null; tasksAt = 0; tkId = null; $("#tkOv").hidden = true; store.del("cm_token"); store.del("cm_qr"); setLim(false); authTab = "login"; renderAuth();
+    closeQr(); token = null; home = null; results = {}; tasks = null; tasksErr = false; tasksAt = 0; tkId = null; $("#tkOv").hidden = true; store.del("cm_token"); store.del("cm_qr"); setLim(false); authTab = "login"; renderAuth();
   }
 
   // أعلى الصفحة: أي محاضرة جارية الآن مع خانة الرمز وزر المسح مباشرة (لا يحتاج الطالب إلى النزول بحثًا عنها)
@@ -1313,6 +1313,8 @@
   let stTk = null, stNtF = "all", stWired = false;
   const stFirst = () => String(home.name || "").trim().split(/\s+/)[0] || "";
   const stCn = id => (home.courses.find(c => c.id === id) || {}).name || "";
+  // لو أول تحميل للتكليفات والدرجات فشل: رسالة وزر إعادة بدل «جارٍ التحميل» بلا نهاية
+  const tkWait = txt => tasksErr ? `<div class="msg warn"><b>تعذّر تحميل التكليفات والدرجات الآن.</b> <span>سنحاول مرة أخرى تلقائيًّا خلال ثوانٍ.</span> <button type="button" class="btn sm" data-tkretry>أعد المحاولة</button></div>` : H.loading(txt);
   const stMine = () => (tasks || []).filter(t => home.courses.some(c => c.id === t.course_id));
   const stCan = c => { const s = c.session; return !!s && !limited && !s.mine && s.open && (s.own || s.allow_makeup) && s.tries_left > 0; };
   function stAtt() { let h = 0, a = 0; home.courses.forEach(c => { h += c.held || 0; a += Math.min(c.absences || 0, c.held || 0); }); return { h, p: h - a, pct: h ? Math.round((h - a) / h * 100) : null }; }
@@ -1423,7 +1425,7 @@
     return `<div class="card"><div class="ch"><h4>${esc(head)}</h4><a href="#" class="lnk" data-stab="tt">الأسبوع كاملًا</a></div><div class="tl">${rows}</div></div>`;
   }
   function stDue() {
-    if (tasks == null) return `<div class="card pad0"><div class="row"><b>تكليفات قريبة الموعد</b></div>${H.loading("جارٍ تحميل التكليفات…")}</div>`;
+    if (tasks == null) return `<div class="card pad0"><div class="row"><b>تكليفات قريبة الموعد</b></div>${tkWait("جارٍ تحميل التكليفات…")}</div>`;
     const l = stMine().filter(t => tkCat(t) === "todo").sort(tkOrder).slice(0, 3);
     return `<div class="card pad0"><div class="row"><b style="flex:1;font-weight:600">تكليفات قريبة الموعد</b><a href="#" class="lnk" data-stab="tasks">الكل</a></div>
       ${l.length ? l.map(t => { const ms = new Date(t.due_at).getTime() - nowS(); return `<button type="button" class="row trow" data-task="${t.id}"><span class="ico ${ms < 864e5 ? "a" : ms < 4 * 864e5 ? "b" : ""}">${H.I("task")}</span><span class="t"><b>${esc(t.title)}</b><small>${esc(stCn(t.course_id))} · ${esc(relDue(t))}</small></span><span class="end">${esc(dueMini(t))}</span></button>`; }).join("")
@@ -1481,7 +1483,7 @@
   const TKSEG = [["todo", "مطلوب"], ["done", "سلّمته"], ["graded", "صُحّح"], ["missed", "فات"]];
   const stCatOf = t => { const k = tkCat(t); return k === "wait" ? "graded" : k; };
   function stTasksTab() {
-    if (tasks == null) return `<div class="pg">${H.loading("جارٍ تحميل التكليفات…")}</div>`;
+    if (tasks == null) return `<div class="pg">${tkWait("جارٍ تحميل التكليفات…")}</div>`;
     const all = stMine(); if (!all.length) return `<div class="pg">${H.empty("لا توجد تكليفات في موادك بعد", "peace")}</div>`;
     if (!TKSEG.some(x => x[0] === tkF)) tkF = "todo";
     const by = k => all.filter(t => stCatOf(t) === k), l = by(tkF).sort(tkF === "todo" ? tkOrder : (a, b) => tkOrder(b, a));
@@ -1502,7 +1504,7 @@
   }
   // درجاتي
   function stGradesTab() {
-    if (tasks == null) return `<div class="pg">${H.loading("جارٍ تحميل الدرجات…")}</div>`;
+    if (tasks == null) return `<div class="pg">${tkWait("جارٍ تحميل الدرجات…")}</div>`;
     const all = stMine(), g = all.filter(t => t.mine && t.mine.grade != null), wait = all.filter(t => tkCat(t) === "done").length, avg = stAvg(all), nWin = all.filter(t => apWins[t.id]).length;
     const per = home.courses.map(c => { const l = all.filter(t => t.course_id === c.id); return { c, l, avg: stAvg(l), n: l.filter(t => t.mine && t.mine.grade != null).length }; }).filter(x => x.l.length);
     if (stSel && !per.some(x => x.c.id === stSel)) stSel = null;
@@ -1558,7 +1560,7 @@
   function stModel() {
     const msgs = (pkMsg ? `<div class="msg ${pkMsg.startsWith("!") ? "bad" : "ok"}">${esc(pkMsg.replace(/^!/, ""))}</div>` : "") + (qrFlash ? `<div class="msg ${qrFlash.k}">${esc(qrFlash.t)}</div>` : "");
     const doneAp = id => { const l = appeals.filter(a => a.task_id === id); return (l[0] && l[0].status === "pending") || ((l.filter(a => a.status !== "withdrawn").length >= 3 || l.length >= 12) && !(apWins[id] || {}).grant); };
-    return { courses: home.courses, tasks: tasks == null ? null : stMine(), tt: myTT, pick: ttDay, days: TDAY, appeals, petitions, wins: apWins, limited, busy, results, drafts, at: home.now_ms ? Number(home.now_ms) : 0, notes: nt.items, unread: nt.unread, group: ntGroup,
+    return { courses: home.courses, tasks: tasks == null ? null : stMine(), tasksErr, tt: myTT, pick: ttDay, days: TDAY, appeals, petitions, wins: apWins, limited, busy, results, drafts, at: home.now_ms ? Number(home.now_ms) : 0, notes: nt.items, unread: nt.unread, group: ntGroup,
       can: stCan, why: stWhy, slotOf: stSlotOf, match: slotMatch, day: stDay, from: pFrom, to: pTo, t12: tt12, next: nextLec, att: stAtt, pct: stPct, avg: stAvg, after: afterTxt, absText: c => `غبت ${CM.times(c.absences)}${missedTxt(c)}. ${afterTxt(c.absences)}`,
       cat: tkCat, state: tkState, order: tkOrder, rel: relDue, now: nowS, cname: stCn, g: gNum, tot, pres: presTxt, dueShort,
       canAp: t => !limited && !!(apWins[t.id] || {}).open && !doneAp(t.id),
@@ -1683,6 +1685,7 @@
     app.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => { const f = retryOf[b.dataset.retry]; delete retryOf[b.dataset.retry]; results[b.dataset.retry] = null; H.close(app); if (f) f(); else renderHome(); });
     app.querySelectorAll("[data-qrscan]").forEach(b => b.onclick = () => { H.close(app); openStScan(b.dataset.qrscan); });
     app.querySelectorAll("[data-ack]").forEach(b => b.onclick = () => ackWarning(b.dataset.ack, b));
+    app.querySelectorAll("[data-tkretry]").forEach(b => b.onclick = () => { tasksErr = false; renderHome(); loadTasks(true); });
     app.querySelectorAll("[data-task]").forEach(b => b.onclick = () => { H.close(app); openTask(b.dataset.task); });
     app.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { openTask(b.dataset.pt); const o = $("#ptOpen"); if (o) o.click(); });
     app.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { openTask(b.dataset.ap); const o = $("#apOpen"); if (o) o.click(); });
@@ -1691,7 +1694,7 @@
   }
 
   /* ---------------- التكليفات والتسليم ---------------- */
-  let tasks = null, tasksAt = 0, tkId = null, pickFile = null, linkMode = false, tkMsg = null, up = null, tkOff = 0, driveFull = false;
+  let tasks = null, tasksErr = false, tasksAt = 0, tkId = null, pickFile = null, linkMode = false, tkMsg = null, up = null, tkOff = 0, driveFull = false;
   let appeals = [], apWins = {}, ap = null, petitions = [], pt = null;   // pt: نموذج التماس التسليم { kind, note, file, err }   // ap: نموذج التظلم المفتوح { reason, note, file, mode, url, err }
   const AP_R = { not_graded: "سلّمت المشروع ولم تُرصد درجتي", wrong_grade: "درجتي مرصودة خطأ", other: "سبب آخر" };
   async function loadTasks(force) {
@@ -1701,10 +1704,16 @@
       rpc("student_petitions", { p_token: token }).then(a => { petitions = a || []; if (tkId) renderTask(); else if (stN() && home && (a || []).length) renderHome(); }).catch(() => {});
       rpc("student_appeal_windows", { p_token: token }).then(w => { apWins = w || {}; if (tkId) renderTask(); else if (stN() && home && Object.keys(apWins).length) renderHome(); }).catch(() => {});
       const r = await rpc("student_tasks", { p_token: token });
-      tasks = r.tasks || []; tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now();
+      const all = r.tasks || [], live = t => t.mine || t.ext_until;
+      tasks = all.filter(t => live(t) || !CM.altGraded(t, all, u => !!(u.mine && u.mine.graded)));
+      tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now(); tasksErr = false;
       if (home) renderHome();
       if (tkId) renderTask();
-    } catch (e) { if (String(e.message || "").includes("not_signed_in")) signOut(); }
+    } catch (e) {
+      if (String(e.message || "").includes("not_signed_in")) return signOut();
+      // المعروض من تحميل سابق يبقى كما هو. ولو لم يُحمَّل شيء بعد نُظهر الفشل، والتحديث الدوري يعيد المحاولة
+      if (tasks == null && !tasksErr) { tasksErr = true; if (home && !rf) renderHome(); }
+    }
   }
   const nowS = () => Date.now() + tkOff;
   function relDue(t) {

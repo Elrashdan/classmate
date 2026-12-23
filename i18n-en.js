@@ -3843,6 +3843,8 @@ window.HADRO_EN = {
   "إنذارات": "Warnings",
   "رسالة": "Message",
   // b434: نصوص واجهة كانت بتظهر عربي في الوضع الإنجليزي (شاشة التصحيح، الإملاء الصوتي، الحضور، السجل)
+  "تعذّر تحميل التكليفات والدرجات الآن.": "Couldn't load your assignments and marks right now.",
+  "سنحاول مرة أخرى تلقائيًّا خلال ثوانٍ.": "We'll try again automatically in a few seconds.",
   "تعذّر تحميل التسليمات.": "Couldn't load submissions.",
   "ميكروفون لوحة المفاتيح": "Keyboard microphone",
   "اضغط علامة الميكروفون في لوحة المفاتيح العربية، ثم أملِ الأسماء والدرجات. تُحفظ كل جملة وحدها.": "Press the microphone on the Arabic keyboard, then dictate names and marks. Each line is saved by itself.",

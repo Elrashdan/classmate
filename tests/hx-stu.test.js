@@ -103,3 +103,13 @@ for (const [size, vp] of Object.entries(FITS)) test(`${size}: nothing is cut, sm
 for (const size of ["phone", "desktop"]) for (const tab of TABS) test(`${tab} · ${size}: every control answers`, async () => {
   const s = await at(tab, size); try { const r = await pressAll(s.page, { screen: async () => { await s.page.reload(); await studentReady(s.page); await go(s.page, tab); }, within: "#hxu", calls: s.calls.rpc, errors: s.errors }); assert.deepEqual([r.dead, r.covered, r.errors], [[], [], []]); assert.ok(r.pressed > 1); } finally { await s.close(); }
 });
+// Merged from the live site: a first load of the assignments that fails says so and can be tried again, never an endless wait.
+for (const tab of ["home", "tasks", "grades"]) test(`failed first load on «${tab}»: says so, and trying again brings the data`, async () => {
+  const s = await open(env, "index.html?ui=new", { viewport: { width: 390, height: 844 }, student: true, }), p = s.page;
+  try {
+    let bad = true; await p.route(/rpc\/student_tasks/, r => bad ? r.fulfill({ status: 500, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify({ code: "57014", message: "statement timeout" }) }) : r.fallback());
+    await p.reload(); await p.waitForSelector("[data-stab]", { state: "attached" }); if (tab !== "home") { await p.evaluate(() => document.querySelector('[data-stab="tasks"]').click()); if (tab === "grades") await p.locator('.hxu-seg [data-stab="grades"]').click(); }
+    const b = p.locator("#hdMain [data-tkretry]:visible").first(); await b.waitFor({ timeout: 6000 }); assert.match(await p.innerText("#hdMain"), /تعذّر تحميل التكليفات/); assert.ok((await b.boundingBox()).height >= 44);
+    bad = false; await b.click(); await p.waitForFunction(() => !document.querySelector("#hdMain [data-tkretry]"), null, { timeout: 6000 }); assert.match(await p.innerText("#hdMain"), /بحث الخامات|لوحة الواجهة/);
+  } finally { await s.close(); }
+});
