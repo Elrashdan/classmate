@@ -268,7 +268,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const app = appOf(sh), sc = app && app.querySelector(":scope>.scrim[data-close],:scope>.scrim"); if (sc) { sc.click(); if (!sh.classList.contains("on")) return; }
     close(app);
   }
-  let dg = null, dgEnd = 0;
+  let dg = null, dgEnd = -1e9;
   D.addEventListener("click", e => { if (performance.now() - dgEnd < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   const noDrag = t => t.closest("input,textarea,select,[contenteditable],.no-drag,.gq-seg,.tabs,.seg,.days");
   function dStart(x, y, t) {
@@ -293,7 +293,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const tidy = () => { sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("dragging"); };
     if (dy > g.h * .3 || (g.v > .5 && dy > 20)) {
       sh.style.transition = red ? "none" : "transform .2s cubic-bezier(.2,.7,.3,1)"; sh.style.transform = "translateY(110%)";
-      setTimeout(() => { dgEnd = 0; shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
+      setTimeout(() => { dgEnd = -1e9; shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
     } else { sh.style.transition = red ? "none" : "transform .22s cubic-bezier(.2,.8,.3,1.1)"; sh.style.transform = "translateY(0)"; setTimeout(tidy, 240); }
   }
   D.addEventListener("touchstart", e => { if (e.touches.length === 1) dStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });

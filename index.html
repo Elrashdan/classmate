@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b447"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b448"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -26,7 +26,9 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b447"></script>
+<script src="hx/ui.js?v=b448"></script>
+<script src="hx/stu.js?v=b448"></script>
+<script src="hx/gate.js?v=b448"></script>
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -36,11 +38,11 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b447"></script>
+<script src="common.js?v=b448"></script>
 <script src="drive.js?v=b408"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b442"></script>
+<script src="hd.js?v=b448"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -195,10 +197,22 @@
     return `<header class="top"${token ? "" : " data-pre"}><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</p></div></div><div class="row">${token ? "" : CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}${extra || ""}</div></header>`;
   }
 
+  /* بطاقة حاضر بجانب كل خطوة من خطوات الدخول (hx/gate.js) */
+  function authSide(pose, bub) {
+    const L2 = (a, e) => CM.lang === "en" ? e : a, o = { who: "stu" };
+    if (rf) { const reg = rf.mode === "reg", at = { pick: 0, reading: 0, review: 1, done: 2 }[rf.stage];
+      if (reg) o.steps = { l: [L2("الاستمارة", "Form"), L2("المراجعة", "Check"), L2("الدخول", "Enter")], at };
+      if (rf.stage === "done") return Object.assign(o, { pose: "joy", anim: 1, chip: L2("تم بنجاح", "Done"), title: reg ? L2("حسابك جاهز!", "Your account is ready!") : L2("قُرئت استمارتك", "Your form was read"), sub: reg ? L2("ارتبط حسابك بهذا الهاتف، وأُضيفت موادك.", "Your account is linked to this phone, and your courses are added.") : "" });
+      return Object.assign(o, { pose: rf.stage === "review" ? "tablet" : "scan", title: rf.stage === "review" ? L2("راجِع بياناتك", "Check your details") : L2("التسجيل بالاستمارة", "Sign up with the form"), sub: bub ? CM.t(bub) : L2("ارفع الاستمارة، وسأقرأ منها كودك وموادك.", "Upload the form and I will read your code and courses from it."), note: { ic: "shield_person", t: L2("تُقرأ الاستمارة على هاتفك فقط، ولا تُرفع إلى أي مكان.", "The form is read on your phone only and is never uploaded.") } }); }
+    if (rs) return Object.assign(o, { pose: "think", chip: L2("أمان الحساب", "Account safety"), title: L2("حماية حسابك", "Protecting your account"), sub: rs.stage === "wait" ? L2("في انتظار موافقة المحاضر.", "Waiting for the lecturer's approval.") : L2("اختر كلمة سر جديدة، ثم أكّد أنك صاحب الحساب.", "Choose a new password, then confirm the account is yours."), note: { ic: "phone_iphone", t: L2("يعمل حسابك على هاتف واحد، ويمكنك نقله متى احتجت.", "Your account works on one phone, and you can move it when needed.") } });
+    if (move) return Object.assign(o, { pose: "peace", chip: L2("هاتف غير مسجّل", "New phone"), title: L2("حسابك على هاتف آخر", "Your account is on another phone"), sub: L2("انقله إلى هنا لتسجّل حضورك من هذا الهاتف.", "Move it here to register attendance from this phone.") });
+    return Object.assign(o, { pose: "peace", title: L2("خطوة واحدة", "One step"), sub: bub ? CM.t(bub) : "" });
+  }
   function authShell(html, pose, bub) {
     document.body.classList.remove("has-stnav");
     const W = window.HDS;
     if (!W) { app.innerHTML = header() + html; return; }
+    if (window.HXIN) { const T = authSide(pose, bub); W.render(app, W.shell({ bare: 1, body: HXIN.open(T) + html + HXIN.close() })); HXIN.after(app); W.scrollTop && W.scrollTop(app); return; }
     W.render(app, W.shell({ bare: 1, body: W.wl({ cls: "sm", pose: pose || "think", bub: bub || "", top: `${W.WLLOGO}${token ? "" : CM.langBtn("wl-pill")}`, body: html }) }));
     W.scrollTop && W.scrollTop(app);
   }
@@ -497,6 +511,14 @@
           <a class="wl-role" href="staff.html" data-role="staff"><span class="ico k">${I("users")}</span><span class="t"><b>عضو هيئة تدريس أو معيد</b><small>محاضرات وحضور وتصحيح</small></span>${I("chev", "chev")}</a>
         </div>
         <p class="wl-foot">${I("help")} هل تحتاج إلى مساعدة؟ <button type="button" class="lnk" id="helpOut">اسأل حاضر</button></p>` }) }));
+    if (window.HXIN) { const L2 = (a, e) => CM.lang === "en" ? e : a;
+      W.render(app, W.shell({ bare: 1, body: HXIN.open({ pose: "wave", anim: 1, big: 1, chip: L2("مرحبًا بك في حاضرو", "Welcome to Hadro"), title: L2("حضورك أسرع، وموادك أوضح", "Faster attendance, clearer courses"), sub: L2("سجّل حضورك في ثوانٍ، وتابع غيابك وتكليفاتك ودرجاتك من مكان واحد.", "Register in seconds, and follow absence, assignments and marks in one place.") })
+        + `<h2>${L2("من أنت؟", "Who are you?")}</h2><p class="lead2">${L2("اختر لنعرض لك الشاشات التي تخصّك فقط", "Choose to see only the screens meant for you")}</p><div class="hxin-rs">`
+        + HXIN.role({ tag: "button", a: 'type="button" id="chUg"', k: "l", ic: "school", t: L2("طالب بكالوريوس", "Undergraduate student"), s: L2("سجّل حضورك وسلّم تكليفاتك", "Register attendance and submit work") })
+        + HXIN.role({ tag: "a", a: 'href="pg.html" data-role="pg"', k: "", ic: "menu_book", t: L2("طالب دراسات عليا", "Postgraduate student"), s: L2("الدبلوم والماجستير والدكتوراه", "Diploma, master's and PhD") })
+        + HXIN.role({ tag: "a", a: 'href="staff.html" data-role="staff"', k: "", ic: "badge", t: L2("عضو هيئة تدريس أو معيد", "Lecturer or teaching assistant"), s: L2("محاضرات وحضور وتصحيح", "Lectures, attendance and grading") })
+        + `</div><div class="hxin-q"><p>${L2("لديك حساب طالب؟", "Have a student account?")} <button type="button" class="hxin-ln" id="chLog">${L2("سجّل دخولك", "Sign in")}</button></p><p>${L2("طالب جديد؟", "New student?")} <button type="button" class="hxin-ln" id="chReg">${L2("أنشئ حسابك بالاستمارة", "Sign up with the form")}</button></p></div><p class="hxin-ft">${L2("هل تحتاج إلى مساعدة؟", "Need help?")} <button type="button" class="hxin-ln" id="helpOut">${L2("اسأل حاضر", "Ask Hader")}</button></p>` + HXIN.close() }));
+      [["#chLog", "login"], ["#chReg", "reg"]].forEach(([q, t]) => { $(q).onclick = () => { authTab = t; chosen = true; authMsg = ""; try { history.pushState({ auth: 1 }, ""); } catch (e) {} renderAuth(); }; }); }
     const ho = $("#helpOut"); if (ho) ho.onclick = () => openHelp("ask");
     $("#chUg").onclick = async () => {
       const v = await CM.intro("stu", [
@@ -560,16 +582,16 @@
     const iconPk = isIOS && standalone && authTab === "login" && device && pk.ok;   // b224: أول فتح من أيقونة الآيفون: البصمة هي الطريق
     const W = window.HDS, I = W.I, lg = authTab === "login", uni = esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "");
     const msgs = `${sstore.get("cm_pending_qr") ? `<div class="msg">سجّل الدخول أولًا، وبعدها يُسجَّل حضورك بالرمز الذي مسحته. وإن انتهت صلاحيته فامسحه من الشاشة مرة أخرى.</div>` : ""}${inAppWarn()}${authNote ? `<div class="msg warn">${authNote}</div>` : ""}${authMsg ? `<div class="msg bad">${esc(authMsg)}</div>` : ""}${!device ? `<div class="msg warn">هذا المتصفح لا يحفظ البيانات (غالبًا بسبب وضع التصفح الخفي). افتح الموقع في متصفح عادي.</div>` : ""}`;
-    const pkB = device && pk.ok ? `<button type="button" class="btn pri blk pk-btn" id="pkIn" style="height:56px" ${busy ? "disabled" : ""}>${I("finger")} ادخل ببصمتك</button><p class="mut sm-note">لمن فعّل البصمة على هذا الهاتف من قبل. أول مرة؟ ادخل بالكود وكلمة المرور.</p><div class="or"><span>أو بالكود</span></div>` : "";
+    const pkB = device && pk.ok ? `<button type="button" class="btn pri blk pk-btn" id="pkIn" style="height:56px" ${busy ? "disabled" : ""}>${I("finger")} ادخل ببصمتك</button><p class="mut sm-note">لمن فعّل البصمة على هذا الهاتف من قبل. أول مرة؟ ادخل بالكود وكلمة السر.</p><div class="or"><span>أو بالكود</span></div>` : "";
     const body = lg ? `<h2 class="h wl-h">دخول الطالب</h2>${uni ? `<p class="lead2">${uni}</p>` : ""}
         ${iconPk ? `<div class="msg ok"><b>فتحت حاضرو من الأيقونة؟</b> ادخل ببصمتك، فينتقل حسابك إلى الأيقونة فورًا.</div>` : ""}${pkB}
         <label class="fld">كود الطالب<input type="text" id="code" inputmode="numeric" autocomplete="username" enterkeyhint="next" dir="ltr" style="text-align:right" value="${esc(store.get("cm_last_code") || "")}"><small class="mut">تجد الكود أعلى استمارة التسجيل الخاصة بك.</small></label>
         <label class="fld">كلمة المرور<input type="password" id="pass" autocomplete="current-password" enterkeyhint="go"></label>
-        <div class="wl-links"><button type="button" class="lnk" id="rsOpen">نسيت كلمة المرور؟</button></div>
+        <div class="wl-links"><button type="button" class="lnk" id="rsOpen">نسيت كلمة السر؟</button></div>
         ${msgs}
         <button type="button" class="btn ${pkB ? "out" : "pri"} blk" id="go" ${busy || !device ? "disabled" : ""}>${busy ? `<span class="spinner"></span>` : pkB ? "دخول بالكود" : "دخول"}</button>
         ${iosTip()}
-        <p class="wl-note">غيّرت هاتفك؟ ادخل بكودك وكلمة المرور كالمعتاد، وسيظهر لك زر «نقل الحساب».</p>
+        <p class="wl-note">غيّرت هاتفك؟ ادخل بكودك وكلمة السر كالمعتاد، وسيظهر لك زر «نقل الحساب».</p>
         <p class="wl-foot">أول مرة؟ <button type="button" class="lnk" id="tReg">ارفع استمارة التسجيل وأنشئ حسابك</button></p>`
       : `<div class="steps"><span class="c"><i>1</i>الاستمارة</span><em></em><span><i>2</i>المراجعة</span><em></em><span><i>3</i>كلمة المرور</span></div>
         <h2 class="h wl-h" style="margin-top:6px">أنشئ حسابك باستمارة التسجيل</h2>
@@ -579,9 +601,25 @@
         <button type="button" class="btn pri blk" id="rfOpen" style="height:52px" ${!device ? "disabled" : ""}>${I("upload")} ارفع استمارة التسجيل</button>
         ${iosTip()}
         <p class="wl-foot">لديك حساب؟ <button type="button" class="lnk" id="tLogin">ادخل بالكود</button></p>`;
-    W.render(app, W.shell({ bare: 1, body: W.wl({ pose: lg ? "point" : "think", cls: lg ? "" : "sm",
+    if (window.HXIN) { const L2 = (a, e) => CM.lang === "en" ? e : a, spin = `<span class="spinner"></span>`, fp = device && pk.ok;
+      const b2 = lg ? `<h2>${L2("دخول الطالب", "Student sign in")}</h2><p class="lead2">${uni || L2("اكتب كود الطالب وكلمة السر.", "Enter your student code and password.")}</p>
+        ${iconPk ? `<div class="msg ok">${L2("فتحت حاضرو من الأيقونة؟ ادخل ببصمتك، فينتقل حسابك إلى الأيقونة فورًا.", "Opened Hadro from its icon? Sign in with your fingerprint and your account moves to it at once.")}</div>` : ""}
+        <label class="fld"><span>${L2("كود الطالب", "Student code")}</span><input type="text" id="code" inputmode="numeric" autocomplete="username" enterkeyhint="next" value="${esc(store.get("cm_last_code") || "")}"><small>${L2("تجده أعلى استمارة التسجيل.", "It is at the top of your registration form.")}</small></label>
+        <div class="hxin-pw"><label class="fld"><span>${L2("كلمة السر", "Password")}</span><input type="password" id="pass" autocomplete="current-password" enterkeyhint="go"></label><button type="button" class="hxin-ln" id="rsOpen">${L2("نسيت كلمة السر؟", "Forgot it?")}</button></div>
+        ${msgs}<div class="hxin-a"><button type="button" class="nu-b pri" id="go" ${busy || !device ? "disabled" : ""}>${busy ? spin : HX.icon("login") + `<span>${L2("تسجيل الدخول", "Sign in")}</span>`}</button>${fp ? `<button type="button" class="nu-b dark" id="pkIn" ${busy ? "disabled" : ""}>${HX.icon("fingerprint")}<span>${L2("الدخول بالبصمة", "Use fingerprint")}</span></button>` : ""}</div>
+        ${fp ? `<p class="hxin-hp">${L2("البصمة لمن فعّلها على هذا الهاتف من قبل.", "Fingerprint works if you turned it on on this phone before.")}</p>` : ""}${iosTip()}
+        <p class="hxin-hp">${L2("غيّرت هاتفك؟ ادخل كالمعتاد، وسيظهر لك زر «نقل الحساب».", "Changed your phone? Sign in as usual and a button to move the account appears.")}</p>
+        <div class="hxin-nw"><span>${L2("طالب جديد وليس لديك حساب؟", "New here, with no account?")}</span><button type="button" class="nu-b" id="tReg">${HX.icon("note_add")}<span>${L2("أنشئ حسابك بالاستمارة", "Sign up with the form")}</span></button></div>`
+      : `<h2>${L2("أنشئ حسابك باستمارة التسجيل", "Create your account with the registration form")}</h2><p class="lead2">${L2("نزّل استمارة الإرشاد الأكاديمي من نظام ابن الهيثم، ثم ارفعها هنا.", "Download the academic advising form from the Ibn Al-Haytham system, then upload it here.")}</p>
+        <ul class="hxin-li"><li>${HX.icon("description")}<span>${L2("نقرأ منها كودك واسمك ومستواك ومقرراتك.", "We read your code, name, level and courses from it.")}</span></li><li>${HX.icon("menu_book")}<span>${L2("تُضاف إلى موادك تلقائيًّا، ثم تختار كلمة السر.", "You are added to your courses, then choose a password.")}</span></li><li>${HX.icon("phone_iphone")}<span>${L2("يرتبط الحساب بهذا الهاتف، فسجّل منه هو، ولا تستخدم التصفح الخفي.", "The account is linked to this phone, so use it here and not in a private window.")}</span></li></ul>
+        ${msgs}<div class="hxin-a"><button type="button" class="nu-b pri" id="rfOpen" ${!device ? "disabled" : ""}>${HX.icon("upload_file")}<span>${L2("ارفع استمارة التسجيل", "Upload the form")}</span></button></div>${iosTip()}
+        <div class="hxin-nw"><span>${L2("لديك حساب؟", "Have an account?")}</span><button type="button" class="nu-b" id="tLogin">${HX.icon("login")}<span>${L2("ادخل بالكود", "Sign in with your code")}</span></button></div>`;
+      W.render(app, W.shell({ bare: 1, body: HXIN.open(lg ? { who: "stu", pose: "tablet", title: L2("أهلًا بعودتك!", "Welcome back!"), sub: L2("ادخل بكود الطالب وكلمة السر، أو ببصمتك.", "Sign in with your code and password, or your fingerprint."), note: { ic: "shield_person", t: L2("حسابك مرتبط بهاتفك، فلا يسجّل حضورك غيرك.", "Your account is linked to your phone, so nobody else can register for you.") } }
+        : { who: "stu", pose: "scan", steps: { l: [L2("الاستمارة", "Form"), L2("المراجعة", "Check"), L2("الدخول", "Enter")], at: 0 }, title: L2("التسجيل بالاستمارة", "Sign up with the form"), sub: L2("ملف PDF أو صورة واضحة، وأنا أقرأ منها بياناتك.", "A PDF or a clear picture, and I read your details from it."), note: { ic: "shield_person", t: L2("تُقرأ الاستمارة على هاتفك فقط، ولا تُرفع إلى أي مكان.", "The form is read on your phone only and is never uploaded.") } })
+        + b2 + `<p class="hxin-ft"><button type="button" class="hxin-ln" id="helpOut">${L2("لديك مشكلة؟ اسأل حاضر", "A problem? Ask Hader")}</button><button type="button" id="chBack">${L2("رجوع", "Back")}</button></p>` + HXIN.close() })); HXIN.after(app);
+    } else W.render(app, W.shell({ bare: 1, body: W.wl({ pose: lg ? "point" : "think", cls: lg ? "" : "sm",
       top: `<button type="button" class="ib" id="chBack" aria-label="رجوع">${I("chev", "flip")}</button>${W.WLLOGO}${CM.langBtn("wl-pill") || `<span class="wl-sp"></span>`}`,
-      bub: lg ? (pkB ? "أسرع طريقة: البصمة، ولن تحتاج إلى تذكّر كلمة المرور." : "ادخل بكود الطالب وكلمة المرور.") : "ارفع استمارة التسجيل، وسأقرأ منها بياناتك وموادك.",
+      bub: lg ? (pkB ? "أسرع طريقة: البصمة، ولن تحتاج إلى تذكّر كلمة المرور." : "ادخل بكود الطالب وكلمة السر.") : "ارفع استمارة التسجيل، وسأقرأ منها بياناتك وموادك.",
       body: body + `<p class="wl-foot">${I("help")} لديك مشكلة؟ <button type="button" class="lnk" id="helpOut">اسأل حاضر</button></p>` }) }));
     if (authKeep) { const k = authKeep, c = $("#code"), p = $("#pass"), p2 = $("#pass2"); authKeep = null;
       if (c && k.code) c.value = k.code; if (p && k.pass) p.value = k.pass;
@@ -1512,29 +1550,41 @@
       <button type="button" class="btn pri blk" id="pwSave">حفظ</button>
       ${HD.ready && !limited ? `<hr><p class="mut">اربط حساب Google لتستعيد كلمة السر بنفسك إن نسيتها.${store.get("cm_glink_" + home.code) ? " <b class='ok-t'>مربوط.</b>" : ""}</p><button type="button" class="btn out blk" id="gLink">${H.I("google")} ربط حساب Google</button>` : ""}</div>`, { title: "تغيير كلمة السر", label: "تغيير كلمة السر" });
   }
+  /* الشكل الجديد (hx/stu.js): بيانات الشاشة وأوامرها، والرسم هناك */
+  const stN = () => NU && !!window.HXU && !!HXU.home;
+  function stModel() {
+    const msgs = (pkMsg ? `<div class="msg ${pkMsg.startsWith("!") ? "bad" : "ok"}">${esc(pkMsg.replace(/^!/, ""))}</div>` : "") + (qrFlash ? `<div class="msg ${qrFlash.k}">${esc(qrFlash.t)}</div>` : "");
+    const doneAp = id => { const l = appeals.filter(a => a.task_id === id); return (l[0] && l[0].status === "pending") || ((l.filter(a => a.status !== "withdrawn").length >= 3 || l.length >= 12) && !(apWins[id] || {}).grant); };
+    return { courses: home.courses, tasks: tasks == null ? null : stMine(), tt: myTT, pick: ttDay, days: TDAY, appeals, petitions, wins: apWins, limited, busy, results, drafts, at: home.now_ms ? Number(home.now_ms) : 0, notes: nt.items, unread: nt.unread, group: ntGroup,
+      can: stCan, why: stWhy, slotOf: stSlotOf, match: slotMatch, day: stDay, from: pFrom, to: pTo, t12: tt12, next: nextLec, att: stAtt, pct: stPct, avg: stAvg, after: afterTxt, absText: c => `غبت ${CM.times(c.absences)}${missedTxt(c)}. ${afterTxt(c.absences)}`,
+      cat: tkCat, state: tkState, order: tkOrder, rel: relDue, now: nowS, cname: stCn, g: gNum, tot, pres: presTxt, dueShort,
+      canAp: t => !limited && !!(apWins[t.id] || {}).open && !doneAp(t.id),
+      canPt: t => { const m = t.mine || {}, l = petitions.filter(p => p.task_id === t.id); return !(limited || t.mode === "manual" || m.grade != null || m.fix || canSubmit(t) || (m.submitted_at && !t.refused)) && !(l[0] && l[0].status === "pending") && l.filter(p => p.status !== "withdrawn").length < 3; },
+      top: stLimBanner() + msgs, setup: stSetup() };
+  }
   const STT = { home: "", abs: "غيابي", tasks: "تكليفاتي", grades: "درجاتي", tt: "جدولي" };
   function stShell(body) {
     const first = stFirst(), live = home.courses.find(c => stCan(c)), lv = home.courses.some(c => (c.level || 0) > 0);
     const todo = stMine().filter(t => tkCat(t) === "todo").length;
     const items = [{ k: "home", l: "الرئيسية", ic: "home", a: 'data-stab="home"' }, { k: "abs", l: "غيابي", ic: "absent", n: lv ? "!" : "", a: 'data-stab="abs"' }];
-    if (!limited) items.push(live ? { k: "scan", l: "سجّل حضورك", ic: "scan", ctr: 1, a: `data-open="pick-${live.id}"` } : { k: "qr", l: "بطاقة الحضور", ic: "qr", ctr: 1, a: 'id="navQr"' });
+    if (!limited) items.push(live ? { k: "scan", l: "سجّل حضورك", ic: "scan", ctr: 1, a: stN() ? `data-qrscan="${live.id}"` : `data-open="pick-${live.id}"` } : { k: "qr", l: "بطاقة الحضور", ic: "qr", ctr: 1, a: 'id="navQr"' });
     items.push({ k: "tasks", l: "تكليفاتي", ic: "task", n: todo ? String(todo) : "", a: 'data-stab="tasks"' }, { k: "grades", l: "درجاتي", ic: "grade", a: 'data-stab="grades"' }, { k: "tt", l: "جدولي", ic: "cal", x6: 1, a: 'data-stab="tt"' });
     if (NU) { const by = k => items.find(i => i.k === k), act = items.find(i => i.ctr);
       if (act) Object.assign(act, { l: "سجّل حضورك", ic: "qr_code_scanner" });
       const nm = { home: "home", abs: "event_busy", tasks: "assignment", grades: "school", tt: "calendar_month" }; items.forEach(i => { if (nm[i.k]) i.ic = nm[i.k]; if (i.k === "abs" && i.n) i.bad = 1; });
       if (CM.lang === "en") { by("tasks").l = "Assignments"; by("abs").l = "Absences"; by("grades").l = "Marks"; }   // «My assignments» لا يسعها خُمس عرض الهاتف
-      items.splice(0, items.length, by("home"), by("tasks"), ...(act ? [act] : []), by("abs"), by("grades"), ...(act ? [by("tt")] : [Object.assign(by("tt"), { x6: 0 })])); }
+      items.splice(0, items.length, by("home"), by("abs"), ...(act ? [act] : []), by("tasks"), Object.assign(by("tt"), { x6: 0 }), Object.assign(by("grades"), { x6: 1 })); }
     const h = new Date().getHours(), title = stab === "home" ? (h < 12 ? "صباح الخير" : "مساء الخير") + (first ? " يا " + esc(first) : "") : STT[stab];
     const sub = `كود ${esc(home.code)}${home.courses.length ? " · " + (home.courses.length === 1 ? "مادة واحدة" : CM.n(home.courses.length, CM.W.course)) : ""}`;
     const acctItems = [{ ic: "sun", t: "المظهر", s: "فاتح، داكن، لون الواجهة", a: 'data-open="look"' }];
     if (CM.i18nOn && CM.i18nOn()) acctItems.push({ ic: "globe", t: CM.lang === "en" ? "العربية" : "English", a: `data-lang-btn="${CM.lang === "en" ? "ar" : "en"}" data-keep` });
     if (!limited && pkHereNeed()) acctItems.push({ ic: "finger", t: "تفعيل الدخول بالبصمة", a: 'id="pkOn"' });
     acctItems.push({ ic: "key", t: "تغيير كلمة السر", a: 'data-open="pw"' }, { ic: "help", t: "المساعدة والتواصل", s: hcUnread ? hcUnread + " رد جديد" : "", a: 'id="helpBtn"' }, { ic: "file", t: "عن البرنامج وحقوق الملكية", a: "data-about" }, { hr: 1 }, { ic: "out", t: "خروج", dng: 1, a: 'id="out"' });
-    const sheets = home.courses.filter(c => stCan(c) || results[c.id]).map(c => (stCan(c) ? stPick(c) + stCode(c) : "") + stRes(c)).join("");
+    const sheets = home.courses.filter(c => stCan(c) || results[c.id]).map(c => (stCan(c) && !stN() ? stPick(c) + stCode(c) : "") + stRes(c)).join("");
     if (NU) acctItems.forEach(i => { if (i.dng) { i.m = "logout"; i.t = "تسجيل الخروج"; } else i.s2 = { sun: "contrast", globe: "language", finger: "fingerprint", key: "key", help: "help", file: "info" }[i.ic]; });
     return (NU ? HX : H).shell({
       top: { title, sub, bell: { n: nt.unread, a: 'data-open="notif"' }, me: { name: home.name || "" } },
-      nav: { brand: "حاضرو · الطالب", items, on: stab, help: { a: 'id="helpBtn2"' }, me: { name: home.name || "", short: first, sub: home.code } },
+      nav: { brand: "حاضرو · الطالب", items, on: stN() && stab === "grades" && innerWidth < 600 ? "tasks" : stab, help: { a: 'id="helpBtn2"' }, me: { name: home.name || "", short: first, sub: home.code } },
       acct: { name: home.name || "", sub: "كود " + home.code, items: acctItems },
       body: `<div class="t-${stab}">${body}</div>`,
       extra: H.appearance() + stNotif() + stPw() + sheets + (setupGate() || pushGate())
@@ -1570,12 +1620,12 @@
     if (!H) return;
     if (!["home", "abs", "tasks", "grades", "tt"].includes(stab)) stab = "home";
     document.body.classList.remove("has-stnav");
-    const body = stab === "tasks" ? stTasksTab() : stab === "grades" ? stGradesTab() : stab === "abs" ? stAbsTab() : stab === "tt" ? stTTTab() : stHomeTab();
+    const body = stN() ? HXU[stab](stModel()) : stab === "tasks" ? stTasksTab() : stab === "grades" ? stGradesTab() : stab === "abs" ? stAbsTab() : stab === "tt" ? stTTTab() : stHomeTab();
     H.render(app, stShell(body));
     stWireOnce();
     // نتيجة جديدة: نافذة النتيجة (إلا لو الكود غلط، فتفضل نافذة الكود مفتوحة وعليها الخطأ)
     home.courses.forEach(c => { const r = results[c.id]; if (!r || !r.fresh) return; r.fresh = false;
-      if (r.src === "code" && stWhy(r) && stCan(c)) H.open("code-" + c.id); else H.open("res-" + c.id); });
+      if (r.src === "code" && stWhy(r) && stCan(c)) { if (!stN()) H.open("code-" + c.id); } else H.open("res-" + c.id); });
     if (nt.open && !app.querySelector('.sht.on[data-pop="notif"]')) H.open("notif");
     if (pwOpen && !app.querySelector('.sht.on[data-pop="pw"]')) H.open("pw");
     app.querySelectorAll("[data-stab]").forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.stab; if (k === stab && k !== "home") return; stab = k; store.set("cm_stab", stab); if (stab === "tt") ttAll = true; H.close(app); renderHome(); H.scrollTop(); });
@@ -1631,6 +1681,8 @@
     app.querySelectorAll("[data-qrscan]").forEach(b => b.onclick = () => { H.close(app); openStScan(b.dataset.qrscan); });
     app.querySelectorAll("[data-ack]").forEach(b => b.onclick = () => ackWarning(b.dataset.ack, b));
     app.querySelectorAll("[data-task]").forEach(b => b.onclick = () => { H.close(app); openTask(b.dataset.task); });
+    app.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { openTask(b.dataset.pt); const o = $("#ptOpen"); if (o) o.click(); });
+    app.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { openTask(b.dataset.ap); const o = $("#apOpen"); if (o) o.click(); });
     app.querySelectorAll("[data-tkf]").forEach(b => b.onclick = () => { tkF = b.dataset.tkf; stTk = null; renderHome(); });
     wireQrCta();
   }
@@ -1642,9 +1694,9 @@
   async function loadTasks(force) {
     if (!token || (!force && Date.now() - tasksAt < 120000)) return;
     try {
-      rpc("student_appeals", { p_token: token }).then(a => { appeals = a || []; if (tkId) renderTask(); }).catch(() => {});
-      rpc("student_petitions", { p_token: token }).then(a => { petitions = a || []; if (tkId) renderTask(); }).catch(() => {});
-      rpc("student_appeal_windows", { p_token: token }).then(w => { apWins = w || {}; if (tkId) renderTask(); }).catch(() => {});
+      rpc("student_appeals", { p_token: token }).then(a => { appeals = a || []; if (tkId) renderTask(); else if (stN() && home && (a || []).length) renderHome(); }).catch(() => {});
+      rpc("student_petitions", { p_token: token }).then(a => { petitions = a || []; if (tkId) renderTask(); else if (stN() && home && (a || []).length) renderHome(); }).catch(() => {});
+      rpc("student_appeal_windows", { p_token: token }).then(w => { apWins = w || {}; if (tkId) renderTask(); else if (stN() && home && Object.keys(apWins).length) renderHome(); }).catch(() => {});
       const r = await rpc("student_tasks", { p_token: token });
       tasks = r.tasks || []; tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now();
       if (home) renderHome();
@@ -1827,6 +1879,7 @@
     const rd = $("#tkRedir"); if (rd) rd.onclick = () => driveRedirect(t, ($("#tkNote") || {}).value || "", rd);
     const gl = $("#tkLink"); if (gl) gl.onclick = () => submitLink(t, $("#tkUrl").value.trim(), ($("#tkNote") || {}).value || "");
     const sp = $("#tkStamp"); if (sp) sp.onclick = () => myStamped(t, sp);
+    if (window.HXU && $("#apOpen") && $("#tkIn .tk-form") && (t.mine || {}).grade == null) $("#tkIn").append($("#apOpen"));   // التسليم أولًا، ثم التظلم
     wireAppeal(t); wirePetition(t);
     // هل ملف الطالب لسه ظاهر للمحاضر؟ (لو اتمسح من Drive أو اتقفلت مشاركته المحاضر مش هيقدر يفتحه)
     { const mm = t.mine || {}, box = $("#mineChk");
@@ -2168,7 +2221,7 @@
       <div class="cam-bot">${c ? `<div class="cam-ctx"><span class="live">${esc(c.name)}</span><span>${se && se.kind === "outdoor" ? "الرمز على هاتف المحاضر" : "الرمز على شاشة المدرج"}</span></div>` : ""}
       ${c && se ? `<button type="button" class="btn cam-alt" id="stAlt">${H.I("hash")} اكتب الكود بدلًا من ذلك</button>` : ""}</div></div></main></div>`;
     $("#stClose").onclick = closeStScan;
-    const alt = $("#stAlt"); if (alt) alt.onclick = () => { closeStScan(); const inner = app.querySelector(".app"); if (!H.open("code-" + cid, inner)) { codeOpen[cid] = true; renderHome(); } };
+    const alt = $("#stAlt"); if (alt) alt.onclick = () => { closeStScan(); if (stN()) { stab = "home"; store.set("cm_stab", stab); renderHome(); const f = $("#ci-" + cid); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } return; } const inner = app.querySelector(".app"); if (!H.open("code-" + cid, inner)) { codeOpen[cid] = true; renderHome(); } };
     $("#stTorch").onclick = async () => { const tr = stStream && stStream.getVideoTracks()[0]; if (!tr) return; try { stTorch = !stTorch; await tr.applyConstraints({ advanced: [{ torch: stTorch }] }); $("#stTorch").setAttribute("aria-pressed", stTorch); $("#stTorch").classList.toggle("on", stTorch); } catch (e) { stTorch = false; } };
   }
   async function openStScan(cid) {

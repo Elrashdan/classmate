@@ -31,16 +31,16 @@ for (const [size, vp] of Object.entries(SIZES)) {
     } finally { await s.close(); }
   });
 
-  test(`student · ${size}: opens on Home, and registering attendance opens the choices`, async () => {
+  test(`student · ${size}: opens on Home, and registering attendance opens the camera with a way to type the code`, async () => {
     const s = await student(vp, { init: () => localStorage.setItem("cm_stab", "grades") });
     try {
       assert.match(await current(s.page), /الرئيسية/);
-      for (const tab of ["تكليفاتي", "غيابي", "درجاتي", "الرئيسية"]) {
+      for (const tab of ["تكليفاتي", "غيابي", "جدولي", "الرئيسية"]) {
         await item(s.page, tab).click(); await s.page.waitForTimeout(200);
         assert.match(await current(s.page), new RegExp(tab));
         await item(s.page, "حضورك").click();
-        await s.page.waitForSelector('.sht.on[data-pop^="pick-"]'); await s.page.waitForTimeout(350);
-        await s.page.locator('.sht.on [data-close]').first().click(); await s.page.waitForTimeout(350);
+        await s.page.waitForTimeout(500); if (!await s.page.locator("#stAlt:visible").count()) { await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400); }
+        assert.ok(await s.page.locator("#stAlt").isVisible()); await s.page.locator("#stClose").click(); await s.page.waitForTimeout(350);
       }
       assert.deepEqual(s.errors, []);
     } finally { await s.close(); }
@@ -270,11 +270,11 @@ test("phone on its side: the whole account menu fits", async () => {
   const s = await staff({ width: 844, height: 390 });
   try { await s.page.locator("[data-open=acct]:visible").first().click(); await s.page.waitForTimeout(350); assert.ok(await s.page.evaluate(() => { const p = document.querySelector(".pop.on"), r = p.getBoundingClientRect(); return r.bottom <= innerHeight && p.scrollHeight <= p.clientHeight + 1; })); } finally { await s.close(); }
 });
-for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(SIZES)) test(`student ${size} ${lang}: nothing in the lecture card is cut, and the robot is left of the text`, async () => {
-  const s = await student(vp, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined });
+for (const lang of ["ar", "en"]) for (const [size, vp] of Object.entries(SIZES)) test(`student ${size} ${lang}: nothing in the lecture card is cut, and Hader celebrates once registered`, async () => {
+  const s = await student(vp, { init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined, tweak: db => { db.student.student_home.courses[0].session.mine = { status: "present", at: new Date().toISOString(), via: "qr" }; } });
   try {
-    const m = await s.page.evaluate(() => { const i = document.querySelector(".now-rb"), card = i.closest(".now-b").parentElement, c = card.getBoundingClientRect(), t = i.parentElement.querySelector(".now-t").getBoundingClientRect(), r = i.getBoundingClientRect(); return { out: [...card.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < c.left - 1 || q.right > c.right + 1); }).length, left: r.left < t.left, h: r.height }; });
-    assert.deepEqual([m.out, m.left], [0, true]); assert.ok(m.h >= 120);
+    const m = await s.page.evaluate(() => { const card = document.querySelector(".hxu-reg"), c = card.getBoundingClientRect(), i = card.querySelector(".hxu-okr"); return { out: [...card.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < c.left - 1 || q.right > c.right + 1); }).length, h: i ? i.getBoundingClientRect().height : 0 }; });
+    assert.equal(m.out, 0); assert.ok(m.h >= 88);
   } finally { await s.close(); }
 });
 for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the head of the system sees Administration in the menu, marked, and it opens`, async () => {

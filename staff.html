@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b447"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b448"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,13 +28,14 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b447"></script>
-<script src="hx/pick.js?v=b447"></script>
-<script src="hx/tasks.js?v=b447"></script>
-<script src="hx/today.js?v=b447"></script>
-<script src="hx/live.js?v=b447"></script>
-<script src="hx/staff.js?v=b447"></script>
-<script src="hx/course.js?v=b447"></script>
+<script src="hx/ui.js?v=b448"></script>
+<script src="hx/gate.js?v=b448"></script>
+<script src="hx/pick.js?v=b448"></script>
+<script src="hx/tasks.js?v=b448"></script>
+<script src="hx/today.js?v=b448"></script>
+<script src="hx/live.js?v=b448"></script>
+<script src="hx/staff.js?v=b448"></script>
+<script src="hx/course.js?v=b448"></script>
 <script src="hx/form.js?v=b442"></script>
 <script src="hx/reqs.js?v=b442"></script>
 <script src="hx/grade.js?v=b442"></script>
@@ -66,14 +67,14 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b447"></script>
+<script src="common.js?v=b448"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b433"></script>
 <script src="research.js?v=b231"></script>
-<script src="hd.js?v=b442"></script>
+<script src="hd.js?v=b448"></script>
 <script>
 (function () {
   const { esc, rpc, errText, store, sb } = CM;
@@ -157,9 +158,10 @@
     }
     const rs = st === "req" ? null : (reqSt && reqSt.status) || "pending";
     const art = st === "req" ? CM.illus("password") : rs === "approved" ? CM.mascot("joy") : rs === "pending" ? CM.mascot("think") : CM.mascot("sorry");
-    CM.html(app, `<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">طلب حساب جديد</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
+    const NG = window.HXIN, LL = (a, e) => CM.lang === "en" ? e : a;
+    CM.html(app, `${NG ? HXIN.open({ who: "staff", dark: 1, pose: st === "req" ? "tablet" : rs === "approved" ? "joy" : rs === "pending" ? "think" : "sorry", chip: LL("حاضر", "Hader"), title: st === "req" ? LL("اطلب حسابك", "Ask for your account") : LL("حالة طلبك", "Your request"), sub: LL("يراجع مسؤول القسم الطلب، ثم يصلك إشعار.", "The department head reviews it, then you are notified.") }) : ""}<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">طلب حساب جديد</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
       <div class="hd-authart">${art}<h2>${st === "req" ? "اطلب حسابك" : "حالة طلبك"}</h2><p>أعضاء هيئة التدريس والمعيدون</p></div>
-      <section class="panel auth-panel">${body}</section>`);
+      <section class="panel auth-panel">${body}</section>${NG ? HXIN.close() : ""}`); if (NG) HXIN.after(app);
     const lb = $("#lgBack"); if (lb) lb.onclick = () => { login = { step: "pass", email: (reqSt && reqSt.email) || req.email || "", err: "", busy: false }; renderLogin(); };
     const keep = () => { const g = id => { const x = $(id); return x ? x.value : ""; }; if ($("#rqEmail")) Object.assign(req, { email: g("#rqEmail").trim().toLowerCase(), name: g("#rqName"), phone: g("#rqPhone"), note: g("#rqNote") }); };
     document.querySelectorAll("[data-rqr]").forEach(b => b.onclick = () => { keep(); req.role = b.dataset.rqr; renderRequest(); });
@@ -202,11 +204,12 @@
       { eb: "تعرّف على حاضرو · 3 من 3", art: CM.illus("warning"), t: "الإنذارات في وقتها", p: "يتابع حاضرو الغياب ويجهّز الإنذارات الرسمية لتراجعها وتعتمدها قبل الإرسال." }
     ], { doneText: "تسجيل الدخول" }).then(() => { const e = $("#lgEmail"); if (e) e.focus(); }); }
     if (st === "req" || st === "reqst") return renderRequest();
-    CM.html(app, `<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">دخول أعضاء هيئة التدريس والمعيدين</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
+    const NG = window.HXIN, LL = (a, e) => CM.lang === "en" ? e : a;
+    CM.html(app, `${NG ? HXIN.open({ who: "staff", dark: 1, pose: st === "pass" ? "wave" : "think", anim: st === "pass", chip: LL("حاضر", "Hader"), title: st === "pass" ? LL("أهلًا بك في يوم دراسي منظّم!", "Welcome to an organised teaching day!") : st === "code" ? LL("راجِع بريدك", "Check your email") : LL("كلمة سر آمنة", "A safe password"), sub: st === "pass" ? LL("سجّل دخولك إلى محاضرات اليوم والتصحيح وكشوف الحضور والإنذارات.", "Sign in to today's lectures, grading, attendance and warnings.") : LL("8 خانات على الأقل، ولا تشاركها مع أحد.", "At least 8 characters, and never share it.") }) : ""}<header class="top" data-pre><div class="brand">${CM.markHtml()}<div><h1 class="wm">حاضرو</h1><p class="muted small">دخول أعضاء هيئة التدريس والمعيدين</p></div></div><div class="row">${CM.langBtn("btn sm ghost lang-btn")}${CM.themeBtn()}</div></header>
       <div class="hd-authart">${st === "pass" ? CM.mascot("wave") : st === "code" ? CM.illus("notify") : CM.illus("password")}<h2>${st === "pass" ? "مرحبًا بعودتك" : st === "code" ? "تأكيد البريد" : "كلمة السر"}</h2><p>أعضاء هيئة التدريس والمعيدون</p></div>
       <section class="panel auth-panel">
       ${st === "pass" ? `
-        <h2>الدخول</h2>
+        <h2>${NG ? LL("تسجيل الدخول", "Sign in") : "الدخول"}</h2>${NG ? HXIN.who("staff") : ""}
         <form id="lgForm" class="auth-form" novalidate>
         <label class="f"><span>البريد</span><input type="email" id="lgEmail" dir="ltr" autocomplete="username" value="${esc(login.email)}"></label>
         <label class="f"><span>كلمة السر</span><input type="password" id="lgPass" autocomplete="current-password"></label>
@@ -242,7 +245,7 @@
         <label class="f"><span>أعد كتابة كلمة السر</span><input type="password" id="lgNew2" autocomplete="new-password"></label>
         ${login.err ? `<div class="msg bad">${esc(login.err)}</div>` : ""}
         <button class="btn primary block" id="lgSave" ${login.busy ? "disabled" : ""}>${login.busy ? `<span class="spinner"></span>` : "حفظ والدخول"}</button>
-      `}</section>${st === "pass" ? `<nav class="lg-foot" aria-label="روابط مساعدة"><button type="button" class="lg-link" id="lgHelp">لديك مشكلة؟ اسأل مساعد حاضرو</button><span aria-hidden="true">·</span><a class="lg-link" href="./">صفحة الدخول الرئيسية</a></nav>` : ""}`);
+      `}</section>${st === "pass" ? `<nav class="lg-foot" aria-label="روابط مساعدة"><button type="button" class="lg-link" id="lgHelp">لديك مشكلة؟ اسأل مساعد حاضرو</button><span aria-hidden="true">·</span><a class="lg-link" href="./">صفحة الدخول الرئيسية</a></nav>` : ""}${NG ? HXIN.close() : ""}`); if (NG) HXIN.after(app);
     const bk = $("#lgBack"); if (bk) bk.onclick = () => { login = { step: login.step === "code" ? "setpw" : "pass", email: login.email, err: "", busy: false, first: login.first }; renderLogin(); };
     const pwOk = () => {
       const a = $("#lgNew").value, b2 = $("#lgNew2").value;
@@ -4588,7 +4591,7 @@
       rows: x.list.map(e => { const s = subOf(t, e.student_code), code = e.student_code, V = k => valOf(code, k, s), ck = s && s.kind === "drive" ? CHECK[s.check_state] : null;
         return HXG.row({ run, name: e.name, code, nn: e._nn || (e._nn = normAr(e.name)), grp: groupsOf().length > 1 && !t.grp ? e.grp : "", dirty: !!tkEdits[code], dis: refusedFor(t, e), max, work: !!(s && s.url),
           sub: man ? null : s && s.submitted_at ? [`${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}${s.version > 1 ? L(" · التسليم ", " · submission ") + s.version : ""}${effLate(t, s) ? " · " + CM.t("متأخر") : ""}`, effLate(t, s) ? "warn" : "ok"] : ["لم يسلّم", "no"],
-          tags: (extraChip(t, e) + absChip(t, e).split(excBtn(t, e)).join("") + minusChip(t, code) + latePenaltyChip(t, s) + fixChip(s) + (man ? "" : extCell(t, e, s, false)) + (ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]} small">${ck[1]}</span>` : "") + (s && s.rejected_at ? `<span class="chip bad small">مرفوض</span>` : "") + (s && s.note ? `<span class="hxg-nt">«<bdi data-keep dir="auto">${esc(s.note)}</bdi>»</span>` : "")).trim(),
+          tags: (extraChip(t, e) + absChip(t, e).split(excBtn(t, e)).join("") + minusChip(t, code) + latePenaltyChip(t, s) + fixChip(s) + (man ? "" : extCell(t, e, s, false)) + (ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]} small">${ck[1]}</span>` : "") + (s && s.rejected_at ? `<span class="chip bad small">مرفوض</span>` : "") + (s && s.note ? `<span class="hxin-nt">«<bdi data-keep dir="auto">${esc(s.note)}</bdi>»</span>` : "")).trim(),
           more: rowMore(t, e, s, run, man), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: V("p" + i), bad: badVal(V("p" + i), +p.max) })) : null, grade: V("grade"), bad: badVal(V("grade"), max), full, bonus: V("bonus"), bbad: badVal(V("bonus"), max), fb: V("feedback"),
           total: run ? liveTotal(t, code) : gN(totalOf(s)), show: !run || !!P || full || !!minusOf(t, code) || !!latePenaltyOf(t, s), stamp: !!(x.stampCol && s && s.kind === "drive" && s.grade != null && HD.stampable(s.mime)) }); }) });
   }
@@ -4993,7 +4996,7 @@
     const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
     if (NU && $("#grChips")) $("#grChips").innerHTML = chips.replace(`<span class="chip warn">متأخر</span>`, "");
-    if (NU) $("#grSide").innerHTML = !e ? HXG.empty(grader.f) : HXG.dock({ msg: grader.msg ? `<p class="hxg-msg ${grader.msg.startsWith("!") ? "bad" : "ok"}" role="${grader.msg.startsWith("!") ? "alert" : "status"}">${esc(grader.msg.replace(/^!/, ""))}</p>` : "", refused: refusedFor(t, e) ? (nEn ? "Refused, absent on " : "مرفوض لغيابه ") + CM.t(DL(t)) + "." : "", max: +t.max_grade, grade: v("grade"), bonus: v("bonus"), note: v("feedback"), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: v("p" + i) })) : null, det: grader.det, vcOn: !!grader.vcOn, said: s && s.note,
+    if (NU) $("#grSide").innerHTML = !e ? HXG.empty(grader.f) : HXG.dock({ msg: grader.msg ? `<p class="hxin-msg ${grader.msg.startsWith("!") ? "bad" : "ok"}" role="${grader.msg.startsWith("!") ? "alert" : "status"}">${esc(grader.msg.replace(/^!/, ""))}</p>` : "", refused: refusedFor(t, e) ? (nEn ? "Refused, absent on " : "مرفوض لغيابه ") + CM.t(DL(t)) + "." : "", max: +t.max_grade, grade: v("grade"), bonus: v("bonus"), note: v("feedback"), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: v("p" + i) })) : null, det: grader.det, vcOn: !!grader.vcOn, said: s && s.note,
       vcTxt: P ? (nEn ? "Say the part marks in order: " : "قل درجات المشاريع الفرعية بالترتيب: ") + P.map(x => `<bdi data-keep dir="auto">${esc(x.name)}</bdi> (${gN(x.max)})`).join(nEn ? " then " : " ثم ") + (nEn ? ". They are saved and we move on." : "، وستُحفظ وننتقل إلى التالي.") : "قل الدرجة فقط، وستُحفظ وننتقل إلى التالي.",
       quick: P ? [] : [1, .9, .8, .7, .6, .5].map(p => Math.round(t.max_grade * p * 4) / 4), extra: (s && s.submitted_at ? fixBoxHtml(s) : "") + (s && s.kind === "drive" && s.grade != null && HD.canCheck && HD.stampable(s.mime) ? `<button class="btn sm ghost" id="grStamp">نسخة مختومة</button>` : "") });
     else $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
@@ -6020,7 +6023,7 @@
             <span>للرفض: «محمد أحمد علي مرفوض»، فيظهر للطالب «مشروعك مرفوض. توجّه لأستاذ المادة»</span>
             <span>للأسماء المتشابهة استخدم رقمه في الكشف: «رقم ٧ … ١٨»، أو آخر أرقام كوده: «كود ١٠٥ … ١٢»</span></details>
           </details>`, noSup = sup ? "" : `<div class="msg warn small">هذا المتصفح لا يدعم الإملاء الصوتي. افتح البرنامج من Google Chrome، أو اكتب الجمل في الخانة أعلاه.</div>`;
-    if (NU) ov.innerHTML = HXG.voice({ title: t.title, max: +t.max_grade, parts: P, on: voice.listening, sup, msg: voice.msg, speak: SR_IOS ? "" : `<label class="hxg-spk"><input type="checkbox" role="switch" id="vcSpeak" ${voice.speak ? "checked" : ""}><span>تأكيد بالصوت</span></label>`, kbd: SR_IOS ? `<button type="button" class="nu-b vc-kbd" id="vcKbd">ميكروفون لوحة المفاتيح</button>` : "", ex: P ? "مثلًا: محمد أحمد علي " + exG.join(" ") : "مثلًا: محمد أحمد علي 17", tips: noSup + tips.replace(/(<details class="vc-tips small") open/, "$1") });
+    if (NU) ov.innerHTML = HXG.voice({ title: t.title, max: +t.max_grade, parts: P, on: voice.listening, sup, msg: voice.msg, speak: SR_IOS ? "" : `<label class="hxin-spk"><input type="checkbox" role="switch" id="vcSpeak" ${voice.speak ? "checked" : ""}><span>تأكيد بالصوت</span></label>`, kbd: SR_IOS ? `<button type="button" class="nu-b vc-kbd" id="vcKbd">ميكروفون لوحة المفاتيح</button>` : "", ex: P ? "مثلًا: محمد أحمد علي " + exG.join(" ") : "مثلًا: محمد أحمد علي 17", tips: noSup + tips.replace(/(<details class="vc-tips small") open/, "$1") });
     else ov.innerHTML = `<div class="gr">
       <header class="gr-h"><div class="gr-t"><span class="eyebrow">رصد بالإملاء الصوتي · من ${gN(t.max_grade)}</span><b data-keep dir="auto">${esc(t.title)}</b></div>
         ${SR_IOS ? "" : `<label class="row small" style="gap:6px"><input type="checkbox" id="vcSpeak" ${voice.speak ? "checked" : ""}> تأكيد بالصوت</label>`}
