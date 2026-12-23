@@ -108,9 +108,9 @@ test("a lecturer with no course gets a way forward from Start and Assignments", 
 });
 
 /* ---------- The rest of the frame ---------- */
-// The owner's own values (Stitch design board), light then dark.
+// The owner's own values, light then dark. The pale greys are plain grey at the owner's word; the design file has them warmer.
 const COLOURS = {
-  "lime light": { accent: "#C8F23A", muted: "#ECEAE3", border: "#E0DDD4", text: "#585C66", tint: "#EFF9C8" }, "lime dark": { accent: "#C8F23A", muted: "#22262F", border: "#2B303B", text: "#9CA3AF", tint: "#1E280B" },
+  "lime light": { accent: "#C8F23A", muted: "#EAEAEA", border: "#DEDEDE", text: "#585C66", tint: "#EFF9C8" }, "lime dark": { accent: "#C8F23A", muted: "#22262F", border: "#2B303B", text: "#9CA3AF", tint: "#1E280B" },
   "blue dark": { accent: "#7D9EFF", on: "#090A0D", tint: "#141F3D" }, "amber dark": { accent: "#FFB45E", on: "#090A0D", tint: "#2D1D08" }, "emerald dark": { accent: "#6EE7B7", on: "#090A0D", tint: "#0E291A" }
 };
 test("colours are the owner's in light, dark and every accent", async () => {
