@@ -47,7 +47,7 @@ test("courses: the name opens the course, and students and assignments open for 
   const s = await at("courses", "desktop"); try {
     await s.page.locator(`.hxs-c[data-c="${C2}"] [data-tasks]`).click(); await s.page.waitForSelector(".hxt"); assert.match(await s.page.locator("header.top").innerText(), /تاريخ الأثاث/);
     await go(s.page, "courses"); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-stu]`).click(); await s.page.waitForSelector("#pane-students:not([hidden])");
-    await go(s.page, "courses"); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-open]`).first().click(); await s.page.waitForSelector("#pane-live:not([hidden])"); assert.deepEqual(s.errors, []);
+    await go(s.page, "courses"); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-open]`).first().click(); await s.page.waitForSelector("#hxo"); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("courses: old courses are under Archive, and an empty term says so", async () => {

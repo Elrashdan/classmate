@@ -52,6 +52,7 @@
   const ring = p => p == null ? `<span class="hxs-pc none"></span>` : `<span class="hxs-pc" role="img" aria-label="${L2("متوسط الحضور", "Average attendance")} ${p}%"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle class="v" cx="24" cy="24" r="20" stroke-dasharray="${(p * 1.2566).toFixed(1)} 126"/></svg><b>${pc(p)}</b></span>`;
   const nextOf = c => { const t = C.timetable(); if (!t || !t.tt) return null; const l = t.slots.filter(s => String(s.course_id) === String(c.id) || s.title === c.name); return l.length ? HXD.next(l, t.tt.periods, Date.now(), null) : null; };
   const whenOf = n => n.now ? L2("موعدها الآن", "due now") : (n.days === 0 ? L2("اليوم", "today") : n.days === 1 ? L2("غدًا", "tomorrow") : new Date(Date.now() + n.days * 864e5).toLocaleDateString(CM.LOC, { weekday: "long" })) + " " + hm(n.from);
+  HXS.when = whenOf;
   const tag = c => [C.code(c) && own(C.code(c)), T(C.level(c)), c.track && T(c.track)].filter(Boolean).join(" • ");
   const noTeam = c => !!(teams && teams.ok) && !c.archived && C.owns(c) && !(teams[c.id] || []).length;
   function card(c) {
@@ -100,7 +101,7 @@
 
   /* ---------- الإنذارات ---------- */
   const FL = () => [["all", L2("الكل", "All")], ["4", W(4)], ["3", W(3)], ["2", W(2)], ["1", W(1)], ["wait", L2("لم يُبلَّغوا", "Not told yet")]];
-  const wList = () => { const l = C.courses(false).filter(c => !wc || String(c.id) === String(wc)); return l.flatMap(c => { const r = calc(c.id); return r ? r.rows.filter(x => x.lv > 0).map(x => ({ ...x, c })) : []; }).sort((a, b) => b.lv - a.lv || b.ab - a.ab || a.e.name.localeCompare(b.e.name, "ar")); };
+  const wList = cid => { const l = cid ? C.all().filter(c => String(c.id) === String(cid)) : C.courses(false).filter(c => !wc || String(c.id) === String(wc)); return l.flatMap(c => { const r = calc(c.id); return r ? r.rows.filter(x => x.lv > 0).map(x => ({ ...x, c })) : []; }).sort((a, b) => b.lv - a.lv || b.ab - a.ab || a.e.name.localeCompare(b.e.name, "ar")); };
   const inF = (x, f) => f === "all" || (f === "wait" ? x.wait : String(x.lv) === f), state = x => x.seen ? L2("اطّلع عليه", "Seen") : x.told ? L2("أُبلغ به", "Told") : L2("لم يُبلَّغ بعد", "Not told yet");
   const av = (e, lv) => `<span data-keep class="hxs-av${lv > 2 ? " bad" : ""}">${ini(e.name)}</span>`, ratio = x => `<b class="hxs-ab${x.lv > 2 ? " bad" : ""}"><bdi class="num" dir="ltr">${x.ab} / ${x.own}</bdi></b>`, meter = x => `<span class="hxs-m${x.lv > 2 ? " bad" : x.lv ? " warn" : ""}" aria-hidden="true"><i style="width:${x.own ? Math.min(100, Math.round(x.ab / x.own * 100)) : 0}%"></i></span>`;
   function warnings() {
@@ -116,13 +117,13 @@
   }
   // إرسال الإنذار: نداء واحد لكل مادة. ما نجح لا يُعاد إن فشل الباقي.
   const warnSend = async (l, note, sent) => { const by = {}; l.forEach(x => (by[x.c.id] = by[x.c.id] || []).push(x.e.student_code)); let n = 0, ph = 0; for (const [cid, p_codes] of Object.entries(by)) { if (sent.has(cid)) continue; const r = await C.rpc("warning_notify", { cid, p_codes, p_note: note }) || {}; sent.add(cid); n += r.sent == null ? p_codes.length : r.sent; ph += r.phones || 0; HXS.stale(cid); } return { n, ph }; };
-  const told = r => { C.toast(L2(`أُرسل الإنذار إلى ${stu(r.n)}، ويصل ${stu(r.ph)} إشعار على الهاتف الآن.`.replace(/، ويصل (0 \S+|لا أحد) إشعار على الهاتف الآن/, "، ويرونه عند فتح التطبيق"), `Sent to ${stu(r.n)}. ${r.ph} get a phone notification now.`)); C.changed(); load(C.courses(false)); };
+  const told = r => { C.toast(L2(`أُرسل الإنذار إلى ${stu(r.n)}، ويصل ${stu(r.ph)} إشعار على الهاتف الآن.`.replace(/، ويصل (0 \S+|لا أحد) إشعار على الهاتف الآن/, "، ويرونه عند فتح التطبيق"), `Sent to ${stu(r.n)}. ${r.ph} get a phone notification now.`)); C.changed(); if (root()) load(C.courses(false)); };
   const phone = () => !matchMedia("(min-width:1024px) and (min-height:500px)").matches;
   // زر الإرسال: سحب على الهاتف والتابلت، وزر على الكمبيوتر
   const sender = (el, label, go) => { let sw = null, busy = false; const err = el.closest("dialog").querySelector(".nu-err"), f = async () => { if (busy) return; busy = true; err.hidden = true; const b = el.querySelector("[data-send]"); if (b) { b.disabled = true; b.setAttribute("aria-busy", "true"); } try { await go(); } catch (e) { busy = false; err.textContent = HX.errText(e); err.hidden = false; if (b) { b.disabled = false; b.removeAttribute("aria-busy"); } if (sw) sw.reset(); } }; if (phone()) sw = HX.swipe(el, label, f); else { CM.html(el, btn(label, "campaign", "data-send", "dark")); el.querySelector("[data-send]").onclick = f; } };
   const NOTE = () => `<label class="hxs-nt"><span>${L2("كلمة منك (اختياري)", "A note from you (optional)")}</span><textarea rows="3" maxlength="300" placeholder="${L2("مثال: راجعني قبل المحاضرة القادمة.", "Example: see me before the next lecture.")}" data-no-i18n></textarea></label>`;
-  HXS.group = () => {
-    const el = D.createElement("div"), all = wList().filter(x => C.canRun(x.c)), S = { k: "wait" }, sent = new Set(), set = { wait: all.filter(x => x.wait), bad: all.filter(x => x.lv > 2), all }; el.className = "hxs-gr";
+  HXS.group = cid => {
+    const el = D.createElement("div"), all = wList(cid).filter(x => C.canRun(x.c)), S = { k: "wait" }, sent = new Set(), set = { wait: all.filter(x => x.wait), bad: all.filter(x => x.lv > 2), all }; el.className = "hxs-gr";
     const d = HX.dialog({ title: L2("تنبيه الغياب الجماعي", "Alert absent students"), kick: "", body: el });
     CM.html(el, `<div class="hxs-op" role="group" aria-label="${L2("من يصله التنبيه", "Who gets it")}">${[["wait", L2("لم يُبلَّغوا", "Not told yet")], ["bad", L2("خطر الحرمان", "At risk")], ["all", L2("كل من لديه إنذار", "All warned")]].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === S.k}" ${set[k].length ? "" : "disabled"}>${t} (${set[k].length})</button>`).join("")}</div><p class="hxs-hp"></p>${NOTE()}<div class="hxs-sd"></div>`);
     const line = () => { el.querySelector(".hxs-hp").textContent = L2("يصل كلًّا منهم إنذاره وعدد مرات غيابه، إشعارًا على الهاتف وفي صفحته.", "Each gets their own warning and count, on the phone and in their page."); }; line();
@@ -197,7 +198,7 @@
     r.oninput = e => { if (e.target.id === "hxsQ") { q = e.target.value; draw(); } };
     r.onclick = e => {
       const b = e.target.closest("button"); if (!b || b.closest("#ttArea")) return; const t = b.dataset, cid = t.c || (b.closest("[data-c]") || { dataset: {} }).dataset.c;
-      if ("start" in t) return C.start(cid, t.g || ""); if ("open" in t) return C.openCourse(cid, "live"); if ("stu" in t) return C.openCourse(cid, "students"); if ("team" in t) return C.openCourse(cid, "team"); if ("tasks" in t) return C.openTasks(cid);
+      if ("start" in t) return C.start(cid, t.g || ""); if ("open" in t) return C.openCourse(cid, "over"); if ("stu" in t) return C.openCourse(cid, "students"); if ("team" in t) return C.openCourse(cid, "team"); if ("tasks" in t) return C.openTasks(cid);
       if ("arch" in t) { arch = !arch; draw(); return load(courseList()); } if ("reset" in t) return C.reset(); if (t.ttm) { ttm = t.ttm; r.querySelectorAll("#ttArea").forEach(x => x.remove()); return draw(); } if (t.day) { day = +t.day; return draw(); }
       if (t.f) { wf = t.f; more = 60; return draw(); } if ("more" in t) { more += 200; return draw(); } if ("again" in t) return load(C.courses(false)); if ("group" in t) return HXS.group(); if (t.p) return HXS.person(cid, t.p);
       if ("wc" in t) return C.pick(b, wc, true, id => { wc = id; more = 60; draw(); }); if ("report" in t) { const l = C.courses(false); if (wc || l.length === 1) return C.openCourse(wc || l[0].id, "report"); return C.pick(b, "", false, id => C.openCourse(id, "report")); }
