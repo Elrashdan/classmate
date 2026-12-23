@@ -41,11 +41,11 @@ test("dialog: a double click runs the action once", async () => {
 test("dialog: a failed action keeps what was typed and says why", async () => {
   const s = await staff();
   try {
-    await ask(s.page, () => { HX.dialog({ title: "رفض", body: '<label>السبب<input id="why"></label>', actions: [{ t: "أرسل", run: async () => { throw { message: "x" }; } }] }); });
+    await ask(s.page, () => { HX.dialog({ title: "رفض", body: '<label>السبب<input id="why"></label>', actions: [{ t: "أرسل", run: async () => { throw { message: "المادة مؤرشفة" }; } }] }); });
     await s.page.fill("#why", "لا جديد"); await s.page.locator("dialog button", { hasText: "أرسل" }).click();
     await s.page.waitForSelector('dialog [role="alert"]:not([hidden])');
     assert.equal(await s.page.inputValue("#why"), "لا جديد");
-    assert.match(await s.page.locator('dialog [role="alert"]').innerText(), /x/);
+    assert.match(await s.page.locator('dialog [role="alert"]').innerText(), /المادة مؤرشفة/);
     assert.equal(await s.page.locator("dialog button", { hasText: "أرسل" }).isEnabled(), true, "can be tried again");
   } finally { await s.close(); }
 });

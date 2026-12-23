@@ -43,11 +43,10 @@ for (const size of Object.keys(SIZES)) test(`courses · ${size}: a card says stu
     await c.locator("[data-start]").click(); await s.page.waitForSelector("dialog[open]"); assert.match(await s.page.locator("dialog[open]").last().innerText(), /تصميمات العمارة الداخلية 5/); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
-test("courses: the name opens the course, and students and assignments open for that course", async () => {
+test("courses: each card has one main button and one more, and the name opens the course", async () => {
   const s = await at("courses", "desktop"); try {
-    await s.page.locator(`.hxs-c[data-c="${C2}"] [data-tasks]`).click(); await s.page.waitForSelector(".hxt"); assert.match(await s.page.locator("header.top").innerText(), /تاريخ الأثاث/);
-    await go(s.page, "courses"); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-stu]`).click(); await s.page.waitForSelector("#pane-students:not([hidden])");
-    await go(s.page, "courses"); await s.page.locator(`.hxs-c[data-c="${CID}"] [data-open]`).first().click(); await s.page.waitForSelector("#hxo"); assert.deepEqual(s.errors, []);
+    assert.deepEqual(await s.page.locator(".hxs-c").evaluateAll(l => l.map(c => c.querySelectorAll(".hxs-ca button").length)), [2, 2]);
+    await s.page.locator(`.hxs-c[data-c="${CID}"] [data-open]`).first().click(); await s.page.waitForSelector("#hxo"); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("courses: old courses are under Archive, and an empty term says so", async () => {

@@ -120,7 +120,7 @@
     if (!C || !C.D()) return; const el = area(), s = C.run();
     if (el) { const c = C.course(), can = C.canRun(c), open = s && C.isOpen(s), k = s ? [s.id, open, can, CM.lang].join("|") : "idle"; $("#lvCols").classList.add("hxl-w");
       if (!s) { el.dataset.k = k; CM.html(el, idle(c, can)); }
-      else { if (el.dataset.k !== k || !$("#hxl .hxl-n", el)) { el.dataset.k = k; armed = 0; CM.html(el, shell(s, open, can)); const w = $(".hxl-end .sw", el); swipe = w ? HX.swipe(w, L2("اسحب لإنهاء المحاضرة واعتماد الكشف", "Slide to end and save the list"), () => end(s)) : null; } parts(el, s, can); }
+      else { if (el.dataset.k !== k || !$("#hxl .hxl-n", el)) { el.dataset.k = k; armed = 0; CM.html(el, shell(s, open, can)); const w = $(".hxl-end .sw", el); swipe = w ? HX.swipe(w, L2("اسحب لإنهاء المحاضرة", "Slide to end the lecture"), () => end(s)) : null; } parts(el, s, can); }
       wire(el); }
     live.forEach(f => f()); paint();
   };

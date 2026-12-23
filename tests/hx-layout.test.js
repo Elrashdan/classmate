@@ -28,3 +28,14 @@ test("the timetable turns from a week of columns to one day at a time as the roo
   const s = await open(env, "staff.html?ui=new", { viewport: { width: 1920, height: 1000 }, tweak }), p = s.page;
   try { await staffReady(p); await go(p, "tt"); await p.waitForSelector(".hxs-week.co"); await p.setViewportSize({ width: 834, height: 1100 }); await p.waitForSelector(".hxs-week.ag"); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForSelector(".hxs-days"); assert.equal(await p.locator(".hxs-week").count(), 0); } finally { await s.close(); }
 });
+// Android's "font size" setting enlarges the text only, and not the boxes: at 130% on a 411px phone every screen must still hold its words.
+test("a phone with its text enlarged to 130% keeps every screen tidy", async () => {
+  const init = `localStorage.setItem("cm_course","${CID}");addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent="html:not(#q#q){-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}";document.head.prepend(s)})`;
+  const s = await open(env, "staff.html?ui=new", { viewport: { width: 411, height: 771 }, isMobile: true, requests: true, feed: true, tweak, init }), p = s.page, bad = {};
+  try {
+    await staffReady(p); const tx = await p.evaluate(() => HX.tx); assert.ok(tx < 1 && tx > .8, "the size is measured: " + tx);
+    for (const k of ["home", "tasks", "courses", "tt", "warnings"]) { if (k !== "home") await go(p, k); await p.waitForTimeout(500); const r = (await p.evaluate(check, { within: "#hdMain" })).filter(x => REAL.test(x)); if (r.length) bad[k] = r;
+      const nav = await p.locator(".nu-list a>span,.nu-list .act>span").evaluateAll(l => l.filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)); if (nav.length) bad[k + " bar"] = nav; }
+    assert.deepEqual(bad, {}); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});

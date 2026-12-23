@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b454"><link rel="stylesheet" href="hx/motion.css?v=b454"><script src="hx/motion.js?v=b454"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b455"><link rel="stylesheet" href="hx/motion.css?v=b455"><script src="hx/motion.js?v=b455"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -116,6 +116,21 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const put = (el, html) => { if (window.CM && CM.html) CM.html(el, html); else el.innerHTML = html; };
   const icon = (HX.icon = (n, c) => `<svg class="nu-i ${c || ""}${n === "download" ? " dl" : ""}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${ICONS[n] || ""}"/></svg>`);
+
+  /* ---------- حجم الخط في إعدادات الهاتف ----------
+     من يكبّر خط هاتفه يريد كلامًا أوضح، لا أزرارًا مقصوصة. نقيس التكبير الفعلي، ثم نأخذ منه ما تسعه الشاشة:
+     حتى 110% كما هو، وما فوقها يزيد ببطء (130% تصير 115%). --tx معامل التصحيح في hx.css، ومعه --fs للشاشات القديمة. */
+  HX.tx = 1;
+  const fitText = () => {
+    let big = 1;
+    if (window.matchMedia && matchMedia("(pointer:coarse)").matches) {   // عشرة أرقام بخط ثابت العرض مقاس 50 تساوي 300 بكسل دون تكبير
+      const p = D.createElement("span"); p.textContent = "0000000000"; p.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:50px/1 monospace;letter-spacing:0;inset:0 auto auto 0";
+      (D.body || R).append(p); const s = p.getBoundingClientRect().width / 300; p.remove(); if (s > 1.08) big = Math.min(s, 3);
+    }
+    const want = big <= 1.1 ? big : 1.1 + (big - 1.1) * .25, tx = Math.round(want / big * 1000) / 1000;
+    if (tx === HX.tx) return; HX.tx = tx; if (window.HDS) HDS.look(); else R.style.setProperty("--tx", tx);
+  };
+  fitText(); D.addEventListener("DOMContentLoaded", fitText); addEventListener("pageshow", fitText);
 
   /* ---------- الألوان ---------- */
   HX.ACCENTS = [["lime", "#C8F23A", "ليموني"], ["blue", "#2F5BEA", "أزرق"], ["amber", "#D97706", "عنبر"], ["emerald", "#15803D", "أخضر"]];

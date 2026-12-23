@@ -101,21 +101,22 @@
   HXG.row = v => { const c = esc(v.code), dis = v.dis ? "disabled" : "";
     return `<div class="hxg-row${v.dirty ? " dirty" : ""}${v.parts ? " sp" : ""}" data-qname="${esc(v.nn)}" data-qcode="${c}"><span class="hxg-av" data-keep aria-hidden="true">${esc(ini(v.name))}</span>
       <div class="hxg-rn"><button type="button" data-stu="${c}" aria-label="${L2("ملف الطالب", "Student file")}: ${esc(v.name)}"><b data-keep dir="auto">${esc(v.name)}</b></button><small>${nb(c)}${v.grp ? ` • ${L2("مجموعة", "group")} ${own(v.grp)}` : ""}${v.sub ? ` <span class="s ${v.sub[1]}">${v.sub[0]}</span>` : ""}</small>${v.tags ? `<div class="hxg-tg">${v.tags}</div>` : ""}</div>
-      ${v.work ? `<button type="button" class="nu-ib hxg-w" data-view="${c}" aria-label="${L2("افتح عمل", "Open the work of")} ${esc(v.name)}">${I("visibility")}</button>` : ""}
+      ${v.work ? `<button type="button" class="nu-ib hxg-w" data-view="${c}" aria-label="${L2("افتح عمل", "Open the work of")} ${esc(v.name)}">${I("visibility")}<span aria-hidden="true">${L2("افتح العمل", "Open work")}</span></button>` : ""}
       ${v.parts ? `<div class="hxg-rp">${v.parts.map((p, i) => `<label><span>${own(p.name)} (${g2(p.max)})</span>${v.run ? `<input type="text" class="hxg-in${p.bad ? " bad" : ""}" ${dis} data-p="${c}" data-pi="${i}" value="${esc(p.val)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : `<b>${esc(p.val) || "—"}</b>`}</label>`).join("")}</div>`
       : v.run ? `<input type="text" class="hxg-in${v.bad ? " bad" : ""}" ${dis} data-g="${c}" value="${esc(v.grade)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${L2("درجة", "Mark of")} ${esc(v.name)} ${L2("من", "out of")} ${g2(v.max)}">` : ""}
       <span class="hxg-tt${v.show ? "" : " off"}"><small>المجموع</small><b data-tot="${c}">${v.total}</b></span>
       ${v.full ? `<div class="hxg-rx">${v.run ? `<label><span>بونص</span><input type="text" class="hxg-in${v.bbad ? " bad" : ""}" ${dis} data-b="${c}" value="${esc(v.bonus)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label><input type="text" class="hxg-in fb" data-f="${c}" maxlength="2000" value="${esc(v.fb)}" placeholder="${L2("ملاحظة للطالب (اختياري)", "Note to the student (optional)")}" aria-label="${L2("ملاحظة للطالب", "Note to the student")} ${esc(v.name)}">` : own(v.fb)}${v.stamp ? `<button type="button" class="nu-b" data-stamp="${c}">نسخة مختومة</button>` : ""}</div>` : ""}${v.more || ""}</div>`; };
 
   /* ---------- الرصد بالصوت: الإطار فقط ---------- */
-  HXG.voice = v => `<div class="hxg-vc"><header><span class="hxg-pill">${v.parts ? "المساعد الصوتي • مشروع مقسّم أجزاء" : "المساعد الصوتي نشط"}</span><h1><span>الرصد بالصوت الذكي</span><small>${own(v.title)} • ${L2("من", "out of")} ${g2(v.max)}</small></h1>${v.speak}<button type="button" class="nu-ib" id="vcClose" aria-label="إغلاق">${I("close")}</button></header>
+  HXG.voice = v => `<div class="hxg-vc"><header><span class="hxg-pill">${!v.sup ? L2("الرصد بالصوت", "Voice grading") : L2("المساعد الصوتي نشط", "Voice assistant is on")}</span><button type="button" class="nu-ib" id="vcClose" aria-label="إغلاق">${I("close")}</button></header>
     <div class="hxg-vb"><section class="hxg-vm">
-      <button type="button" class="vc-btn" id="vcMic" aria-pressed="${v.on}" ${v.sup ? "" : "disabled"}></button><div class="vc-state"></div>
-      <h2>${v.parts ? "اذكر اسم الطالب ودرجة كل جزء" : "تحدث الآن: اسم الطالب ثم درجته"}</h2><p class="hxg-vh">${v.parts ? "بالترتيب، ثم الطالب التالي. ما لا تقوله يبقى كما هو." : "ثم الطالب التالي مباشرة. الواضح يُحفظ تلقائيًّا."}</p>
-      <div class="hxg-vt"><span class="hxg-wave" aria-hidden="true">${"<i></i>".repeat(9)}</span><div id="vcInterim" aria-live="polite" data-keep dir="auto"></div></div>
-      <div id="vcMsg" class="msg small ${v.msg.startsWith("!") ? "bad" : "ok"}" ${v.msg ? "" : "hidden"}>${esc(v.msg.replace(/^!/, ""))}</div><div class="vc-perm" id="vcPerm"></div>${v.kbd}
+      <button type="button" class="vc-btn" id="vcMic" aria-pressed="${v.on}" ${v.sup ? "" : "disabled"}></button>
+      <div class="hxg-vq"><h2>${v.parts ? "قل اسم الطالب ثم درجة كل جزء" : "قل اسم الطالب ثم درجته"}</h2><p class="hxg-vh">${own(v.title)} • ${L2("من", "out of")} ${g2(v.max)}</p></div>
       ${v.parts ? `<ol class="hxg-vo">${v.parts.map(p => `<li>${own(p.name)} <small>${L2("من", "of")} ${g2(p.max)}</small></li>`).join("")}</ol>` : ""}
-      <label class="hxg-vy"><span>أو اكتب الجملة واضغط Enter</span><input type="text" id="vcType" placeholder="${v.ex}" autocomplete="off"></label>${v.tips}
+      <div class="hxg-vt"><span class="hxg-wave" aria-hidden="true">${"<i></i>".repeat(9)}</span><div class="vc-state"></div><div id="vcInterim" aria-live="polite" data-keep dir="auto"></div></div>
+      <div id="vcMsg" class="msg small ${v.msg.startsWith("!") ? "bad" : "ok"}" ${v.msg ? "" : "hidden"}>${esc(v.msg.replace(/^!/, ""))}</div><div class="vc-perm" id="vcPerm"></div>${v.kbd}
+      <details class="hxg-vx" ${v.sup ? "" : "open"}><summary>${I("edit_note")}<span>اكتب بدل الكلام، وخيارات أخرى</span>${I("chevron_left", "ch")}</summary><div>
+        <label class="hxg-vy"><span>اكتب الجملة ثم اضغط Enter</span><input type="text" id="vcType" placeholder="${v.ex}" autocomplete="off"></label>${v.speak}${v.tips}</div></details>
     </section><section class="hxg-vl"><div class="hxg-vs" id="vcList"></div><footer id="vcBar"></footer></section></div></div>`;
 
   /* ---------- كشف درجات المادة كلها: جدول، ودوائر على الهاتف ----------

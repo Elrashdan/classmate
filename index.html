@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b454"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b455"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -26,8 +26,8 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b454"></script>
-<script src="hx/stu.js?v=b454"></script>
+<script src="hx/ui.js?v=b455"></script>
+<script src="hx/stu.js?v=b455"></script>
 <script src="hx/gate.js?v=b451"></script>
 </head>
 <body>
@@ -1392,6 +1392,7 @@
   }
   function stRes(c) {
     const r = results[c.id]; if (!r) return "";
+    if (NU) return H.sheet("res-" + c.id, HXU.result(r, c), { label: "نتيجة تسجيل الحضور", cls: "hxok-s" });
     const pose = r.k === "ok" ? "joy" : r.why === "too_far" || r.why === "no_location" ? "think" : r.why === "closed" ? "sleep" : r.why === "already" ? "peace" : r.k === "warn" ? "think" : "sorry";
     return H.sheet("res-" + c.id, `<div class="res">${H.R(pose, r.k === "ok" ? "celeb" : "rb", r.k === "ok" ? 1 : 0)}<h2 class="h">${r.k === "ok" ? "حاضر!" : esc(r.title)}</h2>
       <p class="lead2">${r.k === "ok" ? esc(r.title) + " في " + esc(c.name) : esc(c.name)}</p>
@@ -2212,13 +2213,13 @@
     const card = document.querySelector(`[data-course="${c.id}"]`); if (card) card.scrollIntoView({ block: "start", behavior: "smooth" });
     const pos = await CM.getPosition();
     try {
-      const r = await rpc("student_check_in_qr", { p_token: token, sid, p_qr: tok, p_lat: pos.lat ?? null, p_lng: pos.lng ?? null, p_acc: pos.acc ?? null, p_device: device });
+      const r = await rpc("student_check_in_qr", { p_token: token, sid, p_qr: tok, p_lat: pos.lat ?? null, p_lng: pos.lng ?? null, p_acc: pos.acc ?? null, p_device: device }); if (!r) throw new Error("empty reply");
       results[c.id] = Object.assign(describe(r, pos, c.session.kind), { src: "qr", why: r.reason || r.result, fresh: true });
       if (r.result === "present" && !hdOn()) CM.celebrate(results[c.id].title + "!", esc(c.name));
     } catch (e) {
       if (String(e.message || "").includes("not_signed_in")) { busy = false; return signOut(); }
-      results[c.id] = Object.assign(isNet(e) ? netRes() : { k: "bad", title: "تعذّر التسجيل", checks: [["x", errText(e)]] }, { src: "qr", why: isNet(e) ? "net" : "error", fresh: true });
-      if (isNet(e)) retryOf[c.id] = () => checkInQr(sid, tok);
+      results[c.id] = Object.assign(isNet(e) ? netRes() : { k: "bad", retry: true, title: "تعذّر التسجيل", checks: [["x", errText(e)]] }, { src: "qr", why: isNet(e) ? "net" : "error", fresh: true });
+      retryOf[c.id] = () => checkInQr(sid, tok);
     }
     busy = false; await loadHome(true).catch(() => renderHome());
   }
@@ -2293,15 +2294,15 @@
     const pos = await CM.getPosition();
     try {
       const r = await rpc("student_check_in", { p_token: token, sid: c.session.id, p_code: code,
-        p_lat: pos.lat ?? null, p_lng: pos.lng ?? null, p_acc: pos.acc ?? null, p_device: device });
+        p_lat: pos.lat ?? null, p_lng: pos.lng ?? null, p_acc: pos.acc ?? null, p_device: device }); if (!r) throw new Error("empty reply");
       results[cid] = Object.assign(describe(r, pos, c.session.kind), { src: "code", why: r.reason || r.result, tries: r.tries_left, fresh: true });
       if (r.result === "present" && !hdOn()) CM.celebrate(results[cid].title + "!", esc(c.name));
       if (r.result === "present" || r.result === "pending" || r.result === "already") drafts[cid] = "";
       else if (r.reason === "wrong_code" || r.reason === "expired_code") drafts[cid] = "";
     } catch (e) {
       if (String(e.message || "").includes("not_signed_in")) { busy = false; return signOut(); }
-      results[cid] = Object.assign(isNet(e) ? netRes() : { k: "bad", title: "تعذّر التسجيل", checks: [["x", errText(e)]] }, { src: "code", why: isNet(e) ? "net" : "error", fresh: true });
-      if (isNet(e)) retryOf[cid] = () => checkIn(cid);
+      results[cid] = Object.assign(isNet(e) ? netRes() : { k: "bad", retry: true, title: "تعذّر التسجيل", checks: [["x", errText(e)]] }, { src: "code", why: isNet(e) ? "net" : "error", fresh: true });
+      retryOf[cid] = () => checkIn(cid);
     }
     busy = false; await loadHome(true).catch(() => renderHome());
   }

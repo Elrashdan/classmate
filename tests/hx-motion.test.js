@@ -47,7 +47,7 @@ test("rejecting sits under the arrow, which closes by Escape and by a press outs
 });
 test("the pill slides and leaves nothing behind; closing a window leaves nothing behind", async () => {
   const s = await staff(), p = s.page; try {
-    await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); await p.waitForSelector(".hm-thumb", { state: "attached" }); await p.waitForFunction(() => !document.querySelector(".hm-thumb")); assert.equal(await p.locator('.hxt-tabs [aria-pressed=true]').count(), 1);
+    await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); await p.waitForSelector(".hm-thumb", { state: "attached" }); await p.waitForFunction(() => !document.querySelector(".hm-thumb")); assert.equal(await p.locator('.hxt-top .hxt-tabs [aria-pressed=true]').count(), 1);
     await p.evaluate(() => { window.d = HX.dialog({ title: "نافذة", body: "<p>نص</p>" }); }); await p.evaluate(() => d.close()); assert.equal(await p.locator("dialog[open]").count(), 0); await p.waitForFunction(() => !document.querySelector("dialog.nu-dlg")); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -85,7 +85,7 @@ test("the search folds to an icon on a phone and fills the row while typing", as
 });
 test("with motion off every action still ends in the same place", async () => {
   const s = await staff(), p = s.page; try {
-    await p.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); assert.equal(await p.locator(".hm-thumb").count(), 0); assert.equal(await p.locator('.hxt-tabs [aria-pressed=true]').count(), 1);
+    await p.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); assert.equal(await p.locator(".hm-thumb").count(), 0); assert.equal(await p.locator('.hxt-top .hxt-tabs [aria-pressed=true]').count(), 1);
     await p.evaluate(() => { window.d = HX.dialog({ title: "نافذة", body: "<p>نص</p>" }); return d.close(); }); assert.equal(await p.locator("dialog.nu-dlg").count(), 0); await stage(p, ""); assert.ok(await p.evaluate(() => { stg.innerHTML = HX.loading("x"); return parseFloat(getComputedStyle(stg.querySelector(".hm-tide")).animationDuration) < .001; }));
   } finally { await s.close(); }
 });

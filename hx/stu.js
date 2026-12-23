@@ -14,6 +14,8 @@
   const I = n => HX.icon(n), dots = l => l.filter(Boolean).join(" • ");
   const card = (cls, title, end, body) => `<section class="hxu-k ${cls}"><header><h2>${title}</h2>${end || ""}</header>${body}</section>`;
   const link = (t, a) => `<button type="button" class="hxu-ln" ${a}>${t}</button>`;
+  const say = t => esc(t).replace(/(\d) م(?![\u0600-\u06FF])/g, "$1\u00a0م");
+  const T1 = t => esc(t).replace(/: /, ":<br>");
   const none = t => `<p class="hxu-no">${t}</p>`;
   const kinds = { ok: "ok", warn: "warn", bad: "bad", none: "" };
   const cols = (main, side) => `<div class="hxu-c"><div class="hxu-m">${main}</div><div class="hxu-s">${side}</div></div>`;
@@ -24,6 +26,18 @@
   const empty = (img, t, s, act) => `<section class="hxu-k hxu-em">${HDS.R(img, "hxu-er")}<h2>${t}</h2>${s ? `<p>${s}</p>` : ""}${act || ""}</section>`;
   const tm = d => new Date(d).toLocaleTimeString(CM.LOC, { hour: "numeric", minute: "2-digit" });
   const where = (m, s) => dots([s.room ? own(s.room) : "", ...(s.staff || []).map(x => own(x.n))]);
+
+  /* ---------- نتيجة تسجيل الحضور: رسالة واحدة في المنتصف، وحاضر كبير بتعبيره ----------
+     r من describe() في index.html: كل سطر فيه نوع: "" تحقَّق، وx السبب، وq ما يفعله الطالب الآن. */
+  const POSE = { already: "peace", closed: "sleep", too_far: "think", no_location: "think", expired_qr: "scan", bad_qr: "scan", expired_code: "scan", other_group: "point", net: "sorry" };
+  HXU.result = (r, c) => {
+    const ok = r.k === "ok", of = k => (r.checks || []).filter(x => x[0] === k).map(x => x[1]), good = of(""), why = of("x"), next = of("q");
+    const pose = ok && r.why !== "already" ? "joy" : r.k === "warn" ? "tablet" : POSE[r.why] || "sorry";
+    return `<div class="hxok ${r.k}"><div class="hxok-a"><img src="art/h-${pose}${pose === "joy" ? "" : ".still"}.webp" width="640" height="640" alt=""></div>
+      <h2>${T1(r.title)}</h2><p class="c">${own(c.name)}</p>${why.map(t => `<p>${say(t)}</p>`).join("")}
+      ${good.length ? `<ul class="g">${good.map(t => `<li>${I("check")}<span>${say(t)}</span></li>`).join("")}</ul>` : ""}${next.length ? `<div class="n"><b>${ok ? L2("ملاحظة", "Note") : L2("ماذا تفعل الآن؟", "What to do now")}</b>${next.map(t => `<p>${say(t)}</p>`).join("")}</div>` : ""}
+      <footer>${r.retry ? `<button type="button" class="nu-b pri" data-retry="${esc(c.id)}">${L2("أعد المحاولة", "Try again")}</button>` : ""}<button type="button" class="nu-b${r.retry ? "" : ok ? " pri" : " dark"}" data-close>${L2("حسنًا", "OK")}</button></footer></div>`;
+  };
 
   /* ---------- الرئيسية ---------- */
   function reg(m, c) {
@@ -51,7 +65,7 @@
       <div class="hxu-bs">${done ? HX.badge("ok", L2("حاضر", "Present")) : s.open ? HX.badge("ok", L2("مفتوحة الآن", "Open now")) : HX.badge("", L2("التسجيل مغلق", "Closed"))}${end && s.open && !done ? `<span class="nu-bdg">${L2("حتى ", "Until ")}${end}</span>` : ""}</div></header>
       ${notes.length ? `<p class="hxu-hp">${notes.join(" ")}</p>` : ""}${b}
       ${bad && !code && can ? `<div class="hxu-bad" role="alert"><b>${esc(CM.t(res.title))}</b>${res.retry ? `<button type="button" class="nu-b dark" data-retry="${c.id}">${L2("أعد المحاولة", "Try again")}</button>` : ""}</div>` : ""}
-      ${can ? link(L2("لا يوجد إنترنت أو لا تعمل الكاميرا؟ اعرض بطاقة الحضور", "No internet or camera? Show the attendance card"), "data-qrcard") : ""}</section>`;
+      ${can ? link(L2("بلا إنترنت؟ اعرض بطاقة الحضور", "No internet? Show the attendance card"), "data-qrcard") : ""}</section>`;
   }
   function idle(m) {
     const n = m.next();

@@ -123,7 +123,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     D.documentElement.classList.toggle("dk", dk);
     if (motionOff()) D.documentElement.dataset.motion = "off";
     /* حجم الخط يكبّر النص وحده عبر --fs، أما المسافات والأزرار والشريط السفلي فتبقى بمقاسها */
-    const z = fs();
+    const z = +(fs() * (NU ? HX.tx || 1 : 1)).toFixed(3); if (NU) D.documentElement.style.setProperty("--tx", z);
     list.forEach(s => { s.classList.toggle("dark", dk); s.dataset.pal = pal(); s.style.zoom = ""; if (z === 1) s.style.removeProperty("--fs"); else s.style.setProperty("--fs", String(z)); });
     const mc = D.querySelector('meta[name="theme-color"]'); if (mc && D.body && D.body.classList.contains("hd")) mc.content = NU ? (dk ? "#090A0D" : "#16181D") : dk ? "#0b0d0e" : "#e9ece7";
   }

@@ -50,7 +50,7 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Today shows the w
     const t = await s.page.locator("#hdMain").innerText();
     assert.doesNotMatch(t, /تبديل|المادة المعروضة|الحضور في كل محاضرة/); assert.match(t, /مطلوب منك الآن/);
     assert.equal(await s.page.locator('.hxd-r[data-k="appeal"]').count(), 1); assert.match(t, /تاريخ الأثاث/);
-    for (const b of await s.page.locator("#hxd button:visible").all()) { const h = (await b.boundingBox()).height; assert.ok(h >= (vp.width >= 1024 ? 40 : 44), `${await b.innerText()} ${h}`); }
+    for (const [n, h] of await s.page.evaluate(() => [...document.querySelectorAll("#hxd button")].filter(b => b.checkVisibility()).map(b => [b.innerText, b.getBoundingClientRect().height]))) assert.ok(h >= (vp.width >= 1024 ? 40 : 44), `${n} ${h}`);
     assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -67,7 +67,7 @@ for (const [size, vp] of [...Object.entries(SIZES), ["small", { width: 320, heig
     db.attendance.push(...db.enrollments.slice(0, 5).map((e, i) => ({ session_id: "live1", student_code: e.student_code, status: i ? "present" : "pending" }))); } });
   try {
     const c = s.page.locator(".hxd-l.live"); await c.waitFor(); await s.page.waitForFunction(() => /4\s*\/\s*12/.test(document.querySelector(".hxd-l.live").innerText));
-    for (const x of await s.page.locator("#hxd section:visible, #hxd button:visible").all()) { const b = await x.boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= vp.width, JSON.stringify(b)); }
+    for (const b of await s.page.evaluate(() => [...document.querySelectorAll("#hxd section, #hxd button")].filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, width: r.width }; }))) { assert.ok(b.x >= 0 && b.x + b.width <= vp.width, JSON.stringify(b)); }
     assert.match(await c.innerText(), /محاضرة جارية الآن[\s\S]*\d\d?:\d\d/); await c.locator("button").click(); await s.page.waitForSelector("#hxl .hxl-n");
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }

@@ -320,7 +320,10 @@
     if (/only request this after|security purposes/i.test(m)) return "انتظر دقيقة قبل طلب رسالة دخول جديدة. ويمكنك استخدام آخر رسالة وصلتك.";
     if (/rate limit|too many/i.test(m)) return "طلبات كثيرة متتالية. انتظر دقيقة ثم أعد المحاولة.";
     if (/Token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.";
-    return "حدثت مشكلة: " + m;
+    // نص عربي من الخادم يُعرض كما هو. خطأ برمجي بالإنجليزية لا يفيد من يقرؤه: يذهب إلى سجل المتصفح.
+    if (/[\u0600-\u06FF]/.test(m)) return m;
+    if (window.console) console.warn("[hadro]", e);
+    return "حدث خطأ غير متوقع. أعد المحاولة بعد قليل.";
   };
 
   // استدعاء دالة على الخادم مباشرة (صفحة الطالب لا تحتاج مكتبة Supabase كلها؛ أخف وأسرع، ولا تعتمد على خادم خارجي للمكتبة)

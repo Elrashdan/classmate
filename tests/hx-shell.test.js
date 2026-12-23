@@ -52,7 +52,7 @@ test("student with no open lecture: the same button opens the attendance card", 
   try { await item(s.page, "حضورك").click(); await s.page.waitForSelector("#qrOv:not([hidden])"); } finally { await s.close(); }
 });
 
-for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every action opens what it says`, async () => {
+for (const size of ["tablet"]) test(`quick actions · ${size}: every action opens what it says`, async () => {
   const s = await staff(SIZES[size]);
   try {
     const tap = async name => { await go(s.page, { v: "courses" }); await s.page.waitForTimeout(350); await s.page.locator(".nu-fab > button").click(); await s.page.locator(".nu-fab a", { hasText: name }).click(); };
@@ -62,6 +62,14 @@ for (const size of ["phone", "tablet"]) test(`quick actions · ${size}: every ac
     await tap("طلبات الطلبة"); await s.page.waitForSelector(".hxr .hxr-b"); await s.page.locator(".hxr-h [data-x]").click(); await s.page.waitForTimeout(300);
     await tap("اسأل حاضر"); await s.page.waitForSelector(".nu-hader[open]");
     assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
+test("phone: what the floating button offered is still one or two taps away", async () => {
+  const s = await staff(SIZES.phone);
+  try {
+    await go(s.page, { v: "courses" }); await s.page.waitForTimeout(300); await s.page.locator('.hxs-ha [data-sgo="requests"]').click(); await s.page.waitForSelector(".hxr .hxr-b"); await s.page.locator(".hxr-h [data-x]").click(); await s.page.waitForTimeout(300);
+    await s.page.locator('.nu-nav [data-sgo="tasks"]').click(); await s.page.locator(".hxt-new:visible").click(); await s.page.waitForSelector(".hxf [data-k=title]"); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 
@@ -143,13 +151,13 @@ test("larger screens: the account menu does not repeat what the side bar shows",
 for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Hader opens over the screen, does what was asked, or says what he can do`, async () => {
   const s = await staff(vp);
   try {
-    const call = async () => { if (size === "phone") { await s.page.locator(".nu-fab>button").click(); await s.page.locator(".nu-fab-l a", { hasText: "اسأل حاضر" }).click(); } else await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); };
+    const call = async () => { if (size === "phone") { assert.equal(await s.page.locator(".nu-fab").isVisible(), false, "no floating button over a phone screen"); await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator("#goProf").click(); await s.page.locator(".hxac-r[data-sgo=help]").click(); } else await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); };
     await go(s.page, { v: "courses" }); await s.page.waitForTimeout(300); await call();
     assert.equal(await s.page.locator(".nu-hader .nu-hd-a button").count(), 3);
     await s.page.locator(".nu-hader input").fill("كلام غير مفهوم"); await s.page.keyboard.press("Enter");
     await s.page.waitForFunction(() => /أستطيع/.test(document.querySelector(".nu-hader .nu-hd-t").textContent));
     await s.page.goBack(); await s.page.waitForSelector(".nu-hader", { state: "detached" });
-    assert.match(await current(s.page), /المواد/);
+    if (size === "phone") assert.ok(await s.page.locator("#hxac").isVisible(), "back on Settings, where it was opened"); else assert.match(await current(s.page), /المواد/);
     await call(); await s.page.locator(".nu-hader input").fill("افتح الإنذارات"); await s.page.keyboard.press("Enter");
     await s.page.waitForFunction(() => /الإنذارات/.test(document.querySelector("header.top .ttl").textContent)); assert.equal(await s.page.locator(".nu-hader[open]").count(), 0);
     assert.deepEqual(s.errors, []);
