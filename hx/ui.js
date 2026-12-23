@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b455"><link rel="stylesheet" href="hx/motion.css?v=b455"><script src="hx/motion.js?v=b455"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b457"><link rel="stylesheet" href="hx/motion.css?v=b457"><script src="hx/motion.js?v=b457"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {

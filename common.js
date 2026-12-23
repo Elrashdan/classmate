@@ -59,9 +59,9 @@
     };
     const cache = new Map();
     const segs = (s, depth) => {
-      if (depth > 1 || !s.includes(" · ")) return null;
-      let any = false; const out = s.split(" · ").map(x => { const t = x && AR.test(x) ? tr(x, depth + 1) : null; if (t != null) { any = true; return t; } return AR.test(x) ? ISO(x) : x; });
-      return any ? out.join(" · ") : null;
+      if (depth > 1 || !/ [·•] /.test(s)) return null; const sep = s.includes(" · ") ? " · " : " • ";
+      let any = false; const out = s.split(sep).map(x => { const t = x && AR.test(x) ? tr(x, depth + 1) : null; if (t != null) { any = true; return t; } return AR.test(x) ? ISO(x) : x; });
+      return any ? out.join(sep) : null;
     };
     const tr = (s, depth = 0) => {
       if (cache.has(s)) return cache.get(s);
@@ -73,7 +73,7 @@
         // b314: نمط قصير زي «{0} في {1}» مايتطبّقش على اسم عربي كامل (اسم مادة فيه «في») لو ولا جزء منه اتترجم
         if (ok) { r = out; break; } if (fb == null && (hit || P.w > 3)) fb = out;
       } if (r == null && fb != null) r = segs(s, depth) || fb; }
-      // جملة مركّبة بـ « · »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
+      // جملة مركّبة بـ « · » أو « • »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
       if (r == null) r = segs(s, depth);
       // عداد أو سهم في آخر الزرار («الكل 6»، «الكود ↑»)
       if (r == null) { const mm = /^(.*[^\s\d]) ([\d٠-٩]+|[↑↓▲▼])$/.exec(s); if (mm) { const t = tr(mm[1], depth + 1); if (t != null) r = t + " " + mm[2]; } }
