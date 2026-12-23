@@ -552,8 +552,9 @@
     // في أفعال الحذف التركيز يبدأ على «إلغاء» عشان Enter بالغلط ما يمسحش حاجة
     const f = (o.danger && n) || d.querySelector("[data-yes]"); requestAnimationFrame(() => f.focus());
   });
-  CM.confirm = (text, o = {}) => dlg(text, { ok: o.ok || "تأكيد", cancel: o.cancel || "إلغاء", danger: !!o.danger, title: o.title });
-  CM.alert = (text, o = {}) => dlg(text, { ok: o.ok || "حسنًا", title: o.title });
+  const box = (t, o) => window.HX && HX.on && HX.ask ? HX.ask(t, o) : dlg(t, o);
+  CM.confirm = (text, o = {}) => box(text, { ok: o.ok || "تأكيد", cancel: o.cancel || "إلغاء", danger: !!o.danger, title: o.title });
+  CM.alert = (text, o = {}) => box(text, { ok: o.ok || "حسنًا", title: o.title });
   applyLook();
 
   /* ---------- الحركة مع التمرير (الواجهة الحديثة بس) ---------- */

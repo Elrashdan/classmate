@@ -166,7 +166,7 @@
   HXR.open = o => {
     if (page) return; const st = o.start || {}; C = o; S = { tab: st.tab || "ap", cid: st.cid || "", tid: st.tid || "", name: st.name || "", data: null, miss: [], err: "", said: "", done: false, old: false };
     page = HX.page({ cls: "hxr", label: "طلبات الطلبة: التظلمات والالتماسات", onClose: () => { page = null; seq++; C.closed(S.done); } }); const el = page.el;
-    CM.html(el, `<header class="hxr-h"><button type="button" class="nu-ib" data-x aria-label="رجوع">${I("arrow_back", "bk")}</button><div><small>التكليفات</small><h1>التظلمات والالتماسات</h1></div><button type="button" class="nu-ib hxr-hd" data-hader aria-label="المساعد حاضر"><img src="hx/hader.webp" width="28" height="28" alt=""><span>المساعد</span></button></header><div class="hxr-t" role="group" aria-label="نوع الطلب"></div><div class="hxr-b"></div>`);
+    CM.html(el, `<header class="hxr-h"><button type="button" class="nu-ib" data-x aria-label="رجوع">${I("arrow_back", "bk")}</button><div><small>التكليفات</small><h1>التظلمات والالتماسات</h1></div><button type="button" class="nu-ib hxr-hd" data-hader aria-label="المساعد حاضر">${HX.face()}<span>المساعد</span></button></header><div class="hxr-t" role="group" aria-label="نوع الطلب"></div><div class="hxr-b"></div>`);
     el.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset, w = b.closest("[data-r]"), r = w && S.data.find(x => x.id === w.dataset.r);
       if ("x" in d) return page.leave(); if ("hader" in d) return C.hader(k => page.close().then(() => C.go(k)));

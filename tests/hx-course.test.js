@@ -96,7 +96,7 @@ test("a student file that removes nobody is plain, and cancel sends nothing", as
   } finally { await s.close(); }
 });
 for (const size of Object.keys(SIZES)) test(`sheets and tools · ${size}: opens as the design's window, with every tool inside the screen`, async () => {
-  const s = await tabAt("tasks", size); try { const p = s.page; await p.locator(".pg:not([data-kept]) #tkTools").click(); const d = p.locator("dialog[open]"); await d.waitFor(); for (const x of [/بصيغة Excel/, /بصيغة PDF/, /استيراد تكليفات ودرجات/]) await d.getByRole("button", { name: x }).waitFor();
+  const s = await tabAt("tasks", size); try { const p = s.page; await p.locator(".pg:not([data-kept]) #tkTools").click(); const d = p.locator("dialog[open]"); await d.waitFor(); for (const x of [/^(تنزيل )?إكسل/, /PDF/, /استيراد|رفع/]) await d.getByRole("button", { name: x }).waitFor();
     const bad = await d.evaluate(e => [...e.querySelectorAll("button,select,input")].filter(b => { const r = b.getBoundingClientRect(); return r.height < 40 || r.left < 0 || r.right > innerWidth; }).map(b => b.outerHTML.slice(0, 80))); assert.deepEqual(bad, []); if (await d.locator("#ntDrop").count()) { await d.locator("#ntDrop").selectOption("1"); assert.equal(await p.evaluate(c => localStorage.getItem("cm_tkbest_" + c), CID), "1"); } assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });

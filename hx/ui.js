@@ -173,14 +173,19 @@
   // المساحة تُنشأ من جديد مع كل رسم للإطار، فنتأكد أننا نراقب الموجودة الآن
   const roomTie = () => { const m = pane(); if (!m || m === roomEl || !window.ResizeObserver) return; if (roomRo) roomRo.disconnect(); roomEl = m; roomW = roomW || m.clientWidth; roomRo = new ResizeObserver(roomSee); roomRo.observe(m); };
   HX.onRoom = f => { roomFs.add(f); roomTie(); };
-  addEventListener("resize", () => { roomTie(); roomSee(); });
+  addEventListener("resize", () => { const was = roomEl; roomTie(); if (roomEl !== was) roomW = 0; roomSee(); });
   // دخول الشاشة: الحركة عند الانتقال من القائمة فقط، لا مع كل تحديث للبيانات
-  let goT = 0; D.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".nu-nav a,.nu-nav [data-sgo],[data-stab],[data-pgt],[data-at]")) return; R.classList.add("nu-go"); clearTimeout(goT); goT = setTimeout(() => R.classList.remove("nu-go"), 900); }, true);
+  let goT = 0; D.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".nu-nav a,.nu-nav [data-sgo],[data-stab],[data-pgt],[data-at]") || (HX.still && HX.still())) return;
+    // ظهور واحد هادئ في مكانه: لا يتحرك شيء، ولا يُعاد إذا وصلت البيانات وأعيد الرسم
+    cancelAnimationFrame(goT); goT = requestAnimationFrame(() => { const m = pane(); if (m) [...m.children].forEach(x => x.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160, easing: "ease-out" })); }); }, true);
   const MARK = `<span class="nu-mark" aria-hidden="true"><img src="hx/mark.webp" alt=""></span>`;
   HX.mark = () => MARK;
+  // أيقونة المساعد: رأس مجرّد بلون النص، والعينان مفتوحتان على ما خلفهما، فلا خلفية لها على أي لون
+  const FACE = '<svg class="nu-face" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M22 7h4a15 15 0 0 1 15 15v4a15 15 0 0 1-15 15h-4A15 15 0 0 1 7 26v-4A15 15 0 0 1 22 7zM17.5 18.2a2.4 2.4 0 0 0-2.4 2.4v5.6a2.4 2.4 0 0 0 4.8 0v-5.6a2.4 2.4 0 0 0-2.4-2.4zM24.6 24.4c2.6-5.2 8.6-5.2 11.2 0a2 2 0 0 1-3.5 1.9c-1.3-2.4-2.9-2.4-4.2 0a2 2 0 0 1-3.5-1.9z"/><rect x="1" y="18" width="4" height="12" rx="2"/><rect x="43" y="18" width="4" height="12" rx="2"/></svg>';
+  HX.face = () => FACE;
   HX.nav = o => {
     const H = window.HDS, it = i => `<a href="#" role="button" class="${i.ctr ? "act" : ""}${i.x6 ? " x6" : ""}${i.x10 ? " x10" : ""}${i.k === o.on ? " on" : ""}"${i.k === o.on ? ' aria-current="page"' : ""} ${i.a || ""}>${i.ctr ? `<b class="nu-act-i">${icon(i.ic)}</b>` : icon(i.ic)}<span>${esc(i.l)}</span>${i.n ? `<i class="n${i.bad ? " bad" : ""}">${esc(i.n)}</i>` : ""}</a>`;
-    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small data-keep>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}><img src="hx/hader.webp" alt=""><span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u data-keep>${esc(H.ini(o.me.name))}</u><span><b class="w" data-keep>${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
+    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small data-keep>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}>${FACE}<span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u data-keep>${esc(H.ini(o.me.name))}</u><span><b class="w" data-keep>${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
   };
   // قائمة الحساب القصيرة كما في التصميم: ما عليه m يظهر فيها، والباقي في «الإعدادات»
   HX.acct = o => { const mi = i => `<button type="button" role="menuitem" class="mi${i.dng ? " dng" : ""}${i.top ? " top" : ""}" ${i.a}>${icon(i.m)}<span>${esc(i.t)}</span>${i.tag ? `<i class="tag">${esc(i.tag)}</i>` : ""}</button>`;
@@ -236,6 +241,14 @@
     });
     window.addEventListener("resize", place); place(); me.open(); return me;
   };
+  // قائمة أوامر مجموعة: كل مجموعة متتالية من x.g تحت عنوانها. عنوان فارغ = فاصل فقط
+  HX.groups = (l, item, tile) => { const gs = []; l.forEach(x => { const p = gs[gs.length - 1]; if (p && p.g === (x.g || "")) p.l.push(x); else gs.push({ g: x.g || "", l: [x] }); });
+    return gs.length < 2 ? l.map(item).join("") : gs.map(g => `<div class="nu-gr${tile && g.l.length === 2 ? " two" : ""}" role="group"${g.g ? ` aria-label="${esc(g.g)}"` : ""}>${g.g ? `<p>${esc(g.g)}</p>` : ""}${g.l.map(item).join("")}</div>`).join(""); };
+  // سؤال أو تنبيه قصير بدل نافذة النص القديمة: السطر الأول عنوان، والأسطر التي تبدأ بـ • قائمة. يعود بـ true عند الموافقة
+  HX.ask = (text, o = {}) => new Promise(res => { let yes = false; const l = String(CM.t(text)).split("\n").map(x => x.trim()).filter(Boolean), t = o.title && CM.t(o.title), m = /^(.+?[؟?])\s*(.*)$/.exec(l[0] || "");
+    let title = t || (m ? m[1] : l[0]); if (!t || (m && !m[2] && m[1].startsWith(t.replace(/[؟?]$/, "")))) { title = m ? m[1] : l[0]; if (m && m[2]) l[0] = m[2]; else l.shift(); }
+    const li = l.filter(x => x[0] === "•"), ps = l.filter(x => x[0] !== "•"), ok = () => { yes = true; };
+    HX.dialog({ title, body: ps.map(x => `<p>${esc(x)}</p>`).join("") + (li.length ? `<ul>${li.map(x => `<li>${icon("check")}<span>${esc(x.slice(1).trim())}</span></li>`).join("")}</ul>` : ""), actions: [...(o.cancel ? [{ t: o.cancel }] : []), { t: o.ok, run: ok, done: () => res(true), ...(o.danger ? { danger: 1 } : { primary: 1 }) }], onClose: () => { if (!yes) res(false); } }).el.classList.add("nu-ask"); });
   HX.dialog = o => {
     const el = D.createElement("dialog"), id = "nud" + Date.now().toString(36); el.className = "nu-dlg"; el.setAttribute("aria-labelledby", id);
     const acts = o.actions || [], me = layer(el, o.onClose), close = me.close;

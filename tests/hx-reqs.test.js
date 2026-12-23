@@ -68,7 +68,7 @@ for (const size of ["phone", "desktop"]) test(`${size}: the attachment opens bes
 });
 test("earlier decisions stay readable", async () => {
   const s = await reqs(SIZES.phone);
-  try { await tab(s, "pt").click(); await s.page.locator(".hxr-old summary").click(); assert.match(await s.page.locator(".hxr-old").innerText(), /الشهادة غير واضحة/); } finally { await s.close(); }
+  try { await tab(s, "pt").click(); await s.page.locator(".hxr-old summary").click(); await s.page.locator(".hxr-old").getByText("الشهادة غير واضحة").waitFor(); await s.page.waitForFunction(() => /غير واضحة/.test(document.querySelector(".hxr-old").innerText)); assert.match(await s.page.locator(".hxr-old").innerText(), /الشهادة غير واضحة/); } finally { await s.close(); }
 });
 test("a course that cannot load is named, and the rest still shows", async () => {
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.phone, requests: true }); await staffReady(s.page);
@@ -101,18 +101,19 @@ test("English: announcing, extending and deleting read in English", async () => 
   const s = await pane({ init: () => localStorage.setItem("cm_lang", "en") });
   const clean = async sel => { await s.page.waitForSelector(sel); await s.page.waitForTimeout(150); assert.deepEqual(await s.page.evaluate(sel => { const c = document.querySelector(sel).cloneNode(true); c.querySelectorAll("[data-keep],[data-no-i18n]").forEach(e => e.remove()); return c.innerText.split("\n").filter(x => /[\u0600-\u06FF]/.test(x)); }, sel), [], sel); };
   try {
-    await s.page.locator(".hxt-pane .hxt-mn summary").click(); await clean(".hxt-mn"); await s.page.keyboard.press("Escape");
-    await s.page.locator(".hxt-pane [data-rel]").click(); await clean(".nu-dlg"); await s.page.locator(".nu-dlg [data-x]").click();
+    await s.page.locator(".hxt-pane .hxt-mn summary").click(); await clean(".hxt-mn"); await s.page.keyboard.press("Escape"); await s.page.waitForTimeout(400);
+    await rel(s.page); await clean(".nu-dlg"); await s.page.locator(".nu-dlg [data-x]").click();
     for (const k of ["time", "del"]) { await s.page.locator(".hxt-pane .hxt-mn summary").click(); await s.page.locator(`[data-m="${k}"]`).click(); await clean(".nu-dlg"); await s.page.locator(".nu-dlg [data-x]").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg")); }
   } finally { await s.close(); }
 });
 
 /* ---------- الإعلان وقائمة التكليف ---------- */
+const rel = async p => { const b = p.locator(".hxt-pane [data-rel]:visible"); if (!await b.count()) await p.locator(".hxt-pane .hxt-mn summary").click(); await b.first().click(); };
 async function pane(o = {}, vp = SIZES.desktop) { const s = await open(env, "staff.html?ui=new", { viewport: vp, requests: true, ...o }); await staffReady(s.page); await s.page.locator('.nu-list [data-sgo="tasks"]').click(); await s.page.locator(".hxt-row", { hasText: "بحث الخامات" }).click(); return s; }
 test("announce asks, then shows the new state", async () => {
   const s = await pane();
   try {
-    await s.page.locator(".hxt-pane [data-rel]").click(); const d = s.page.locator(".nu-dlg"); assert.match(await d.innerText(), /12/); assert.match(await d.innerText(), /بلا درجة/); assert.equal(sent(s, "set_task_released").length, 0);
+    await rel(s.page); const d = s.page.locator(".nu-dlg"); assert.match(await d.innerText(), /12/); assert.match(await d.innerText(), /بلا درجة/); assert.equal(sent(s, "set_task_released").length, 0);
     assert.equal(await d.locator('[data-ap="5"]').getAttribute("aria-pressed"), "true"); await d.locator("[data-go]").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg"));
     assert.deepEqual(sent(s, "set_task_released"), [{ tid: T3, p_released: true }]); const a = sent(s, "set_task_appeals")[0]; assert.equal(a.p_mode, "window"); const w = new Date(); w.setDate(w.getDate() + 5); assert.equal(new Date(a.p_until).toDateString(), w.toDateString());
     assert.match(await s.page.locator(".hxt-row", { hasText: "بحث الخامات" }).innerText(), /أُعلنت الدرجات/);
@@ -137,7 +138,7 @@ test("assignment menu: more time, edit, full sheet, and delete that asks for the
 });
 test("announcing waits for unsaved grades", async () => {
   const s = await pane();
-  try { await s.page.locator('.hxt-g[data-code="122400103"]').fill("12"); await s.page.locator(".hxt-pane [data-rel]").click(); assert.match(await s.page.locator(".nu-dlg").innerText(), /لم تحفظها/); } finally { await s.close(); }
+  try { await s.page.locator('.hxt-g[data-code="122400103"]').fill("12"); await rel(s.page); assert.match(await s.page.locator(".nu-dlg").innerText(), /لم تحفظها/); } finally { await s.close(); }
 });
 test("editing from the menu saves and stays on the list with the new title", async () => {
   const s = await pane();

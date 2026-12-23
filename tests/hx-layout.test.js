@@ -14,7 +14,7 @@ test.after(async () => { await env.close(); });
 const go = (p, k) => p.evaluate(k => { const b = document.createElement("a"); b.dataset.sgo = k; document.querySelector(".app").append(b); b.click(); b.remove(); }, k);
 const tweak = db => { db.courses[0].name = LONG; timetable(db, { me: ME, long: LONG, mine: [[0, 5, 5, CID, LONG, "مرسم 4", "أ"], [1, 2, 2, C2, "تاريخ الأثاث", "مدرج 2"]] }); };
 async function sweep(p, within, name) {
-  const bad = {}; for (const w of WIDTHS) { await p.setViewportSize({ width: w, height: w < 600 ? 844 : 1000 }); await p.waitForTimeout(350); const r = (await p.evaluate(check, { within })).filter(x => REAL.test(x)); if (r.length) bad[w] = r; }
+  const bad = {}; for (const w of WIDTHS) { await p.setViewportSize({ width: w, height: w < 600 ? 844 : 1000 }); await p.waitForTimeout(550); const r = (await p.evaluate(check, { within })).filter(x => REAL.test(x)); if (r.length) bad[w] = r; }
   assert.deepEqual(bad, {}, name);
 }
 for (const k of ["home", "tasks", "courses", "tt", "warnings", "requests", "live", "newc"]) test(`staff · ${k}: tidy from 320 to 1920`, async () => {

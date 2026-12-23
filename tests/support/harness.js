@@ -10,9 +10,9 @@ const VIEWPORTS = {
   "desktop": { width: 1366, height: 768 }, "desktop-l": { width: 1440, height: 900 }, "desktop-xl": { width: 1920, height: 1080 }
 };
 
-async function boot() {
+async function boot(o = {}) {
   const srv = await server.start();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(o.bars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {});
   return { srv, browser, close: async () => { await browser.close(); await srv.close(); } };
 }
 

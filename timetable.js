@@ -409,6 +409,9 @@
   }
   function showSlot(s) {
     const tt = X.cur.tt; const c = X.cur.cohorts.find(x => x.id === s.cohort_id);
+    if (NU()) { const I = HX.icon, k = (i, l, v) => `<div>${I(i)}<span><small>${l}</small><b>${v}</b></span></div>`, tm = s.team.filter(t => t.staff.length || t.room);
+      return void HX.dialog({ title: s.title, kick: CM.t(cohortName(c)), body: `<div class="hxtt-d"><div class="k">${k("calendar_month", CM.lang === "en" ? "Time" : "الموعد", `${DAY[s.day]} <bdi>${pTime(tt, s.p_from, s.p_to)}</bdi>`)}${k("home", "المكان", s.room ? `<bdi data-keep>${esc(s.room)}</bdi>` : "لم يُحدَّد")}</div>
+        <h3>فريق التدريس</h3>${tm.length ? `<ul>${tm.map(t => `<li>${t.g ? HX.badge("info", CM.t("مجموعة " + gName(t.g))) : I("groups")}<span><b data-keep dir="auto">${esc(t.staff.map(p => p.n).join(CM.sep)) || "—"}</b>${t.room && t.room !== s.room ? `<small data-keep>${esc(t.room)}</small>` : ""}</span></li>`).join("")}</ul>` : `<p>لم يُحدَّد فريق بعد.</p>`}</div>`, actions: [{ t: "إغلاق" }] }).el.classList.add("nu-tt"); }
     CM.alert(`${s.title}\n${cohortName(c)}\n${DAY[s.day]} ${pTime(tt, s.p_from, s.p_to)}${s.room ? "\n" + s.room : ""}\n\n` + s.team.map(t => (t.g ? "مجموعة " + gName(t.g) + ": " : "") + t.staff.map(p => p.n).join(CM.sep) + (t.room ? " (" + t.room + ")" : "")).join("\n"));
   }
   async function act(fn, ok, reloadList) {

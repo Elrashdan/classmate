@@ -165,7 +165,7 @@ test("voice panel: a mark that was heard and saved is readable on its field", as
   try {
     await goTask(p, T3); await p.locator("#tkVoice").first().click(); await p.locator(".hxg-vx>summary").click(); await p.locator("#vcType").fill("محمد أحمد علي 17"); await p.locator("#vcType").press("Enter");
     const g = p.locator("#vcOv .vc-row [data-vk=grade]"); await g.waitFor(); await p.waitForTimeout(500); assert.equal(await g.inputValue(), "17");
-    const ratio = await g.evaluate(e => { const L = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, c = getComputedStyle(e), [a, b] = [L(c.color), L(c.backgroundColor)].sort((x, y) => y - x); return (a + .05) / (b + .05); });
+    const ratio = await g.evaluate(e => { const L = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, c = getComputedStyle(e), bg = e => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (!/, 0\)$/.test(b)) return b; } return "rgb(255,255,255)"; }, [a, b] = [L(c.color), L(bg(e))].sort((x, y) => y - x); return (a + .05) / (b + .05); });
     assert.ok(ratio >= 4.5, "contrast " + ratio);
   } finally { await s.close(); }
 });

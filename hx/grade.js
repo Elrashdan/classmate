@@ -16,7 +16,7 @@
   const phone = () => !matchMedia("(min-width:600px) and (min-height:500px)").matches;
   const range = max => L2("الدرجة من 0 إلى ", "The mark is from 0 to ") + g2(max);
   const day = d => d ? new Date(d).toLocaleDateString(CM.LOC, { day: "numeric", month: L2("long", "short") }) : "";
-  const hader = b => b ? `<button type="button" class="nu-ib hxg-hd" data-hader aria-label="اسأل حاضر"><img src="hx/hader.webp" alt="" width="28" height="28"></button>` : "";
+  const hader = b => b ? `<button type="button" class="nu-ib hxg-hd" data-hader aria-label="اسأل حاضر">${HX.face()}</button>` : "";
 
   /* ---------- عرض العمل وتصحيحه ---------- */
   HXG.frame = v => `<div class="hxg">
@@ -95,27 +95,66 @@
         ${v.main || v.voice ? `<div class="hxg-go">${v.main ? `<button type="button" class="nu-b pri" id="${v.main}">${I(BTN[v.main][0])}<span>${BTN[v.main][1]}</span></button>` : ""}${v.voice ? `<button type="button" class="nu-b" id="tkVoice" aria-label="رصد الدرجات بالصوت">${I("mic")}<span>بالصوت</span></button>` : ""}${v.rel ? `<button type="button" class="nu-b w" id="tkRel">${I("campaign")}<span>أعلن ما رُصد حتى الآن</span></button>` : ""}</div>` : ""}${v.busy ? `<small role="status">${v.busy}</small>` : ""}</section>` : ""}
         <div class="hxg-inf">${v.info}${v.appeal}</div></aside>
       <section class="hxg-tl"><div class="hxg-ff"><div class="hxg-fl" role="group" aria-label="تصفية الطلبة">${v.filters.map(([k, l, n]) => `<button type="button" data-tkc="${k}" aria-pressed="${v.filter === k}">${l} (${n})</button>`).join("")}</div>${v.find}</div>${v.add}
-        ${v.rows.length ? `<div class="hxg-rows" id="tkWrap">${v.rows.join("")}</div><div class="nu-emp" id="tkQEmpty" hidden><b>لا يوجد طلبة بهذا البحث</b></div><button type="button" class="nu-b" id="tkQMore" hidden></button>` : HX.empty({ title: "لا يوجد طلبة في هذا التصنيف" })}</section></div></div>
+        ${v.rows.length ? `${thead(v)}<div class="hxg-rows" id="tkWrap">${v.rows.join("")}</div><div class="nu-emp" id="tkQEmpty" hidden><b>لا يوجد طلبة بهذا البحث</b></div><button type="button" class="nu-b" id="tkQMore" hidden></button>` : HX.empty({ title: "لا يوجد طلبة في هذا التصنيف" })}</section></div></div>
     ${v.run ? `<div class="hxg-save" id="tkSave" hidden><span id="tkDirty" role="status"></span><button type="button" class="nu-b" id="tkUndo">تراجع</button><button type="button" class="nu-b pri" id="tkSaveBtn">حفظ</button></div>` : ""}</div>`;
-  // صف طالب: سطر واحد على الهاتف، والأجزاء تحته
-  HXG.row = v => { const c = esc(v.code), dis = v.dis ? "disabled" : "";
-    return `<div class="hxg-row${v.dirty ? " dirty" : ""}${v.parts ? " sp" : ""}" data-qname="${esc(v.nn)}" data-qcode="${c}"><span class="hxg-av" data-keep aria-hidden="true">${esc(ini(v.name))}</span>
+  // كارت الطالب على شبكة ثابتة: لكل خانة مكانها في كل الكروت، وُجد محتواها أو لم يوجد.
+  // ضيق: الاسم والمجموع، ثم خانات متساوية (الدرجة، البونص، العمل)، ثم الملاحظة. واسع: صف جدول تحت رأس ثابت.
+  HXG.row = v => { const c = esc(v.code), dis = v.dis ? "disabled" : "", P = v.parts, ro = x => `<b class="ro">${x || "—"}</b>`;
+    const box = (l, h, k) => `<label class="hxg-cell ${k}"><span>${l}</span>${h}</label>`, inp = (a, val, b, l) => `<input type="text" class="hxg-in${b ? " bad" : ""}" ${dis} ${a} value="${esc(val)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${l} ${esc(v.name)}">`;
+    const work = `<div class="hxg-cell w"><span aria-hidden="true">${L2("العمل", "Work")}</span>${v.work ? `<button type="button" class="nu-ib hxg-w" data-view="${c}" aria-label="${L2("افتح عمل", "Open the work of")} ${esc(v.name)}">${I("visibility")}<span aria-hidden="true">${L2("افتح", "Open")}</span></button>` : `<b class="ro">—</b>`}</div>`;
+    return `<div class="hxg-row${v.dirty ? " dirty" : ""}${P ? " sp" : ""}${v.full ? " fl" : ""}" data-qname="${esc(v.nn)}" data-qcode="${c}"><span class="hxg-av" data-keep aria-hidden="true">${esc(ini(v.name))}</span>
       <div class="hxg-rn"><button type="button" data-stu="${c}" aria-label="${L2("ملف الطالب", "Student file")}: ${esc(v.name)}"><b data-keep dir="auto">${esc(v.name)}</b></button><small>${nb(c)}${v.grp ? ` • ${L2("مجموعة", "group")} ${own(v.grp)}` : ""}${v.sub ? ` <span class="s ${v.sub[1]}">${v.sub[0]}</span>` : ""}</small>${v.tags ? `<div class="hxg-tg">${v.tags}</div>` : ""}</div>
-      ${v.work ? `<button type="button" class="nu-ib hxg-w" data-view="${c}" aria-label="${L2("افتح عمل", "Open the work of")} ${esc(v.name)}">${I("visibility")}<span aria-hidden="true">${L2("افتح العمل", "Open work")}</span></button>` : ""}
-      ${v.parts ? `<div class="hxg-rp">${v.parts.map((p, i) => `<label><span>${own(p.name)} (${g2(p.max)})</span>${v.run ? `<input type="text" class="hxg-in${p.bad ? " bad" : ""}" ${dis} data-p="${c}" data-pi="${i}" value="${esc(p.val)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : `<b>${esc(p.val) || "—"}</b>`}</label>`).join("")}</div>`
-      : v.run ? `<input type="text" class="hxg-in${v.bad ? " bad" : ""}" ${dis} data-g="${c}" value="${esc(v.grade)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${L2("درجة", "Mark of")} ${esc(v.name)} ${L2("من", "out of")} ${g2(v.max)}">` : ""}
-      <span class="hxg-tt${v.show ? "" : " off"}"><small>المجموع</small><b data-tot="${c}">${v.total}</b></span>
-      ${v.full ? `<div class="hxg-rx">${v.run ? `<label><span>بونص</span><input type="text" class="hxg-in${v.bbad ? " bad" : ""}" ${dis} data-b="${c}" value="${esc(v.bonus)}" placeholder="—" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label><input type="text" class="hxg-in fb" data-f="${c}" maxlength="2000" value="${esc(v.fb)}" placeholder="${L2("ملاحظة للطالب (اختياري)", "Note to the student (optional)")}" aria-label="${L2("ملاحظة للطالب", "Note to the student")} ${esc(v.name)}">` : own(v.fb)}${v.stamp ? `<button type="button" class="nu-b" data-stamp="${c}">نسخة مختومة</button>` : ""}</div>` : ""}${v.more || ""}</div>`; };
+      <span class="hxg-tt" dir="ltr"><span class="sr">${L2("المجموع", "Total")}</span><b data-tot="${c}">${v.total === "" || v.total == null ? "—" : v.total}</b> / ${g2(v.max)}</span>
+      ${v.more ? `<div class="hxg-mo">${v.more}</div>` : ""}
+      ${P ? `<div class="hxg-rp">${P.map((p, i) => box(`${own(p.name)} <small>${L2("من", "of")} ${g2(p.max)}</small>`, v.run ? inp(`data-p="${c}" data-pi="${i}"`, p.val, p.bad, esc(p.name)) : ro(esc(p.val)), "p")).join("")}${v.full ? box(L2("بونص", "Bonus"), v.run ? inp(`data-b="${c}"`, v.bonus, v.bbad, L2("بونص", "Bonus of")) : ro(esc(v.bonus)), "b") : ""}${work}</div>`
+      : `${box(L2("الدرجة", "Mark"), v.run ? inp(`data-g="${c}"`, v.grade, v.bad, L2("درجة", "Mark of")) : ro(esc(v.grade)), "g")}${v.full ? box(L2("بونص", "Bonus"), v.run ? inp(`data-b="${c}"`, v.bonus, v.bbad, L2("بونص", "Bonus of")) : ro(esc(v.bonus)), "b") : ""}${work}`}
+      ${v.full && (v.run || v.fb || v.stamp) ? `<div class="hxg-cell n">${v.run ? `<input type="text" class="hxg-in fb" data-f="${c}" maxlength="2000" value="${esc(v.fb)}" placeholder="${L2("ملاحظة للطالب (اختياري)", "Note to the student (optional)")}" aria-label="${L2("ملاحظة للطالب", "Note to the student")} ${esc(v.name)}">` : `<p>${own(v.fb)}</p>`}${v.stamp ? `<button type="button" class="nu-ib" data-stamp="${c}" aria-label="نسخة مختومة" title="نسخة مختومة">${I("check_circle")}</button>` : ""}</div>` : ""}</div>`; };
+  const thead = v => v.split ? "" : `<div class="hxg-row hd${v.full ? " fl" : ""}" aria-hidden="true"><span class="hxg-rn">${L2("الطالب", "Student")}</span><span class="hxg-cell g">${L2("الدرجة", "Mark")}</span>${v.full ? `<span class="hxg-cell b">${L2("بونص", "Bonus")}</span><span class="hxg-cell n">${L2("ملاحظة للطالب", "Note to the student")}</span>` : ""}<span class="hxg-cell w">${L2("العمل", "Work")}</span><span class="hxg-tt">${L2("المجموع", "Total")}</span></div>`;
+
+  /* ---------- موجات الصوت: تتحرك مع صوت المتكلم فعلًا ----------
+     على الكمبيوتر نقيس مستوى الميكروفون. على الهاتف لا يسمح النظام بفتحه مرتين، فنعتمد على إشارة المتصفح بأنه يسمع كلامًا.
+     o.quiet(): البرنامج نفسه يتكلم · o.can: يمكن فتح الميكروفون للقياس */
+  HXG.ear = (() => {
+    let on = false, id = 0, raf = 0, st = null, ctx = null, an = null, buf = null, o = {}, talk = false, till = 0, lv = 0, floor = -60, peak = 0, t0 = 0, last = 0, H = [];
+    const bars = () => document.querySelectorAll("#vcOv:not([hidden]) .hxg-wave i,#grOv:not([hidden]) .hxg-wave i");
+    const free = () => { if (st) st.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => {}); st = ctx = an = null; };
+    function level(now) {
+      if (o.quiet && o.quiet()) return 0;
+      if (!an) return talk || now < till ? .5 + .3 * Math.sin(now / 90) + .15 * Math.sin(now / 37) : 0;
+      an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; const r = Math.sqrt(s / buf.length), db = r ? 20 * Math.log10(r) : -100;
+      peak = Math.max(peak, r); floor = db < floor ? Math.max(db, -75) : Math.min(floor + .02, -42);
+      return Math.min(1, Math.max(0, (db - floor - 9) / 26));
+    }
+    function tick() {
+      if (!on) return; raf = requestAnimationFrame(tick);
+      const now = performance.now(), v = level(now); lv = v > lv ? lv + (v - lv) * .6 : lv + (v - lv) * .18; H.unshift(lv); H.length = Math.min(H.length, 30); if (lv > .2) last = now;
+      const B = bars(), c = (B.length - 1) / 2; B.forEach((b, i) => { b.style.transform = `scaleY(${Math.max(.14, Math.min(1, (H[Math.round(Math.abs(i - c) * 3)] || 0) * (1 - Math.abs(i - c) * .07))).toFixed(3)})`; });
+      const w = B[0] && B[0].parentNode, s = last && now - last < 700 ? "on" : an && now - t0 > 4000 && peak < .0006 ? "dead" : ""; if (w && w.dataset.snd !== s) { w.dataset.snd = s; if (o.say) o.say(s); }
+    }
+    return {
+      start(x) {
+        if (x) o = x; if (on) return; on = true; const me = ++id; talk = false; till = 0; lv = peak = last = 0; H = []; t0 = performance.now(); tick();
+        if (!o.can || !navigator.mediaDevices || !window.AudioContext) return;
+        // بلا تنقية: التنقية تُخرج صمتًا تامًّا، فلا نفرّق بين السكوت والميكروفون المكتوم
+        navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: false } }).then(m => {
+          if (!on || me !== id) return m.getTracks().forEach(t => t.stop());
+          st = m; try { ctx = new AudioContext(); const a = ctx.createAnalyser(); a.fftSize = 1024; ctx.createMediaStreamSource(m).connect(a); buf = new Float32Array(a.fftSize); ctx.resume().catch(() => {}); an = a; t0 = performance.now(); } catch (e) { free(); }
+        }).catch(() => {});
+      },
+      talk(v) { talk = v; }, hit() { till = performance.now() + 450; },
+      stop() { on = false; id++; cancelAnimationFrame(raf); free(); bars().forEach(b => { b.style.transform = ""; b.parentNode.dataset.snd = ""; }); }
+    };
+  })();
 
   /* ---------- الرصد بالصوت: الإطار فقط ---------- */
-  HXG.voice = v => `<div class="hxg-vc"><header><span class="hxg-pill">${!v.sup ? L2("الرصد بالصوت", "Voice grading") : L2("المساعد الصوتي نشط", "Voice assistant is on")}</span><button type="button" class="nu-ib" id="vcClose" aria-label="إغلاق">${I("close")}</button></header>
+  HXG.voice = v => `<div class="hxg-vc"><header><span class="hxg-pill"><span class="y">${L2("المساعد الصوتي نشط", "Voice assistant is on")}</span><span class="n">${L2("الاستماع متوقف", "Not listening")}</span></span><h2 class="hxg-vn">${L2("الرصد بالصوت", "Voice grading")}</h2><button type="button" class="nu-ib" id="vcClose" aria-label="إغلاق">${I("close")}</button></header>
     <div class="hxg-vb"><section class="hxg-vm">
       <button type="button" class="vc-btn" id="vcMic" aria-pressed="${v.on}" ${v.sup ? "" : "disabled"}></button>
-      <div class="hxg-vq"><h2>${v.parts ? "قل اسم الطالب ثم درجة كل جزء" : "قل اسم الطالب ثم درجته"}</h2><p class="hxg-vh">${own(v.title)} • ${L2("من", "out of")} ${g2(v.max)}</p></div>
+      <div class="hxg-vq"><h3>${v.parts ? "قل اسم الطالب ثم درجة كل جزء" : "قل اسم الطالب ثم درجته"}</h3><p class="hxg-vh">${own(v.title)} • ${L2("من", "out of")} ${g2(v.max)}</p></div>
       ${v.parts ? `<ol class="hxg-vo">${v.parts.map(p => `<li>${own(p.name)} <small>${L2("من", "of")} ${g2(p.max)}</small></li>`).join("")}</ol>` : ""}
       <div class="hxg-vt"><span class="hxg-wave" aria-hidden="true">${"<i></i>".repeat(9)}</span><div class="vc-state"></div><div id="vcInterim" aria-live="polite" data-keep dir="auto"></div></div>
       <div id="vcMsg" class="msg small ${v.msg.startsWith("!") ? "bad" : "ok"}" ${v.msg ? "" : "hidden"}>${esc(v.msg.replace(/^!/, ""))}</div><div class="vc-perm" id="vcPerm"></div>${v.kbd}
-      <details class="hxg-vx" ${v.sup ? "" : "open"}><summary>${I("edit_note")}<span>اكتب بدل الكلام، وخيارات أخرى</span>${I("chevron_left", "ch")}</summary><div>
+      <details class="hxg-vx" ${v.sup ? "" : "open"}><summary>${I("edit_note")}<span>اكتب بدل الكلام</span>${I("chevron_left", "ch")}</summary><div>
         <label class="hxg-vy"><span>اكتب الجملة ثم اضغط Enter</span><input type="text" id="vcType" placeholder="${v.ex}" autocomplete="off"></label>${v.speak}${v.tips}</div></details>
     </section><section class="hxg-vl"><div class="hxg-vs" id="vcList"></div><footer id="vcBar"></footer></section></div></div>`;
 
@@ -256,7 +295,7 @@
         ${r.rows.length ? `<ul>${r.rows.map(x => `<li><span>${own(o.nameOf(x.code))}<small>${nb(esc(x.code))}</small></span><b>${x.old ? `<s>${nb(esc(x.old))}</s> ` : ""}${nb(x.grade == null ? "—" : g2(x.grade) + (Number(x.bonus) ? " + " + g2(x.bonus) : ""))}</b></li>`).join("")}</ul>` : ""}${r.errs.length ? `<details ${r.rows.length && r.errs.length > 5 ? "" : "open"}><summary>${L2(cn(r.errs.length, "سطر واحد لن يُرصد", "سطران لن يُرصدا", "أسطر لن تُرصد", "سطرًا لن يُرصد"), `${r.errs.length} line(s) will not be saved`)}</summary><ul class="b">${r.errs.map(x => `<li>${own(x)}</li>`).join("")}</ul></details>` : ""}</div>`;
       CM.html(el, `<header class="hxg-ih"><div><small>${own(o.course)} • ${CM.n(o.n, CM.W.student)}</small><h1>استيراد وتصدير الكشوف</h1></div><button type="button" class="nu-ib" data-x aria-label="إغلاق">${I("close")}</button></header>
         <div class="hxg-is"><label><span>${L2("الكشف", "Sheet")}</span><select data-t><option value="">كل التكليفات في كشف واحد</option>${o.tasks.map(x => `<option value="${x.id}" ${S.t === x.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</select></label>${o.can ? `<div class="hxg-seg" role="group" aria-label="استيراد أو تصدير"><button type="button" data-tab="exp" aria-pressed="${S.tab === "exp"}">${I("download")}<span>تصدير كشف</span></button><button type="button" data-tab="imp" aria-pressed="${S.tab === "imp"}">${I("upload_file")}<span>استيراد كشف</span></button></div>` : ""}</div>
-        <div class="hxg-ib" data-on="${S.tab}"><section class="exp"><h2>${I("download")}<span>تصدير الكشف</span></h2>${exp("xls", "table_view", "تصدير بصيغة Excel (.xlsx)", t ? "كشف هذا التكليف: الأسماء والدرجات والملاحظات" : "كل التكليفات والدرجات والمجموع")}${exp("pdf", "picture_as_pdf", "تصدير بصيغة PDF", t ? "للطباعة أو الرصد باليد" : "كشف الكنترول والمراجعة، جاهز للطباعة والتوقيع")}
+        <div class="hxg-ib" data-on="${S.tab}"><section class="exp"><h2>${I("download")}<span>تصدير الكشف</span></h2>${exp("xls", "table_view", "إكسل", t ? "كشف هذا التكليف: الأسماء والدرجات والملاحظات" : "كل التكليفات والدرجات والمجموع")}${exp("pdf", "picture_as_pdf", "PDF", t ? "للطباعة أو الرصد باليد" : "كشف الكنترول والمراجعة، جاهز للطباعة والتوقيع")}
           ${t ? "" : `<div class="hxg-sws">${sw("notes", "تضمين ملاحظات المصحح", "في ملف Excel")}${sw("sign", "إضافة خانات التوقيع")}</div>`}</section>
         ${o.can ? `<section class="imp"><h2>${I("upload_file")}<span>استيراد كشف درجات</span></h2>${steps(S.busy === "save" ? 2 : r && r.rows.length ? 1 : 0)}<div class="hxg-seg" role="group" aria-label="نوع الملف"><button type="button" data-kind="xls" aria-pressed="${!ph}">${I("table_view")}<span>Excel</span></button><button type="button" data-kind="photo" aria-pressed="${ph}">${I("photo_camera")}<span>صورة</span></button></div>
           ${ph && (!t || P) ? `<p class="hxg-dz off">${P ? "الصورة غير متاحة لتكليف مقسّم إلى أجزاء. استخدم Excel." : "اختر من الأعلى التكليف الذي تخصه الصورة."}</p>` : `<label class="hxg-dz">${I("cloud_upload")}<b>${ph ? "اختر صورة الكشف المكتوب باليد" : t ? "اسحب ملف Excel هنا أو اختره" : "اختر ملف Excel فيه عمود لكل تكليف"}</b><small>${ph ? "تظهر الصورة بجوار الأسماء لتنقل الدرجات منها بنفسك." : t ? "تراجع ما قُرئ أولًا، ولا يُحفظ شيء قبل موافقتك." : "تختار الأعمدة وتراجعها قبل الحفظ."}</small><input type="file" ${ph ? 'accept="image/*" multiple' : 'accept=".xlsx,.xls"'} aria-label="اختر الملف"></label>`}
