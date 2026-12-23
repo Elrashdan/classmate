@@ -3,14 +3,14 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const CACHE = "hadro-v248";
+const CACHE = "hadro-v249";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
 // القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
 // بيحفظ نسخة محدش بيطلبها والصفحة متفتحش بدون إنترنت. tests/offline.test.js بيتأكد من التطابق.
 const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "manifest.json", "vendor/jsQR.js",
   "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b231", "hd.css?v=b434", "hd-2.css?v=b434", "editor-overrides.css?v=b409",
-  "hx/ui.js?v=b442", "hx/tasks.js?v=b442", "hx/form.js?v=b442", "hx/reqs.js?v=b442", "hx/grade.js?v=b442", "hx/hx.css?v=b442", "hx/mark.webp", "hx/hader.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
+  "hx/ui.js?v=b443", "hx/tasks.js?v=b442", "hx/form.js?v=b442", "hx/reqs.js?v=b442", "hx/grade.js?v=b442", "hx/hx.css?v=b443", "hx/mark.webp", "hx/hader.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
   "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b433", "hd.js?v=b442", "i18n-en.js?v=b442",
   "catalog.js?v=b231", "regform.js?v=b231", "drive.js?v=b408", "pack.js?v=b231", "research.js?v=b231", "timetable.js?v=b433", "voice.js?v=b435"];
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
