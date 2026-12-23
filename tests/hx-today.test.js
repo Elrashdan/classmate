@@ -123,9 +123,9 @@ test("another term is chosen from the same panel and its courses follow", async 
 for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Courses uses the same panel; a level narrows the cards and a course opens`, async () => {
   const s = await go(vp, { tweak: more });
   try {
-    await s.page.locator('.nu-list [data-sgo="courses"]').click(); await s.page.waitForSelector(".crs"); const n = await s.page.locator(".crs:visible").count();
+    await s.page.locator('.nu-list [data-sgo="courses"]').click(); await s.page.waitForSelector(".hxs-c"); const n = await s.page.locator(".hxs-c:visible").count();
     await s.page.locator("[data-cfilter]:visible").click(); const d = s.page.locator("dialog.hxc[open]"); await d.locator('[data-fd="lvl"]').click(); await d.locator("[data-lvl]", { hasText: "الأول" }).click();
-    await s.page.waitForFunction(() => [...document.querySelectorAll(".crs")].filter(x => x.offsetParent).length === 1); assert.ok(n > 1);
+    await s.page.waitForFunction(() => [...document.querySelectorAll(".hxs-c")].filter(x => x.offsetParent).length === 1); assert.ok(n > 1);
     await d.locator("[data-cid]", { hasText: "رسم معماري" }).click(); await d.waitFor({ state: "detached" }); await s.page.waitForFunction(() => /رسم معماري/.test((document.querySelector(".top .ttl") || {}).innerText || ""));
     await s.page.locator('[data-chg]:visible').first().click(); await d.waitFor(); await d.locator("[data-cid]", { hasText: "تاريخ الأثاث" }).first().click(); await s.page.waitForFunction(() => /تاريخ الأثاث/.test(document.querySelector(".top .ttl").innerText));
     assert.deepEqual(s.errors, []);
@@ -146,7 +146,7 @@ for (const size of ["phone", "desktop"]) test(`${size}: Today and the filter in 
   try {
     assert.deepEqual(await left("#hxd"), []); assert.deepEqual(await left(".top .ttl"), []); await openTasks(s); assert.deepEqual(await left(".top .ttl"), []);
     await s.page.locator("[data-cfilter]:visible").click(); await s.page.locator('[data-fd="lvl"]').click(); assert.deepEqual(await left("dialog.hxc"), []);
-    await s.page.keyboard.press("Escape"); await s.page.locator('.nu-list [data-sgo="courses"]').click(); await s.page.waitForSelector(".crs"); assert.deepEqual(await left(".top .ttl"), []); assert.deepEqual(await left(".crs-top"), []);
+    await s.page.keyboard.press("Escape"); await s.page.locator('.nu-list [data-sgo="courses"]').click(); await s.page.waitForSelector(".hxs-c"); assert.deepEqual(await left(".top .ttl"), []); assert.deepEqual(await left(".hxs-h"), []);
   } finally { await s.close(); }
 });
 for (const [size, vp] of Object.entries(SIZES)) test(`${size}: every button of Today answers`, async () => {

@@ -45,6 +45,7 @@
   HXT.course = () => S.cid;
   // تكليف أُنشئ الآن: يظهر أول القائمة إلى أن يفتح الشخص غيره أو يغيّر التصفية
   HXT.fresh = id => { HXT.reset(); S.tab = "all"; S.cid = ""; S.f = "all"; S.fresh = id; };
+  HXT.only = cid => { S.tab = "all"; S.cid = cid; S.sel = null; S.f = "all"; };
   HXT.dirty = () => Object.keys(S.edits).length;
   async function load() {
     if (S.busy) return; S.busy = true; S.err = ""; S.key = key(); const ids = C.courses().map(c => c.id), me = ++seq;

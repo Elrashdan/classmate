@@ -39,6 +39,7 @@
     el.addEventListener("click", async e => { const b = e.target.closest("[data-r]"); if (!b || el.dataset.busy) return; el.dataset.busy = "1"; b.setAttribute("aria-busy", "true"); const err = $(".nu-err", d.el); err.hidden = true;
       try { await send(b.dataset.r); await d.close(); fin(); } catch (x) { delete el.dataset.busy; b.removeAttribute("aria-busy"); err.textContent = HX.errText(x); err.hidden = false; } });
   }
+  HXL.why = why;
   const undo = (s, e) => HX.dialog({ title: L2("هل تلغي حضوره؟", "Remove this attendance?"), kick: e.name, body: `<p>${C.regDone(s) ? L2("سيُحتسب غائبًا في", "They will count as absent in") : L2("سيعود إلى «لم يسجّل بعد» في", "They go back to “not yet” in")} ${lecT(s)}.</p>`, actions: [{ t: L2("رجوع", "Back") }, { t: L2("إلغاء الحضور", "Remove"), danger: 1, run: () => C.rpc("cancel_attendance", { sid: s.id, code: e.student_code }), done: () => C.refresh(s.id) }] });
   // قرار الطلبات المعلّقة: مهلة 15 ثانية، والنجاح لا يُقال إلا بعد رد الخادم
   const deciding = new Set();

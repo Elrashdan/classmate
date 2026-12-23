@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b446"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b447"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,11 +28,12 @@
 <link rel="stylesheet" href="hd.css?v=b434">
 <link rel="stylesheet" href="hd-2.css?v=b434">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b446"></script>
-<script src="hx/pick.js?v=b446"></script>
-<script src="hx/tasks.js?v=b446"></script>
-<script src="hx/today.js?v=b446"></script>
-<script src="hx/live.js?v=b446"></script>
+<script src="hx/ui.js?v=b447"></script>
+<script src="hx/pick.js?v=b447"></script>
+<script src="hx/tasks.js?v=b447"></script>
+<script src="hx/today.js?v=b447"></script>
+<script src="hx/live.js?v=b447"></script>
+<script src="hx/staff.js?v=b447"></script>
 <script src="hx/form.js?v=b442"></script>
 <script src="hx/reqs.js?v=b442"></script>
 <script src="hx/grade.js?v=b442"></script>
@@ -64,7 +65,7 @@
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b446"></script>
+<script src="common.js?v=b447"></script>
 <script src="drive.js?v=b408"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
@@ -539,7 +540,7 @@
     return D.subDetP[key];
   }
   async function loadCourse0() {
-    stopLoops(); if (NU) HXT.stale();
+    stopLoops(); if (NU) { HXT.stale(); HXS.stale(curId); }
     const c = course();
     if (!c) { D = null; return render(); }
     store.set("cm_course", c.id);
@@ -1444,7 +1445,7 @@
   // «جدولي»: محاضرات عضو هيئة التدريس من الجدول الدراسي
   let myTT = undefined, myTTDay = null;
   function myTTHtml() {
-    if (myTT === undefined) { myTT = null; TT.mine({ rpc: (f, a) => rpc(f, a), me, staff }).then(r => { myTT = r || false; const h = $("#myTT"); if (h && view === "home") { h.outerHTML = myTTHtml(); wireMyTT(); meRefresh(); const lt = document.querySelector('.tile[data-tile="live"]'), c0 = course(); if (lt && c0) { const ow = lt.querySelector(".mw"), nw = tileWidget("live", c0); if (ow) ow.outerHTML = nw; else lt.insertAdjacentHTML("beforeend", nw); } } }).catch(() => { myTT = false; meRefresh(); }); }
+    if (myTT === undefined) { myTT = null; TT.mine({ rpc: (f, a) => rpc(f, a), me, staff }).then(r => { myTT = r || false; if (NU) HXS.draw(); const h = $("#myTT"); if (h && view === "home") { h.outerHTML = myTTHtml(); wireMyTT(); meRefresh(); const lt = document.querySelector('.tile[data-tile="live"]'), c0 = course(); if (lt && c0) { const ow = lt.querySelector(".mw"), nw = tileWidget("live", c0); if (ow) ow.outerHTML = nw; else lt.insertAdjacentHTML("beforeend", nw); } } }).catch(() => { myTT = false; if (NU) HXS.draw(); meRefresh(); }); }
     if (!myTT || !myTT.slots.length) return `<div id="myTT"></div>`;
     return `<div id="myTT"><h3 class="sec-t">جدولي</h3><div class="panel tw-panel">${TT.weekHtml(myTT, { staff: true, day: myTTDay })}<div class="row" style="margin-top:8px"><button class="btn sm ghost" id="myTTAll">الجدول الدراسي كامل ←</button></div></div></div>`;
   }
@@ -1573,7 +1574,7 @@
   // الشكل الجديد: شاشات تُفتح من الشريط مباشرة (بلا «رجوع» ولا أقسام المادة فوقها)، وكل واحدة منها قسم في المادة المختارة
   const NTOP = { live: "live", grade: "tasks", students: "students", warnings: "report", team: "team" };
   const nTop = () => NU && view === "course" && !retV && !tkSel && !tkStu && NTOP[sview] === ctab;
-  function nNavOn() { if (view !== "course") return view === "timetable" ? "tt" : view === "profile" ? "" : view === "grade" || view === "all" ? "tasks" : view === "admin" && atab === "research" && me.role === "admin" ? "research" : view;
+  function nNavOn() { if (view !== "course") return view === "timetable" ? "tt" : view === "profile" ? "" : view === "warn" ? (innerWidth < 600 ? "courses" : "warnings") : view === "grade" || view === "all" ? "tasks" : view === "admin" && atab === "research" && me.role === "admin" ? "research" : view;
     const k = { live: "live", tasks: "tasks", students: "students", report: "warnings", team: "team" }[ctab] || "courses"; return innerWidth < 600 && !["live", "tasks"].includes(k) ? "courses" : k; }
   function sNavOn() { if (NU) return nNavOn(); return view === "course" ? (ctab === "live" && (sview === "live" || (D && running())) ? "live" : sview === "grade" && ctab === "tasks" ? "grade" : "courses") : view === "timetable" ? "tt" : view === "profile" ? "" : view; }
   const RETT = { all: "التكليفات", home: "الرئيسية", grade: "التصحيح", courses: "موادي", timetable: "الجدول الدراسي", admin: "الإدارة", profile: "ملفي الشخصي" };
@@ -1583,6 +1584,9 @@
     if (view === "home" && NU) { const d = new Date(), f = o => esc(d.toLocaleDateString(CM.LOC, o)); return { title: `<span>اليوم</span><span class="nu-wd"> • ${f({ weekday: "long", day: "numeric", month: "long" })}</span><span class="nu-ph" data-d> • ${f({ day: "numeric", month: "long" })}</span>`, sub: `<span class="nu-wd">المطلوب منك مرتّبًا حسب الأولوية</span><span class="nu-ph" data-keep>${esc(me.name || "")}</span>` }; }
     if (view === "home") return dhHiHtml(c);
     if (view === "all" && NU && courses.length) { HXT.use(nCtx()); return { title: "التكليفات", sub: HXT.filter(), back: 0 }; }
+    if (NU && view === "courses") return { title: "المواد", sub: courses.length ? HXC.button([esc(CM.t(nTermT(fTerm))), fYear === "all" ? esc(CM.t("كل الأعوام")) : `<bdi dir="ltr">${esc(fYear)}</bdi>`, esc(nScopeName())].filter(Boolean).join(" · ")) : "", back: 0 };
+    if (NU && view === "timetable") return { title: "الجدول", sub: "", back: 0 };
+    if (view === "warn") return { title: "الإنذارات", sub: "", back: 0 };
     if (view === "all") return { title: "التكليفات", sub: "كل موادك في قائمة واحدة", back: 0 };
     if (c && NU && view === "course" && (!nTop() || ctab === "live") && !retV && !tkSel) { const on = ctab === "live" && D && running(); return { title: on ? `<em class="hxl-on"><span class="nu-wd">جلسة نشطة الآن</span><span class="nu-ph">جارية</span></em>` : liveMode() ? "المحاضرة" : "المادة", sub: (on ? `<em class="hxl-on nu-ph">جارية</em>` : "") + HXC.button(`<bdi data-keep dir="auto">${esc(c.name)}</bdi>`, { icon: "menu_book" }).replace("data-cfilter", "data-chg"), back: liveMode() ? 0 : 1 }; }
     if (c && liveMode()) return { title: D && running() ? "المحاضرة الجارية" : "ابدأ محاضرة", sub: "", back: 0 };
@@ -1600,7 +1604,7 @@
   function sTop(c) {
     const t = sTitle(c);
     const search = `<div class="search sq" role="search"><label class="sq-l">${H.I("search")}<span class="sr">بحث</span><input type="search" id="topQ" placeholder="ابحث عن طالب أو مادة أو تكليف" autocomplete="off" enterkeyhint="search"></label><kbd>Ctrl K</kbd><button type="button" class="ib s sq-x" id="topQX" aria-label="مسح البحث" hidden>${H.I("x")}</button><button type="button" class="ib s only-ph" data-topq="close" aria-label="إغلاق البحث">${H.I("x")}</button><div class="sq-pop" id="topQR" hidden></div></div>`;
-    const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
+    const actions = `<button type="button" class="ib only-ph" data-topq="open" aria-label="بحث">${H.I("search")}</button>` + (view === "courses" && canCreate() && !NU ? `<button type="button" class="btn sm pri hide-ph" data-sgo="newc">${H.I("plus")} مادة جديدة</button>` : "");
     return { title: t.title, sub: t.sub, back: t.back === 2 ? { a: 'data-sret' } : t.back ? { a: 'data-sgo="courses"' } : null, search, actions, bell: { n: bellCount(), a: 'id="bellBtn"' }, me: { name: me.name || "" } };
   }
   const nBadge = n => n ? String(n > 99 ? "99+" : n) : "";
@@ -1646,7 +1650,35 @@
   }
   const nCourseOpen = id => { retV = null; curId = id; store.set("cm_course", curId); view = "course"; sview = "courses"; ctab = "live"; store.set("cm_tab", ctab); flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; tkFind = ""; tkStuQ = ""; startState = null; loadCourse().catch(showErr); };
   document.addEventListener("click", e => { if (!NU || !me || !e.target.closest) return; const b = e.target.closest("[data-cfilter],[data-chg]"); if (!b) return; e.preventDefault();
-    if ("chg" in b.dataset) return nSwitch(b); if (view === "all") return HXT.pick(b); nFilter({ from: b, change: () => { render(); }, pick: nCourseOpen }); });
+    if ("chg" in b.dataset) return nSwitch(b); if (view === "all") return HXT.pick(b); nFilter({ from: b, change: () => { render(); }, pick: nCourseOpen, scope: view === "courses" && cScopeOn() ? { on: () => !cAllOn(), set: on => { cAll = on ? "0" : "1"; }, n: [filtered().filter(x => !x.archived && mineC(x)).length, filtered().filter(x => !x.archived).length] } : null, all: view === "courses" ? () => scopedC(courses.filter(x => !x.archived)) : undefined }); });
+  /* المواد والجدول والإنذارات (hx/staff.js) */
+  function nStaffCtx() {
+    const role2 = c => { const r = role(c); return r === "ta" ? "معيد" : r === "co" ? "محاضر مشارك" : r === "viewer" || r === "admin" ? "متابعة" : ""; };
+    const openCourse = (id, tab) => { retV = null; curId = id; store.set("cm_course", curId); view = "course"; sview = "courses"; ctab = tab; store.set("cm_tab", ctab); flash = {}; liveTab = "all"; regGroup = "all"; rpGroup = "all"; rpLevel = null; rpQ = ""; startState = null; render(); loadCourse().catch(showErr); H.scrollTop(); };
+    return { sb, rpc, norm: normAr, toast: t => H.toast(t), all: () => courses, canCreate, canRun, owns: isOwner, code: cCode, level: c => lvLabel(lvKey(c)), roleName: role2, owner: c => c.no_owner ? "" : staffName(c.owner_email), person: e => staffName(e),
+      courses: arc => arc ? scopedC(courses).filter(x => x.archived) : view === "warn" ? nMine() : scopedC(filtered()).filter(x => !x.archived && nLv(x)), term: () => fTerm === "all" ? "" : `${esc(CM.t(nTermT(fTerm)))}${fYear === "all" ? "" : ` <bdi dir="ltr">${esc(fYear)}</bdi>`}`, reset: () => { fYear = fTerm = fLvl = fTrk = "all"; store.set("cm_year", fYear); store.set("cm_term", fTerm); render(); },
+      timetable: () => myTT, count: k => feed && feed.mine ? bVis(feed.mine).filter(x => x.kind === k).reduce((a, x) => a + (Number(x.n) || 0), 0) : 0, running: id => (D && String(D.cid) === String(id) && !!running()) || HXD.running().includes(String(id)), start: (id, g) => nLiveGo(String(id), g), openCourse, openTasks: id => { HXT.only(id); sGo("tasks"); },
+      changed: () => { D = null; loadFeed(); }, pick: (from, cid, any, pick) => { const local = { year: fYear, term: fTerm, lvl: "all", trk: "all" }; nFilter({ from, cid, any, local, reset: { ...local }, pick }); },
+      openTT: el => TT.open({ el, rpc: (f, a) => rpc(f, a), isAdmin: isDept(), me, staff, courses, loadExcelJS, saveWb }).catch(e => CM.html(el, HX.failed({ title: "تعذّر تحميل الجدول", sub: errText(e), a: 'data-ttm="all"' }))) };
+  }
+  function nStaffView() { if (myTT === undefined) { myTTHtml(); } HXS.mount(view === "timetable" ? "tt" : view, nStaffCtx()); }
+  // نافذة الطالب من صفحة مادته: الأرقام من المادة المفتوحة نفسها
+  function nPerson(code, o) {
+    const c = course(); if (!c || !D) return; const flat = m => Object.entries(m || {}).flatMap(([student_code, l]) => Object.keys(l).map(k => ({ student_code, level: +k }))); HXS.use(nStaffCtx()); HXL.use(nLiveCtx());
+    HXS.give(c.id, { en: D.enroll, se: D.sessions, att: Object.values(D.att).flatMap(m => Object.values(m)), nt: flat(D.notices), an: flat(D.announced) });
+    HXS.person(c.id, code, { mark: canRun(c) ? sid => HXL.why([{ sid, codes: [code] }], nameOf(code), true) : null, ...o });
+  }
+  function nNewCourse() {
+    HXS.use(nStaffCtx()); const dash = [e => (e.p ? e.p + " " : "") + e.c, e => e.l ? LEVELS[e.l] : "اختياري", e => e.l && e.tr, e => e.cr && CM.n(e.cr, CM.W.credit)];
+    HXS.newCourse({ programs: Object.entries(PROGRAMS), terms: Object.entries(TERMS), years: yearList().slice(0, 4), year: fYear !== "all" ? fYear : nowYear(), term: fTerm !== "all" ? fTerm : nowTerm(), levels: LEVELS.map((t, i) => [i, t]).slice(1), tracks: TRACKS,
+      list: (p, t) => catPick(p, t).map(e => ({ i: CAT.indexOf(e), t: e.n.replace(/\*$/, "").trim(), s: dash.map(f => f(e)).filter(Boolean).map(x => CM.t(x)).join(" · "), lvl: e.l || 0 })),
+      save: async v => {
+        const e = v.item == null ? null : CAT[v.item], level = (e && e.l) || v.level, track = v.prog === "خاص" ? "عمارة داخلية" : level >= 3 ? (e && e.l && e.tr) || v.track || "" : ""; if (level >= 3 && !track) throw new Error("اختر شعبة الطلبة: عمارة داخلية أو سينوغرافيا.");
+        const known = new Set(courses.map(x => x.id)), id = await rpc("create_course", { p_name: e ? e.n.replace(/\*$/, "").trim() : v.name, p_year: v.year, p_term: v.term, p_level: level, p_track: track, p_program: v.prog }), old = known.has(id);
+        if (e && !old) await rpc("set_course_bylaw", { cid: id, ...bylawOf(e) }).catch(() => {});
+        curId = id; fYear = v.year; fTerm = String(v.term); fLvl = fTrk = "all"; store.set("cm_year", fYear); store.set("cm_term", fTerm); await loadBase(); HXS.team(); nStaffCtx().openCourse(id, "students"); H.toast(old ? "هذه المادة موجودة من قبل، ففُتحت لك." : "أُضيفت المادة. ارفع الآن ملف طلبتها.");
+      } });
+  }
   // شاشة «اليوم» (hx/today.js)
   function nToday() {
     HXT.use(nCtx()); const off = (fYear !== "all" && fYear !== nowYear()) || (fTerm !== "all" && fTerm !== String(nowTerm()));
@@ -1676,11 +1708,11 @@
   const nLiveDraw = () => { if (!D) return; HXL.use(nLiveCtx()); HXL.draw(); };
   function nLivePage(id) { closeFpop(); retV = null; navOnly = true; const same = D && String(D.cid) === String(id) && view === "course"; if (view === "admin" || view === "timetable") stopLoops(); curId = id; store.set("cm_course", curId); view = "course"; sview = "live"; ctab = "live"; store.set("cm_tab", ctab); if (same) render(); loadCourse().catch(showErr); H.scrollTop(); }
   // «ابدأ محاضرة» من أي مكان: الجارية إن وُجدت، وإلا نافذة البدء فوق الشاشة المفتوحة
-  function nLiveGo(id) {
+  function nLiveGo(id, grp) {
     const on = HXD.running(), here = D && running() ? D.cid : null; id = typeof id === "string" ? id : "";
     const at = id ? (String(here) === id || on.includes(id) ? id : "") : here || (on.length === 1 ? on[0] : "");
     if (at) return nLivePage(at); if (!nRunnable().length) { const c = curId || (courses[0] || {}).id; return c ? nLivePage(c) : sGo("courses"); }
-    HXL.use(nLiveCtx()); HXL.start({ cid: id });
+    HXL.use(nLiveCtx()); HXL.start({ cid: id, grp });
   }
   function nCtx() {
     return { sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: nMine, shown: nShown, scopeName: nScopeName, filter: nFilter,
@@ -1874,7 +1906,7 @@
       else { view = "course"; render(); }
     }
     else if (NU && g === "students") nOpen("students");
-    else if (NU && g === "warnings") nOpen("warnings");
+    else if (NU && g === "warnings") { if (view === "admin" || view === "timetable") stopLoops(); view = "warn"; sview = "warn"; render(); }
     else if (NU && g === "team") nOpen("team");
     else if (NU && g === "new") return nForm();
     else if (NU && g === "requests") return nReqs();
@@ -1883,6 +1915,7 @@
     else if (NU && g === "research") { atab = "research"; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }
     else if (g === "tt") { view = "timetable"; sview = "tt"; stopLoops(); render(); }
     else if (g === "admin") { view = "admin"; sview = "admin"; stopLoops(); render(); }
+    else if (NU && g === "newc") return nNewCourse();
     else if (g === "newc") { H.open("newc", document.querySelector('[data-sgo="newc"]')); }
     H.scrollTop();
   }
@@ -2062,7 +2095,7 @@
     const fast = pg && shellCid === String(curId || "") && ["home", "courses", "course", "profile"].includes(view) && !app.querySelector(".sht.on,.pop.on");
     const nav = navOnly; navOnly = false; pgRestored = false;
     let body = null;
-    const makeBody = () => body ??= view === "home" ? (NU ? HXD.html() + `<div hidden>${myTTHtml()}</div>` : homeHtml(c)) : view === "courses" ? coursesHtml() : view === "profile" ? profileHtml() : view === "timetable" ? ttBody() : view === "grade" ? gradeHtml() : view === "all" ? HXT.html() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
+    const makeBody = () => body ??= view === "home" ? (NU ? HXD.html() + `<div hidden>${myTTHtml()}</div>` : homeHtml(c)) : view === "courses" ? (NU ? HXS.html() : coursesHtml()) : view === "warn" ? HXS.html() : view === "profile" ? profileHtml() : view === "timetable" ? (NU ? HXS.html() : ttBody()) : view === "grade" ? gradeHtml() : view === "all" ? HXT.html() : view === "admin" ? `<div class="stack" id="adminArea"></div>` : courseBody(c);
     if (fast) {
       if (pgCacheD !== D) { pgCache = {}; pgDropKept(); pgCacheD = D; }
       const pgKey = view === "course" && ctab === "tasks" ? tkCacheKey() : view + ":" + (view === "course" ? ctab : "") + ":" + (curId || "");
@@ -2096,7 +2129,7 @@
         if (cachedPg && cachedPg.length) { pg.replaceChildren(...cachedPg); delete pgCache[pgKey]; pgRestored = true; }
         else CM.html(pg, makeBody());
       }
-      const hd = app.querySelector("header.top"), topKey = view + ":" + ctab + ":" + (curId || "") + ":" + bellCount() + ":" + !!(D && running());
+      const hd = app.querySelector("header.top"), topKey = view + ":" + ctab + ":" + [fYear, fTerm, fLvl, fTrk] + ":" + (curId || "") + ":" + bellCount() + ":" + !!(D && running());
       if (hd && hd.dataset.topkey !== topKey) {
         // سرعة: غالبًا يتغيّر العنوان فقط؛ نحدّثه نصيًا بدل إعادة بناء الشريط كله (بحث وجرس وحساب)
         const tp = sTop(c), ttl = hd.querySelector(".ttl"), backBtn = hd.querySelector("[data-sret],[data-sgo=\"courses\"].ib");
@@ -2133,7 +2166,7 @@
       wireHome(c); bellBadge();
       if (view === "home" && NU) nToday();
       else if (view === "home") { wireDash(); const k = (c && c.id) + ":" + !!(D && c && D.cid === c.id); if (dhAnim.cid !== k) { dhAnim.cid = k; dhAnim($("#dhKpis")); } }
-      if (view === "courses") wireCourses();
+      if (view === "courses" && !NU) wireCourses(); if (NU && ["courses", "timetable", "warn"].includes(view)) nStaffView();
       if (view === "grade") wireDash();
       if (view === "all") nAllTasks();
       document.querySelectorAll("[data-ct]").forEach(b => b.onclick = e => { e.preventDefault(); showTab(b.dataset.ct); });
@@ -2176,7 +2209,7 @@
     if (cq) { cq.oninput = cpApply; cpApply(); }
     document.querySelectorAll("[data-cpsc]").forEach(b => b.onclick = () => { cAll = b.dataset.cpsc === "all" ? "1" : "0"; document.querySelectorAll("[data-cpsc]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); cpApply(); });
     document.querySelectorAll("#cpList [data-pkc]").forEach(b => b.addEventListener("click", () => H.close()));
-    if (view === "timetable") TT.open({ el: $("#ttArea"), rpc: (f, a) => rpc(f, a), isAdmin: isDept(), me, staff, courses, loadExcelJS, saveWb }).catch(e => { $("#ttArea").innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; });
+    if (view === "timetable" && !NU) TT.open({ el: $("#ttArea"), rpc: (f, a) => rpc(f, a), isAdmin: isDept(), me, staff, courses, loadExcelJS, saveWb }).catch(e => { $("#ttArea").innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; });
     wireClass("nc");
     const ncc = $("#ncCat"); if (ncc) { ncRefresh(); ncc.onchange = ncChose; const nn = $("#ncName"); if (nn) nn.oninput = ncChose; }
     const ncs = $("#ncSave"); if (ncs) ncs.onclick = async () => {
@@ -3359,6 +3392,12 @@
     const list = lvAll.filter(x => !q || (x.e._nn || (x.e._nn = normAr(x.e.name))).includes(q) || x.e.student_code.includes(q));
     const next = CM.nextWarn, pc = v => v >= 75 ? "ok" : v >= 50 ? "warn" : "bad";
     const top = absAll.slice(0, 5);
+    if (NU) { if (!st.some(r => r.s.id === rpLec)) rpLec = st.length ? st[st.length - 1].s.id : null; const cur = st.find(x => x.s.id === rpLec), pend = warnPending(rows); HXS.use(nStaffCtx());
+      return HXS.report(el, { n: rows.length, lecs: st, lv, avg, unseen, wait: pend, can: canRun(c), groups: gs, grp: rpGroup, lec: rpLec, absent: cur ? absentIn(cur.s, rows).map(e => ({ e, n: absences(e) })) : [], withAbs: absAll.length, level: rpLevel, q: rpQ, list,
+        cmp: gs.map(g => { const r2 = D.enroll.filter(e => e.grp === g), s2 = lectureStats(D.sessions.filter(s => !s.grp || s.grp === g), r2); return { g, n: r2.length, w: r2.filter(e => CM.lvl(absences(e))).length, avg: s2.length ? Math.round(s2.reduce((a, b) => a + b.pct, 0) / s2.length) : 0 }; }),
+        set: o => { if ("lec" in o) rpLec = o.lec; if ("grp" in o) rpGroup = o.grp; if ("level" in o) rpLevel = o.level; if ("q" in o) rpQ = o.q; renderReport(); }, xls: () => exportReport(rows, info, st, lv, avg), person: code => nPerson(code),
+        alert: async (k, b) => { if (k === "xls" || k === "pdf") return warnSheet(c, pend, k === "pdf").catch(showErr); if (k === "copy") { const t = warnAnnounceText(c, pend); try { await navigator.clipboard.writeText(t); H.toast("نُسخ نص الإعلان، الصقه في مجموعة المادة."); } catch (e) { prompt("انسخ النص:", t); } return; }
+          if (b.disabled) return; b.disabled = true; b.setAttribute("aria-busy", "true"); const codes = pend.map(x => x.e.student_code); try { const r = await rpc(k === "send" ? "warning_notify" : "warning_mark_announced", k === "send" ? { cid: c.id, p_codes: codes, p_note: "" } : { cid: c.id, p_codes: codes }); H.toast(k === "send" ? "أُرسل التنبيه إلى " + CM.n((r || {}).sent || codes.length, CM.W.student) + "." : "سُجّل أنك أبلغتهم."); loadFeed(); await loadCourse(); } catch (e) { showErr(e); b.disabled = false; b.removeAttribute("aria-busy"); } } }); }
     el.innerHTML = `${lvlSheet()}<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
         <div class="rg-ha no-print">${gs.length > 1 ? `<div class="seg rp-g" role="group" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rpg="${esc(k)}" class="${rpGroup === k ? "on" : ""}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
           <button type="button" class="btn sm out rp-exp" data-open="rpmore" aria-haspopup="menu" aria-label="تصدير التقرير">${H.I("download")}<span>تصدير</span></button>

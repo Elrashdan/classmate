@@ -123,7 +123,7 @@ test("leaving an untouched form does not ask", async () => {
 });
 test("computer: the side menu stays usable beside the form", async () => {
   const s = await form("desktop");
-  try { const b = await s.page.locator('.nu-list [data-sgo="courses"]').boundingBox(); await s.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await s.page.waitForSelector(".hxf", { state: "detached" }); await s.page.waitForSelector(".crs-top"); } finally { await s.close(); }
+  try { const b = await s.page.locator('.nu-list [data-sgo="courses"]').boundingBox(); await s.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await s.page.waitForSelector(".hxf", { state: "detached" }); await s.page.waitForSelector("#hxs[data-ready]"); } finally { await s.close(); }
 });
 for (const size of ["phone", "desktop"]) test(`${size}: editing sends only what changed and keeps the rest`, async () => {
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES[size] }); await staffReady(s.page);
