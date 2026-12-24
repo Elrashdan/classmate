@@ -28,7 +28,7 @@ function fixtures() {
     staff: [{ email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", created_at: iso(-90 * 864e5) }, { email: "admin@hadro.test", name: "مسؤول القسم", role: "admin", status: "active", created_at: iso(-90 * 864e5) }],
     settings: [{ id: 1, domain: "hadro.test" }],
     courses: [{ id: CID, name: "تصميمات العمارة الداخلية 5", owner_email: ME, archived: false, created_at: iso(-60 * 864e5), academic_year: null, term: null, level: 3, track: "عمارة داخلية", dept: "الديكور", program: "عام", bylaw_code: "", cw_max: 40, exam_max: 60, credits: 3, auto_created: false, prof_name: "", owner_auto: false, no_owner: false, midterm_pct: 20 }],
-    course_tas: [], enrollments: enroll, sessions, attendance, attempts: [], audit: [], tasks, submissions, task_excuses: [], task_extensions: [], warning_notices: [], warning_announced: [], submission_log: []
+    course_tas: [], enrollments: enroll, sessions, attendance, attempts: [], audit: [], tasks, submissions, task_excuses: [], task_extensions: [], warning_notices: [], warning_announced: [], submission_log: [], appeals: []
   };
 }
 
@@ -38,8 +38,14 @@ function rpcResult(db, name, args, calls) {
     case "staff_me": return { email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", must_change_pw: false, locale: "ar" };
     case "staff_gate": return null;
     case "course_profs": return {};
-    case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_appeals": case "course_push_status":
+    case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_push_status":
     case "course_petitions": case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
+    case "course_appeals": return db.appeals;
+    case "appeal_decide": {   // same outcome as the database function (its own rules are tested in tests/sql/appeal-parts.sql)
+      const a = db.appeals.find(x => x.id === args.aid), s = db.submissions.find(x => x.task_id === a.task_id && x.student_code === a.student_code);
+      if (args.p_accept) { s.parts = args.p_parts || null; s.grade = args.p_parts ? args.p_parts.reduce((n, v) => n + (v || 0), 0) : args.p_grade; a.new_grade = s.grade; }
+      a.status = args.p_accept ? "accepted" : "rejected"; a.reply = args.p_reply; return null;
+    }
     case "staff_feed": return { mine: [], notes: [], unread: 0 };
     case "grade_many": {
       if (calls.failGrade) return { __error: "network down" };
