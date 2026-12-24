@@ -3,7 +3,7 @@
   Hadro · نظام إدارة الحضور
   © 2026 أحمد محمد راشد حامد (Ahmed Mohamed Rashed Hamed). جميع الحقوق محفوظة. All rights reserved.
 -->
-<html lang="ar" dir="rtl" translate="no">
+<html lang="ar" dir="rtl" translate="no" data-ui="old">
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -20,23 +20,28 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
-<link rel="stylesheet" href="hd.css?v=b434">
-<link rel="stylesheet" href="hd-2.css?v=b441">
+<link rel="stylesheet" href="hd.css?v=b449">
+<link rel="stylesheet" href="hd-2.css?v=b463">
+<script src="hx/ui.js?v=b463"></script>
+<script>if(window.HX&&HX.on){window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b463"><\/script>');}}catch(e){}}</script>
 </head>
 <body class="hd">
 <div class="screen pgx" id="scr"><div class="app bare"><main class="main" id="hdMain"><div class="pg" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div></main></div></div>
 <script src="vendor/supabase.js?v=b231"></script>
 <script>window.HADRO_AUTH_KEY = "hadro-pg-auth";</script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b377"></script>
-<script src="hd.js?v=b325"></script>
+<script src="common.js?v=b463"></script>
+<script src="hd.js?v=b463"></script>
+<script src="hx/gate.js?v=b451"></script>
+<script src="hx/pg.js?v=b456"></script>
 <script>
 (function () {
   const { $, esc, rpc, store, sb } = CM;
-  const app = $("#app"), DOMAIN = "@f-arts.capu.edu.eg", DOMAIN_T = "\u2066" + DOMAIN + "\u2069"; // DOMAIN_T: معزول الاتجاه داخل النص العربي
+  const NG = window.HXPG, app = NG ? $("#scr") : $("#app"), DOMAIN = "@f-arts.capu.edu.eg", DOMAIN_T = "\u2066" + DOMAIN + "\u2069"; // DOMAIN_T: معزول الاتجاه داخل النص العربي
   if (window.HDS) HDS.look();
   const I = (n, c) => window.HDS ? HDS.I(n, c) : "";
-  const mode = auth => { app.className = auth ? "pgx-auth" : "pg"; };
+  const LL = (ar, en) => NG && CM.lang === "en" ? en : ar;
+  const mode = auth => { if (NG) { app.className = "screen"; return; } app.className = auth ? "pgx-auth" : "pg"; };
   if (!CM.configured) { app.innerHTML = CM.setupNotice(); return; }
   if (CM.loader) CM.loader(app);
   const STAGE = { diploma: "الدبلوم", master: "الماجستير", phd: "الدكتوراه" };
@@ -55,7 +60,7 @@
     pg_elective_full: "اكتملت ساعات المتطلبات الاختيارية في لائحتك وهي ",
     pg_mandatory_first: "سجّل المقررات الإجبارية المفتوحة هذا الترم أولًا: "
   };
-  const err = e => { const m = String((e && (e.message || e.msg)) || e || ""); for (const k in PGERR) if (m.includes(k)) { const d = (m.split(k + ":")[1] || "").trim(); return PGERR[k] + (d ? d + (/load_max|elective_full/.test(k) ? " ساعة." : ".") : ""); } return CM.errText(e); };
+  const err = e => { const m = String((e && (e.message || e.msg)) || e || ""); for (const k in PGERR) if (m.includes(k)) { const d = (m.split(k + ":")[1] || "").trim(); if (NG && CM.lang === "en") return NG.ERR[k] + (d ? d + (/load_max|elective_full/.test(k) ? " hours." : ".") : ""); return PGERR[k] + (d ? d + (/load_max|elective_full/.test(k) ? " ساعة." : ".") : ""); } return CM.errText(e); };
   const header = extra => { mode(0); return `<header class="top pgx-top"><a class="ib" href="./" aria-label="رجوع إلى صفحة الدخول">${I("chev", "flip")}</a><div class="ttl"><b>الدراسات العليا</b><small>قسم الديكور</small></div>${extra ? `<div class="pgx-hacts">${extra}</div>` : `<span class="pgx-logo">${window.HDS ? HDS.LOGO() : ""}<b>حاضرو</b></span>`}</header>`; };
   let st = { step: "pass", email: "", err: "", busy: false, newUser: false }, D = null, msg = null, busy = null;
 
@@ -63,7 +68,7 @@
   let introOn = false;
   function renderAuth() {
     mode(1);
-    CM.html(app, HDS.wl({ cls: st.step === "pass" ? "" : "sm", pose: st.step === "pass" ? "wave" : st.step === "email" ? "think" : "point", anim: 1,
+    if (NG) CM.html(app, NG.auth(st, DOMAIN)); else CM.html(app, HDS.wl({ cls: st.step === "pass" ? "" : "sm", pose: st.step === "pass" ? "wave" : st.step === "email" ? "think" : "point", anim: 1,
       top: `<a class="ib" href="./" aria-label="رجوع إلى صفحة الدخول">${I("chev", "flip")}</a>${HDS.WLLOGO}<span class="wl-sp"></span>`,
       bub: st.step === "pass" ? "أهلًا! سجّل مقرراتك من مكانك ببريد الكلية." : st.step === "email" ? (st.newUser ? "أنشئ حسابك ببريد الكلية، وسأرسل لك رمزًا للتأكيد." : "اختر كلمة سر جديدة، وسأرسل لك رمزًا للتأكيد.") : "راجع بريدك واكتب الرمز الذي وصلك.",
       body: `
@@ -94,17 +99,18 @@
         <button class="btn pri blk" id="aVerify" ${st.busy ? "disabled" : ""}>${st.busy ? `<span class="spinner"></span>` : "تأكيد"}</button>
         <p class="wl-foot"><button type="button" class="lnk" id="aBack">بريد آخر</button></p>`}
       ` }));
+    if (NG) HXIN.after(app);
     app.querySelectorAll("[data-nofill]").forEach(i => { const on = () => i.removeAttribute("readonly"); i.addEventListener("focus", on); i.addEventListener("pointerdown", on); });
     const back = $("#aBack"); if (back) back.onclick = () => { st = { ...st, step: st.step === "code" ? "email" : "pass", err: "" }; renderAuth(); };
     const okMail = e => e.endsWith(DOMAIN) && /^[^@\s]+@[^@\s]+$/.test(e);
     if (st.step === "pass") {
       const go = async () => {
         const email = $("#aEmail").value.trim().toLowerCase(), password = $("#aPass").value; st.email = email; st.err = "";
-        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T; return renderAuth(); }
-        if (!password) { st.err = "اكتب كلمة السر."; return renderAuth(); }
+        if (!okMail(email)) { st.err = LL("اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T, "Write your college email. It ends with " + DOMAIN_T); return renderAuth(); }
+        if (!password) { st.err = LL("اكتب كلمة السر.", "Write your password."); return renderAuth(); }
         st.busy = true; renderAuth();
         try { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; st.busy = false; return load(); }
-        catch (e) { st.err = /invalid login credentials/i.test(e.message || "") ? "البريد أو كلمة السر غير صحيحة. إن لم يكن لك حساب فاختر «أنشئ حسابك»." : err(e); }
+        catch (e) { st.err = /invalid login credentials/i.test(e.message || "") ? LL("البريد أو كلمة السر غير صحيحة. إن لم يكن لك حساب فاختر «أنشئ حسابك».", "Wrong email or password. If you have no account, choose “Create your account”.") : err(e); }
         st.busy = false; renderAuth();
       };
       $("#aGo").onclick = go; $("#aPass").onkeydown = e => { if (e.key === "Enter") go(); };
@@ -113,9 +119,9 @@
     } else if (st.step === "email") {
       const send = async () => {
         const email = $("#aEmail").value.trim().toLowerCase(), a = $("#aNew").value, b = $("#aNew2").value; st.email = email; st.err = "";
-        if (!okMail(email)) { st.err = "اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T; return renderAuth(); }
-        if (a.length < 8) { st.err = "اختر كلمة سر من 8 خانات على الأقل."; return renderAuth(); }
-        if (a !== b) { st.err = "كلمتا السر غير متطابقتين."; return renderAuth(); }
+        if (!okMail(email)) { st.err = LL("اكتب بريدك الجامعي الذي ينتهي بـ " + DOMAIN_T, "Write your college email. It ends with " + DOMAIN_T); return renderAuth(); }
+        if (a.length < 8) { st.err = LL("اختر كلمة سر من 8 خانات على الأقل.", "Choose a password of 8 characters or more."); return renderAuth(); }
+        if (a !== b) { st.err = LL("كلمتا السر غير متطابقتين.", "The two passwords are not the same."); return renderAuth(); }
         st.busy = true; renderAuth();
         try { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; st.step = "code"; pendingPw = a; store.set(PWK, JSON.stringify({ email, at: Date.now() })); }
         catch (e) { st.err = err(e); }
@@ -145,7 +151,7 @@
     try {
       const { data } = await sb.auth.getSession();
       if (!data || !data.session) return renderAuth();
-      if (!D) CM.loader(app, "جارٍ تجهيز صفحتك…");
+      if (!D) CM.loader(app, LL("جارٍ تجهيز صفحتك…", "Preparing your page…"));
       D = await rpc("pg_me");
       if (pwWanted((D.email || "").toLowerCase())) {   // دخل بالرابط الذي في البريد
         if (pendingPw) { const r = await sb.auth.updateUser({ password: pendingPw }); if (!r.error) { pendingPw = ""; store.del(PWK); } }
@@ -155,6 +161,7 @@
       render();
     } catch (e) {
       if (/pg_domain/.test(e.message || "")) { await sb.auth.signOut(); st = { step: "pass", email: "", err: PGERR.pg_domain, busy: false }; return renderAuth(); }
+      if (NG) { mode(1); app.innerHTML = NG.fail(err(e), 1); $("#rl").onclick = load; return; }
       app.innerHTML = header() + `<section class="card panel"><div class="msg bad">${esc(err(e))}</div><button class="btn ghost" id="rl">إعادة المحاولة</button></section>`; $("#rl").onclick = load;
     }
   }
@@ -163,7 +170,8 @@
   /* ---------- البيانات الشخصية (أول مرة، أو تعديل) ---------- */
   function renderProfile(edit) {
     const p = D.profile || {}, groups = ["diploma", "master", "phd"];
-    app.innerHTML = header(D.profile ? `<button type="button" class="btn xs ghost" id="pOut">خروج</button>` : "") + `<section class="card panel pgx-narrow">
+    if (NG) { mode(1); CM.html(app, NG.profile({ D, edit, need: needPass })); const o = $("#out"); if (o) o.onclick = signOut; HXIN.after(app); }
+    else app.innerHTML = header(D.profile ? `<button type="button" class="btn xs ghost" id="pOut">خروج</button>` : "") + `<section class="card panel pgx-narrow">
       <h2>${D.profile ? (edit ? "تعديل بياناتك" : "اختر كلمة سر جديدة") : "أكمل بياناتك"}</h2>
       <p class="muted small mono">${esc(D.email)}</p>
       ${needPass ? `<label class="f"><span>${D.profile ? "كلمة السر الجديدة" : "كلمة السر (للدخول بعد ذلك)"}</span><input type="password" id="pPass" autocomplete="new-password" placeholder="8 أحرف على الأقل"></label>
@@ -181,23 +189,24 @@
       try {
         if (needPass) {
           const a = $("#pPass").value, b = $("#pPass2").value;
-          if (a.length < 8) throw { message: "اختر كلمة سر من 8 أحرف على الأقل." };
-          if (a !== b) throw { message: "كلمتا السر غير متطابقتين." };
+          if (a.length < 8) throw { message: LL("اختر كلمة سر من 8 أحرف على الأقل.", "Choose a password of 8 characters or more.") };
+          if (a !== b) throw { message: LL("كلمتا السر غير متطابقتين.", "The two passwords are not the same.") };
           const { error } = await sb.auth.updateUser({ password: a }); if (error) throw error;
         }
         if (!D.profile || edit) {
           const name = $("#pName").value.trim().replace(/\s+/g, " "), prog = $("#pProg").value;
-          if (!/^[ء-ي]+( [ء-ي]+){3,}$/.test(name)) throw { message: PGERR.pg_name };
-          if (!prog) throw { message: "اختر المرحلة والشعبة." };
+          if (!/^[ء-ي]+( [ء-ي]+){3,}$/.test(name)) throw { message: NG && CM.lang === "en" ? NG.ERR.pg_name : PGERR.pg_name };
+          if (!prog) throw { message: LL("اختر المرحلة والشعبة.", "Choose your programme.") };
           await rpc("pg_save_profile", { p_name: name, p_program: prog, p_no: $("#pNo").value, p_phone: $("#pPhone").value });
         }
-        needPass = false; msg = { k: "ok", t: "حُفظت بياناتك." }; D = await rpc("pg_me"); render();
-      } catch (e) { const t = e.message && /[\u0600-\u06FF]/.test(e.message) ? e.message : err(e); let m = $("#pMsg"); if (!m) { m = document.createElement("div"); m.id = "pMsg"; m.className = "msg bad"; $("#pSave").parentNode.before(m); } m.textContent = t; }
+        needPass = false; msg = { k: "ok", t: LL("حُفظت بياناتك.", "Your details were saved.") }; D = await rpc("pg_me"); render();
+      } catch (e) { const t = e.message && (/[\u0600-\u06FF]/.test(e.message) || !(e instanceof Error)) && !/^pg_/.test(e.message) ? e.message : err(e); let m = $("#pMsg"); if (!m) { m = document.createElement("div"); m.id = "pMsg"; m.className = "msg bad"; $("#pSave").parentNode.before(m); } m.textContent = t; }
     };
   }
 
   /* ---------- التسجيل الأكاديمي ---------- */
   function render() {
+    if (NG) { mode(0); return NG.student(app, { data: () => D, msg: () => msg, busy: () => busy, act, rpc, out: signOut, edit: () => { msg = null; renderProfile(true); }, pass: () => { msg = null; needPass = true; renderProfile(false); } }); }
     const P = D.program, term = D.term, regs = D.regs || [], now = term ? regs.filter(r => r.term_id === term.id) : [], past = regs.filter(r => !term || r.term_id !== term.id);
     const hrs = now.reduce((a, r) => a + r.hours, 0), eleAll = regs.filter(r => r.kind === "elective").reduce((a, r) => a + r.hours, 0), doneAll = regs.reduce((a, r) => a + r.hours, 0);
     const mine = code => now.find(r => r.code === code), taken = code => past.find(r => r.code === code);
@@ -240,7 +249,7 @@
     if (busy) return; busy = true; msg = null; render();
     try { await fn(); msg = { k: "ok", t: okText }; } catch (e) { msg = { k: "bad", t: err(e) }; }
     try { D = await rpc("pg_me"); } catch (e) {}
-    busy = null; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    busy = null; render(); if (NG) { const m = $("#hdMain"), t = $("#hxpg [role=alert]"); if (t) t.scrollIntoView({ block: "center" }); return; } window.scrollTo({ top: 0, behavior: "smooth" });
   }
   load();
 })();

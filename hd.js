@@ -84,7 +84,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   P.side = "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4v16M10 9.5 7.5 12l2.5 2.5";
   P.home2 = P.home; P.msg = "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"; P.google = "M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.5v2.1h2.7c1.6-1.5 2.5-3.6 2.5-6.2zM12 20c2.3 0 4.2-.8 5.5-2.1l-2.7-2.1c-.7.5-1.7.8-2.8.8-2.2 0-4-1.5-4.7-3.4H4.6v2.1A8 8 0 0 0 12 20zM7.3 13.2a4.8 4.8 0 0 1 0-3V8H4.6a8 8 0 0 0 0 7.2zM12 7.4c1.2 0 2.3.4 3.2 1.2l2.4-2.4A8 8 0 0 0 4.6 8l2.7 2.1C8 8.9 9.8 7.4 12 7.4z";
   const I = (n, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
-  const R = (pose, cls, anim) => `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
+  // الشكل الجديد: وضعية الكلام هي صورة صاحب التصميم، ينظر ويشير إلى اليمين، فمكانها دائمًا يسار الكلام
+  const R = (pose, cls, anim) => NU && (pose === "point" || cls === "hc-rb") ? `<img class="${cls} hd-talk" src="hx/hader-talk.webp" width="430" height="673" alt="">` : `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
   const ring = (v, s, w, col, lab) => { s = s || 54; w = w || 6; col = col || "var(--limeink)"; v = Math.max(0, Math.min(100, Number(v) || 0)); const r = (s - w) / 2, c = 2 * Math.PI * r, t = String(lab == null ? Math.round(v) + "%" : lab), fs = Math.round((s - 2 * w) * (t.length > 3 ? .29 : .36));
     return `<div class="ring ${s > 80 ? "big" : ""}" style="width:${s}px;height:${s}px;--rfs:${fs}px"><svg width="${s}" height="${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${w}"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(2)} ${c.toFixed(2)}"/></svg><b class="num">${esc(t)}</b></div>`; };
   const spark = (a, col) => { if (!a || a.length < 2 || !a.some(v => v > 0)) return ""; col = col || "var(--limeink)"; const mx = Math.max(...a), W = 120, H = 30; const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 3 - v / mx * (H - 7)).toFixed(1)}`).join(" "); return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H - 2}" x2="${W}" y2="${H - 2}" stroke="currentColor" stroke-opacity=".28" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
@@ -92,13 +93,14 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const ini = n => { const p = String(n || "").trim().replace(/^(د\.|أ\.د\.|م\.)\s*/, "").split(/\s+/); return (p[0] || "؟").charAt(0); };
   const avc = n => { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ["", "c1", "c2", "c3", "c4", "c5"][h % 6]; };
   const attrs = a => a ? " " + a : "";
+  const NU = !!(window.HX && HX.on);   // الشكل الجديد (hx/ui.js)
   /* ---------- الهيكل: شريط علوي، تنقّل، قائمة الحساب ---------- */
   // o.items: [{k,l,ic,ctr,n,x6,a}]  o.on  o.me:{name,sub,av}  o.help:{a}
   const nav = o => `<nav class="nav" aria-label="التنقل"><div class="brand"><span class="lg">${LOGO()}</span><span class="only-dk">حاضرو</span><button type="button" class="clp" data-mini title="تصغير القائمة" aria-label="تصغير القائمة" aria-expanded="true">${I("side")}</button></div>${o.items.map(it => `<a href="#" role="button" class="${it.k === o.on ? "on" : ""} ${it.ctr ? "ctr" : ""} ${it.x6 ? "x6" : ""}"${it.k === o.on ? ' aria-current="page"' : ""}${attrs(it.a)}>${I(it.ic)}<span>${esc(it.l)}</span>${it.n ? `<i class="n">${esc(it.n)}</i>` : ""}</a>`).join("")}${o.help ? `<div class="help">${R("point", "")}<b>هل تحتاج إلى مساعدة؟</b><p>اسألني عن أي شيء في حاضرو</p><button type="button"${attrs(o.help.a)}>اسأل مساعد حاضرو</button></div>` : ""}${o.me ? `<button type="button" class="me" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><span class="av s ${avc(o.me.name)}">${esc(ini(o.me.name))}</span><span class="only-dk">${esc(o.me.short || o.me.name)}<small>${esc(o.me.sub || "")}</small></span></button>` : ""}</nav>`;
   // o: {title, sub, back:{a}, actions, bell:{n,a}, me:{name}, search}
-  const topbar = o => `<header class="top">${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب وملفي الشخصي" title="الحساب وملفي الشخصي" aria-haspopup="menu" data-open="acct">${esc(ini(o.me.name))}</button>` : ""}</header>`;
+  const topbar = o => `<header class="top">${NU ? HX.home() : ""}${o.back ? `<button type="button" class="ib" aria-label="رجوع"${attrs(o.back.a)}>${I("chev", "flip")}</button>` : ""}<div class="ttl"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ""}</div>${o.search || ""}${o.actions || ""}${o.bell ? `<button type="button" class="ib" aria-label="الإشعارات${o.bell.n ? " (" + o.bell.n + " غير مقروءة)" : ""}"${attrs(o.bell.a)}>${I("bell")}${o.bell.n ? `<span class="dot">${o.bell.n > 9 ? "9+" : o.bell.n}</span>` : ""}</button>` : ""}${o.me ? `<button type="button" class="av ${avc(o.me.name)}" aria-label="الحساب وملفي الشخصي" title="الحساب وملفي الشخصي" aria-haspopup="menu" data-open="acct"><span data-keep>${esc(ini(o.me.name))}</span></button>` : ""}</header>`;
   // o: {name, sub, items:[{ic,t,s,a,dng,hr}]}
-  const acct = o => `<div class="pop" data-pop="acct" role="menu" aria-label="الحساب"><div class="who"><span class="av ${avc(o.name)}">${esc(ini(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.sub || "")}</small></div></div><hr>${o.items.map(it => it.hr ? "<hr>" : `<button type="button" role="menuitem" class="mi${it.dng ? " dng" : ""}"${attrs(it.a)}>${I(it.ic)}<span>${esc(it.t)}</span>${it.s ? `<small>${esc(it.s)}</small>` : ""}</button>`).join("")}</div>`;
+  const acct = o => `<div class="pop" data-pop="acct" role="menu" aria-label="الحساب"><div class="who"><span class="av ${avc(o.name)}">${esc(ini(o.name))}</span><div><b>${esc(o.name)}</b><small>${esc(o.sub || "")}</small></div></div><hr>${o.more || ""}${o.items.map(it => it.hr ? "<hr>" : `<button type="button" role="menuitem" class="mi${it.dng ? " dng" : ""}"${attrs(it.a)}>${I(it.ic)}<span>${esc(it.t)}</span>${it.s ? `<small>${esc(it.s)}</small>` : ""}</button>`).join("")}</div>`;
   // شاشات الترحيب والدخول: الروبوت فوق، والورقة البيضاء تحت (WL في صفحة التصميم)
   const WLLOGO = `<div class="wel-logo"><span class="lg">${LOGO()}</span> حاضرو</div>`;
   const wl = o => `<div class="wl${o.cls ? " " + o.cls : ""}"><div class="wl-top${o.topc ? " " + o.topc : ""}">${o.top || ""}</div><div class="wl-hero">${o.bub ? `<div class="wl-bub">${o.bub}</div>` : ""}<div class="wl-bot"><span class="wl-halo"></span>${R(o.pose || "wave", "rb", o.anim)}</div>${o.chips || ""}</div><div class="wl-sheet"><div class="wl-in">${o.body}</div></div></div>`;
@@ -108,22 +110,22 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const loading = t => `<div class="hd-load" role="status">${R("think", "rb", 1)}<span>${esc(t || "جارٍ التحميل…")}</span></div>`;
 
   /* ---------- المظهر: فاتح/داكن، اللون، الحركة، حجم الخط ---------- */
-  const PALS = [["lime", "#c8f23a", "حاضرو"], ["mint", "#7ce0c3", "نعناعي"], ["sky", "#8fb6ff", "سماوي"], ["sun", "#ffd166", "شمسي"], ["rose", "#ff9eb5", "وردي"], ["violet", "#c3a6ff", "بنفسجي"], ["sand", "#e6c8a0", "رملي"], ["coal", "#121517", "فحمي"]];
+  const PALS = NU ? HX.ACCENTS : [["lime", "#c8f23a", "حاضرو"], ["mint", "#7ce0c3", "نعناعي"], ["sky", "#8fb6ff", "سماوي"], ["sun", "#ffd166", "شمسي"], ["rose", "#ff9eb5", "وردي"], ["violet", "#c3a6ff", "بنفسجي"], ["sand", "#e6c8a0", "رملي"], ["coal", "#121517", "فحمي"]];
   const FS = [.9, 1, 1.1, 1.2];
   const theme = () => { const t = st.get("cm_theme"); return t === "light" || t === "dark" ? t : "auto"; };
   const isDark = () => { const t = theme(); return t === "dark" || (t === "auto" && !!window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); };
-  const pal = () => st.get("cm_hd_pal") || "lime";
+  const pal = () => NU ? HX.accent() : st.get("cm_hd_pal") || "lime";
   const fs = () => { const v = +(st.get("cm_hd_fs") || 1); return FS.indexOf(v) >= 0 ? v : 1; };
   const motionOff = () => st.get("cm_hd_motion") === "off";
   function look(el) {
     const list = el ? [el] : Array.from(D.querySelectorAll(".screen"));
     const dk = isDark();
     D.documentElement.classList.toggle("dk", dk);
-    if (motionOff()) D.documentElement.dataset.motion = "off";
+    if (motionOff()) D.documentElement.dataset.motion = "off"; else if (NU && st.get("cm_hd_motion") === "on") D.documentElement.dataset.motion = "on";
     /* حجم الخط يكبّر النص وحده عبر --fs، أما المسافات والأزرار والشريط السفلي فتبقى بمقاسها */
-    const z = fs();
+    const z = +(fs() * (NU ? HX.tx || 1 : 1)).toFixed(3); if (NU) D.documentElement.style.setProperty("--tx", z);
     list.forEach(s => { s.classList.toggle("dark", dk); s.dataset.pal = pal(); s.style.zoom = ""; if (z === 1) s.style.removeProperty("--fs"); else s.style.setProperty("--fs", String(z)); });
-    const mc = D.querySelector('meta[name="theme-color"]'); if (mc && D.body && D.body.classList.contains("hd")) mc.content = dk ? "#0b0d0e" : "#e9ece7";
+    const mc = D.querySelector('meta[name="theme-color"]'); if (mc && D.body && D.body.classList.contains("hd")) mc.content = NU ? (dk ? "#090A0D" : "#16181D") : dk ? "#0b0d0e" : "#e9ece7";
   }
   function setTheme(t) { if (t === "auto") st.del("cm_theme"); else st.set("cm_theme", t); const r = D.documentElement; if (t === "auto") delete r.dataset.theme; else r.dataset.theme = t; look(); }
   function appearance() {
@@ -146,7 +148,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   function place(p, btn, app) {
     if (!btn || !app) return;
     if (p.dataset.pop === "acct") { ["top", "left", "right", "bottom"].forEach(k => p.style[k] = ""); p.style.insetInlineStart = p.style.insetInlineEnd = ""; p.classList.remove("fnav");
-      if (btn.closest(".nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), nr = btn.closest(".nav").getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
+      if (btn.closest(".nav,.nu-nav") && app.offsetWidth >= 600) { const a = app.getBoundingClientRect(), r = btn.getBoundingClientRect(), nr = btn.closest(".nav,.nu-nav").getBoundingClientRect(), rtl = getComputedStyle(app).direction === "rtl";
+        if (NU && app.offsetWidth >= 1024) { p.style.top = "auto"; p.style.bottom = a.bottom - r.top + 8 + "px"; p.style.left = r.left - a.left + "px"; p.style.right = a.right - r.right + "px"; return; }
         p.classList.add("fnav"); p.style.top = Math.max(12, Math.min(r.bottom - a.top - p.offsetHeight, app.offsetHeight - p.offsetHeight - 12)) + "px";
         p.style.insetInlineEnd = ""; p.style.insetInlineStart = ""; if (rtl) { p.style.left = "auto"; p.style.right = (a.right - nr.left + 10) + "px"; } else { p.style.right = "auto"; p.style.left = (nr.right - a.left + 10) + "px"; } }
       return; }
@@ -180,11 +183,12 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     el.className = "hd-toastpop" + (o.bad ? " bad" : o.info ? " info" : " ok");
     el.setAttribute("role", o.bad ? "alert" : "status");
     el.style.setProperty("--ms", ms + "ms");
+    if (window.HX && HX.on) { const ic = D.createElement("span"); ic.className = "hd-toastpop-i"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = HX.icon(o.bad ? "error" : o.info ? "info" : "check"); el.append(ic); }
     const tx = D.createElement("span"); tx.className = "hd-toastpop-t"; tx.textContent = t;
     const x = D.createElement("button"); x.type = "button"; x.className = "hd-toastpop-x";
     x.setAttribute("aria-label", D.documentElement.lang === "en" ? "Dismiss" : "تجاهل"); x.textContent = "×";
     const bar = D.createElement("i"); bar.className = "hd-toastpop-bar";
-    el.append(tx, x, bar); D.body.appendChild(el);
+    el.append(tx, x, bar); ([...D.querySelectorAll("dialog[open]")].pop() || D.body).appendChild(el);   // النافذة المفتوحة تغطي الصفحة، فتظهر الرسالة داخلها
     requestAnimationFrame(() => el.classList.add("on"));
     let gone = false;
     const kill = () => { if (gone) return; gone = true; el.classList.remove("on"); setTimeout(() => el.remove(), 220); };
@@ -202,13 +206,13 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   // يرسم الشاشة ويحافظ على مكان التمرير والقوائم المفتوحة
   function render(el, html, o) {
     o = o || {};
-    const was = !!el.querySelector(".app .nav"), m = el.querySelector(".main"), top = m && !o.top ? m.scrollTop : 0, keep = o.keepOpen === false ? new Set() : new Set(openK), mini = !!el.querySelector(".app.mini");
+    const was = !!el.querySelector(".app .nav,.app .nu-nav"), m = el.querySelector(".main"), top = m && !o.top ? m.scrollTop : 0, keep = o.keepOpen === false ? new Set() : new Set(openK), mini = !NU && !!el.querySelector(".app.mini");
     const foc = D.activeElement && el.contains(D.activeElement) && D.activeElement.id;
     const vals = {}; el.querySelectorAll("input[id],textarea[id]").forEach(i => { if (i.type !== "file" && i.type !== "checkbox" && i.type !== "radio" && !i.hasAttribute("data-nokeep") && i.value) vals[i.id] = i.value; });
     el.classList.add("screen"); D.body.classList.add("hd");
     if (CM.html) CM.html(el, html); else el.innerHTML = html;
     look(el);
-    const app = el.querySelector(".app"); if (app && (mini || (!was && st.get("cm_hd_mini") === "1"))) app.classList.add("mini"); if (app) { if (was) app.classList.add("calm"); miniLab(app); }
+    const app = el.querySelector(".app"); if (app && (mini || (!NU && !was && st.get("cm_hd_mini") === "1"))) app.classList.add("mini"); if (app) { if (was) app.classList.add("calm"); miniLab(app); }
     openK.clear();
     keep.forEach(k => { const p = el.querySelector(`[data-pop="${k}"]`); if (p) { p.classList.add("on"); openK.add(k); if (app) app.classList.add("ov"); } });
     el.querySelectorAll(".pop.on[data-pop],.sht.on[data-pop]").forEach(p => { openK.add(p.dataset.pop); if (app) app.classList.add("ov"); }); syncHidden(el);
@@ -241,12 +245,13 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const op = t.closest("[data-open]"); if (op) { e.preventDefault(); toggle(op.dataset.open, op); return; }
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
-    const pl = t.closest("[data-hd-pal]"); if (pl) { st.set("cm_hd_pal", pl.dataset.hdPal); look(); scr.querySelectorAll("[data-hd-pal]").forEach(b => { const on = b === pl; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const i = b.querySelector("i"); if (i) i.textContent = on ? "✓" : ""; }); return; }
-    const mo = t.closest("[data-hd-motion]"); if (mo) { const off = !motionOff(); st.set("cm_hd_motion", off ? "off" : ""); if (off) D.documentElement.dataset.motion = "off"; else delete D.documentElement.dataset.motion; mo.classList.toggle("on", !off); mo.setAttribute("aria-checked", !off); return; }
+    const pl = t.closest("[data-hd-pal]"); if (pl) { if (NU) HX.look({ accent: pl.dataset.hdPal }); else st.set("cm_hd_pal", pl.dataset.hdPal); look(); scr.querySelectorAll("[data-hd-pal]").forEach(b => { const on = b === pl; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const i = b.querySelector("i"); if (i) i.textContent = on ? "✓" : ""; }); return; }
+    const mo = t.closest("[data-hd-motion]"); if (mo && NU) { const on = mo.getAttribute("aria-checked") !== "true"; st.set("cm_hd_motion", on ? "on" : "off"); D.documentElement.dataset.motion = on ? "on" : "off"; if (HX.motion) HX.motion(); mo.classList.toggle("on", on); mo.setAttribute("aria-checked", on); return; }
+    if (mo) { const off = !motionOff(); st.set("cm_hd_motion", off ? "off" : ""); if (off) D.documentElement.dataset.motion = "off"; else delete D.documentElement.dataset.motion; mo.classList.toggle("on", !off); mo.setAttribute("aria-checked", !off); return; }
     const fz = t.closest("[data-hd-fs]"); if (fz) { const i = Math.max(0, Math.min(FS.length - 1, FS.indexOf(fs()) + +fz.dataset.hdFs)); st.set("cm_hd_fs", String(FS[i])); look(); const s = fz.closest(".ap-row"); if (s) s.querySelector("small").textContent = Math.round(FS[i] * 100) + "%"; return; }
     const sg = t.closest(".seg button,.days button"); if (sg && !sg.hasAttribute("data-keep-seg")) { sg.parentElement.querySelectorAll(".on").forEach(x => x.classList.remove("on")); sg.classList.add("on"); }
     // نقرة على عنصر في قائمة الحساب تقفلها
-    if (t.closest(".pop .mi")) close(app);
+    if (t.closest(".pop .mi,.nu-set-r")) close(app);
   });
   D.addEventListener("keydown", e => { if (e.key !== "Escape") return; const dd = D.querySelector("details.dd[open]"); if (dd) { dd.open = false; const sm = dd.querySelector("summary"); if (sm) sm.focus(); return; } if (openK.size) close(); });
   if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => look()); } catch (e) {} }
@@ -265,7 +270,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const app = appOf(sh), sc = app && app.querySelector(":scope>.scrim[data-close],:scope>.scrim"); if (sc) { sc.click(); if (!sh.classList.contains("on")) return; }
     close(app);
   }
-  let dg = null, dgEnd = 0;
+  let dg = null, dgEnd = -1e9;
   D.addEventListener("click", e => { if (performance.now() - dgEnd < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   const noDrag = t => t.closest("input,textarea,select,[contenteditable],.no-drag,.gq-seg,.tabs,.seg,.days");
   function dStart(x, y, t) {
@@ -290,7 +295,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const tidy = () => { sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("dragging"); };
     if (dy > g.h * .3 || (g.v > .5 && dy > 20)) {
       sh.style.transition = red ? "none" : "transform .2s cubic-bezier(.2,.7,.3,1)"; sh.style.transform = "translateY(110%)";
-      setTimeout(() => { dgEnd = 0; shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
+      setTimeout(() => { dgEnd = -1e9; shut(sh); requestAnimationFrame(tidy); }, red ? 0 : 190);
     } else { sh.style.transition = red ? "none" : "transform .22s cubic-bezier(.2,.8,.3,1.1)"; sh.style.transform = "translateY(0)"; setTimeout(tidy, 240); }
   }
   D.addEventListener("touchstart", e => { if (e.touches.length === 1) dStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
@@ -316,6 +321,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (ign) { ign--; e.stopImmediatePropagation(); return; }
     const o = openSheets(); if (o.length && !(e.state && e.state.hdSh)) { e.stopImmediatePropagation(); o.forEach(shut); }
   });
+  // قائمة الحساب تُغلق مع أي اختيار منها، حتى لو كانت الشاشة المطلوبة مفتوحة من قبل
+  if (NU) D.addEventListener("click", e => { const m = e.target.closest && e.target.closest(".pop.nu-acct :is(.mi,.nu-more a)"); if (m && !m.dataset.open) close(m.closest(".app")); }, true);
   window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
 

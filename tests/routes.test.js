@@ -53,15 +53,15 @@ const STAFF = [
   ["course-log", { v: "course", t: "log" }], ["task-manual", { v: "course", t: "tasks", tk: mock.T1 }], ["task-parts", { v: "course", t: "tasks", tk: mock.T2 }],
   ["task-submit", { v: "course", t: "tasks", tk: mock.T3 }]
 ];
-for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
-  test(`staff screens render cleanly · ${vpName}`, async () => {
-    const s = await open(env, "staff.html", { viewport });
+for (const ui of ["", "?ui=new"]) for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+  test(`staff screens render cleanly · ${vpName}${ui}`, async () => {
+    const s = await open(env, "staff.html" + ui, { viewport });
     try {
       await staffReady(s.page);
       for (const [name, st] of STAFF) {
         await s.page.evaluate(st => { history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); }, st);
         await s.page.waitForTimeout(500);
-        await check(s.page, s.errors, `staff-${name}-${vpName}`);
+        await check(s.page, s.errors, `staff-${name}-${vpName}${ui && "-new"}`);
       }
     } finally { await s.close(); }
   });
