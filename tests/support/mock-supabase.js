@@ -60,7 +60,7 @@ function studentFixtures(o = {}) {
   return {
     student_home: { code: "122400100", name: "محمد أحمد علي", now_ms: now, courses: [c1, c2] },
     student_tasks: { now_ms: now, tasks: [task(T1, "لوحة الواجهة", 5 * 36e5, null), task(T2, "نموذج الإضاءة", 6 * 864e5, null), task(T3, "بحث الخامات", -2 * 864e5, sub, { released: true })] },
-    student_timetable: [{ tt: "t1", year: "2026-2027", term: 1, days: [0, 1, 2, 3, 4, 6], periods: [{ from: "09:00", to: "11:00" }, { from: "11:00", to: "13:00" }, { from: "13:00", to: "15:00" }],
+    student_timetable: [{ tt: "t1", year: "2026-2027", term: 1, days: [0, 1, 2, 3, 4, 5, 6].filter(d => d !== 5 || (day + 1) % 7 === 5 || day === 5), periods: [{ from: "09:00", to: "11:00" }, { from: "11:00", to: "13:00" }, { from: "13:00", to: "15:00" }],
       slots: [{ day, p_from: 1, p_to: 1, title: c1.name, course_id: CID, grp: "أ", room: "مرسم 4", staff: [{ n: "د. أحمد راشد" }], note: "" }, { day: (day + 1) % 7, p_from: 2, p_to: 2, title: c2.name, course_id: c2.id, grp: "أ", room: "مدرج 2", staff: [], note: "" }] }],
     student_notifications: { unread: 1, push: 1, items: [{ id: 2, kind: "session", title: "بدأت المحاضرة 4", body: c1.name, created_at: iso(-3e5), read_at: null }, { id: 1, kind: "grades", title: "أُعلنت درجة «بحث الخامات»", body: "", created_at: iso(-864e5), read_at: iso(-864e4) }] },
     student_qr_key: { key: "00".repeat(32), now_ms: now }, student_appeals: [], student_petitions: [], student_appeal_windows: {}, student_form_due: { due: false }, student_passkey_count: 1, student_ticket_unread: 0, student_tickets: []

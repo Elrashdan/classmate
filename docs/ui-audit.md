@@ -1,0 +1,225 @@
+# UI layout audit (hx/, `?ui=new`)
+
+Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql1`. Not merged into main; needs Ahmed's approval.
+
+## How to continue
+- `cd tests && node ui-audit.js --batch 2` (360x800). Options: `--size 768x1024`, `--size 411x771 --text 130` (his real phone), `--only id,id`, `--dark`, `--en`, `--list`. Prints faults only; screenshots (`id.png`, `id-end.png` at full scroll) and the log are in `/tmp/hadro-audit/<size>/`.
+- Openers and seed data for each screen are in `SCREENS` in that file. The top-bar course name is skipped on purpose (it is cut there and shown in full on the page).
+- All layout fixes are at the end of `hx/hx.css`, under «ضبط التخطيط المشترك». Tokens: multiples of 4, gaps 8/12/16, touch 44.
+- At most 2 visual rounds per batch, then stop and wait for «كمّل».
+
+## Status
+- [x] Step 1: inventory, script, shared fixes
+- [x] Batch 1: student
+- [ ] Batch 2: lecturer / TA
+- [ ] Batch 3: admin, login, settings, postgraduate
+- [ ] Finish: dark and English check, all tests once, cache number (`?v=b457` in the pages and `sw.js` for hx.css, stu.js, index.html), trial copy, one-page report
+
+## Shared fixes done
+- Header: 60px on every phone screen, buttons in the same place (was 60 or 68).
+- Bottom bar: the centre button sits inside the bar and covers nothing.
+- Windows (`.sht`): 44px close, eye and link buttons, one title style, 16px sides, real divider line.
+- Lecture row (`.hxu-r` with a time): the state badge goes under the name when narrow, so no empty block.
+
+## Batch 1 done
+- Task window: the dates box had collapsed to zero height and its text sat on the details. Every part now keeps its height, with 16px between parts.
+- Petition form: rebuilt like the appeal form (rows, full-width upload, two buttons).
+- Notices: one count per filter, unread count under a stronger title.
+- Task, absence and marks cards: name and badge on the first row, details below at full width.
+- Camera, attendance card, account set-up, timetable day chips, check-in result (course name no longer cut).
+
+## Left from batch 1
+- A notice about a course with a very long name takes 4 lines; the script lists it (`s-notif`). Left as is: the name is shown in full.
+- The desktop side bar cuts a long student name; the full name is in Settings.
+- Appeal steps use ١ ٢ ٣ while the rest of the app uses 1 2 3 (text, not layout).
+- The petition window also offers "لم تُرصد درجتي؟ قدّم تظلمًا" above the form (existing behaviour).
+
+- Tests run for this batch: hx-stu, hx-shell, hx-layout, hx-buttons (114). 3 failed at first, fixed and re-run alone: two from the account set-up buttons at 320px, one that already failed every Thursday (test data had no Friday).
+- The "360x800 with 130% text" condition is checked at 411x771: clean apart from the same long notice.
+
+## Screens
+
+### Batch 1
+- `s-home` طالب • الرئيسية: محاضرة مفتوحة
+- `s-home-idle` طالب • الرئيسية: لا محاضرة الآن
+- `s-home-done` طالب • الرئيسية: سُجّل حضوره
+- `s-home-wait` طالب • الرئيسية: ينتظر الموافقة
+- `s-home-warn` طالب • الرئيسية: إنذار لم يُقرأ
+- `s-home-empty` طالب • الرئيسية: لا مواد
+- `s-abs` طالب • الغياب
+- `s-abs-empty` طالب • الغياب: فارغ
+- `s-tasks` طالب • التكليفات
+- `s-tasks-mix` طالب • التكليفات: مرفوض وفائت وطلبات
+- `s-tasks-empty` طالب • التكليفات: فارغ
+- `s-grades` طالب • الدرجات
+- `s-grades-empty` طالب • الدرجات: فارغ
+- `s-tt` طالب • الجدول
+- `s-tt-empty` طالب • الجدول: غير منشور
+- `s-submit` طالب • نافذة تسليم تكليف
+- `s-task-marked` طالب • نافذة تكليف مُصحَّح
+- `s-appeal` طالب • نموذج التظلم
+- `s-petition` طالب • نموذج الالتماس
+- `s-qr` طالب • بطاقة الحضور QR
+- `s-scan` طالب • الكاميرا
+- `s-res-ok` طالب • نتيجة: تم التسجيل
+- `s-res-pending` طالب • نتيجة: ينتظر المحاضر
+- `s-res-no` طالب • نتيجة: كود خاطئ
+- `s-notif` طالب • الإشعارات
+- `s-notif-empty` طالب • الإشعارات: فارغ
+- `s-acct` طالب • قائمة الحساب
+- `s-set` طالب • الإعدادات
+- `s-pw` طالب • تغيير كلمة السر
+
+### Batch 2
+- `l-home` محاضر • الرئيسية
+- `l-home-ta` معيد • الرئيسية
+- `l-home-empty` محاضر • الرئيسية: لا مواد
+- `l-tasks` محاضر • التكليفات
+- `l-courses` محاضر • المواد
+- `l-courses-empty` محاضر • المواد: فارغ
+- `l-tt` محاضر • الجدول
+- `l-warn` محاضر • الإنذارات
+- `l-warn-stu` محاضر • نافذة إنذار طالب
+- `l-report` محاضر • تقرير المادة
+- `l-reqs` محاضر • الطلبات: تظلمات
+- `l-reqs-pt` محاضر • الطلبات: التماسات
+- `l-reqs-empty` محاضر • الطلبات: فارغة
+- `l-newc` محاضر • مادة جديدة
+- `l-live-start` محاضر • بدء محاضرة
+- `l-live` محاضر • محاضرة جارية
+- `l-proj` محاضر • البروجكتور
+- `l-over` مادة • نظرة عامة
+- `l-students` مادة • الطلاب
+- `l-students-empty` مادة • الطلاب: فارغ
+- `l-student` مادة • نافذة طالب
+- `l-ctasks` مادة • التكليفات
+- `l-ctasks-empty` مادة • التكليفات: فارغ
+- `l-tools` مادة • الكشوف والأدوات
+- `l-reg` مادة • سجل المحاضرات
+- `l-lecture` مادة • نافذة محاضرة
+- `l-lecs` مادة • إدارة المحاضرات
+- `l-team` مادة • الفريق
+- `l-form` محاضر • تكليف جديد
+- `l-task` محاضر • صفحة تكليف
+- `l-viewer` محاضر • رصد الدرجات
+- `l-voice` محاضر • الرصد بالصوت
+- `l-sheet` محاضر • كشف الدرجات
+- `l-notif` محاضر • الإشعارات
+- `l-acct` محاضر • قائمة الحساب
+
+### Batch 3
+- `a-home` مسؤول • الرئيسية
+- `a-requests` مسؤول • القسم: الطلبات
+- `a-inbox` مسؤول • القسم: الرسائل
+- `a-staff` مسؤول • القسم: الحسابات
+- `a-courses` مسؤول • القسم: المواد
+- `a-report` مسؤول • القسم: الإنذارات
+- `a-log` مسؤول • القسم: السجل
+- `a-research` مسؤول • القسم: البحث العلمي
+- `a-set` الإعدادات (هيئة التدريس)
+- `g-choose` الدخول • من أنت؟
+- `g-login` الدخول • طالب
+- `g-reg` الدخول • تسجيل طالب
+- `g-reset` الدخول • نسيت كلمة السر
+- `g-finger` الدخول • تفعيل البصمة
+- `g-staff` الدخول • هيئة التدريس
+- `g-pg` الدخول • دراسات عليا
+- `p-reg` دراسات عليا • التسجيل
+- `p-mine` دراسات عليا • موادي
+- `p-law` دراسات عليا • اللائحة
+- `o-offer` مكتب الدراسات العليا • المطروح
+- `o-students` مكتب الدراسات العليا • الطلاب
+- `o-limits` مكتب الدراسات العليا • الحدود
+- `o-sheets` مكتب الدراسات العليا • الكشوف
+
+## Faults waiting (360x800, after the shared fixes)
+
+### Batch 2
+```
+l-lecture,l-task,l-viewer,l-voice | ellipsis small «تصميمات العمارة الداخلية 5 المتقدم»
+l-lecture,l-task,l-viewer,l-voice | text off screen «تصميمات العمارة الداخلية 5 المتقدم»
+l-lecture,l-task,l-viewer,l-voice | off screen bdi «تصميمات العمارة الداخلية 5 ا»
+l-reqs,l-reqs-pt,l-reqs-empty | squeezed 2 lines in 160/360 .hxr-h «التظلمات والالتماسات»
+l-task,l-viewer,l-voice | ellipsis small «• من 20»
+l-task,l-viewer,l-voice | text off screen «• من 20»
+l-task,l-viewer,l-voice | touch 240x40 #tkQ «ابحث بالاسم أو الكود»
+l-task,l-viewer,l-voice | touch 34x34 .btn.sm «ابحث بالصوت»
+l-viewer,l-voice | touch 105x32 button «ملف الطالب: سلمى خالد حسن»
+l-viewer,l-voice | touch 93x32 button «ملف الطالب: عمر طارق فؤاد»
+l-viewer,l-voice | touch 97x32 button «ملف الطالب: محمد أحمد علي»
+l-viewer,l-voice | touch 96x32 button «ملف الطالب: مريم عمرو سيد»
+l-viewer,l-voice | touch 105x32 button «ملف الطالب: نور الهدى سامي»
+l-viewer,l-voice | touch 140x32 button «ملف الطالب: يوسف محمود إبراه»
+l-viewer,l-voice | touch 115x32 button «ملف الطالب: أحمد سعيد رمضان»
+l-viewer,l-voice | touch 125x32 button «ملف الطالب: خالد عبد الرحمن »
+l-viewer,l-voice | touch 85x32 button «ملف الطالب: ريم وائل عادل»
+l-viewer,l-voice | touch 99x32 button «ملف الطالب: زياد حسام الدين»
+l-viewer,l-voice | touch 115x32 button «ملف الطالب: فاطمة يحيى زكريا»
+l-viewer,l-voice | touch 122x32 button «ملف الطالب: هبة مصطفى كمال»
+l-tasks | text taller than small «تصميمات العمارة الداخلية 5 المتقدم»
+l-tasks | clamped small «تصميمات العمارة الداخلية 5 المتقدم»
+l-tasks | words overlap «تصميمات العمارة الداخلية 5 المتقدم» / «مشروع الواجهة الداخلية»
+l-tasks | words overlap «تصميمات العمارة الداخلية 5 المتقدم» / «لوحات التصميم المجمّعة»
+l-tasks | words overlap «تصميمات العمارة الداخلية 5 المتقدم» / «بحث الخامات والإضاءة»
+l-tt | text outside button «خميس»
+l-tt | touch 40x44 button «السبت»
+l-tt | touch 40x44 button «الأحد»
+l-tt | touch 40x44 button «الاثنين»
+l-tt | touch 40x44 button «الثلاثاء»
+l-tt | touch 40x44 button «الأربعاء»
+l-tt | touch 40x44 button «الخميس»
+l-tt | touch 40x44 button «الجمعة»
+l-live-start | text taller than span «تصميمات العمارة الداخلية 5 المتقدم»
+l-live | words overlap «رمز الحضور المتجدد» / «749 - 821»
+l-proj | text taller than p «مريم عمرو سيد»
+l-proj | text taller than p «(06:21 ص)»
+l-proj | text taller than p «يوسف محمود إبراهيم»
+l-proj | text taller than p «(06:20 ص)»
+l-proj | text taller than p «سلمى خالد حسن»
+l-proj | text taller than p «محمد أحمد علي»
+l-proj | text taller than p «(06:19 ص)»
+l-proj | words overlap «الحاضرون الآن» / «5»
+l-proj | touch 39x44 button «EN»
+l-proj | touch 28x44 button «ليموني»
+l-proj | touch 28x44 button «أزرق»
+l-proj | touch 28x44 button «برتقالي»
+l-proj | touch 28x44 button «أخضر»
+l-ctasks | squeezed 2 lines in 152/314 .ts-r.mt-r «تُحجز له 20% ثابتة من الأعمال الفص»
+l-ctasks | touch 82x38 .btn.sm «حدِّده»
+l-ctasks | gaps -96/60 in .rg-ha.no-print > #tkReqs
+l-ctasks-empty | uneven edges in .rg-ha.no-print > #tkNew
+l-reg | label breaks .nu-b «إدارة المحاضرات»
+l-reg | touch 48x38 .btn.sm «ابحث بالصوت»
+l-lecture | ellipsis small «• الأحد، 20 ديسمبر • الدفعة كاملة»
+l-lecture | text off screen «• الأحد، 20 ديسمبر • الدفعة كاملة»
+l-lecture | words overlap «كشف المحاضرة 3» / «أعد فتحها»
+l-lecture | words overlap «تصميمات العمارة الداخلية 5 المتقدم» / «أعد فتحها»
+l-lecture | words overlap «تصميمات العمارة الداخلية 5 المتقدم» / «تعديل»
+l-team | text touches frame .card.pad0 > .tm-more
+l-team | text touches frame .card.pad0 > .tm-empty
+l-form | text taller than span «• الدفعة كاملة (12 طالبًا)»
+l-form | clamped span «• الدفعة كاملة (12 طالبًا)»
+l-form | text taller than span «31 ديسمبر • 11:59 م»
+l-form | gaps 448/12 in .hxf-c.hxf-g > .hxf-f.fw1
+l-viewer | ellipsis h1 «سلمى خالد حسن»
+l-viewer | touch 36x42 #grG «الدرجة من 20»
+l-viewer | touch 316x32 #grR «الدرجة بالسحب»
+l-viewer | gaps across 4/164 in .hxg-top > #grClose
+l-voice | squeezed 2 lines in 99/342 header «الرصد بالصوت»
+```
+
+### Batch 3
+```
+o-offer,o-students,o-limits,o-sheets | text taller than .hsel-v «الفصل الدراسي الأول 2026/2027»
+g-staff,g-pg | touch 145x26 .linkish «عن البرنامج وحقوق الملكية»
+a-staff | touch 40x44 .btn.sm «إجراءات»
+a-courses | search hint cut: needs 150 has 144
+a-research | touch 202x24 #rsDec «»
+a-research | touch 83x24 input «»
+g-login | overlap #pass «» on #rsOpen «نسيت كلمة السر؟»
+g-reset | label breaks .btn.block «تأكيد بحساب Google الذي سلّمت منه »
+g-pg | words overlap «ليس لك حساب بعد؟» / «Hadro»
+g-pg | words overlap «ليس لك حساب بعد؟» / «· نظام إدارة الحضور»
+g-pg | words overlap «أنشئ حسابك» / «· نظام إدارة الحضور»
+g-pg | overlap #aPass «» on #aForgot «نسيت كلمة السر؟»
+```
