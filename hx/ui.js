@@ -2,16 +2,16 @@
  * Hadro · © 2026 أحمد محمد راشد حامد (Ahmed Mohamed Rashed Hamed). جميع الحقوق محفوظة. All rights reserved.
  */
 // الشكل الجديد (تصميم Stitch): المفتاح، والألوان، والقطع المشتركة. يُحمَّل بعد ملفات CSS القديمة وقبل كل السكربتات.
-// ?ui=new يفتحه على هذا الجهاز ويتذكره، و?ui=old يقفله. الافتراضي: الشكل القديم.
+// الافتراضي لكل الناس مكتوب في أول كل صفحة: <html data-ui="old"> أو "new". وعلى جهاز واحد: ?ui=new أو ?ui=old، ويتذكره الجهاز.
 (function () {
   const D = document, R = D.documentElement;
   const st = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   const q = /[?&]ui=(new|old)(&|$)/.exec(location.search);
-  if (q) st.set("cm_ui", q[1] === "new" ? "new" : null);
-  const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
+  if (q) st.set("cm_ui", q[1]);
+  const HX = window.HX = { on: (q ? q[1] : st.get("cm_ui") || R.dataset.ui) === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b461"><link rel="stylesheet" href="hx/motion.css?v=b461"><script src="hx/motion.js?v=b461"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b462"><link rel="stylesheet" href="hx/motion.css?v=b462"><script src="hx/motion.js?v=b462"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -184,12 +184,15 @@
     cancelAnimationFrame(goT); goT = requestAnimationFrame(() => { const m = pane(); if (m) [...m.children].filter(x => !x.dataset.kept).forEach(x => x.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160, easing: "ease-out" })); }); }, true);
   const MARK = `<span class="nu-mark" aria-hidden="true"><img src="hx/mark.webp" alt=""></span>`;
   HX.mark = () => MARK;
+  // الشعار في الشريط العلوي والجانبي: يرجع إلى الصفحة الرئيسية من أي مكان، بالطريق نفسه الذي يسلكه زر «الرئيسية»
+  HX.home = () => `<button type="button" class="nu-mark" data-home aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><img src="hx/mark.webp" alt=""></button>`;
+  D.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-home]"), l = b && D.querySelector(".nu-list"), a = l && (l.querySelector('[data-sgo="home"],[data-stab="home"]') || l.querySelector("a")); if (a) a.click(); });
   // أيقونة المساعد: رأس مجرّد بلون النص، والعينان مفتوحتان على ما خلفهما، فلا خلفية لها على أي لون
   const FACE = '<svg class="nu-face" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M22 7h4a15 15 0 0 1 15 15v4a15 15 0 0 1-15 15h-4A15 15 0 0 1 7 26v-4A15 15 0 0 1 22 7zM17.5 18.2a2.4 2.4 0 0 0-2.4 2.4v5.6a2.4 2.4 0 0 0 4.8 0v-5.6a2.4 2.4 0 0 0-2.4-2.4zM24.6 24.4c2.6-5.2 8.6-5.2 11.2 0a2 2 0 0 1-3.5 1.9c-1.3-2.4-2.9-2.4-4.2 0a2 2 0 0 1-3.5-1.9z"/><rect x="1" y="18" width="4" height="12" rx="2"/><rect x="43" y="18" width="4" height="12" rx="2"/></svg>';
   HX.face = () => FACE;
   HX.nav = o => {
     const H = window.HDS, it = i => `<a href="#" role="button" class="${i.ctr ? "act" : ""}${i.x6 ? " x6" : ""}${i.x10 ? " x10" : ""}${i.k === o.on ? " on" : ""}"${i.k === o.on ? ' aria-current="page"' : ""} ${i.a || ""}>${i.ctr ? `<b class="nu-act-i">${icon(i.ic)}</b>` : icon(i.ic)}<span>${esc(i.l)}</span>${i.n ? `<i class="n${i.bad ? " bad" : ""}">${esc(i.n)}</i>` : ""}</a>`;
-    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${MARK}<div><b>${esc(o.brand || "حاضرو")}</b><small data-keep>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}>${FACE}<span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u data-keep>${esc(H.ini(o.me.name))}</u><span><b class="w" data-keep>${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
+    return `<nav class="nu-nav" aria-label="التنقل"><div class="nu-brand">${HX.home()}<div><b>${esc(o.brand || "حاضرو")}</b><small data-keep>${esc(o.me ? o.me.name : "")}</small></div></div><div class="nu-list">${o.items.map(it).join("")}</div><div class="nu-foot">${o.help ? `<button type="button" ${o.help.a}>${FACE}<span><b><em>المساعد</em> <em class="w">${window.CM && CM.lang === "en" ? "Hader" : "حاضر"}</em></b><small class="hi">اسأل عن أي إجراء</small></span></button>` : ""}${o.me ? `<button type="button" data-open="acct" aria-haspopup="menu" aria-label="الحساب: ${esc(o.me.name)}"><u data-keep>${esc(H.ini(o.me.name))}</u><span><b class="w" data-keep>${esc(o.me.short || o.me.name)}</b><b class="nw">حسابي</b><small>${esc(o.me.sub || "")}</small></span></button>` : ""}</div></nav>`;
   };
   // قائمة الحساب القصيرة كما في التصميم: ما عليه m يظهر فيها، والباقي في «الإعدادات»
   HX.acct = o => { const mi = i => `<button type="button" role="menuitem" class="mi${i.dng ? " dng" : ""}${i.top ? " top" : ""}" ${i.a}>${icon(i.m)}<span>${esc(i.t)}</span>${i.tag ? `<i class="tag">${esc(i.tag)}</i>` : ""}</button>`;

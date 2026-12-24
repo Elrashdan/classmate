@@ -510,6 +510,7 @@ window.HADRO_EN = {
 "رفع ملف": "Upload file",
 "{0} · اضغط لاختيار ملف آخر": "{0} · tap to choose another file",
 "اختر الملف": "Choose the file",
+"الصفحة الرئيسية": "Home page",
 "اختر ملفًا من هاتفك أو جهازك": "Choose a file from your phone or computer",
 "PDF أو صور أو ملف مضغوط… حتى 1 جيجابايت": "PDF, pictures or a zip file… up to 1 GB",
 "استبدل الملف وسلّم": "Replace the file and submit",

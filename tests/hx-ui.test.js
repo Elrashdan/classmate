@@ -13,7 +13,7 @@ const ask = (page, body) => page.evaluate(body);
 
 test("default is the old look", async () => {
   for (const f of ["staff.html", "index.html"]) {
-    const s = await open(env, f, { loggedIn: false });
+    const s = await open(env, f, { loggedIn: false, ui: null });
     try { assert.equal(await isNew(s.page), false, f); assert.equal(await s.page.locator('link[href*="hx/hx.css"]').count(), 0); } finally { await s.close(); }
   }
 });
@@ -25,6 +25,11 @@ test("?ui=new is remembered, ?ui=old turns it off", async () => {
     await s.page.goto(env.srv.url + "/index.html"); assert.equal(await isNew(s.page), true, "remembered on the student page");
     await s.page.goto(env.srv.url + "/staff.html?ui=old"); assert.equal(await isNew(s.page), false);
     await s.page.goto(env.srv.url + "/staff.html"); assert.equal(await isNew(s.page), false, "stays off");
+    // The default for everyone is one word at the top of each page; this device's own choice still wins
+    await s.page.evaluate(async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); });
+    await s.page.route("**/*.html*", async r => { const x = await r.fetch(); r.fulfill({ response: x, body: (await x.text()).replace(/data-ui="(old|new)"/, 'data-ui="new"') }); });
+    await s.page.goto(env.srv.url + "/staff.html"); assert.equal(await isNew(s.page), false, "the old look, kept on this device");
+    await s.page.evaluate(() => localStorage.removeItem("cm_ui")); await s.page.goto(env.srv.url + "/staff.html"); assert.equal(await isNew(s.page), true, "the new default");
   } finally { await s.close(); }
 });
 

@@ -31,7 +31,8 @@ async function open(env, pathName, o = {}) {
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
   page.on("console", msg => { if (msg.type() === "error" && !/Failed to load resource|net::ERR|favicon/.test(msg.text())) errors.push("console: " + msg.text()); });
   // HADRO_UI=new runs a test written for the old look, unedited, in the new one
-  if (process.env.HADRO_UI === "new" && !/[?&]ui=/.test(pathName)) pathName += (pathName.includes("?") ? "&" : "?") + "ui=new";
+  // Every other test names its look, so they do not depend on which one is the default (o.ui: null keeps the default).
+  if (o.ui !== null && !/[?&]ui=/.test(pathName)) pathName += (pathName.includes("?") ? "&" : "?") + "ui=" + (process.env.HADRO_UI === "new" ? "new" : "old");
   await page.goto(env.srv.url + "/" + pathName, { waitUntil: "load" });
   return { ctx, page, errors, db: m.db, calls: m.calls, close: () => ctx.close() };
 }

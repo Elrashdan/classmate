@@ -292,3 +292,17 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: the head of the s
     await s.page.locator(".pop.on .mi.top").click(); await s.page.waitForSelector("#adminArea", { state: "attached" }); assert.match(await s.page.locator("header.top .ttl").innerText(), /إدارة القسم/);
   } finally { await s.close(); }
 });
+test("the logo goes back to the home page from any screen, by touch and by keyboard", async () => {
+  for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1440, height: 900 }]]) {
+    const s = await open(env, "staff.html?ui=new", { viewport, requests: true, feed: true }), p = s.page; try {
+      await staffReady(p); const logo = p.locator("[data-home]:visible"), home = () => p.waitForFunction(() => { const a = document.querySelector('.nu-list [data-sgo="home"]'); return a.classList.contains("on") && document.querySelector("#hxd"); });
+      assert.equal(await logo.count(), 1, name); const b = await logo.boundingBox(); assert.ok(b.width >= 36 && Math.abs(b.width - b.height) <= 1, JSON.stringify(b));
+      for (const k of ["tasks", "warnings", "tt"]) { await p.evaluate(k => document.querySelector(`.nu-list [data-sgo="${k}"]`).click(), k); await p.waitForFunction(() => !document.querySelector('.nu-list [data-sgo="home"]').classList.contains("on")); await p.waitForTimeout(300); if (k === "tt") { await logo.focus(); await p.keyboard.press("Enter"); } else await logo.click(); await home(); }
+      assert.deepEqual(s.errors, []);
+    } finally { await s.close(); }
+    const t = await open(env, "index.html?ui=new", { viewport, loggedIn: false, student: {} }); try {
+      await studentReady(t.page); await t.page.evaluate(() => document.querySelector('.nu-list [data-stab="tasks"]').click()); await t.page.waitForTimeout(400); await t.page.locator("[data-home]:visible").click();
+      await t.page.waitForFunction(() => document.querySelector('.nu-list [data-stab="home"]').classList.contains("on")); assert.deepEqual(t.errors, []);
+    } finally { await t.close(); }
+  }
+});
