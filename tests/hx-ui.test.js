@@ -1,4 +1,4 @@
-// The new look's switch, tokens and dialog. The old look must stay the default.
+// The new look's switch, tokens and dialog. The new look is the default; the old one stays as a backup.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boot, open, staffReady, VIEWPORTS } = require("./support/harness");
@@ -11,10 +11,13 @@ const isNew = p => p.evaluate(() => document.documentElement.classList.contains(
 async function staff(path = "staff.html?ui=new", o = {}) { const s = await open(env, path, o); await staffReady(s.page); return s; }
 const ask = (page, body) => page.evaluate(body);
 
-test("default is the old look", async () => {
-  for (const f of ["staff.html", "index.html"]) {
+test("default is the new look, and ?ui=old still opens the old one", async () => {
+  for (const f of ["staff.html", "index.html", "pg.html", "pg-admin.html"]) {
     const s = await open(env, f, { loggedIn: false, ui: null });
-    try { assert.equal(await isNew(s.page), false, f); assert.equal(await s.page.locator('link[href*="hx/hx.css"]').count(), 0); } finally { await s.close(); }
+    try {
+      assert.equal(await isNew(s.page), true, f);
+      await s.page.goto(env.srv.url + "/" + f + "?ui=old"); assert.equal(await isNew(s.page), false, f + " old"); assert.equal(await s.page.locator('link[href*="hx/hx.css"]').count(), 0);
+    } finally { await s.close(); }
   }
 });
 
