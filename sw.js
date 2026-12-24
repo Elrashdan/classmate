@@ -10,8 +10,8 @@ const CDN = [];
 // بيحفظ نسخة محدش بيطلبها والصفحة متفتحش بدون إنترنت. tests/offline.test.js بيتأكد من التطابق.
 const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "manifest.json", "vendor/jsQR.js",
   "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b231", "hd.css?v=b449", "hd-2.css?v=b461", "editor-overrides.css?v=b409",
-  "hx/ui.js?v=b461", "hx/pick.js?v=b448", "hx/tasks.js?v=b461", "hx/today.js?v=b461", "hx/live.js?v=b461", "hx/staff.js?v=b461", "hx/course.js?v=b461", "hx/stu.js?v=b461", "hx/gate.js?v=b451", "hx/acct.js?v=b456", "hx/form.js?v=b461", "hx/reqs.js?v=b461", "hx/grade.js?v=b461", "hx/hx.css?v=b461", "hx/motion.css?v=b461", "hx/motion.js?v=b461", "hx/mark.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
-  "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b461", "hd.js?v=b451", "i18n-en.js?v=b461",
+  "hx/ui.js?v=b461", "hx/pick.js?v=b448", "hx/tasks.js?v=b461", "hx/today.js?v=b461", "hx/live.js?v=b461", "hx/staff.js?v=b461", "hx/course.js?v=b461", "hx/stu.js?v=b461", "hx/gate.js?v=b451", "hx/acct.js?v=b461", "hx/form.js?v=b461", "hx/reqs.js?v=b461", "hx/grade.js?v=b461", "hx/hx.css?v=b461", "hx/motion.css?v=b461", "hx/motion.js?v=b461", "hx/mark.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
+  "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b461", "hd.js?v=b461", "i18n-en.js?v=b461",
   "catalog.js?v=b231", "regform.js?v=b231", "drive.js?v=b461", "pack.js?v=b231", "research.js?v=b451", "timetable.js?v=b461", "voice.js?v=b435"];
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 

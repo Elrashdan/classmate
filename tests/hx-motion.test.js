@@ -47,7 +47,7 @@ test("rejecting sits under the arrow, which closes by Escape and by a press outs
 });
 test("the pill slides and leaves nothing behind; closing a window leaves nothing behind", async () => {
   const s = await staff(), p = s.page; try {
-    await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); await p.waitForSelector(".hm-thumb", { state: "attached" }); await p.waitForFunction(() => !document.querySelector(".hm-thumb")); assert.equal(await p.locator('.hxt-top .hxt-tabs [aria-pressed=true]').count(), 1);
+    await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); await p.waitForSelector(".hm-thumb", { state: "attached" }); await p.waitForFunction(() => !document.querySelector(".hm-thumb")); assert.equal(await p.locator('.hxt-top .hxt-tabs [data-tab][aria-pressed=true]').count(), 1);
     await p.evaluate(() => { window.d = HX.dialog({ title: "نافذة", body: "<p>نص</p>" }); }); await p.evaluate(() => d.close()); assert.equal(await p.locator("dialog[open]").count(), 0); await p.waitForFunction(() => !document.querySelector("dialog.nu-dlg")); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
@@ -85,10 +85,18 @@ test("the search folds to an icon on a phone and fills the row while typing", as
 });
 test("with motion off every action still ends in the same place", async () => {
   const s = await staff(), p = s.page; try {
-    await p.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); assert.equal(await p.locator(".hm-thumb").count(), 0); assert.equal(await p.locator('.hxt-top .hxt-tabs [aria-pressed=true]').count(), 1);
+    await p.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); assert.equal(await p.locator(".hm-thumb").count(), 0); assert.equal(await p.locator('.hxt-top .hxt-tabs [data-tab][aria-pressed=true]').count(), 1);
     await p.evaluate(() => { window.d = HX.dialog({ title: "نافذة", body: "<p>نص</p>" }); return d.close(); }); assert.equal(await p.locator("dialog.nu-dlg").count(), 0); await stage(p, ""); assert.ok(await p.evaluate(() => { stg.innerHTML = HX.loading("x"); return parseFloat(getComputedStyle(stg.querySelector(".hm-tide")).animationDuration) < .001; }));
   } finally { await s.close(); }
 });
 test("student: assignments load, and the bell and account keep working with motion on", async () => {
   const s = await open(env, "index.html?ui=new", { viewport: PHONE, loggedIn: false, student: true }), p = s.page; try { await studentReady(p); assert.ok(await p.evaluate(() => typeof HX.pull === "function" && HX.pull.ok())); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+});
+test("a touch spreads from the finger and leaves nothing behind; the person's own choice in Settings wins over the device", async () => {
+  for (const reducedMotion of ["no-preference", "reduce"]) { const s = await staff({ reducedMotion }), p = s.page; try {
+    await p.emulateMedia({ reducedMotion }); const still = reducedMotion === "reduce", tap = async () => { const r = await p.locator("#w1").boundingBox(); await p.mouse.move(r.x + 12, r.y + 12); await p.mouse.down(); const n = await p.locator("#w1 .hm-wave").count(); await p.mouse.up(); await p.waitForTimeout(450); assert.equal(await p.locator(".hm-wave").count(), 0); return n; };
+    await stage(p, `<button class="nu-b" id="w1">زر</button><button id="tg" data-hd-motion role="switch" aria-checked="${!still}">الحركة</button>`); assert.equal(await tap(), still ? 0 : 1);
+    await p.click("#tg"); assert.equal(await p.evaluate(() => HX.still()), !still); assert.equal(await tap(), still ? 1 : 0);
+    await p.click("#tg"); assert.equal(await p.evaluate(() => HX.still()), still); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); } }
 });

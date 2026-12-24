@@ -130,3 +130,20 @@ for (const [size, vp] of Object.entries(FITS)) test(`${size}: nothing is cut, sm
 for (const size of Object.keys(SIZES)) for (const where of ["courses", "tt", "warnings"]) test(`${where} · ${size}: every control answers`, async () => {
   const s = await at(where, size); try { const r = await pressAll(s.page, { screen: async () => { await s.page.reload(); await staffReady(s.page); await go(s.page, where); await s.page.waitForSelector("#hxs[data-ready]"); }, within: "#hxs", calls: s.calls.rpc, errors: s.errors }); assert.deepEqual([r.dead, r.covered, r.errors], [[], [], []]); assert.ok(r.pressed > 3); } finally { await s.close(); }
 });
+test("warnings: each top card opens its students, and their WhatsApp message can be copied one by one or as a group", async () => {
+  const s = await at("warnings", "phone", { init: () => { window.took = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: t => { window.took.push(t); return Promise.resolve(); } }, configurable: true }); } }), p = s.page; try {
+    const last = () => p.evaluate(() => window.took[window.took.length - 1]);
+    assert.deepEqual(await p.locator(".hxs-kp").evaluateAll(l => l.map(x => x.tagName + ":" + x.dataset.card)), ["BUTTON:avg", "BUTTON:all", "BUTTON:3", "BUTTON:4"]);
+    await p.click('.hxs-kp[data-card="all"]'); const d = p.locator("dialog[open]"); await d.waitFor(); const n = await d.locator("article").count(); assert.ok(n >= 2);
+    const name = (await d.locator("article b").first().innerText()).trim(); await d.locator("article [data-cp]").first().click(); await p.waitForFunction(() => window.took.length === 1); assert.match(await last(), new RegExp(name.split(" ")[0]));
+    await d.locator("[data-call]").click(); await p.waitForFunction(() => window.took.length === 2); assert.ok((await last()).length > 40); await p.keyboard.press("Escape"); await p.waitForSelector("dialog[open]", { state: "detached" });
+    await p.click('.hxs-kp[data-card="avg"]'); await d.waitFor(); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("report: the bars stay inside their card and on one baseline at every width", async () => {
+  for (const w of [320, 411, 834, 1440]) { const s = await at("warnings", { width: w, height: 900 }), p = s.page; try {
+    await p.locator("[data-report]:visible").first().click(); const pick = p.locator(`dialog[open] [data-cid="${CID}"]`); if (await pick.count()) await pick.click(); await p.waitForSelector(".hxs-ch1"); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const c = document.querySelector(".hxs-ch1"), b = c.getBoundingClientRect(), i = [...c.querySelectorAll("i")].map(x => x.getBoundingClientRect()), row = i.length > 1 && Math.abs(i[0].top - i[1].top) > 30 && Math.abs(i[0].right - i[1].right) < 2; return { out: c.scrollWidth - c.clientWidth, inside: i.every(x => x.left >= b.left - 1 && x.right <= b.right + 1), line: row ? 0 : Math.max(...i.map(x => x.bottom)) - Math.min(...i.map(x => x.bottom)), n: i.length }; });
+    assert.ok(r.n > 0 && r.out <= 1 && r.inside && r.line <= 1, `${w}: ${JSON.stringify(r)}`); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); } }
+});
