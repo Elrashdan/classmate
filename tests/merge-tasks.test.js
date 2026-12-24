@@ -61,6 +61,78 @@ for (const vp of Object.keys(SIZES)) test(`merge two groups into one sheet · ${
   } finally { await s.close(); }
 });
 
+// Each group keeps its own hand-in day: أ on lecture 1 (absent = refused), ب on lecture 2 (absent = marked late)
+async function termsCourse(o = {}) {
+  const s = await course(o), ss = s.db.sessions, end = d => { const x = new Date(d); x.setHours(23, 59, 0, 0); return x.toISOString(); };
+  const common = { mode: "manual", at_home: false, present_day: null, late: "accept" };
+  const a = { ...common, due_at: end(ss[0].started_at), absent_rule: "refuse" }, b = { ...common, due_at: end(ss[1].started_at), absent_rule: "flag" };
+  Object.assign(s.db.tasks.find(t => t.id === A), a); Object.assign(s.db.tasks.find(t => t.id === B), b);
+  await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
+  await s.page.evaluate(() => { const st = { v: "course", t: "tasks" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); });
+  await s.page.waitForSelector(".tk-cardmenu");
+  const was = (n, e) => !s.db.attendance.some(x => x.session_id === ss[n].id && x.student_code === e.student_code);
+  s.absent = { a: s.db.enrollments.filter(e => e.grp === "أ" && was(0, e)).map(e => e.student_code), b: s.db.enrollments.filter(e => e.grp === "ب" && was(1, e)).map(e => e.student_code) };
+  return s;
+}
+for (const vp of Object.keys(SIZES)) test(`after a merge each group keeps its date and absence · ${vp}`, async () => {
+  const s = await termsCourse({ viewport: SIZES[vp] }), shot = async n => { if (process.env.SHOTS) { await s.page.waitForTimeout(500); await s.page.screenshot({ path: `${process.env.SHOTS}/terms-${n}-${vp}.png` }); } };
+  try {
+    if (vp === "phone") await s.page.addStyleTag({ content: "html{-webkit-text-size-adjust:130%;text-size-adjust:130%}" });
+    assert.ok(s.absent.a.length && s.absent.b.length);
+    await openMerge(s.page);
+    const box = await s.page.locator("#mgBox").innerText();
+    assert.match(box, /يبقى لكل مجموعة موعدها وشرط حضورها/); assert.match(box, /مجموعة أ: الاستلام .*لا يُقبل ممن غاب/); assert.match(box, /مجموعة ب: الاستلام /);
+    await shot("window");
+    await s.page.locator("#mgGo").click();
+    await s.page.waitForSelector("input.gin", { state: "attached" });
+    const off = await s.page.locator("input[data-g]:disabled").evaluateAll(l => l.map(i => i.dataset.g).sort());
+    assert.deepEqual(off, s.absent.a.slice().sort(), "refused: only who missed group أ's own day, in group أ");
+    const flagged = await s.page.evaluate(() => [...document.querySelectorAll("input[data-g]")].filter(i => /متأخر · غاب/.test(i.closest("tr").textContent)).map(i => i.dataset.g).sort());
+    assert.deepEqual(flagged, s.absent.b.slice().sort(), "marked late: only who missed group ب's own day, in group ب");
+    const sum = await s.page.locator(".tk-sum").first().innerText();
+    assert.match(sum, /مجموعة أ/); assert.match(sum, /مجموعة ب/);
+    await shot("sheet");
+    await s.page.evaluate(() => { document.querySelector("#tkInfo").open = true; });
+    assert.equal(await s.page.locator("#tkInfo .tk-gterm").count(), 2);
+    await s.page.locator("#tkInfo").scrollIntoViewIfNeeded(); await shot("info");
+    const over = await s.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(over <= 1, "no sideways overflow");
+    await s.page.evaluate(() => document.querySelector("#tkEdit").click());
+    await s.page.waitForSelector("[data-tfg]");
+    assert.equal(await s.page.locator("[data-tfg]").count(), 2);
+    assert.equal(await s.page.locator("#tfGrp").count() + await s.page.locator('input[name="tfPlace"]').count(), 0);
+    await s.page.waitForTimeout(300); await s.page.locator('[data-tfg="ب"]').scrollIntoViewIfNeeded(); await shot("form");
+    const day = await s.page.inputValue('[data-tfg="ب"] [data-k="day"]');
+    await s.page.locator('[data-tfg="ب"] [data-k="day"]').fill("");
+    await s.page.locator('[data-tfg="ب"] [data-k="rule"]').selectOption("refuse");
+    await s.page.locator("#tfSave").click();
+    assert.ok(!s.calls.rpc.some(c => c.name === "update_task"), "a day is needed to refuse the absent");
+    await s.page.locator('[data-tfg="ب"] [data-k="day"]').fill(day);
+    await s.page.locator("#tfSave").click();
+    await s.page.waitForFunction(n => document.querySelectorAll("input[data-g]:disabled").length === n, s.absent.a.length + s.absent.b.length);
+    const names = s.calls.rpc.map(c => c.name), sent = s.calls.rpc.find(c => c.name === "set_task_terms").args.p_groups;
+    assert.equal(sent["ب"].absent_rule, "refuse"); assert.equal(sent["أ"].absent_rule, "refuse"); assert.ok(!("mode" in sent["أ"]));
+    assert.ok(!names.includes("set_task_absent_rule") && !names.includes("set_task_place"));
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
+test("a group that uploads files keeps its deadline; the other group's date does not make it late", async () => {
+  const s = await course();
+  try {
+    const t = s.db.tasks.find(x => x.id === A), day = 864e5, iso = n => new Date(Date.now() + n * day).toISOString(), base = { mode: "submit", late: "accept", at_home: true, present_day: null, absent_rule: "flag" };
+    Object.assign(t, base, { grp: null, due_at: iso(-2), terms: { groups: { "أ": { ...base, due_at: iso(-10) }, "ب": { ...base, due_at: iso(-2) } }, who: {} } });
+    s.db.tasks = [t]; const sub = c => ({ ...s.db.submissions[0], task_id: A, student_code: c, kind: "link", url: "https://x.co", submitted_at: iso(-5), late: false, grade: null });
+    const one = g => s.db.enrollments.find(e => e.grp === g).student_code;
+    s.db.submissions = [sub(one("أ")), sub(one("ب"))];
+    await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
+    await s.page.evaluate(() => { const st = { v: "course", t: "tasks" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); });
+    await s.page.locator(".card.tk").first().click(); await s.page.waitForSelector("tr input[data-g]", { state: "attached" });
+    const late = c => s.page.evaluate(c => /متأخر/.test(document.querySelector(`input[data-g="${c}"]`).closest("tr").textContent), c);
+    assert.equal(await late(one("أ")), true); assert.equal(await late(one("ب")), false);
+  } finally { await s.close(); }
+});
+
 test("assignments that differ cannot be merged, and the reason is shown", async () => {
   const s = await course({ b: { released: true } });
   try {
