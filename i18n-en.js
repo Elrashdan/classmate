@@ -4416,6 +4416,7 @@ window.HADRO_EN = {
   "وجدنا ملفك على Google Drive": "We found your file on Google Drive",
   "اختر الملف الذي رفعته لهذا التكليف": "Choose the file you uploaded for this assignment",
   "لم نجد ملفًا رفعته لهذا التكليف من حاضرو.": "We couldn't find a file you uploaded for this assignment from Hadro.",
+  "بحثنا في حساب:": "Searched account:",
   "إن رفعته من حساب Google آخر فابحث فيه.": "If you uploaded it from another Google account, search there.",
   "ابحث في حساب Google آخر": "Search another Google account",
   "رُفع ملفك على Google Drive، ولم يُسجَّل في حاضرو بعد.": "Your file is on Google Drive but isn't recorded in Hadro yet.",
