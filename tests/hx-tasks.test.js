@@ -28,6 +28,11 @@ test("work that needs grading comes first, oldest first", () => {
 });
 
 let env;
+test("the lecturer can order assignments by name, date or group, and show one group", () => {
+  const l = HXT.build([T("ب", { due_at: day(3), created_at: day(-1) }), T("أ", { due_at: day(5), created_at: day(-3), grp: "ب" }), T("ج", { due_at: day(1), created_at: day(-2), grp: "أ" })], [], [], [], NOW, EN), ids = (r, by) => HXT.order(r, by).map(x => x.id).join("");
+  assert.equal(ids(l, "az"), "أبج"); assert.equal(ids(l, "due"), "جبأ"); assert.equal(ids(l, "new"), "بجأ"); assert.equal(ids(l, "old"), "أجب"); assert.equal(ids(l, "grp"), "جأب");
+  assert.equal(ids(HXT.ofGroup(l, "أ"), "az"), "بج"); assert.equal(HXT.ofGroup(l, "all").length, 3);
+});
 test.before(async () => { env = await boot(); });
 test.after(async () => { await env.close(); });
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 834, height: 1194 }, desktop: { width: 1440, height: 900 } };

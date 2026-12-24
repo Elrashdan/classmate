@@ -11,13 +11,13 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 ## Status
 - [x] Step 1: inventory, script, shared fixes
 - [x] Batch 1: student
-- [ ] Batch 2: lecturer / TA
+- [x] Batch 2: lecturer / TA
 - [ ] Batch 3: admin, login, settings, postgraduate
 - [ ] Finish: dark and English check, all tests once, cache number (`?v=b457` in the pages and `sw.js` for hx.css, stu.js, index.html), trial copy, one-page report
 
 ## Shared fixes done
-- Header: 60px on every phone screen, buttons in the same place (was 60 or 68).
-- Bottom bar: the centre button sits inside the bar and covers nothing.
+- Header: one height on every phone screen (60px; 67px at Android text 130%), buttons in the same place (was 60 to 68).
+- Bottom bar: the centre button is raised above the bar ON PURPOSE (Ahmed, 2026-12-24); do not move it inside. Pages keep enough space at the end of the scroll so it covers nothing there.
 - Windows (`.sht`): 44px close, eye and link buttons, one title style, 16px sides, real divider line.
 - Lecture row (`.hxu-r` with a time): the state badge goes under the name when narrow, so no empty block.
 
@@ -36,6 +36,24 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 
 - Tests run for this batch: hx-stu, hx-shell, hx-layout, hx-buttons (114). 3 failed at first, fixed and re-run alone: two from the account set-up buttons at 320px, one that already failed every Thursday (test data had no Friday).
 - The "360x800 with 130% text" condition is checked at 411x771: clean apart from the same long notice.
+
+## Batch 2 done
+- Lecture sheet: title and course on their own lines, the two buttons below in equal halves.
+- Course report: alert card is 2 + 3 equal buttons, first and last chart bars have room, numbers sit under their labels, "لم يطّلع منهم 2".
+- Assignments: sort (work first, name, date, newest, oldest, group) and group filter are back, in the course and in "all assignments". They were in the old screen and missing in the new one. Sort shows with 2 or more tasks, the group filter when a task belongs to a group. No server change.
+- Assignments: one "تكليف جديد" button, no tab box inside a box, no single leftover button.
+- Grading: grade written once, steps next to each other, arrows aligned, rounded corners stay while scrolling, voice grading header on a grid.
+- Notifications: one count, stronger title, the list no longer runs under the hint.
+- Form, requests, register, student page, viewer: names shown in full, 44px buttons.
+
+## Left from batch 2
+- Remaining lines printed by the script were looked at: line boxes that touch without the words touching, and very long course names on 2 or 3 lines (shown in full on purpose).
+- 768: "تصدير/عرض الكل" links beside very long titles can take two lines.
+- `l-proj` could not be opened by the script once at 1440x900; not looked at there.
+- Report alert card after sending: the code reloads the course and redraws; not tried in a browser. The trial copy's demo data may not record the notice: check at Finish.
+
+- Tests run for this batch: 17 hx files (388 tests). 5 failed at first; 2 were a real sideways scroll on the grading page (fixed), 3 expected no select on the tasks page (test updated for the sort and group lists). All pass now.
+- Waiting for batch 3 from Ahmed's screenshots: admin accounts (two cards built differently, "..." out of line, the add form repeats the "إضافة حساب" button).
 
 ## Screens
 

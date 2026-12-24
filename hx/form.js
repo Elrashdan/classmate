@@ -70,7 +70,7 @@
   function body() {
     const man = isMan(), parts = F.type === "parts", types = F.t ? [man ? ["manual", "رصد يدوي"] : ["app", "من التطبيق"], ["parts", "مقسّم أجزاء"]] : [["app", "من التطبيق"], ["manual", "رصد يدوي"], ["parts", "مقسّم أجزاء"]], gs = groups(F.cid), dayT = man ? "يوم الاستلام" : "يوم طرح المشروع", dayB = F.day ? wT(noon(F.day)) + " " + dT(noon(F.day)) : "اختر اليوم";
     return `<div class="hxf-c hxf-g">
-        ${F.t && !gs.length ? "" : F1(F.t ? "لمن" : "المادة والمجموعة", pick("data-course", F.t ? esc(who(F.cid, F.grp)) : `<bdi data-keep>${esc(course().name)}</bdi> • ${esc(who(F.cid, F.grp))}`, "keyboard_arrow_up", 1), "fw1")}
+        ${F.t && !gs.length ? "" : F1(F.t ? "لمن" : "المادة والمجموعة", pick("data-course", F.t ? esc(who(F.cid, F.grp)) : `<bdi data-keep>${esc(course().name)}</bdi><br>${esc(who(F.cid, F.grp))}`, "keyboard_arrow_up", 1), "fw1")}
         <label class="hxf-f fw1"><span class="hxf-l">${man ? "اسم الرصد" : "عنوان التكليف"}</span><input type="text" class="hxf-in" data-k="title" maxlength="200" value="${esc(F.title)}" placeholder="${man ? "مثلًا: اسكتشات المرسم" : "مثلًا: تصميم فراغ داخلي"}" autocomplete="off" ${inv("title")}>${err("title")}</label>
         ${F1("نوع التكليف", seg("type", F.type, types), "fw2")}
         ${!man ? `<div class="hxf-note fw2">${I("add_to_drive")}<b>${C.drive ? "التسليم عبر Google Drive الطالب" : "التسليم برابط"}</b><i>صلاحية عرض</i><span>${C.drive ? "يرفع الطالب ملفاته إلى حسابه في Google Drive ويمنح التطبيق إذن رؤيتها، أو يضع رابطًا." : "يضع الطالب رابطًا لعمله، مثل رابط Google Drive."}</span></div>` : `<div class="hxf-note by fw2">${I("edit_note")}<b>رصد دون تسليم</b><span>لن يرفع الطلبة ملفات. ترصد الدرجات من الكشف أو بالصوت بعد التقييم.</span></div>`}

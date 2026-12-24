@@ -16,6 +16,15 @@
     });
   };
   HXT.sort = rows => rows.slice().sort((a, b) => ORDER[a.state] - ORDER[b.state] || (Date.parse(a.due) || 0) - (Date.parse(b.due) || 0));
+  // ترتيب يختاره المستخدم. key: مفتاح الاسم من صفحة المادة (يقرأ «الأول» و«الثاني» أعدادًا)
+  HXT.key = t => String(t.title);
+  HXT.order = (rows, by) => {
+    const name = (a, b) => HXT.key(a).localeCompare(HXT.key(b), "ar", { numeric: true, sensitivity: "base" }), at = x => Date.parse(x) || 0, due = r => r.due ? at(r.due) : 8e15;
+    const cmp = { az: name, new: (a, b) => at(b.created) - at(a.created), old: (a, b) => at(a.created) - at(b.created), due: (a, b) => due(a) - due(b), grp: (a, b) => !a.grp - !b.grp || String(a.grp || "").localeCompare(String(b.grp || ""), "ar") }[by];
+    return cmp ? rows.slice().sort((a, b) => cmp(a, b) || name(a, b)) : HXT.sort(rows);
+  };
+  // تكليفات الدفعة كلها تظهر مع أي مجموعة
+  HXT.ofGroup = (rows, g) => !g || g === "all" ? rows : rows.filter(r => !r.grp || r.grp === g);
   if (typeof module !== "undefined" && module.exports) { module.exports = HXT; if (typeof window === "undefined") return; }
   window.HXT = HXT; if (!window.HX || !HX.on) return;
 
@@ -24,7 +33,7 @@
   const ST = { grade: ["بحاجة إلى تصحيح", "warn"], ready: ["جاهز للإعلان", "ok"], collecting: ["جارٍ التسليم", "info"], published: ["أُعلنت الدرجات", ""] };
   const FL = [["all", "الكل"], ["none", "لم يسلّم"], ["zero", "بلا درجة"]];
   const SUB = "task_id,student_code,submitted_at,late,grade,bonus,parts,rejected_at";
-  const S = { data: null, err: "", busy: false, at: 0, tab: "all", cid: "", sel: null, det: null, f: "all", edits: {}, saving: false, saveErr: "", y: 0 };
+  const S = { data: null, err: "", busy: false, at: 0, tab: "all", cid: "", grp: "all", sel: null, det: null, f: "all", edits: {}, saving: false, saveErr: "", y: 0 };
   let C = null, seq = 0;
   const wide = () => HX.room() >= 840 && HX.tall(); // القائمة والتكليف جنبًا إلى جنب حين يتسع المكان لهما. القرار هنا وحده، والتنسيق يتبعه بـ .two
   const bdg = (t, k) => HX.badge(k || "", t || "");
@@ -32,8 +41,16 @@
     return k === 0 ? "اليوم " + h : k === 1 ? "غدًا " + h : k === -1 ? "أمس" : new Date(d).toLocaleDateString(CM.LOC, { weekday: "short", day: "numeric", month: "short" }); };
   const kind = r => r.parts && r.parts.length ? "مقسّم إلى أجزاء" : r.mode === "submit" ? "يُسلَّم من التطبيق" : "رصد يدوي";
   const course = id => C.courses().find(c => c.id === id) || {};
+  const SORTS = [["work", "الأولى بالعمل", "Needs work first"], ["az", "الاسم", "Name"], ["due", "أقرب موعد", "Nearest due date"], ["new", "الأحدث", "Newest"], ["old", "الأقدم", "Oldest"], ["grp", "المجموعة", "Group"]];
+  const by = () => { let k = ""; try { k = localStorage.getItem("cm_hxtsort") || localStorage.getItem("cm_tksort") || ""; } catch (e) {} return SORTS.some(x => x[0] === k) ? k : "work"; };
+  HXT.setSort = k => { try { localStorage.setItem("cm_hxtsort", k); } catch (e) {} };
+  // صف واحد: الترتيب، والمجموعة حين تكون في المادة تكليفات لمجموعات
+  const groupsOf = l => [...new Set(l.map(r => r.grp).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+  const arrange = (l, g) => { const gs = groupsOf(l), sel = (a, t, os, v) => `<label class="hxt-ar"><span>${t}</span><select ${a}>${os.map(([k, x]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+    return l.length < 2 ? "" : `<div class="hxt-ars">${sel("data-tsort", L2("الترتيب", "Sort by"), SORTS.filter(x => x[0] !== "grp" || gs.length).map(([k, a, e]) => [k, L2(a, e)]), by())}${gs.length ? sel("data-tgrp", L2("المجموعة", "Group"), [["all", L2("كل المجموعات", "All groups")], ...gs.map(x => [x, L2("مجموعة ", "Group ") + x])], g || "all") : ""}</div>`; };
   const every = () => S.data ? HXT.sort(HXT.build(S.data.tasks, S.data.subs, C.waiting("appeal"), C.waiting("petition"), Date.now(), S.data.en)) : [];
-  const rows = () => { const ids = new Set(C.shown().map(c => c.id)); return every().filter(r => S.cid ? r.cid === S.cid : ids.has(r.cid)).sort((a, b) => (b.id === S.fresh) - (a.id === S.fresh)); };
+  const scoped = () => { const ids = new Set(C.shown().map(c => c.id)); return every().filter(r => S.cid ? r.cid === S.cid : ids.has(r.cid)); };
+  const rows = () => { const l = scoped(); if (!groupsOf(l).includes(S.grp)) S.grp = "all"; return HXT.order(HXT.ofGroup(l, S.grp), by()).sort((a, b) => (b.id === S.fresh) - (a.id === S.fresh)); };
   // ما تحتاجه شاشة «اليوم» من البيانات نفسها
   HXT.all = every; HXT.ready = () => !!S.data; HXT.error = () => S.data ? "" : S.err; HXT.task = id => S.data && S.data.tasks.find(t => t.id === id); HXT.people = (cid, grp) => S.data ? S.data.en.filter(e => e.course_id === cid && (!grp || e.grp === grp)) : [];
   HXT.use = ctx => { C = ctx; }; HXT.act = (k, id) => { const r = every().find(x => x.id === id); if (r) act(k, r); };
@@ -63,9 +80,9 @@
     HXT.draw();
   }
   const bar = r => { const base = r.mode === "submit" ? r.submitted : r.n; return `<span class="hxt-bar" role="img" aria-label="${r.graded} / ${base}"><i style="width:${base ? Math.min(100, Math.round(r.graded / base * 100)) : 0}%"></i></span>`; };
-  const row = (r, own) => `<button type="button" class="hxt-row${!own && wide() && S.sel === r.id ? " on" : ""}" ${own ? "data-tk" : "data-row"}="${r.id}" ${!own && wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${own ? (r.grp ? "مجموعة " + esc(r.grp) : "كل المجموعات") : esc(course(r.cid).name) + (r.grp ? " • مجموعة " + esc(r.grp) : "")}</small>${bdg(...ST[r.state])}</span><b data-keep dir="auto">${esc(r.title)}</b>
+  const row = (r, own) => `<button type="button" class="hxt-row${!own && wide() && S.sel === r.id ? " on" : ""}" ${own ? "data-tk" : "data-row"}="${r.id}" ${!own && wide() ? `aria-pressed="${S.sel === r.id}"` : ""}><span class="hxt-r1"><small>${own ? (r.grp ? "مجموعة " + esc(r.grp) : "كل المجموعات") : esc(course(r.cid).name) + (r.grp ? " • مجموعة " + esc(r.grp) : "")}</small></span><b data-keep dir="auto">${esc(r.title)}</b>
       <span class="hxt-r1"><small class="num">${r.mode === "submit" ? `سلّم ${r.submitted} من ${r.n} • ` : ""}صُحّح ${r.graded}${r.mode === "submit" ? "" : " من " + r.n}</small><small>${esc(when(r.due))}</small></span>${bar(r)}
-      <span class="hxt-r2"><i class="nu-bdg">${kind(r)}</i>${r.appeals ? bdg(CM.n(r.appeals, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]), "bad") : ""}${r.petitions ? bdg(CM.n(r.petitions, ["التماس", "التماسان", "التماسات", "التماسًا"]), "warn") : ""}</span></button>`;
+      <span class="hxt-r2">${bdg(...ST[r.state])}<i class="nu-bdg">${kind(r)}</i>${r.appeals ? bdg(CM.n(r.appeals, ["تظلم", "تظلمان", "تظلمات", "تظلمًا"]), "bad") : ""}${r.petitions ? bdg(CM.n(r.petitions, ["التماس", "التماسان", "التماسات", "التماسًا"]), "warn") : ""}</span></button>`;
   // أزرار التكليف: عمل أول واحد (لايم)، وثانٍ بجانبه، والباقي مجموع في ⋮ تحت عناوينه. o: {can, own}
   const deeds = (r, { can, own }) => { const g = can && r.mode === "submit" && r.submitted && ["data-grade", "assignment", "صحّح التسليمات"], v = can && ["data-voice", "mic", "رصد بالصوت"], a = own && r.state !== "published" && ["data-rel", "campaign", "أعلن الدرجات"];
     return (r.state === "ready" ? [a, v, g] : [g, v, a]).filter(Boolean); };
@@ -130,8 +147,8 @@
   }
 
   // تكليفات مادة واحدة داخل صفحتها: الصفوف نفسها، من بيانات المادة المفتوحة. الضغط يفتح صفحة التكليف (data-tk)
-  HXT.inCourse = (all, tab, can) => { const n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = HXT.sort(all).filter(r => tab === "all" || r.state === tab);
-    return `<div class="hxt-in" id="hxcT">${all.length ? `<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-ctb="${k}" aria-pressed="${tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>` : ""}<div class="hxt-list">${show.map(r => row(r, true)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: can ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: can ? { t: "تكليف جديد", attr: "data-ctnew" } : null })}</div></div>`; };
+  HXT.inCourse = (raw, tab, can, g) => { if (!groupsOf(raw).includes(g)) g = "all"; const all = HXT.ofGroup(raw, g), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = HXT.order(all, by()).filter(r => tab === "all" || r.state === tab);
+    return `<div class="hxt-in" id="hxcT">${arrange(raw, g)}${raw.length ? `<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-ctb="${k}" aria-pressed="${tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>` : ""}<div class="hxt-list">${show.map(r => row(r, true)).join("") || HX.empty(raw.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: can ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: can ? { t: "تكليف جديد", attr: "data-ctnew" } : null })}</div></div>`; };
 
   HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
@@ -150,7 +167,7 @@
       was = wide(); const cur = was || HXT.dirty() ? all.find(r => r.id === S.sel) : null;
       CM.html(el, `<div class="hxt-top"><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>
         <div class="hxt-go"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><button type="button" class="nu-b" data-reqs>${HX.icon("gavel")}<span>${L2("الطلبات", "Requests")}${ap ? ` (${ap})` : ""}</span></button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">${HX.icon("add")}<span>تكليف جديد</span></button>` : ""}</div></div>
-        <div class="hxt-side"><p class="hxt-smart"><b>الأولى بالعمل أولًا</b><small>${n("grade")} للتصحيح • ${n("ready")} للإعلان</small></p>
+        <div class="hxt-side">${arrange(scoped(), S.grp)}<p class="hxt-smart">${by() === "work" ? "<b>الأولى بالعمل أولًا</b>" : ""}<small>${n("grade")} للتصحيح • ${n("ready")} للإعلان</small></p>
         <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && cur ? pane(cur) : ""}`);
       el.classList.toggle("two", !!(wide() && cur)); if (cur) detail(cur);
       const l = el.querySelector(".hxt-list"), t2 = el.querySelector(".hxt-tb"); if (l) l.scrollTop = y; if (t2) t2.scrollTop = ty;
@@ -175,6 +192,7 @@
       if ("reload" in d) { S.err = ""; HXT.draw(); return load(); } if ("again" in d) { S.det = null; return HXT.draw(); }
       if (d.f) { S.f = d.f; return HXT.draw(); } if ("drop" in d) { S.edits = {}; S.saveErr = ""; return HXT.draw(); } if ("save" in d) return save(r);
       if ("grade" in d) return leave(() => C.openGrader(r.cid, r.id)); if (d.view) return leave(() => C.openGrader(r.cid, r.id, d.view)); if ("voice" in d) return leave(() => C.openVoice(r.cid, r.id)); if ("openTk" in d) return leave(() => C.openTask(r.cid, r.id)); };
+    el.onchange = e => { const d = e.target.dataset, v = e.target.value; if ("tsort" in d) leave(() => { HXT.setSort(v); HXT.draw(); }); else if ("tgrp" in d) leave(() => { S.grp = v; HXT.draw(); }); };
     el.oninput = e => { const c = e.target.dataset.code; if (!c) return; const s = (S.det.subs[c] || {}).grade, r = rows().find(x => x.id === S.sel), v = e.target.value; if (v.trim() === (s == null ? "" : String(s))) delete S.edits[c]; else S.edits[c] = v; S.saveErr = "";
       const bad = !valid(v, r); e.target.classList.toggle("bad", bad); if (bad) e.target.setAttribute("aria-invalid", "true"); else e.target.removeAttribute("aria-invalid"); const o = el.querySelector(".hxt-save"), h = foot(r); if (o) o.remove(); if (h) el.querySelector(".hxt-pane").insertAdjacentHTML("beforeend", h); };
     el.onkeydown = e => { if (e.key !== "Enter" || !e.target.dataset.code) return; e.preventDefault(); const l = [...el.querySelectorAll(".hxt-g")], n = l[l.indexOf(e.target) + 1]; if (n) { n.focus(); n.select(); } };

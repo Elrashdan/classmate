@@ -99,7 +99,7 @@ const openTasks = async s => { await s.page.locator('.nu-list [data-sgo="tasks"]
 for (const [size, vp] of Object.entries(SIZES)) test(`${size}: assignments are filtered from one designed panel: term, level, section, course`, async () => {
   const s = await go(vp, { tweak: more });
   try {
-    await openTasks(s); assert.equal(await s.page.locator("select:visible").count(), 0);
+    await openTasks(s); assert.equal(await s.page.locator("select:not([data-tsort],[data-tgrp]):visible").count(), 0);
     const all = await s.page.locator(".hxt-row").count(), b = s.page.locator("[data-cfilter]:visible"); assert.ok((await b.boundingBox()).height >= (vp.width >= 1024 ? 40 : 44));
     await b.click(); const d = s.page.locator("dialog.hxc[open]"); await d.waitFor(); assert.equal(await d.locator("select").count(), 0);
     assert.deepEqual((await d.locator(".hxc-l").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim()), ["1. الترم الدراسي", "2. المستوى", "3. الشعبة", "4. المادة"]);

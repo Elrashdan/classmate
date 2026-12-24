@@ -88,8 +88,8 @@
   /* ---------- صفحة التكليف ---------- */
   const BTN = { tkGrader: ["rate_review", "صحّح التسليمات"], tkGoSheet: ["edit_note", "اكتب الدرجات"], tkRel: ["campaign", "إعلان الدرجات للطلبة"] };
   HXG.task = v => `<div class="hxg-task${v.run ? " run" : ""}">
-    <header class="hxg-th"><button type="button" class="nu-ib" id="tkBack" aria-label="رجوع لكل التكليفات">${I("arrow_back", "bk")}</button><div><small>${own(v.course)} • ${L2("من", "out of")} ${g2(v.max)}${v.grp ? ` • ${L2("مجموعة", "group")} ${own(v.grp)}` : ""}</small><h1>${own(v.title)}${v.mid}</h1></div>${hader(v.hader)}${v.more}</header>
-    <div class="hxg-tb">${v.warn}${v.pre}
+    <header class="hxg-th"><button type="button" class="nu-ib" id="tkBack" aria-label="رجوع لكل التكليفات">${I("arrow_back", "bk")}</button><div><h1>${own(v.title)}${v.mid}</h1><small class="hxg-cs1">${own(v.course)}</small><small>${L2("الدرجة من", "Out of")} ${g2(v.max)}${v.grp ? ` • ${L2("مجموعة", "group")} ${own(v.grp)}` : ""}</small></div>${hader(v.hader)}${v.more}</header>
+    <div class="hxg-tb"><p class="hxg-cn">${own(v.course)}</p>${v.warn}${v.pre}
       <div class="hxg-tc"><aside>${v.run ? `<section class="hxg-k"><div class="hxg-k1">${HX.badge(v.badge[1], v.badge[0])}<b>${v.count}</b></div>
         <ol>${v.steps.map(([l, on]) => `<li class="${on}">${l}</li>`).join("")}</ol>${v.txt ? `<p>${v.txt}</p>` : ""}
         ${v.main || v.voice ? `<div class="hxg-go">${v.main ? `<button type="button" class="nu-b pri" id="${v.main}">${I(BTN[v.main][0])}<span>${BTN[v.main][1]}</span></button>` : ""}${v.voice ? `<button type="button" class="nu-b" id="tkVoice" aria-label="رصد الدرجات بالصوت">${I("mic")}<span>بالصوت</span></button>` : ""}${v.rel ? `<button type="button" class="nu-b w" id="tkRel">${I("campaign")}<span>أعلن ما رُصد حتى الآن</span></button>` : ""}</div>` : ""}${v.busy ? `<small role="status">${v.busy}</small>` : ""}</section>` : ""}
@@ -150,7 +150,7 @@
   HXG.voice = v => `<div class="hxg-vc"><header><span class="hxg-pill"><span class="y">${L2("المساعد الصوتي نشط", "Voice assistant is on")}</span><span class="n">${L2("الاستماع متوقف", "Not listening")}</span></span><h2 class="hxg-vn">${L2("الرصد بالصوت", "Voice grading")}</h2><button type="button" class="nu-ib" id="vcClose" aria-label="إغلاق">${I("close")}</button></header>
     <div class="hxg-vb"><section class="hxg-vm">
       <button type="button" class="vc-btn" id="vcMic" aria-pressed="${v.on}" ${v.sup ? "" : "disabled"}></button>
-      <div class="hxg-vq"><h3>${v.parts ? "قل اسم الطالب ثم درجة كل جزء" : "قل اسم الطالب ثم درجته"}</h3><p class="hxg-vh">${own(v.title)} • ${L2("من", "out of")} ${g2(v.max)}</p></div>
+      <div class="hxg-vq"><h3>${v.parts ? "قل اسم الطالب ثم درجة كل جزء" : "قل اسم الطالب ثم درجته"}</h3><p class="hxg-vh">${own(v.title)}<br>${L2("الدرجة من", "Out of")} ${g2(v.max)}</p></div>
       ${v.parts ? `<ol class="hxg-vo">${v.parts.map(p => `<li>${own(p.name)} <small>${L2("من", "of")} ${g2(p.max)}</small></li>`).join("")}</ol>` : ""}
       <div class="hxg-vt"><span class="hxg-wave" aria-hidden="true">${"<i></i>".repeat(9)}</span><div class="vc-state"></div><div id="vcInterim" aria-live="polite" data-keep dir="auto"></div></div>
       <div id="vcMsg" class="msg small ${v.msg.startsWith("!") ? "bad" : "ok"}" ${v.msg ? "" : "hidden"}>${esc(v.msg.replace(/^!/, ""))}</div><div class="vc-perm" id="vcPerm"></div>${v.kbd}
