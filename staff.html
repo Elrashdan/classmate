@@ -7132,7 +7132,7 @@
       <p class="adm-note">«متوسط الحضور» محسوب على المحاضرات المنتهية لكل مجموعة. «فتح» ينقلك إلى كشف الحضور في المادة، ويمكنك التعديل فيها كصاحبها.</p>`;
   }
   let adminReqs = [], adminTks = [], inboxF = "open", inboxOpen = null, rqRole = {}, faqStats = null, faqDays = 30;
-  let tmpPw = null, stfQ = "", stfF = "all";
+  let tmpPw = null, stfQ = "", stfF = "all", stfNew = false;   // stfNew: خانات «إضافة حساب» مفتوحة (الشكل الجديد)
   async function renderAdmin() { ldOn(); try { return await renderAdmin0(); } finally { ldOff(); } }
   function openResearch() { const a = $("#rsArea"); if (a && window.RS && !a.childElementCount) RS.open(a, { rpc: (f, x) => rpc(f, x), courses, clsLabel, errText, loadExcelJS, saveWb }); }
   async function renderAdmin0() {
@@ -7161,8 +7161,8 @@
         <div class="list">${need.map(c => `<div class="li"><div class="who"><b>${esc(c.name)}</b><small>${esc(clsLabel(c))}${c.bylaw_code ? " · " + esc(c.bylaw_code) : ""}</small></div><button type="button" class="btn sm out" data-autoc="${c.id}">تعيين الفريق</button></div>`).join("")}</div></section>` : ""; })()}
       ${hd ? "" : adminReqHtml()}
       ${hd ? "" : adminInboxHtml()}
-      ${hd ? "" : `<section class="panel" data-apane="staff" ${atab === "staff" ? "" : "hidden"}>
-        <div class="panel-h"><div><div class="eyebrow">${CM.lang === "en" ? CM.n(staff.length, CM.W.account) : CM.n(staff.length, ["حساب", "حسابان", "حسابات", "حسابًا"])}</div><h2>المحاضرون والمعيدون</h2></div><button type="button" class="btn sm pri" id="stfAddGo">${H.I("plus")}<span>إضافة حساب</span></button></div>
+      ${hd ? "" : `<section class="panel${NU ? " stf-p" : ""}" data-apane="staff" ${atab === "staff" ? "" : "hidden"}>
+        <div class="panel-h"><div><div class="eyebrow">${CM.lang === "en" ? CM.n(staff.length, CM.W.account) : CM.n(staff.length, ["حساب", "حسابان", "حسابات", "حسابًا"])}</div><h2>المحاضرون والمعيدون</h2></div><button type="button" class="btn sm pri" id="stfAddGo"${NU ? ` aria-controls="stfAdd" aria-expanded="${stfNew}"${stfNew ? " hidden" : ""}` : ""}>${H.I("plus")}<span>إضافة حساب</span></button></div>
         ${msgHtml("admin")}
         ${tmpPw ? `<div class="card tpw"><div class="eyebrow">كلمة سر مؤقتة لـ${esc(tmpPw.name)} · تظهر هنا مرة واحدة</div>
           <div class="tpw-v mono" dir="ltr">${esc(tmpPw.password)}</div>
@@ -7185,12 +7185,12 @@
           </div>`; }).join("")}
         </div>
         <div class="card adm-emp" id="stfNone" hidden>${H.empty("لا يوجد حساب بهذا الاسم أو البريد", "think", "امسح التصفية أو اختر «الكل».")}</div>
-        <div class="card adm-card" id="stfAdd"><h3>إضافة محاضر أو معيد</h3>
+        <div class="card adm-card" id="stfAdd"${NU && !stfNew ? " hidden" : ""}><h3>إضافة محاضر أو معيد</h3>
           <div class="settings">
             <label class="f"><span>الاسم</span><input type="text" id="invName" autocomplete="off"></label>
             <label class="f"><span>البريد الجامعي</span><input type="email" id="invEmail" dir="ltr" autocomplete="off" placeholder="name@${esc(settings.domain || "university.edu.eg")}"></label>
             <label class="f"><span>الدور</span><select id="invRole"><option value="lecturer">محاضر</option><option value="ta">معيد</option><option value="head">رئيس القسم</option><option value="admin">مسؤول</option></select></label>
-            <button type="button" class="btn pri" id="invBtn" disabled>${H.I("plus")}أضف</button>
+            <button type="button" class="btn pri" id="invBtn" disabled>${H.I("plus")}أضف</button>${NU ? `<button type="button" class="btn out" id="invNo">إلغاء</button>` : ""}
           </div>
           <p class="adm-note">بعد إضافته، أرسل إليه رابط صفحة المحاضرين. يُفعَّل حسابه بمجرد دخوله ببريده والرمز الذي سيصله. ولا يستطيع صاحب الحساب الموقوف الدخول، وتبقى مواده وكشوفه محفوظة.</p></div>
         <div class="card adm-card"><h3>إعدادات الحسابات</h3>
@@ -7207,14 +7207,15 @@
           : report === "loading" ? `<div class="adm-load"><span class="spinner"></span><span>جارٍ حساب الغياب في كل المواد…</span></div>` : `<div class="card adm-emp">${H.empty("التقرير لم يُعدّ بعد", "think", "يشمل التقرير جميع المواد، لذا يُحسب عند الطلب. اضغط «إعداد التقرير».")}</div>`}
       </section>
       ${me.role === "admin" ? `<section class="panel" data-apane="research" ${atab === "research" ? "" : "hidden"}><div id="rsArea"></div></section>` : ""}
-      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">أحدث ${(au.data||[]).length} تعديلًا في كل المواد</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>
+      <section class="panel" data-apane="log" ${atab === "log" ? "" : "hidden"}><div class="panel-h"><div><div class="eyebrow">${NU && !(au.data||[]).length ? "كل المواد" : `أحدث ${(au.data||[]).length} تعديلًا في كل المواد`}</div><h2>سجل التعديلات</h2></div></div>${auditList(au.data || [], true)}</section>
     </div></div>`;
     document.body.classList.remove("has-ctabs");
     const tb = el.querySelector(".adm-t[aria-selected=true]"); if (tb) { const nv = tb.parentElement; nv.scrollLeft += tb.getBoundingClientRect().left - nv.getBoundingClientRect().left - (nv.clientWidth - tb.offsetWidth) / 2; }
     const stfApply = () => { const q = stfQ.trim().toLowerCase(); let n = 0; el.querySelectorAll(".stf-r").forEach(r => { const ok = (!q || r.dataset.q.includes(q)) && (stfF === "all" || r.dataset.st === stfF); r.hidden = !ok; if (ok) n++; }); const e = $("#stfNone"); if (e) e.hidden = !!n; };
     if ($("#stfQ")) { $("#stfQ").addEventListener("input", e => { stfQ = e.target.value; stfApply(); }); stfApply(); }
     el.querySelectorAll("[data-stf]").forEach(b => b.onclick = () => { stfF = b.dataset.stf; el.querySelectorAll("[data-stf]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); stfApply(); });
-    if ($("#stfAddGo")) $("#stfAddGo").onclick = () => { $("#stfAdd").scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $("#invName").focus({ preventScroll: true }), 350); };
+    if ($("#invNo")) $("#invNo").onclick = () => { stfNew = false; $("#stfAdd").hidden = true; const b = $("#stfAddGo"); b.hidden = false; b.setAttribute("aria-expanded", "false"); b.focus(); };
+    if ($("#stfAddGo")) $("#stfAddGo").onclick = () => { if (NU) { stfNew = true; $("#stfAdd").hidden = false; $("#stfAddGo").hidden = true; $("#stfAddGo").setAttribute("aria-expanded", "true"); $("#invName").focus(); return; } $("#stfAdd").scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $("#invName").focus({ preventScroll: true }), 350); };
     wireAdminReq(el); wireAdminInbox(el);
     el.querySelectorAll("[data-autoc]").forEach(b => b.onclick = () => { curId = b.dataset.autoc; store.set("cm_course", curId); fYear = "all"; fTerm = "all"; ctab = "team"; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses"; flash = {}; loadCourse().catch(showErr); });
     el.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { if (b.dataset.at === "pg") { location.href = "pg-admin.html"; return; } atab = b.dataset.at; store.set("cm_atab", atab); el.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-selected", x.dataset.at === atab)); b.scrollIntoView({ block: "nearest", inline: "nearest" }); H.scrollTop(); el.querySelectorAll("[data-apane]").forEach(p => p.hidden = p.dataset.apane !== atab); if (atab === "research") openResearch(); if ((atab === "inbox" && !faqStats) || (atab === "courses" && !deptOv)) renderAdmin(); });
@@ -7235,7 +7236,7 @@
       ["invName","invEmail"].forEach(id => $("#"+id).addEventListener("input", chkInv)); chkInv(); }
     if ($("#invBtn")) $("#invBtn").onclick = () => act(async () => {
       const n = $("#invName").value.trim(), e = $("#invEmail").value.trim().toLowerCase(), r = $("#invRole").value;
-      await rpc("admin_save_staff", { p_email: e, p_name: n, p_role: r });
+      await rpc("admin_save_staff", { p_email: e, p_name: n, p_role: r }); stfNew = false;
       say("admin", "أُضيف " + n + ". أرسل إليه رابط صفحة المحاضرين: " + location.href.split("#")[0]);
     }, async () => { await loadBase(); renderAdmin(); });
     // b181: تغيير الدور بقى محتاج تأكيد (كان بيتنفّذ من أول اختيار، و«مسؤول» بتدّي صلاحيات القسم كلها)، ولو اتلغى بيرجع للدور القديم
