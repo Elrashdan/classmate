@@ -64,7 +64,7 @@ test("earlier works open as circles, and a quick note goes to the work being gra
 test("Back from the viewer returns to the same place in the list", async () => {
   const s = await start({ width: 390, height: 560 }, { data: db => { for (let i = 0; i < 9; i++) db.tasks.unshift({ ...db.tasks.find(t => t.id === T1), id: "22222222-2222-4222-8222-2222222223" + String(i).padStart(2, "0"), title: "تمرين " + i, due_at: new Date(Date.now() - (30 - i) * 864e5).toISOString() }); } });
   try {
-    await s.page.locator('.nu-nav [data-sgo="tasks"]').first().click(); const row = s.page.locator(".hxt-row", { hasText: "بحث الخامات" }); await row.scrollIntoViewIfNeeded(); const y = () => row.evaluate(e => Math.round(e.getBoundingClientRect().top)), y0 = await y();
+    await s.page.locator('.nu-nav [data-sgo="tasks"]').first().click(); const row = s.page.locator(".pg:not([data-kept]) .hxt-row", { hasText: "بحث الخامات" }); await row.scrollIntoViewIfNeeded(); const y = () => row.evaluate(e => Math.round(e.getBoundingClientRect().top)), y0 = await y();
     await row.click(); await s.page.locator("#tkGrader").click(); await s.page.waitForSelector("#grClose"); await s.page.locator("#grClose").click(); await s.page.locator("#gxCloseAny").click(); await s.page.locator("#tkBack").click(); await row.waitFor(); await s.page.waitForTimeout(300); assert.ok(Math.abs(await y() - y0) < 60, `${await y()} was ${y0}`);
   } finally { await s.close(); }
 });

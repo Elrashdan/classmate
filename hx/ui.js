@@ -11,7 +11,7 @@
   const HX = window.HX = { on: q ? q[1] === "new" : st.get("cm_ui") === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b457"><link rel="stylesheet" href="hx/motion.css?v=b457"><script src="hx/motion.js?v=b457"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b458"><link rel="stylesheet" href="hx/motion.css?v=b458"><script src="hx/motion.js?v=b458"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -177,7 +177,7 @@
   // دخول الشاشة: الحركة عند الانتقال من القائمة فقط، لا مع كل تحديث للبيانات
   let goT = 0; D.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".nu-nav a,.nu-nav [data-sgo],[data-stab],[data-pgt],[data-at]") || (HX.still && HX.still())) return;
     // ظهور واحد هادئ في مكانه: لا يتحرك شيء، ولا يُعاد إذا وصلت البيانات وأعيد الرسم
-    cancelAnimationFrame(goT); goT = requestAnimationFrame(() => { const m = pane(); if (m) [...m.children].forEach(x => x.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160, easing: "ease-out" })); }); }, true);
+    cancelAnimationFrame(goT); goT = requestAnimationFrame(() => { const m = pane(); if (m) [...m.children].filter(x => !x.dataset.kept).forEach(x => x.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160, easing: "ease-out" })); }); }, true);
   const MARK = `<span class="nu-mark" aria-hidden="true"><img src="hx/mark.webp" alt=""></span>`;
   HX.mark = () => MARK;
   // أيقونة المساعد: رأس مجرّد بلون النص، والعينان مفتوحتان على ما خلفهما، فلا خلفية لها على أي لون

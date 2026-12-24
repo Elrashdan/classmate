@@ -12,8 +12,9 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 - [x] Step 1: inventory, script, shared fixes
 - [x] Batch 1: student
 - [x] Batch 2: lecturer / TA
-- [ ] Batch 3: admin, login, settings, postgraduate
-- [ ] Finish: dark and English check, all tests once, cache number (`?v=b457` in the pages and `sw.js` for hx.css, stu.js, index.html), trial copy, one-page report
+- [x] Batch 3: admin, login, settings, postgraduate
+- [x] Finish: dark and English check, cache number `b458` / `hadro-v264`, trial copy. See the end of «Finish» for the test results
+- [ ] Merge into main: waits for Ahmed
 
 ## Shared fixes done
 - Header: one height on every phone screen (60px; 67px at Android text 130%), buttons in the same place (was 60 to 68).
@@ -37,6 +38,20 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 - Tests run for this batch: hx-stu, hx-shell, hx-layout, hx-buttons (114). 3 failed at first, fixed and re-run alone: two from the account set-up buttons at 320px, one that already failed every Thursday (test data had no Friday).
 - The "360x800 with 130% text" condition is checked at 411x771: clean apart from the same long notice.
 
+## Batch 3 done
+- Accounts: one card for every account, "إجراءات" in one place; the add form opens from «إضافة حساب» and closes after saving or with «إلغاء».
+- Admin tabs look and scroll like the course tabs, at the top on phones. Header buttons are full width. Research fields are full width.
+- Settings: the course badge sits below the name. Phone grading page: 16px of real sideways scroll removed.
+- Sign-in: "نسيت كلمة السر؟" no longer covers the field, account types on one line, full-width sign-up button, readable legal footer.
+- Merged main (PR 102). Merging two groups' assignments has a new-look window: `HXT.merge` in `hx/tasks.js`, tests in `tests/hx-merge.test.js`.
+
+## Finish
+- Dark: the count on a selected tab was invisible. English: the notices window opened off screen, and some strings were not translated.
+- Full suite once: 13 of 554 tests failed at first. One real fault: opening the department page on a phone flashed the hidden assignments page for 160ms (`hx/ui.js`, the page fade now skips `[data-kept]`). One test looked at that hidden page too and was corrected (`hx-grade`). The rest failed only under load and pass alone.
+- Left: at 360px in English "My timetable" and "Department management" are cut with an ellipsis; the postgraduate lists have cards of uneven height on wide screens; the long Google button on the reset page takes two lines.
+- Not tested: Safari, a real phone, screen readers.
+- Trial copy keeps its own `config.js`, `mock.js`, `demo.js`, and three extra lines at the top of `hd-2.css` that hide scrollbars.
+
 ## Batch 2 done
 - Lecture sheet: title and course on their own lines, the two buttons below in equal halves.
 - Course report: alert card is 2 + 3 equal buttons, first and last chart bars have room, numbers sit under their labels, "لم يطّلع منهم 2".
@@ -49,10 +64,10 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 ## Left from batch 2
 - Remaining lines printed by the script were looked at: line boxes that touch without the words touching, and very long course names on 2 or 3 lines (shown in full on purpose).
 - 768: "تصدير/عرض الكل" links beside very long titles can take two lines.
-- Report alert card after sending: the code reloads the course and redraws; not tried in a browser. The trial copy's demo data may not record the notice: check at Finish.
+- Report alert card after sending: checked in the trial copy, the card goes away and the tab count clears (its demo data used not to record the notice).
 
 - Tests run for this batch: 17 hx files (388 tests). 5 failed at first; 2 were a real sideways scroll on the grading page (fixed), 3 expected no select on the tasks page (test updated for the sort and group lists). All pass now.
-- Waiting for batch 3 from Ahmed's screenshots: admin accounts (two cards built differently, "..." out of line, the add form repeats the "إضافة حساب" button).
+- Done in batch 3, from Ahmed's screenshots: admin accounts (two cards built differently, "..." out of line, the add form repeats the "إضافة حساب" button).
 
 ## Screens
 
