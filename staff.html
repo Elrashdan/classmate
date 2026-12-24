@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b438"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b439"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b434">
-<link rel="stylesheet" href="hd-2.css?v=b438">
+<link rel="stylesheet" href="hd-2.css?v=b439">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 </head>
 <body>
@@ -57,7 +57,7 @@
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
 <script src="common.js?v=b438"></script>
-<script src="drive.js?v=b408"></script>
+<script src="drive.js?v=b439"></script>
 <script src="pack.js?v=b231"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="voice.js?v=b435"></script>
@@ -3268,6 +3268,8 @@
 
   /* ======================= التكليفات والدرجات ======================= */
   const gN = n => n == null || n === "" || !isFinite(Number(n)) ? "" : Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
+  // وقت الرفع بالضبط: متى سُجّل التسليم، ومتى حُفظ الملف على Drive إن سبق التسجيل بأكثر من عشر دقائق (رفع اكتمل ثم سُجّل لاحقًا)
+  const upGap = s => !!(s && s.kind === "drive" && s.submitted_at && s.file_modified && new Date(s.submitted_at) - new Date(s.file_modified) > 6e5);
   const dueStr = t => new Date(t).toLocaleString(CM.LOC, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const subOf = (t, code) => t && D && D.subs ? (D.subs[t.id] || {})[code] || null : null;
   // الطالب في مجموعة التكليف؟ وإلا يظهر استثناءً لو سلّم أو رُصدت له درجة (مثلًا نُقل من مجموعة لأخرى، أو سلّم مع مجموعة غير مجموعته)
@@ -3793,6 +3795,18 @@
     if (tkStu !== code) return;
     stuLog = r.error ? [] : r.data; renderTasks();
   }
+  // وقت الرفع من Google نفسه، لا من هاتف الطالب
+  const upTimes = {};
+  function fillUpTimes(el, due) {
+    el.querySelectorAll("[data-upg]").forEach(async b => {
+      const id = b.dataset.upg; b.textContent = "جارٍ قراءة وقت الرفع من Google…";
+      let m = upTimes[id]; if (!m) { try { m = upTimes[id] = await HD.meta(id); } catch (e) { m = null; } }
+      if (!m) { b.textContent = "تعذّرت قراءة وقت الرفع من Google. حدّث الصفحة وحاول مرة أخرى."; return; }
+      if (m.missing || m.trashed || !m.createdTime) { b.textContent = "الملف محذوف أو غير متاح، فلا يظهر وقت رفعه."; return; }
+      const d = due ? new Date(due).getTime() : null, a = new Date(m.createdTime).getTime(), z = new Date(m.modifiedTime).getTime();
+      b.innerHTML = `وقت الرفع من Google: <b style="white-space:nowrap">${esc(HD.at(m.createdTime))}</b>${d ? ` <span class="chip ${a > d ? "bad" : "ok"}">${a > d ? "بعد الموعد" : "قبل الموعد"}</span>` : ""}${z - a > 6e5 ? `<br>عُدِّل الملف بعد رفعه: <b style="white-space:nowrap">${esc(HD.at(m.modifiedTime))}</b>${d && z > d ? ` <span class="chip bad">بعد الموعد</span>` : ""}` : ""}`;
+    });
+  }
   function stuHistHtml(t, s) {
     const L = (stuLog || []).filter(x => x.task_id === t.id);
     if (stuLog == null) return `<div class="muted small">جارٍ تحميل السجل…</div>`;
@@ -3801,8 +3815,8 @@
       if (x.ev === "late_set") return `<li class="sl-ev"><span class="sl-t">${CM.fmtD(x.at)} ${CM.fmtT(x.at)}</span><span>${esc(staffName(x.by_email))} غيّر الحالة إلى <b>${x.late ? "متأخر" : "في الموعد"}</b>${x.note ? " · «" + esc(x.note) + "»" : ""}</span></li>`;
       const same = prev && prev.md5 && x.md5 ? prev.md5 === x.md5 : null; prev = x;
       const ev = { upload: "رفع", fix: "رفع بعد طلب الإصلاح", prev: "الملف الأصلي", backfill: "آخر نسخة مسجلة" }[x.ev] || "رفع";
-      return `<li><span class="sl-t">${CM.fmtD(x.at)} ${CM.fmtT(x.at)}</span><span><b>${ev}</b>${x.version ? ` · نسخة ${x.version}` : ""} · ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fileNm(x))}</a>` : esc(fileNm(x))}${x.size ? ` <span class="muted">(${sizeTxt(x.size)})</span>` : ""}
-        ${x.file_modified ? ` <span class="muted">· آخر تعديل للملف ${CM.fmtD(x.file_modified)} ${CM.fmtT(x.file_modified)}</span>` : ""}${new Date(x.at).getTime() > new Date(t.due_at).getTime() && x.ev !== "prev" ? ` <span class="chip warn">بعد الموعد</span>` : ""}${same === true ? ` <span class="chip ok">نفس الملف</span>` : same === false ? ` <span class="chip bad">ملف مختلف</span>` : ""}${x.note ? ` <span class="muted">· ${esc(x.note)}</span>` : ""}</span></li>`;
+      return `<li><span class="sl-t">${esc(HD.at(x.at))}</span><span><b>${ev}</b>${x.version ? ` · نسخة ${x.version}` : ""} · ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fileNm(x))}</a>` : esc(fileNm(x))}${x.size ? ` <span class="muted">(${sizeTxt(x.size)})</span>` : ""}
+        ${x.file_modified ? ` <span class="muted">· حُفظ على Drive ${esc(HD.at(x.file_modified))}</span>` : ""}${new Date(x.at).getTime() > new Date(t.due_at).getTime() && x.ev !== "prev" ? ` <span class="chip warn">بعد الموعد</span>` : ""}${same === true ? ` <span class="chip ok">نفس الملف</span>` : same === false ? ` <span class="chip bad">ملف مختلف</span>` : ""}${x.note ? ` <span class="muted">· ${esc(x.note)}</span>` : ""}</span></li>`;
     }).join("");
     const old = s && s.version > L.filter(x => x.ev === "upload" || x.ev === "fix").length + (L.some(x => x.ev === "backfill") ? 1 : 0);
     return `<ul class="stu-log">${rows || `<li class="muted">لا توجد رفعات مسجلة</li>`}</ul>${old ? `<p class="small muted">الرفعات السابقة على 18 نوفمبر 2026 غير مسجلة بالتفصيل، ويظهر منها آخر نسخة فقط. ومن الآن تُسجَّل كل رفعة.</p>` : ""}`;
@@ -3832,8 +3846,8 @@
         return `<article class="stu-tk st-${st}">
           <div class="stu-tk-h"><div><b class="stu-tk-t">${esc(t.title)}</b><div class="small muted">${man ? "رصد يدوي" : "الموعد " + esc(dueStr(t.due_at))}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</div></div>
             <span class="chip ${ST[st]} stu-st">${esc(lab)}</span></div>
-          ${!man && sub ? `<div class="stu-when">${ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')} سلّم ${esc(dueStr(s.submitted_at))} · <b class="${sub > due ? "warn-t" : "ok-t"}">${sub > due ? "بعد الموعد بـ " + durTxt(sub - due) : "قبل الموعد بـ " + durTxt(due - sub)}</b></div>` : ""}
-          ${!man && s && s.url ? `<div class="stu-file">${ICO('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fileNm(s))}</a>${s.size ? ` <span class="muted small">${sizeTxt(s.size)}</span>` : ""}${s.file_modified ? ` <span class="muted small">· آخر تعديل للملف ${CM.fmtD(s.file_modified)} ${CM.fmtT(s.file_modified)}</span>` : ""}${s.note ? `<div class="muted small">«${esc(s.note)}»</div>` : ""}</div>` : ""}
+          ${!man && sub ? `<div class="stu-when">${ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')} سلّم ${esc(HD.at(s.submitted_at))} · <b class="${sub > due ? "warn-t" : "ok-t"}">${sub > due ? "بعد الموعد بـ " + durTxt(sub - due) : "قبل الموعد بـ " + durTxt(due - sub)}</b></div>` : ""}
+          ${!man && s && s.url ? `<div class="stu-file">${ICO('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fileNm(s))}</a>${s.size ? ` <span class="muted small">${sizeTxt(s.size)}</span>` : ""}${s.file_modified ? ` <span class="muted small">· حُفظ على Drive ${esc(HD.at(s.file_modified))}</span>` : ""}${upGap(s) ? `<div class="muted small">رُفع الملف قبل تسجيل التسليم.${HD.canCheck ? ` <span data-upg="${esc(s.file_id)}"></span>` : ""}</div>` : ""}${s.note ? `<div class="muted small">«${esc(s.note)}»</div>` : ""}</div>` : ""}
           ${tags.length ? `<div class="nm-tags stu-tags">${tags.map(([k, l]) => `<span class="chip ${k}">${esc(l)}</span>`).join("")}</div>` : ""}
           ${s && s.late_note ? `<div class="small muted">سبب تعديل الحالة: «${esc(s.late_note)}»</div>` : ""}
           <div class="stu-tk-f"><span class="stu-g">${s && s.grade != null ? `الدرجة <b>${gN(totalOf(s))}</b> من ${gN(t.max_grade)}${Number(s.bonus) ? ` <span class="muted small">(+${gN(s.bonus)} بونص)</span>` : ""}${minusOf(t, code) ? ` <span class="muted small">(−${gN(minusOf(t, code))} خصم)</span>` : ""}${latePenaltyOf(t, s) ? ` <span class="muted small">(خصم تأخير −10)</span>` : ""}` : `<span class="muted">لم تُرصد له درجة بعد</span>`}</span>
@@ -3845,6 +3859,7 @@
           ${stuLate && stuLate.tid === t.id ? stuLateBox(t, s) : ""}
           ${open ? `<div class="stu-hist">${stuHistHtml(t, s)}</div>` : ""}
         </article>`; }).join("") : CM.empty("لا توجد تكليفات هنا.")}</div>`;
+    fillUpTimes(el);
     $("#stuBack").onclick = () => { tkStu = null; stuLate = null; renderTasks(); };
     wireStuPick(el);
     el.querySelectorAll("[data-stuf]").forEach(b => b.onclick = () => { tkStuF = b.dataset.stuf; renderTasks(); });
@@ -4281,7 +4296,7 @@
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
           return `<tr class="stu-card${tkEdits[e.student_code] ? " dirty" : ""}${s && s.grade != null ? "" : " ungraded"}" data-qname="${esc(e._nn || (e._nn = normAr(e.name)))}" data-qcode="${code}"><td class="tk-sec tk-sec1" aria-hidden="true"><span>الطالبة</span></td><td class="c muted mono tk-n"><span class="tk-n-l">مسلسل</span> ${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><span class="stu-av" aria-hidden="true">${esc((e.name || "؟").trim().charAt(0))}</span><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${latePenaltyChip(t, s)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
-            ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
+            ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)}</span> <span class="nowrap">${esc(new Date(s.submitted_at).toLocaleTimeString(CM.LOC, { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", second: "2-digit" }))}</span>${upGap(s) ? `<span class="muted tk-dr">على Drive: ${esc(HD.at(s.file_modified))}</span>` : ""}${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
             <td class="small tk-work${s && s.url ? "" : " tk-empty"}">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             <td class="tk-sec tk-sec3" aria-hidden="true"><span>الدرجة</span></td>${latePenaltyOf(t, s) ? `<td class="c tk-pen" data-th="خصم التأخير"><b>−10</b></td>` : ""}${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
             : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : gN(s && s.grade)}</td>`}
@@ -4764,7 +4779,7 @@
     $("#grPrevB").disabled = grader.i <= 0; $("#grNext").disabled = grader.i >= grader.order.length - 1;
     const v = k => s ? origOf(s, k) : "";
     const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}${latePenaltyChip(t, s)}`;
-    const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
+    const subT = s && s.submitted_at ? "سلّم " + HD.at(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
     $("#grSide").innerHTML = !e ? `<div class="gx-empty"><b>لا يوجد طلبة هنا</b><span>${grader.f === "ungraded" ? "رُصدت درجات كل من سلّموا. 👌" : "غيّر الاختيار من قائمة ⋯ بالأعلى."}</span></div>` : `
       ${grader.det ? "" : msgH}
@@ -5362,13 +5377,15 @@
       : `${lp ? `<div class="qd-st bad">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div>` : ""}<div class="qd-a"><button type="button" class="btn pri" data-pta="${p.id}">${lp ? "مدّ المهلة" : "قبول وفتح التسليم"}</button>${lp ? "" : `<button type="button" class="btn out" data-ptr="${p.id}">رفض</button>`}</div>`;
     return H.sheet("qd", `<div class="qd">${qHead(p, esc(ago(p.created_at)))}
       <div class="qd-main">
-      ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], ["الشهادة", p.file_url ? "مرفقة" : p.kind === "sick" ? "غير مرفقة" : "لا تلزم"]])}
+      ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], [p.kind === "sick" ? "الشهادة" : "الملف", p.file_url ? (p.kind === "sick" ? "مرفقة" : "مرفق") : p.kind === "sick" ? "غير مرفقة" : "لا يلزم"]])}
       ${p.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(p.note)}»</div>` : ""}
-      ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} عرض الشهادة الطبية</a>` : ""}
+      ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} ${p.kind === "sick" ? "عرض الشهادة الطبية" : "عرض الملف المرفوع"}</a>` : ""}
+      ${p.kind === "other" && p.file_id && HD.canCheck ? `<div class="qd-b"><span data-upg="${esc(p.file_id)}"></span><small class="mut" style="display:block">الموعد: ${esc(HD.at((D.tasks.find(x => x.id === p.task_id) || {}).due_at))}. إن قبلت يُسجَّل هذا الملف وحده حين يفتح الطالب حاضرو.</small></div>` : ""}
       ${p.task_id ? ufHtml(p.student_code, p.task_id, false) : ""}
       ${act}</div></div>`, { cls: "stf q-sh", label: "تفاصيل الالتماس" });
   }
   function wirePetitions(el) {
+    const u0 = el.querySelector("[data-upg]"), p0 = u0 && (D.petitions || []).find(x => x.file_id === u0.dataset.upg); if (p0) fillUpTimes(el, (D.tasks.find(x => x.id === p0.task_id) || {}).due_at);
     const o = el.querySelector("#ptOld"); if (o) o.onclick = () => { ptShowOld = !ptShowOld; renderTasks(); };
     el.querySelectorAll("[data-pta]").forEach(b => b.onclick = () => { ptDec = { id: b.dataset.pta, accept: true }; renderTasks(); });
     el.querySelectorAll("[data-ptr]").forEach(b => b.onclick = () => { ptDec = { id: b.dataset.ptr, accept: false }; renderTasks(); const i = $("#ptWhy"); if (i) i.focus(); });
