@@ -121,7 +121,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     const list = el ? [el] : Array.from(D.querySelectorAll(".screen"));
     const dk = isDark();
     D.documentElement.classList.toggle("dk", dk);
-    if (motionOff()) D.documentElement.dataset.motion = "off";
+    if (motionOff()) D.documentElement.dataset.motion = "off"; else if (NU && st.get("cm_hd_motion") === "on") D.documentElement.dataset.motion = "on";
     /* حجم الخط يكبّر النص وحده عبر --fs، أما المسافات والأزرار والشريط السفلي فتبقى بمقاسها */
     const z = +(fs() * (NU ? HX.tx || 1 : 1)).toFixed(3); if (NU) D.documentElement.style.setProperty("--tx", z);
     list.forEach(s => { s.classList.toggle("dark", dk); s.dataset.pal = pal(); s.style.zoom = ""; if (z === 1) s.style.removeProperty("--fs"); else s.style.setProperty("--fs", String(z)); });
@@ -246,7 +246,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     if (t.closest("[data-close]")) { close(app); return; }
     const th = t.closest("[data-hd-theme]"); if (th) { setTheme(th.dataset.hdTheme); scr.querySelectorAll("[data-hd-theme]").forEach(b => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
     const pl = t.closest("[data-hd-pal]"); if (pl) { if (NU) HX.look({ accent: pl.dataset.hdPal }); else st.set("cm_hd_pal", pl.dataset.hdPal); look(); scr.querySelectorAll("[data-hd-pal]").forEach(b => { const on = b === pl; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const i = b.querySelector("i"); if (i) i.textContent = on ? "✓" : ""; }); return; }
-    const mo = t.closest("[data-hd-motion]"); if (mo) { const off = !motionOff(); st.set("cm_hd_motion", off ? "off" : ""); if (off) D.documentElement.dataset.motion = "off"; else delete D.documentElement.dataset.motion; mo.classList.toggle("on", !off); mo.setAttribute("aria-checked", !off); return; }
+    const mo = t.closest("[data-hd-motion]"); if (mo && NU) { const on = mo.getAttribute("aria-checked") !== "true"; st.set("cm_hd_motion", on ? "on" : "off"); D.documentElement.dataset.motion = on ? "on" : "off"; if (HX.motion) HX.motion(); mo.classList.toggle("on", on); mo.setAttribute("aria-checked", on); return; }
+    if (mo) { const off = !motionOff(); st.set("cm_hd_motion", off ? "off" : ""); if (off) D.documentElement.dataset.motion = "off"; else delete D.documentElement.dataset.motion; mo.classList.toggle("on", !off); mo.setAttribute("aria-checked", !off); return; }
     const fz = t.closest("[data-hd-fs]"); if (fz) { const i = Math.max(0, Math.min(FS.length - 1, FS.indexOf(fs()) + +fz.dataset.hdFs)); st.set("cm_hd_fs", String(FS[i])); look(); const s = fz.closest(".ap-row"); if (s) s.querySelector("small").textContent = Math.round(FS[i] * 100) + "%"; return; }
     const sg = t.closest(".seg button,.days button"); if (sg && !sg.hasAttribute("data-keep-seg")) { sg.parentElement.querySelectorAll(".on").forEach(x => x.classList.remove("on")); sg.classList.add("on"); }
     // نقرة على عنصر في قائمة الحساب تقفلها

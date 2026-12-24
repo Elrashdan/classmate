@@ -6,7 +6,12 @@
 (function () {
   const HX = window.HX; if (!HX || !HX.on) return;
   const D = document, R = D.documentElement, EASE = "cubic-bezier(.16,1,.3,1)", L2 = (ar, en) => R.lang === "en" ? en : ar;
-  const still = HX.still = () => R.dataset.motion === "off" || matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const still = HX.still = () => R.dataset.motion === "off" || R.dataset.motion !== "on" && matchMedia("(prefers-reduced-motion:reduce)").matches;
+  // من شغّل الحركة بنفسه من الإعدادات وجهازه يوقفها (توفير البطارية مثلًا): اختياره هو الذي يُنفَّذ
+  const swap = (rules, on) => { for (const r of rules) { if (r.media && /prefers-reduced-motion/.test(r._hm || r.media.mediaText)) { r._hm = r._hm || r.media.mediaText; r.media.mediaText = !on ? r._hm : /no-preference/.test(r._hm) ? "all" : "not all"; } else if (r.cssRules && r.cssRules.length && !r.selectorText) swap(r.cssRules, on); } };
+  HX.motion = () => { const on = R.dataset.motion === "on" && matchMedia("(prefers-reduced-motion:reduce)").matches; for (const s of D.styleSheets) try { swap(s.cssRules, on); } catch (e) {} };
+  if (R.dataset.motion === "on") HX.motion(); addEventListener("load", () => { if (R.dataset.motion === "on") HX.motion(); });
+  const buzz = n => { if (!still() && navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} };
   const TICK = '<svg class="hm-tick" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
   const raf = f => requestAnimationFrame(f);
   // ينتظر ما ترسمه الضغطة (قد يُعاد رسم الشاشة كلها)، ثم ينفّذ مرة واحدة
@@ -18,7 +23,7 @@
     if (!b || !b.isConnected) return Promise.resolve(); clearTimeout(b._hm); b.querySelectorAll(":scope>.hm-okl").forEach(x => x.remove());
     if (b.dataset.hm !== "done") b.style.setProperty("--hm-c", getComputedStyle(b).color);
     const s = D.createElement("span"); s.className = "hm-okl"; s.setAttribute("aria-hidden", "true"); s.innerHTML = TICK + (label ? "<span></span>" : ""); if (label) s.lastChild.textContent = label;
-    b.append(s); b.dataset.hm = "done"; if (label && s.scrollWidth > b.clientWidth) s.lastChild.remove();
+    b.append(s); b.dataset.hm = "done"; buzz(14); if (label && s.scrollWidth > b.clientWidth) s.lastChild.remove();
     return new Promise(r => { b._hm = setTimeout(() => { s.remove(); delete b.dataset.hm; b.style.removeProperty("--hm-c"); r(); }, ms || 1600); });
   };
   const fly = b => { if (still()) return; const s = D.createElement("span"); s.className = "hm-fly"; s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg viewBox="0 0 20 20"><path d="M17.5 2.5 9 11M17.5 2.5l-5 15-3.5-6.5L2.5 7.5l15-5Z"/></svg>'; if (getComputedStyle(b).position === "static") b.style.position = "relative"; b.append(s); setTimeout(() => s.remove(), 480); };
@@ -26,6 +31,15 @@
   D.addEventListener("click", e => { last = e.target.closest && e.target.closest("button,a"); const b = last && last.closest("[data-fly]"); if (!b || b.disabled) return; const id = b.id; after(() => { const x = b.isConnected ? b : id && D.getElementById(id); return x && (x.disabled || x.getAttribute("aria-busy") === "true") && x; }, fly, 250); }, true);
   // النسخ: أي زر نسخ يتحول إلى علامة بعد نجاح النسخ فعلًا
   try { const c = navigator.clipboard, w = c && c.writeText; if (w) c.writeText = t => { const b = last; return w.call(c, t).then(r => { if (b && b.isConnected && b.matches(".nu-b,.hxs-mi,.btn")) HX.done(b, L2("تم النسخ", "Copied")); return r; }); }; } catch (e) {}
+
+  /* اللمسة: دائرة تنتشر من مكان الإصبع في كل زر أو بطاقة تُضغط. إن تحوّلت اللمسة إلى تمرير تختفي. */
+  let wave = null; const calm = () => { if (!wave) return; const w = wave; wave = null; w.dataset.out = ""; setTimeout(() => w.remove(), 260); };
+  D.addEventListener("pointerdown", e => {
+    calm(); if (e.button !== 0 || still() || !e.target.closest) return; const b = e.target.closest("button,summary,a[role=button],.filepick"); if (!b || b.disabled || b.closest(".nu-sw,.hd-toastpop,.leaflet-container") || b.matches("[role=switch],[data-holding]")) return;
+    const r = b.getBoundingClientRect(); if (r.height < 34 || r.width < 34) return; const c = getComputedStyle(b); if (c.display === "inline") return; if (c.position === "static") b.style.position = "relative";
+    const x = e.clientX - r.left - b.clientLeft, y = e.clientY - r.top - b.clientTop, d = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)), w = wave = D.createElement("span"); w.className = "hm-wave"; w.setAttribute("aria-hidden", "true"); w.innerHTML = `<i style="width:${d}px;height:${d}px;left:${x - d / 2}px;top:${y - d / 2}px"></i>`; b.append(w); setTimeout(() => { if (wave === w) calm(); else w.remove(); }, 900);
+  }, true);
+  ["pointerup", "pointercancel"].forEach(k => D.addEventListener(k, () => { if (wave) setTimeout(calm, 90); }, true));
 
   /* الضغط المطوّل على ما لا رجعة فيه. لوحة المفاتيح وقارئ الشاشة يعملان بضغطة عادية، لأن سؤال التأكيد يسبقه. */
   let hold = null;
@@ -62,7 +76,7 @@
   }
   // المفتاح: ينزلق حتى لو أُعيد رسم الشاشة
   D.addEventListener("click", e => {
-    const s = e.target.closest && e.target.closest("[role=switch]"); if (!s || s.disabled || still()) return; const st = x => x.matches("input") ? x.checked : x.getAttribute("aria-checked") === "true", was = s.matches("input") ? !s.checked : st(s);
+    const s = e.target.closest && e.target.closest("[role=switch]"); if (!s || s.disabled || still()) return; const st = x => x.matches("input") ? x.checked : x.getAttribute("aria-checked") === "true", was = s.matches("input") ? !s.checked : st(s); buzz(8);
     const key = s.id ? "#" + CSS.escape(s.id) : [...s.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(""); if (!key) return;
     after(() => { if (s.isConnected) return null; const x = D.querySelector("[role=switch]" + key); return x && st(x) !== was && x; }, x => { const k = x.querySelector("i") || x, d = (st(x) ? -1 : 1) * 20 * (k.matches(".hxf-sw i") || getComputedStyle(x).direction !== "rtl" ? 1 : -1); try { k.animate([{ translate: d + "px" }, { translate: "0px" }], { duration: 260, easing: EASE, pseudoElement: "::after" }); } catch (z) {} }, 300);
   }, true);
