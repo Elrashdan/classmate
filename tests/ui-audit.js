@@ -81,6 +81,8 @@ const SCREENS = [
   ["l-tt", 2, "محاضر • الجدول", stf({ jump: "tt" })],
   ["l-warn", 2, "محاضر • الإنذارات", stf({ jump: "warnings" })],
   ["l-warn-stu", 2, "محاضر • نافذة إنذار طالب", stf({ jump: "warnings", go: p => press(p, ".hxs-w [data-p]") })],
+  ["l-warn-lv", 2, "محاضر • نافذة الطلبة حسب الحالة", stf({ jump: "warnings", go: p => press(p, '.hxs-kp[data-card="all"]') })],
+  ["l-warn-avg", 2, "محاضر • نافذة متوسط الحضور", stf({ jump: "warnings", go: p => press(p, '.hxs-kp[data-card="avg"]') })],
   ["l-report", 2, "محاضر • تقرير المادة", stf({ jump: "warnings", go: async p => { await press(p, "[data-report]"); const c = p.locator(`dialog[open] [data-cid="${CID}"]`); if (await c.count()) await c.first().click(); await p.waitForSelector("#reportPanel .hxs-rep"); } })],
   ["l-reqs", 2, "محاضر • الطلبات: تظلمات", stf({ jump: "requests" })],
   ["l-reqs-pt", 2, "محاضر • الطلبات: التماسات", stf({ jump: "requests", go: p => press(p, '.hxr [data-tab="pt"]') })],

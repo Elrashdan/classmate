@@ -183,6 +183,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     el.className = "hd-toastpop" + (o.bad ? " bad" : o.info ? " info" : " ok");
     el.setAttribute("role", o.bad ? "alert" : "status");
     el.style.setProperty("--ms", ms + "ms");
+    if (window.HX && HX.on) { const ic = D.createElement("span"); ic.className = "hd-toastpop-i"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = HX.icon(o.bad ? "error" : o.info ? "info" : "check"); el.append(ic); }
     const tx = D.createElement("span"); tx.className = "hd-toastpop-t"; tx.textContent = t;
     const x = D.createElement("button"); x.type = "button"; x.className = "hd-toastpop-x";
     x.setAttribute("aria-label", D.documentElement.lang === "en" ? "Dismiss" : "تجاهل"); x.textContent = "×";
