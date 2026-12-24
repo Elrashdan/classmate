@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b434">
-<link rel="stylesheet" href="hd-2.css?v=b434">
+<link rel="stylesheet" href="hd-2.css?v=b440">
 </head>
 <body class="hd">
 <div class="screen pgx" id="scr"><div class="app bare"><main class="main" id="hdMain"><div class="pg" id="app"></div></main></div></div>
@@ -39,6 +39,7 @@
   const header = () => `<header class="top pgx-top"><span class="pgx-logo">${window.HDS ? HDS.LOGO() : ""}</span><div class="ttl"><b>حاضرو</b><small>${esc((window.CLASSMATE || {}).UNIVERSITY_NAME || "")}</small></div></header>`;
   const gN = n => Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
   let D = null, busy = false, msg = null;
+  const dueT = d => esc(new Date(d).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }));
   const DL = t => t.present_day ? "يوم الطرح" : "يوم التسليم";
 
   function fail(t) { app.innerHTML = header() + `<section class="card panel pgx-gate">${window.HDS ? HDS.R("sorry", "rb") : ""}<h2>تعذّر فتح الرابط</h2><p class="muted">${esc(t)}</p></section>`; }
@@ -52,13 +53,13 @@
   function rowsOf() {
     const t = D.task;
     return HP.sortRows(D.rows.map(r => ({ code: r.code, name: r.name, grp: r.grp, s: r.sub && (r.sub.url || r.sub.submitted_at || r.sub.grade != null) ? r.sub : null, absent: !!r.absent, excused: !!r.excused,
-      refused: t.absent_rule === "refuse" && !!r.absent && !r.excused })), t.grp).map((x, i) => ({ ...x, n: i + 1 }));
+      refused: (r.rule || t.absent_rule) === "refuse" && !!r.absent && !r.excused })), t.grp).map((x, i) => ({ ...x, n: i + 1 }));
   }
   function render() {
     const t = D.task, rows = rowsOf(), sub = rows.filter(x => x.s && x.s.url), files = rows.filter(x => x.s && x.s.kind === "drive" && x.s.file_id);
     const stateOf = x => !x.s || !x.s.url ? (x.refused ? ["bad", "مرفوض: غائب " + DL(t)] : ["none", "لم يسلّم"]) : x.s.late || (x.absent && !x.excused) ? ["warn", "سُلِّم · متأخر" + (x.absent && !x.excused && !x.s.late ? " (غاب " + DL(t) + ")" : "")] : ["ok", "سُلِّم"];
     app.innerHTML = header() + `<section class="pgx-hero"><div><small>${esc(D.course) + (t.grp ? " · مجموعة " + esc(t.grp) : "")}</small><h2>${esc(t.title)}</h2><p>تنزيل ملفات الطلبة وكشف الدرجات</p></div>${HDS.R("tablet", "rb")}</section>` + `<section class="card panel">
-      <p class="small muted">${t.present_day ? "يوم طرح المشروع " + esc(new Date(t.present_day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })) + " · " : ""}آخر موعد لرفع الملفات ${esc(new Date(t.due_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }))} · الدرجة العظمى ${gN(t.max_grade)}</p>
+      <p class="small muted">${t.present_day ? "يوم طرح المشروع " + esc(new Date(t.present_day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })) + " · " : ""}${t.groups ? Object.keys(t.groups).sort().filter(g => t.groups[g].mode !== "manual").map(g => "آخر موعد لمجموعة " + esc(g) + " " + dueT(t.groups[g].due_at)).join(" · ") : "آخر موعد لرفع الملفات " + dueT(t.due_at)} · الدرجة العظمى ${gN(t.max_grade)}</p>
       <p class="pgx-cnt"><b>${sub.length}</b> سلّموا من <b>${rows.length}</b> طالبًا${files.length !== sub.length ? ` (${files.length} ملفًا على Drive، والباقي روابط)` : ""}.</p>
       <div class="msg"><b>طريقة التصحيح:</b> اضغط «تنزيل كل الملفات» فتنزل الملفات مرقّمة بأسماء الطلبة، ومعها ملف إكسل «000 - كشف الدرجات والفهرس». اكتب الدرجات في ورقة «كشف الرصد» (لا تغيّر عمود الكود)، ثم أرسل الملف للمعيد أو المحاضر، فيرفعه على حاضرو وتُرصد الدرجات.</div>
       ${msg ? `<div class="msg ${msg.k}">${esc(msg.t)}</div>` : ""}
