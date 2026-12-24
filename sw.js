@@ -3,7 +3,7 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const CACHE = "hadro-v269";
+const CACHE = "hadro-v270";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
 // القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
