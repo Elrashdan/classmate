@@ -1770,7 +1770,7 @@
   function nCtx() {
     return { sb, rpc, toast, anyCourse: () => courses.length > 0, canCreate, canNew: () => courses.some(canRun), courses: nMine, shown: nShown, scopeName: nScopeName, filter: nFilter,
       canGrade: cid => canRun(courses.find(x => x.id === cid)), waiting: k => feed && feed.mine ? feed.mine.filter(x => x.kind === k).map(x => ({ task_id: x.ref, n: x.n })) : [], changed: () => { D = null; boardAt = 0; tkCacheDrop(); loadFeed(); },
-      openTask: (cid, tid) => nTask(cid, tid), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
+      openTask: (cid, tid) => nTask(cid, tid), merge: (cid, tid) => nTask(cid, tid, t => mgOpen(t)), openGrader: (cid, tid, code) => nTask(cid, tid, t => openGrader(t, code).then(() => { if (grader && retV) grader.ret = true; })), openVoice: (cid, tid) => nTask(cid, tid, t => openVoice(t)),
       openSheet: cid => { const l = filtered().filter(x => !x.archived), m = l.filter(mineC), cs = cid ? [{ id: cid }] : m.length ? m : l; HXG.pickCourse(cs, c => { let q = nTask(c); nSheet(null, () => { const p = q || loadCourse(); q = null; return p; }, true); }); },
       openRequests: nReqs, api: nApi, canEdit: (cid, t) => !!t && canEditTask(courses.find(x => x.id === cid), t), edit: nForm };
   }
@@ -4214,6 +4214,8 @@
     return { code, name: e ? e.name : code, ga: totalOf(subOf(a, code)), gb: totalOf(subOf(b, code)), def: e && e.grp === b.grp ? b.id : a.id }; });
   function mgOpen(t) { const ps = mgPartners(course(), t), n = CM.projNo(t.title), hit = n && ps.find(x => CM.projNo(x.title) === n);
     if (Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم ادمج التكليفين.");
+    if (NU) return HXT.merge(t, { partners: ps, to: hit ? hit.id : "", title: mgName(t.title), block: (a, b) => { const k = mgBlock(a, b); return k && errText({ message: k }); }, both: mgBoth, info: mgInfo, num: gN, run: (b, title, pick) => rpc("merge_tasks", { p_a: t.id, p_b: b.id, p_title: title, p_pick: pick }),
+      done: async (r, title) => { tkSel = r && r.id || t.id; tkForm = null; tkEdits = {}; boardAt = 0; tkCacheDrop(); HXT.stale(); try { await loadCourse(); navMark(); say("tasks", "دُمج التكليفان في «" + title + "»."); } catch (e) { showErr(e); } } });
     tkMg = { a: t.id, b: hit ? hit.id : "", title: mgName(t.title), pick: {}, busy: false, err: "" }; renderTasks(); }
   function mgInfo(a, b, both) {
     const man = isManual(a) && isManual(b), k = isManual(a) && !isManual(b) ? b : a, g = k === a ? b : a, same = isManual(a) === isManual(b);

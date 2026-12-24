@@ -4370,6 +4370,8 @@ window.HADRO_EN = {
   "دمج مع تكليف مجموعة أخرى": "Merge with another group's assignment",
   "دمج تكليف مجموعتين": "Merge two groups' assignments",
   "ادمجه مع": "Merge it with",
+  "دمج مع مجموعة أخرى": "Merge with another group",
+  "تكليف مجموعة": "Assignment of group",
   "اختر التكليف": "Choose the assignment",
   "اسم التكليف الجديد": "New assignment name",
   "بعد الدمج": "After merging",

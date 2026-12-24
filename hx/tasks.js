@@ -86,8 +86,10 @@
   // أزرار التكليف: عمل أول واحد (لايم)، وثانٍ بجانبه، والباقي مجموع في ⋮ تحت عناوينه. o: {can, own}
   const deeds = (r, { can, own }) => { const g = can && r.mode === "submit" && r.submitted && ["data-grade", "assignment", "صحّح التسليمات"], v = can && ["data-voice", "mic", "رصد بالصوت"], a = own && r.state !== "published" && ["data-rel", "campaign", "أعلن الدرجات"];
     return (r.state === "ready" ? [a, v, g] : [g, v, a]).filter(Boolean); };
+  // تكليف لمجموعة، وفي مادته تكليف آخر لمجموعة أخرى يملك تعديله
+  const mates = r => !!(C.merge && r.grp && S.data.tasks.some(t => String(t.course_id) === String(r.cid) && t.grp && t.grp !== r.grp && C.canEdit(r.cid, t)));
   const menu = (r, own, rest) => { const q = r.appeals + r.petitions, G = "الدرجات والتصحيح", l = [...rest.map(([a, i, t]) => ({ g: G, a, i, t })), ...(q ? [{ g: G, a: "data-treq", i: "gavel", t: L2("طلبات الطلبة", "Student requests") + ` (${q})` }] : []), ...(own && r.state === "published" ? [{ g: G, a: 'data-m="hide"', i: "visibility_off", t: "إخفاء الدرجات" }] : []),
-      { g: "التكليف", a: "data-open-tk", i: "open_in_new", t: "كل التفاصيل" }, ...(own ? [{ g: "التكليف", a: 'data-m="edit"', i: "edit", t: "تعديل" }, ...(r.mode === "submit" ? [{ g: "التكليف", a: 'data-m="time"', i: "more_time", t: "تمديد الموعد +48 ساعة" }] : []), { g: "", a: 'data-m="del"', i: "delete", t: "حذف التكليف" }] : [])];
+      { g: "التكليف", a: "data-open-tk", i: "open_in_new", t: "كل التفاصيل" }, ...(own ? [{ g: "التكليف", a: 'data-m="edit"', i: "edit", t: "تعديل" }, ...(r.mode === "submit" ? [{ g: "التكليف", a: 'data-m="time"', i: "more_time", t: "تمديد الموعد +48 ساعة" }] : []), ...(mates(r) ? [{ g: "التكليف", a: 'data-m="merge"', i: "groups", t: "دمج مع مجموعة أخرى" }] : []), { g: "", a: 'data-m="del"', i: "delete", t: "حذف التكليف" }] : [])];
     return `<details class="hxt-mn"><summary aria-label="خيارات التكليف">${HX.icon("more_vert")}</summary><div role="menu">${HX.groups(l, x => `<button type="button" role="menuitem" ${x.a}>${HX.icon(x.i)}<span>${x.t}</span></button>`)}</div></details>`; };
   function pane(r) {
     if (!r) return `<section class="hxt-pane"></section>`;
@@ -139,11 +141,39 @@
     HX.dialog({ title: "تمديد الموعد 48 ساعة", body: `<div class="hxf-sum"><div><span>الموعد الحالي</span><b>${t.due_at ? f(t.due_at) : "بلا موعد"}</b></div><div><span>الموعد الجديد</span><b>${f(u)}</b></div></div>`, actions: [{ t: "تمديد الموعد", primary: 1, run: () => o.api.extend(t, u.toISOString()).then(() => { t.due_at = u.toISOString(); }), done: () => o.done(t) }, { t: "رجوع" }] }); };
   HXT.remove = (t, o) => HX.dialog({ title: "حذف التكليف؟", body: o.work ? `<p>${L2("سيُحذف معه ", "This also deletes ")}<b>${L2(o.work === 1 ? "عمل طالب واحد" : o.work === 2 ? "عمل طالبين" : "أعمال " + CM.n(o.work, CM.W.student), "the work of " + CM.n(o.work, CM.W.student))}</b>${L2("، ولا يمكن التراجع.", ". It cannot be undone.")}</p><label><span>اكتب اسم التكليف للتأكيد: <b data-keep dir="auto">${esc(t.title)}</b></span><input type="text" autocomplete="off" data-no-i18n></label>` : `<p><b data-keep dir="auto">${esc(t.title)}</b></p><p>لا تسليمات فيه ولا درجات. لا يمكن التراجع عن الحذف.</p>`,
     actions: [{ t: "حذف التكليف", danger: 1, hold: 1, run: el => { const i = el.querySelector("input"), v = i ? i.value : ""; if (i && v.trim() !== t.title.trim()) { i.focus(); throw { message: "اكتب اسم التكليف كما هو لتأكيد الحذف." }; } return o.api.remove(t, v.trim()); }, done: () => o.done(t, true) }, { t: "رجوع" }] });
+  /* دمج تكليف مجموعتين. o: {partners, to, title, block(a, b): سبب المنع، both(a, b): من له درجة في الاثنين، info(a, b): ما سيحدث، num، run(b, title, pick)، done(r, title)} */
+  HXT.merge = (a, o) => {
+    const box = document.createElement("form"), f = { b: o.to, title: o.title, pick: {}, busy: false, err: "" }, nm = t => `${esc(t.title)} (${esc(t.grp)})`; box.className = "hxt-mg"; box.noValidate = true;
+    const at = () => o.partners.find(x => x.id === f.b);
+    const draw = () => {
+      const b = at(), bad = b ? o.block(a, b) : "", both = b && !bad ? o.both(a, b) : [], ask = both.filter(x => x.ga !== x.gb);
+      CM.html(box, `<div class="hxt-mg1"><span>تكليف مجموعة <bdi data-keep>${esc(a.grp)}</bdi></span><b data-keep dir="auto">${esc(a.title)}</b></div>
+        <label><span>ادمجه مع</span><select data-mb data-native><option value="">اختر التكليف</option>${o.partners.map(x => `<option value="${esc(x.id)}" data-keep ${x.id === f.b ? "selected" : ""}>${nm(x)}</option>`).join("")}</select></label>
+        ${bad ? `<p class="hxt-rw" role="alert">${esc(bad)}</p>` : ""}
+        ${b && !bad ? `<label><span>اسم التكليف الجديد</span><input type="text" data-mt maxlength="200" autocomplete="off" data-no-i18n value="${esc(f.title)}"></label>
+        <section><h3>بعد الدمج</h3><ul>${o.info(a, b, both)}</ul></section>
+        ${ask.length ? `<section><h3>طلبة لهم درجة في التكليفين: ${ask.length}</h3><p>اختر الدرجة التي تُعتمد لكل طالب. المحدد الآن هو درجة مجموعته الحالية.</p>${ask.map(x => `<div class="hxt-mgs"><b data-keep dir="auto">${esc(x.name)}</b><div role="group" aria-label="${esc(x.name)}">${[[a, x.ga], [b, x.gb]].map(([t, v]) => `<button type="button" data-mp="${esc(x.code)}|${esc(t.id)}" aria-pressed="${(f.pick[x.code] || x.def) === t.id}"><span>مجموعة ${esc(t.grp)}</span><b class="num">${o.num(v)}</b></button>`).join("")}</div></div>`).join("")}</section>` : ""}
+        <p class="hxt-mgn">لا يمكن فصل التكليفين من التطبيق بعد الدمج.</p>` : ""}
+        <p class="nu-err" role="alert" ${f.err ? "" : "hidden"}>${esc(f.err)}</p>
+        <button type="submit" class="nu-b pri" ${!b || bad || f.busy ? "disabled" : ""} ${f.busy ? 'aria-busy="true"' : ""}>${f.busy ? "جارٍ الدمج…" : "ادمج التكليفين"}</button>`);
+    };
+    draw(); const dl = HX.dialog({ title: "دمج تكليف مجموعتين", body: box });
+    box.addEventListener("change", e => { if (!e.target.matches("[data-mb]")) return; f.b = e.target.value; f.pick = {}; f.err = ""; draw(); });
+    box.addEventListener("input", e => { if (e.target.matches("[data-mt]")) { f.title = e.target.value; if (f.err) { f.err = ""; const p = box.querySelector(".nu-err"); p.textContent = ""; p.hidden = true; } } });
+    box.addEventListener("click", e => { const x = e.target.closest("[data-mp]"); if (!x || f.busy) return; const [code, id] = x.dataset.mp.split("|"); f.pick[code] = id; draw(); });
+    box.addEventListener("submit", async e => {
+      e.preventDefault(); const b = at(); if (!b || f.busy || o.block(a, b)) return;
+      const title = f.title.trim(), pick = {}; if (!title) { f.err = "اكتب اسم التكليف الجديد."; draw(); return void box.querySelector("[data-mt]").focus(); }
+      o.both(a, b).forEach(x => { pick[x.code] = f.pick[x.code] || x.def; }); f.busy = true; f.err = ""; draw(); let r;
+      try { r = await o.run(b, title, pick); } catch (x) { f.busy = false; f.err = HX.errText(x); draw(); return void box.querySelector(".nu-err").scrollIntoView({ block: "center" }); }
+      await dl.close(); o.done(r, title);
+    });
+  };
   // المهمة من قائمة هذه الشاشة: الأعداد من البيانات المحمّلة، ثم تُحدَّث القائمة
   function act(k, r) {
     const t = S.data.tasks.find(x => x.id === r.id), all = S.data.subs.filter(s => s.task_id === r.id), o = { api: C.api, n: r.n, none: Math.max(0, r.n - all.filter(s => s.grade != null).length), work: all.filter(s => s.submitted_at || s.grade != null).length, appeals: C.canGrade(r.cid),
       done: (x, gone) => { if (gone) { S.data.tasks = S.data.tasks.filter(y => y !== t); S.sel = null; } C.changed(r.cid); C.toast(gone ? L2("حُذف التكليف.", "Assignment deleted.") : k === "release" ? "أُعلنت الدرجات، ويراها كل طالب في صفحته." : k === "hide" ? "أُخفيت الدرجات عن الطلبة." : "مُدّد الموعد 48 ساعة."); HXT.draw(); } };
-    if (k === "edit") return C.edit(t); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
+    if (k === "edit") return C.edit(t); if (k === "merge") return C.merge(r.cid, r.id); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
   }
 
   // تكليفات مادة واحدة داخل صفحتها: الصفوف نفسها، من بيانات المادة المفتوحة. الضغط يفتح صفحة التكليف (data-tk)
