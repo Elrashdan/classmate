@@ -49,7 +49,6 @@ Branch `claude/project-thread-0iv54z`, started from `claude/project-thread-dluql
 ## Left from batch 2
 - Remaining lines printed by the script were looked at: line boxes that touch without the words touching, and very long course names on 2 or 3 lines (shown in full on purpose).
 - 768: "تصدير/عرض الكل" links beside very long titles can take two lines.
-- `l-proj` could not be opened by the script once at 1440x900; not looked at there.
 - Report alert card after sending: the code reloads the course and redraws; not tried in a browser. The trial copy's demo data may not record the notice: check at Finish.
 
 - Tests run for this batch: 17 hx files (388 tests). 5 failed at first; 2 were a real sideways scroll on the grading page (fixed), 3 expected no select on the tasks page (test updated for the sort and group lists). All pass now.
