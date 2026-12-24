@@ -97,3 +97,22 @@ test("small laptop: the round button never sits on the save bar", async () => {
   const s = await list({ width: 1280, height: 800 });
   try { await s.page.locator(".hxt-row", { hasText: "بحث الخامات" }).click(); await s.page.locator('.hxt-g[data-code="122400100"]').fill("12"); assert.equal(await s.page.locator(".hxt-save [role=status]").innerText(), "تغيير واحد لم يُحفظ"); await s.page.locator(".hxt-save [data-save]").click({ timeout: 3000 }); await s.page.waitForFunction(() => !document.querySelector(".hxt-save")); } finally { await s.close(); }
 });
+test("someone moved to another group after being marked is one of the sheet's people, so it never reads 7 of 6", () => {
+  const en = [["1", "أ"], ["2", "أ"], ["3", "ب"], ["4", "ب"]].map(([c, grp]) => ({ course_id: "c", student_code: c, grp })), g = c => S("a", c, 9, { submitted_at: null }), b = l => HXT.build([T("a", { mode: "manual", grp: "أ" })], l, [], [], NOW, en)[0];
+  assert.deepEqual((({ n, graded, state }) => [n, graded, state])(b([g("1"), g("2"), g("3")])), [3, 3, "ready"]);
+  assert.deepEqual((({ n, graded, left, state }) => [n, graded, left, state])(b([g("1"), g("3")])), [3, 2, 1, "grade"]);   // one of the group is still without a mark
+});
+// The bottom-bar list and the list inside a course are the same screen: same parts, order, words and icons.
+for (const [size, viewport] of Object.entries({ phone: { width: 411, height: 860 }, small: { width: 320, height: 640 }, tablet: { width: 700, height: 1000 }, pc: { width: 1169, height: 760 }, wide: { width: 1440, height: 900 } })) test(`${size}: assignments look the same from the bottom bar and inside a course`, async () => {
+  const s = await open(env, "staff.html?ui=new", { viewport, requests: true, init: () => localStorage.setItem("cm_course", "11111111-1111-4111-8111-111111111111") });
+  try {
+    const p = s.page; await staffReady(p); if (viewport.width < 800) await p.addStyleTag({ content: "html{-webkit-text-size-adjust:130%;text-size-adjust:130%}" });
+    const look = root => p.evaluate(root => { const e = document.querySelector(root), b = [...e.querySelectorAll(".hxt-go button")], key = x => x.querySelector("path").getAttribute("d").slice(0, 40) + x.className.replace(/\s+/g, " "), t = x => Math.round(x.getBoundingClientRect().top);
+      return { order: [...e.querySelectorAll(".hxt-tabs,.hxt-go,.hxt-ars,.hxt-smart,.hxt-list")].map(x => x.classList[0]), tops: [...e.querySelectorAll(".hxt-tabs,.hxt-go,.hxt-ars,.hxt-smart,.hxt-list")].every((x, i, l) => !i || t(x) >= t(l[i - 1]) - 30), paint: b.filter(x => x.id !== "tkTools").map(x => { const c = getComputedStyle(x); return [c.backgroundColor, c.borderRadius, c.color, Math.round(x.offsetHeight)].join(); }), btns: b.filter(x => x.id !== "tkTools").map(key), words: b.filter(x => x.id !== "tkTools").map(x => x.innerText.replace(/\(\d+\)/, "").trim()), tabs: [...e.querySelectorAll(".hxt-tabs button")].map(x => x.innerText.replace(/\d+/, "").trim()),
+        spill: b.filter(x => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().left < -1 || x.getBoundingClientRect().right > innerWidth + 1).map(x => x.innerText), wide: document.documentElement.scrollWidth - innerWidth }; }, root);
+    await p.evaluate(() => { const b = document.createElement("a"); b.dataset.sgo = "tasks"; document.querySelector(".app").append(b); b.click(); b.remove(); }); await p.waitForSelector("#hxt .hxt-row"); await p.waitForTimeout(700); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/all-${size}.png` }); const a = await look("#hxt");
+    await p.evaluate(() => { const st = { v: "course", t: "tasks" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); }); await p.waitForSelector(".pg:not([data-kept]) #hxcT .hxt-row"); await p.waitForTimeout(900); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/crs-${size}.png` }); const c = await look(".pg:not([data-kept]) #hxcT");
+    assert.deepEqual(c, a); assert.deepEqual(a.spill, []); assert.equal(a.tops, true); assert.equal(await p.locator(".pg:not([data-kept]) #tkTools").count(), 1); assert.match(await p.locator(".pg:not([data-kept]) #hxcT .hxt-smart").innerText(), /مجموع الدرجات/);
+    await p.locator(".pg:not([data-kept]) #hxcT [data-ctreqs]").click(); await p.waitForSelector(".hxr-card"); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});

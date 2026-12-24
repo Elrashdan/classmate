@@ -4,14 +4,15 @@
   const HXT = {}, ORDER = { grade: 0, ready: 1, collecting: 2, published: 3 };
   const num = x => { let n = 0; (x || []).forEach(a => { n += a.n == null ? 1 : Number(a.n) || 0; }); return n; };
   const full = (t, s) => s.grade != null && !(t.parts && t.parts.length && (!s.parts || t.parts.some((p, i) => s.parts[i] == null)));
-  const listed = (t, en) => en.filter(e => e.course_id === t.course_id && (!t.grp || e.grp === t.grp));
   // تكليف دُمج من مجموعتين: موعد كل مجموعة إن اختلفا. الرصد اليدوي بلا يوم استلام محدد بلا موعد (يوم الاستلام يُحفظ 23:59)
   const dates = t => { const G = t.terms && t.terms.groups; if (!G) return null; const l = Object.keys(G).sort((a, b) => a.localeCompare(b, "ar")).map(g => { const d = new Date(G[g].due_at); return { g, due: G[g].mode === "manual" && !(d.getHours() === 23 && d.getMinutes() === 59) ? null : G[g].due_at }; });
     return new Set(l.map(x => Date.parse(x.due) || 0)).size > 1 ? l : null; };
   HXT.build = (tasks, subs, appeals, petitions, now, enroll) => {
     const by = {}; subs.forEach(s => (by[s.task_id] = by[s.task_id] || []).push(s));
     return tasks.map(t => {
-      const man = t.mode !== "submit", people = listed(t, enroll || []), all = (by[t.id] || []).filter(s => !s.rejected_at), work = man ? all.filter(s => s.grade != null) : all.filter(s => s.submitted_at || s.grade != null);
+      // كشف التكليف كما في صفحته: طلبة مجموعته، ومن له عمل فيه ثم نُقل إلى مجموعة أخرى. دون هذا يظهر «7 من 6»
+      const man = t.mode !== "submit", all0 = by[t.id] || [], done = new Set(all0.filter(s => s.submitted_at || s.grade != null).map(s => s.student_code)), people = (enroll || []).filter(e => e.course_id === t.course_id && (!t.grp || e.grp === t.grp || done.has(e.student_code))), inn = new Set(people.map(e => e.student_code));
+      const all = all0.filter(s => !s.rejected_at && (!man || !inn.size || inn.has(s.student_code))), work = man ? all.filter(s => s.grade != null) : all.filter(s => s.submitted_at || s.grade != null);
       const graded = all.filter(s => full(t, s)).length, need = man ? Math.max(people.length, work.length) : work.length, left = Math.max(0, need - graded), G = dates(t), ds = G && G.map(x => Date.parse(x.due)).filter(x => x).sort((a, b) => a - b), last = G && ds.length ? ds[ds.length - 1] : Date.parse(t.due_at), near = G && ds.length ? ds.find(x => x > now) || last : 0, past = !t.due_at || last <= now;
       const state = t.released ? "published" : graded && !left ? "ready" : man ? (past || work.length ? "grade" : "collecting") : left ? "grade" : "collecting";
       return { id: t.id, cid: t.course_id, title: t.title, max: Number(t.max_grade), due: near ? new Date(near).toISOString() : t.due_at, ...(G ? { dates: G, dueGrp: G.filter(x => Date.parse(x.due) === near).map(x => x.g) } : {}), mode: t.mode, parts: t.parts, grp: t.grp, state, n: people.length, submitted: man ? null : all.filter(s => s.submitted_at).length, graded, left,
@@ -188,9 +189,19 @@
     if (k === "edit") return C.edit(t); if (k === "merge") return C.merge(r.cid, r.id); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
   }
 
-  // تكليفات مادة واحدة داخل صفحتها: الصفوف نفسها، من بيانات المادة المفتوحة. الضغط يفتح صفحة التكليف (data-tk)
-  HXT.inCourse = (raw, tab, can, g) => { if (!groupsOf(raw).includes(g)) g = "all"; const all = HXT.ofGroup(raw, g), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = HXT.order(all, by()).filter(r => tab === "all" || r.state === tab);
-    return `<div class="hxt-in" id="hxcT">${arrange(raw, g)}${raw.length ? `<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-ctb="${k}" aria-pressed="${tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>` : ""}<div class="hxt-list">${show.map(r => row(r, true)).join("") || HX.empty(raw.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: can ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: can ? { t: "تكليف جديد", attr: "data-ctnew" } : null })}</div></div>`; };
+  // رأس القائمة واحد في «التكليفات» وداخل المادة: الحالات، ثم الأزرار بترتيبها وأيقوناتها. الفرق في الخصائص، وفي «الكشوف والأدوات» التي تخص مادة واحدة
+  const tabsRow = (a, on, n) => `<div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" ${a}="${k}" aria-pressed="${on === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>`;
+  const goBtn = (a, ic, t, c) => `<button type="button" class="nu-b${c ? " " + c : ""}" ${a}>${HX.icon(ic)}<span>${t}</span></button>`;
+  const goRow = o => `<div class="hxt-go">${o.sheet ? goBtn(o.sheet, "table_view", "كشف الدرجات", "hxt-gs") : ""}${o.reqs ? goBtn(o.reqs, "gavel", L2("الطلبات", "Requests") + (o.n ? ` (${o.n})` : "")) : ""}${o.tools || ""}${o.fresh ? goBtn(o.fresh, "add", "تكليف جديد", "pri hxt-new") : ""}</div>`;
+  const smart = (n, more) => `<p class="hxt-smart">${by() === "work" ? "<b>الأولى بالعمل أولًا</b>" : ""}<small>${n("grade")} للتصحيح • ${n("ready")} للإعلان</small>${more || ""}</p>`;
+  const asks = l => l.reduce((a, r) => a + r.appeals + r.petitions, 0);
+
+  // تكليفات مادة واحدة داخل صفحتها: الرأس والصفوف نفسها، من بيانات المادة المفتوحة. الضغط يفتح صفحة التكليف (data-tk)
+  HXT.inCourse = (raw, tab, can, g, busy) => { if (!groupsOf(raw).includes(g)) g = "all"; const all = HXT.ofGroup(raw, g), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = HXT.order(all, by()).filter(r => tab === "all" || r.state === tab), has = raw.length > 0;
+    const tools = has || can ? goBtn(`id="tkTools" ${busy ? 'disabled aria-busy="true"' : ""}`, has ? "download" : "upload_file", busy ? "جارٍ الفحص…" : has ? "الكشوف والأدوات" : "استيراد", "hxt-tl") : "";
+    return `<div class="hxt-in" id="hxcT"><div class="hxt-top">${has ? tabsRow("data-ctb", tab, n) : ""}${goRow(has ? { sheet: 'id="tkGs"', reqs: "data-ctreqs", n: asks(raw), tools, fresh: can && "data-ctnew" } : { tools })}</div>
+      ${arrange(raw, g)}${has ? smart(n, `<small>${L2("مجموع الدرجات", "Total marks")} <bdi class="num">${Math.round(all.reduce((a, r) => a + r.max, 0) * 100) / 100}</bdi></small>`) : ""}
+      <div class="hxt-list">${show.map(r => row(r, true)).join("") || HX.empty(has ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: can ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: can ? { t: "تكليف جديد", attr: "data-ctnew" } : null })}</div></div>`; };
 
   HXT.changes = n => n === 1 ? "تغيير واحد لم يُحفظ" : n === 2 ? "تغييران لم يُحفظا" : n + (n < 11 ? " تغييرات لم تُحفظ" : " تغييرًا لم يُحفظ");
   HXT.html = () => `<div class="hxt" id="hxt"></div>`;
@@ -204,12 +215,11 @@
     else if (S.err) CM.html(el, HX.failed({ title: "تعذّر تحميل التكليفات", sub: S.err, a: "data-reload" }));
     else if (!S.data) CM.html(el, HX.loading("جارٍ تحميل التكليفات", "list"));
     else {
-      const all = rows(), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = all.filter(r => S.tab === "all" || r.state === S.tab), ap = num([{ n: all.reduce((a, r) => a + r.appeals + r.petitions, 0) }]);
+      const all = rows(), n = k => k === "all" ? all.length : all.filter(r => r.state === k).length, show = all.filter(r => S.tab === "all" || r.state === S.tab);
       if (wide() && !HXT.dirty() && !show.some(r => r.id === S.sel)) { S.sel = (show[0] || {}).id || null; S.f = "all"; }
       was = wide(); const cur = was || HXT.dirty() ? all.find(r => r.id === S.sel) : null;
-      CM.html(el, `<div class="hxt-top"><div class="hxt-tabs" role="group" aria-label="حالة التكليف">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t} <i>${n(k)}</i></button>`).join("")}</div>
-        <div class="hxt-go"><button type="button" class="nu-b hxt-gs" data-gsheet>${HX.icon("table_view")}<span>كشف الدرجات</span></button><button type="button" class="nu-b" data-reqs>${HX.icon("gavel")}<span>${L2("الطلبات", "Requests")}${ap ? ` (${ap})` : ""}</span></button>${C.canNew() ? `<button type="button" class="nu-b pri hxt-new" data-sgo="new">${HX.icon("add")}<span>تكليف جديد</span></button>` : ""}</div></div>
-        <div class="hxt-side">${arrange(scoped(), S.grp)}<p class="hxt-smart">${by() === "work" ? "<b>الأولى بالعمل أولًا</b>" : ""}<small>${n("grade")} للتصحيح • ${n("ready")} للإعلان</small></p>
+      CM.html(el, `<div class="hxt-top">${tabsRow("data-tab", S.tab, n)}${goRow({ sheet: "data-gsheet", reqs: "data-reqs", n: asks(all), fresh: C.canNew() && 'data-sgo="new"' })}</div>
+        <div class="hxt-side">${arrange(scoped(), S.grp)}${smart(n)}
         <div class="hxt-list">${show.map(r => row(r)).join("") || HX.empty(all.length ? { title: "لا تكليفات في هذه الحالة" } : { title: "لا تكليفات بعد", sub: C.canNew() ? "أنشئ تكليفًا يسلّمه الطلبة أو كشف رصد يدوي." : "", action: C.canNew() ? { t: "تكليف جديد", attr: 'data-sgo="new"' } : null })}</div></div>${wide() && cur ? pane(cur) : ""}`);
       el.classList.toggle("two", !!(wide() && cur)); if (cur) detail(cur);
       const l = el.querySelector(".hxt-list"), t2 = el.querySelector(".hxt-tb"); if (l) l.scrollTop = y; if (t2) t2.scrollTop = ty;
