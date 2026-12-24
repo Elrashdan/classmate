@@ -142,6 +142,8 @@
     } while (page && out.length < 500);
     return out.filter(f => f.md5Checksum && f.name.startsWith(code + " - ") && !/ - (تظلم|شهادة طبية) - /.test(f.name));
   };
+  // الحساب الذي نبحث فيه الآن، ليعرف الطالب هل اختار الحساب الذي رفع منه
+  HD.account = async () => { try { return (await g(API.replace(/\/files$/, "") + "/about?fields=user(emailAddress)")).user.emailAddress || ""; } catch (e) { return ""; } };
   // الوقت بالضبط حتى الثانية، بتوقيت القاهرة مهما كان ضبط الجهاز
   HD.at = d => new Date(d).toLocaleString(window.CM.LOC, { timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", second: "2-digit" });
   HD.shareAnyone = id => g(API + "/files/" + id + "/permissions?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone" }) });

@@ -34,7 +34,7 @@ async function student(o = {}) {
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on("pageerror", e => errors.push(e.message));
   const load = async () => {
     await page.goto(env.srv.url + "/index.html", { waitUntil: "load" });
-    await page.evaluate(files => { window.TR = []; HD.authorize = async () => "tok"; HD.hasToken = () => true; HD.folders = async () => "dir"; HD.shareAnyone = async id => { TR.push("share " + id); }; HD.trash = async id => { TR.push("trash " + id); }; HD.meta = async () => ({}); HD.findUploads = async () => files; HD.upload = async (f, p, name) => ({ ...files[0], name }); }, o.drive || []);
+    await page.evaluate(files => { window.TR = []; HD.authorize = async () => "tok"; HD.hasToken = () => true; HD.folders = async () => "dir"; HD.shareAnyone = async id => { TR.push("share " + id); }; HD.trash = async id => { TR.push("trash " + id); }; HD.meta = async () => ({}); HD.account = async () => "student@example.com"; HD.findUploads = async () => files; HD.upload = async (f, p, name) => ({ ...files[0], name }); }, o.drive || []);
     await page.waitForFunction(() => performance.now() > 500);
   };
   const task = async () => { if (new Date(st.due) < Date.now() && !st.ext) await page.locator('[data-tkf="missed"]').first().evaluate(b => b.click()); await page.locator('[data-task="t1"]').first().evaluate(b => b.click()); await page.waitForSelector("#tkTitle"); await page.waitForTimeout(200); };
@@ -59,6 +59,11 @@ test("before the deadline: an earlier upload is found and recorded with its Driv
 test("a renamed assignment: the student picks from the unrecorded files", async () => {
   const s = await student({ drive: [file("الاسم القديم")] });
   try { await s.task(); await click(s.page, "#rcvFind"); await s.page.waitForSelector("[data-rcv]"); assert.match(await s.page.locator(".rcv").innerText(), /اختر الملف/); } finally { await s.close(); }
+});
+
+test("nothing found: says which Google account was searched", async () => {
+  const s = await student({ due: -48 * H, drive: [] });
+  try { await s.task(); await click(s.page, "#rcvFind"); await s.page.waitForSelector("#rcvAcct"); assert.match(await s.page.locator(".rcv").innerText(), /student@example\.com/); assert.deepEqual(s.errors, []); if (process.env.SHOTS) await s.page.locator(".rcv").screenshot({ path: process.env.SHOTS + "/none.png" }); } finally { await s.close(); }
 });
 
 test("after the deadline: the file goes to the lecturer, and is recorded by itself once accepted", async () => {
