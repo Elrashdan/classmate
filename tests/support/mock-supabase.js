@@ -28,7 +28,7 @@ function fixtures() {
     staff: [{ email: ME, name: "د. أحمد راشد", role: "lecturer", status: "active", created_at: iso(-90 * 864e5) }, { email: "admin@hadro.test", name: "مسؤول القسم", role: "admin", status: "active", created_at: iso(-90 * 864e5) }],
     settings: [{ id: 1, domain: "hadro.test" }],
     courses: [{ id: CID, name: "تصميمات العمارة الداخلية 5", owner_email: ME, archived: false, created_at: iso(-60 * 864e5), academic_year: null, term: null, level: 3, track: "عمارة داخلية", dept: "الديكور", program: "عام", bylaw_code: "", cw_max: 40, exam_max: 60, credits: 3, auto_created: false, prof_name: "", owner_auto: false, no_owner: false, midterm_pct: 20 }],
-    course_tas: [], enrollments: enroll, sessions, attendance, attempts: [], audit: [], tasks, submissions, task_excuses: [], task_extensions: [], warning_notices: [], warning_announced: [], submission_log: []
+    course_tas: [], enrollments: enroll, sessions, attendance, attempts: [], audit: [], tasks, submissions, task_excuses: [], task_extensions: [], warning_notices: [], warning_announced: [], submission_log: [], appeals: []
   };
 }
 
@@ -85,6 +85,12 @@ function rpcResult(db, name, args, calls) {
     case "course_petitions": return (db.petitions || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
     case "appeal_decide": case "petition_decide": {
       const l = name === "appeal_decide" ? db.appeals : db.petitions, x = l.find(y => y.id === (args.aid || args.pid)); if (calls.decided) { x.status = "accepted"; return { __error: "appeal_decided" }; }
+      // Same outcome as the database function (its own rules are tested in tests/sql/appeal-parts.sql).
+      if (name === "appeal_decide" && args.p_accept) {
+        const t = db.tasks.find(y => y.id === x.task_id), s = db.submissions.find(y => y.task_id === x.task_id && y.student_code === x.student_code), cut = !!(t && t.parts && t.parts.length);
+        if (cut && !args.p_parts) return { __error: "appeal_parts" };
+        if (s) { s.parts = cut ? args.p_parts : null; s.grade = cut ? args.p_parts.reduce((n, v) => n + (v || 0), 0) : args.p_grade; }
+      }
       Object.assign(x, { status: args.p_accept ? "accepted" : "rejected", reply: args.p_reply, new_grade: args.p_grade, until: args.p_until, decided_by: "د. أحمد راشد", decided_at: new Date().toISOString() }); return null;
     }
     case "set_task_released": { const t = db.tasks.find(x => x.id === args.tid); t.released = args.p_released; return null; }

@@ -62,10 +62,15 @@
   }
 
   /* ---------- القرار: القطعة نفسها في النافذة الصغيرة وبجانب المرفق ---------- */
-  const fresh = r => ({ grade: base(r) == null ? "" : g2(base(r)), reply: "", days: 2, date: null, was: base(r) == null ? "" : g2(base(r)) });
+  // تكليف مقسّم: القرار يعدّل درجات المشاريع الفرعية نفسها، والمجموع يُحسب منها ولا يُكتب
+  const sumP = l => { const n = l.map(num).filter(isFinite); return n.length ? g2(n.reduce((a, b) => a + b, 0)) : ""; };
+  const badP = (v, m) => !!String(v).trim() && !(num(v) >= 0 && num(v) <= Number(m));
+  const typed = g => g.parts ? g.parts.map(v => v.trim()).join("|") : g.grade;
+  const fresh = r => { const sp = r.sub && Array.isArray(r.sub.parts) ? r.sub.parts : [], parts = split(r) ? r.t.parts.map((_, i) => sp[i] == null ? "" : g2(sp[i])) : null, g = { parts, grade: parts ? sumP(parts) : base(r) == null ? "" : g2(base(r)), reply: "", days: 2, date: null }; g.was = typed(g); return g; };
   const until = g => g.date || dayEnd(g.days);
   function gradeBox(r, g) {
-    return `<div class="hxr-f"><label for="hxrG">${L2("الدرجة الجديدة بعد المراجعة", "New mark after review")} (${L2("من", "out of")} ${g2(max(r))})</label><div class="hxr-st"><button type="button" class="nu-b" data-step="-1" aria-label="أنقص درجة">−</button><input id="hxrG" type="text" inputmode="decimal" dir="ltr" data-grade value="${esc(g.grade)}" autocomplete="off"><button type="button" class="nu-b" data-step="1" aria-label="زد درجة">+</button></div><small data-net></small>${split(r) ? `<small>هذا التكليف مقسّم إلى أجزاء. القبول يضع درجة واحدة مكان درجات الأجزاء.</small>` : ""}</div>`;
+    if (g.parts) return `<div class="hxr-f" role="group" aria-label="درجات المشاريع الفرعية"><span>درجات المشاريع الفرعية</span><div class="hxr-ps">${r.t.parts.map((p, i) => `<label><span>${own(p.name)}</span><span class="hxr-pi" dir="ltr"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="${i < g.parts.length - 1 ? "next" : "done"}" data-part="${i}" value="${esc(g.parts[i])}" placeholder="—" aria-label="${esc(p.name)} ${L2("من", "out of")} ${g2(p.max)}"><small>/ ${g2(p.max)}</small></span></label>`).join("")}</div><p class="hxr-sum" aria-live="polite"><span>${L2("المجموع الجديد", "New total")}</span><b data-sum>${of(num(g.grade), max(r))}</b></p><small data-net></small></div>`;
+    return `<div class="hxr-f"><label for="hxrG">${L2("الدرجة الجديدة بعد المراجعة", "New mark after review")} (${L2("من", "out of")} ${g2(max(r))})</label><div class="hxr-st"><button type="button" class="nu-b" data-step="-1" aria-label="أنقص درجة">−</button><input id="hxrG" type="text" inputmode="decimal" dir="ltr" data-grade value="${esc(g.grade)}" autocomplete="off"><button type="button" class="nu-b" data-step="1" aria-label="زد درجة">+</button></div><small data-net></small></div>`;
   }
   const net = (r, g) => { const v = num(g.grade), t = total(r, v); return isFinite(v) && t !== v ? L2("تظهر للطالب بعد الخصم والبونص: ", "The student sees, after deductions and bonus: ") + g2(t) : ""; };
   const D = [[1, "غدًا"], [2, "يومان"], [3, "3 أيام"], [7, "أسبوع"]];
@@ -80,19 +85,25 @@
       if (o) { const c = el.querySelector("[data-cal]"); c.hidden = !c.hidden; o.setAttribute("aria-expanded", String(!c.hidden)); if (!c.firstChild) c.append(HX.calendar({ value: g.date, onPick: x => { g.date = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 23, 59); days(); } })); if (!c.hidden) c.scrollIntoView({ block: "nearest" }); }
     });
     const days = () => { el.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", String(!g.date && +b.dataset.days === g.days))); el.querySelector("[data-otht]").textContent = g.date ? dT(g.date) : "يوم آخر"; upd(); };
-    el.addEventListener("input", e => { if ("grade" in e.target.dataset) g.grade = e.target.value; else if ("reply" in e.target.dataset) g.reply = e.target.value; else return; upd(); });
+    const mark = i => i.setAttribute("aria-invalid", String(badP(i.value, r.t.parts[+i.dataset.part].max)));
+    el.addEventListener("keydown", e => { if (e.key !== "Enter" || !("part" in e.target.dataset)) return; e.preventDefault(); const n = el.querySelector(`[data-part="${+e.target.dataset.part + 1}"]`) || el.querySelector("[data-reply]"); if (n) n.focus(); });
+    el.addEventListener("input", e => { if ("part" in e.target.dataset) { g.parts[+e.target.dataset.part] = e.target.value; g.grade = sumP(g.parts); mark(e.target); CM.html(el.querySelector("[data-sum]"), of(num(g.grade), max(r))); } else if ("grade" in e.target.dataset) g.grade = e.target.value; else if ("reply" in e.target.dataset) g.reply = e.target.value; else return; upd(); });
   }
   function check(r, g, ok) {
     if (!ok) return g.reply.trim().length < 3 ? "اكتب سبب الرفض ليصل إلى الطالب." : "";
+    if (g.parts && r.k === "ap") {
+      const P = r.t.parts, i = g.parts.findIndex((v, n) => badP(v, P[n].max)); g.at = Math.max(0, i);
+      return i >= 0 ? L2(`درجة «${P[i].name}» يجب أن تكون من 0 إلى ${g2(P[i].max)}.`, `The mark for “${P[i].name}” must be from 0 to ${g2(P[i].max)}.`) : g.grade === "" ? "اكتب درجة مشروع فرعي واحد على الأقل." : "";
+    }
     if (r.k === "ap") { const v = num(g.grade); return v >= 0 && v <= max(r) ? "" : L2("اكتب رقمًا من 0 إلى ", "Enter a number from 0 to ") + g2(max(r)); }
     return until(g) > new Date() && until(g) - Date.now() < 60 * DAY ? "" : "اختر يومًا خلال 60 يومًا من الآن.";
   }
   async function send(r, g, ok) {
-    const bad = check(r, g, ok); if (bad) throw { message: bad }; const v = num(g.grade), u = until(g), reply = g.reply.trim();
-    try { await (r.k === "ap" ? C.rpc("appeal_decide", { aid: r.id, p_accept: ok, p_grade: ok ? v : null, p_reply: reply }) : C.rpc("petition_decide", { pid: r.id, p_accept: ok, p_until: ok ? u.toISOString() : null, p_reply: reply })); }
+    const bad = check(r, g, ok); if (bad) throw { message: bad }; const v = num(g.grade), u = until(g), reply = g.reply.trim(), parts = ok && g.parts ? g.parts.map(x => x.trim() ? num(x) : null) : null;
+    try { await (r.k === "ap" ? C.rpc("appeal_decide", Object.assign({ aid: r.id, p_accept: ok, p_grade: ok ? v : null, p_reply: reply }, parts ? { p_parts: parts } : {})) : C.rpc("petition_decide", { pid: r.id, p_accept: ok, p_until: ok ? u.toISOString() : null, p_reply: reply })); }
     catch (e) { if (!/appeal_decided/.test(String((e && e.message) || ""))) throw e; S.said = L2("سبق أن قرّر زميل في هذا الطلب، فحُدّثت القائمة.", "A colleague already decided this request. The list is up to date."); C.changed(r.cid); load(); return; }
     Object.assign(r, { status: ok ? "accepted" : "rejected", reply, decided_at: new Date().toISOString(), decided_by: C.me, lapsed: false }, ok && r.k === "ap" ? { new_grade: v, old_grade: r.old_grade == null ? base(r) : r.old_grade } : {}, ok && r.k === "pt" ? { until: u.toISOString() } : {});
-    if (ok && r.k === "ap") r.sub = Object.assign({}, r.sub, { grade: v, parts: null });
+    if (ok && r.k === "ap") r.sub = Object.assign({}, r.sub, { grade: v, parts });
     const n = own(nameOf(r)); S.said = !ok ? L2(`رُفض طلب ${n}، ووصل السبب إلى الطالب.`, `${n}'s request was rejected and the reason was sent.`) : r.k === "ap" ? L2(`قُبل تظلم ${n}، ودرجته الآن ${g2(v)} من ${g2(max(r))}.`, `${n}'s appeal was accepted. The mark is now ${g2(v)} out of ${g2(max(r))}.`) : L2(`قُبل التماس ${n}، والتسليم مفتوح له حتى ${dh(u)}.`, `${n}'s petition was accepted. They can submit until ${dh(u)}.`);
     S.done = true; C.changed(r.cid); draw();
   }
@@ -101,14 +112,14 @@
     const g = fresh(r), box = document.createElement("div"); box.className = "hxr-dec";
     CM.html(box, `<p class="hxr-who"><b data-keep dir="auto">${esc(nameOf(r))}</b><small>${own(r.task)}${r.k === "ap" ? " • " + L2("الدرجة الحالية", "Current mark") + " " + of(total(r, base(r)), max(r)) : ""}</small></p>${ok ? (r.k === "ap" ? gradeBox(r, g) : dayBox(g)) : ""}${ok && r.k === "pt" ? "" : replyBox(g, ok ? "رد للطالب (اختياري)" : "سبب الرفض")}${FINAL}`);
     const upd = () => { const e = dl.el.querySelector(".nu-err"); e.hidden = true; const n = box.querySelector("[data-net]"); if (n) n.textContent = net(r, g); };
-    const dl = HX.dialog({ title: !ok ? "رفض الطلب" : r.k === "ap" ? "قبول وتعديل الدرجة" : r.lapsed ? "مدّ المهلة" : "قبول التمديد", body: box, actions: [ok ? { t: r.k === "ap" ? "اقبل وارصد الدرجة" : "اقبل وافتح التسليم", primary: 1, run: () => send(r, g, true) } : { t: "ارفض وأرسل السبب", danger: 1, run: () => send(r, g, false) }] });
+    const dl = HX.dialog({ title: !ok ? "رفض الطلب" : r.k === "ap" ? "قبول وتعديل الدرجة" : r.lapsed ? "مدّ المهلة" : "قبول التمديد", body: box, actions: [ok ? { t: r.k === "ap" ? "اقبل وارصد الدرجة" : "اقبل وافتح التسليم", primary: 1, run: () => send(r, g, true).catch(e => { const i = box.querySelector(`[data-part="${g.at}"]`); if (i && check(r, g, true)) i.focus(); throw e; }) } : { t: "ارفض وأرسل السبب", danger: 1, run: () => send(r, g, false) }] });
     dl.el.classList.add("hxr-dl"); wire(box, r, g, upd); upd();
   }
 
   /* ---------- نافذة المرفق: الملف، والقرار بجانبه، والأعمال السابقة ---------- */
   function see(r) {
     const g = fresh(r), V = { prev: false, z: 1, ask: "", err: "", busy: false, works: null, werr: "", w: null, fails: "", print: "" }, can = C.can(r.cid) && isOpen(r); let gone = false;
-    const pg = HX.page({ cls: "hxr-ev", label: r.k === "ap" ? "مرفق التظلم والقرار" : "مرفق الالتماس والقرار", small: true, busy: () => V.busy, dirty: () => can && !V.sent && (g.grade !== g.was || !!g.reply.trim()), onClose: () => { gone = true; } }), el = pg.el;
+    const pg = HX.page({ cls: "hxr-ev", label: r.k === "ap" ? "مرفق التظلم والقرار" : "مرفق الالتماس والقرار", small: true, busy: () => V.busy, dirty: () => can && !V.sent && (typed(g) !== g.was || !!g.reply.trim()), onClose: () => { gone = true; } }), el = pg.el;
     const shot = (id, url, name, z) => { const img = /\.(png|jpe?g|webp|gif|heic)$/i.test(name || ""), src = id ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w1600" : img && /^https:/.test(url || "") ? url : ""; const ic = img ? "image" : r.k === "pt" && r.kind === "sick" && !z ? "medical_information" : "note_add";
       return `<div class="hxr-shot${src ? "" : " no"}" ${src ? 'tabindex="0" role="group" aria-label="صورة المرفق"' : ""}>${src ? `<img data-shot src="${esc(src)}" alt="${esc(name || "المرفق")}" data-no-i18n referrerpolicy="no-referrer" style="width:${100 * V.z}%">` : ""}<div class="hxr-nf"><i>${I(ic)}</i><b data-keep dir="auto">${esc(name || "")}</b><small>${id || url ? "لا تظهر معاينة لهذا الملف هنا. افتحه لتراه كاملًا." : z ? "لا ملف مسلَّم لهذا العمل." : "لم يُرفق الطالب ملفًا مع هذا الطلب."}</small></div></div>`; };
     const link = u => /^https:/.test(u || "") ? `<a class="nu-b" href="${esc(u)}" target="_blank" rel="noopener">${I("open_in_new")}<span>افتح الملف</span></a>` : "";
@@ -141,7 +152,7 @@
     const zoom = () => { const i = body.querySelector("[data-shot]"); if (i) i.style.width = 100 * V.z + "%"; body.querySelectorAll("[data-z]").forEach(b => { b.disabled = !i || (b.dataset.z > 0 ? V.z >= 4 : V.z <= 1); }); };
     const upd = () => { const w = body.querySelector("[data-want]"), n = body.querySelector("[data-net]"), e = body.querySelector(".nu-err"); if (w) CM.html(w, want()); if (n) n.textContent = net(r, g); if (e) { V.err = ""; e.hidden = true; } if (V.ask && !V.busy) V.ask = ""; go(); };
     const go = () => { const a = body.querySelector(".hxr-go"); if (a) CM.html(a, acts()); };
-    const fail = m => { V.err = m; const e = body.querySelector(".nu-err"); e.textContent = m; e.hidden = false; const f = body.querySelector(V.ask === "ok" || !V.ask ? "[data-grade]" : "[data-reply]"); if (f) f.focus(); e.scrollIntoView({ block: "nearest" }); };
+    const fail = m => { V.err = m; const e = body.querySelector(".nu-err"); e.textContent = m; e.hidden = false; const f = body.querySelector(V.ask === "ok" || !V.ask ? g.parts ? `[data-part="${g.at || 0}"]` : "[data-grade]" : "[data-reply]"); if (f) f.focus(); e.scrollIntoView({ block: "nearest" }); };
     async function works() {
       V.werr = ""; V.works = null; paint();
       try { const tq = await C.sb.from("tasks").select("*").eq("course_id", r.cid).order("due_at"); if (tq.error) throw tq.error; const T = tq.data.filter(t => t.id !== r.task_id && (!t.grp || t.grp === r.grp)), ids = T.map(t => t.id), q = tb => ids.length ? C.sb.from(tb).select("*").in("task_id", ids).eq("student_code", r.student_code).then(x => { if (x.error) throw x.error; return x.data; }) : [], [ss, xs] = await Promise.all([q("submissions"), q("task_extensions")]);
