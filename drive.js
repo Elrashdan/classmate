@@ -109,7 +109,7 @@
   // رفع قابل للاستئناف، مع نسبة التقدم
   HD.upload = (file, parent, name, onProgress) => new Promise(async (resolve, reject) => {
     try {
-      const init = await fetch(UP + "/files?uploadType=resumable&fields=id,name,mimeType,size,md5Checksum,modifiedTime,webViewLink", {
+      const init = await fetch(UP + "/files?uploadType=resumable&fields=id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,webViewLink", {
         method: "POST",
         headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8",
           "X-Upload-Content-Type": file.type || "application/octet-stream", "X-Upload-Content-Length": String(file.size) },
@@ -131,13 +131,26 @@
       x.send(file);
     } catch (e) { reject(e); }
   });
+  // ملفات التسليم التي رفعها التطبيق من قبل على Drive الطالب (الإذن drive.file لا يرى غير ملفات التطبيق).
+  // صور التظلم والشهادات الطبية تُحفظ في المجلد نفسه، فتُستبعد بالاسم.
+  HD.findUploads = async code => {
+    const out = []; let page = "";
+    do {
+      const r = await g(API + "/files?" + new URLSearchParams({ q: `mimeType!='${FOLDER}' and name contains ${q(code)} and trashed=false`,
+        fields: "nextPageToken,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,webViewLink)", spaces: "drive", pageSize: "100", orderBy: "createdTime desc", ...(page ? { pageToken: page } : {}) }));
+      out.push(...(r.files || [])); page = r.nextPageToken || "";
+    } while (page && out.length < 500);
+    return out.filter(f => f.md5Checksum && f.name.startsWith(code + " - ") && !/ - (تظلم|شهادة طبية) - /.test(f.name));
+  };
+  // الوقت بالضبط حتى الثانية، بتوقيت القاهرة مهما كان ضبط الجهاز
+  HD.at = d => new Date(d).toLocaleString(window.CM.LOC, { timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", second: "2-digit" });
   HD.shareAnyone = id => g(API + "/files/" + id + "/permissions?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone" }) });
   HD.trash = id => g(API + "/files/" + id + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) }).catch(() => {});
   HD.myFile = async id => { const r = await fetch(API + "/files/" + id + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw { message: "drive_http_" + r.status }; return r.arrayBuffer(); };
 
   /* ---------- فريق المادة: فحص الملف وتنزيله بمفتاح API (ملف مشارَك لمن معه الرابط) ---------- */
   HD.meta = async id => {
-    const r = await fetch(API + "/files/" + encodeURIComponent(id) + "?" + new URLSearchParams({ fields: "id,md5Checksum,size,modifiedTime,trashed", key: HD.apiKey, supportsAllDrives: "true" }));
+    const r = await fetch(API + "/files/" + encodeURIComponent(id) + "?" + new URLSearchParams({ fields: "id,md5Checksum,size,createdTime,modifiedTime,trashed", key: HD.apiKey, supportsAllDrives: "true" }));
     if (r.status === 404 || r.status === 403) return { missing: true, status: r.status };
     if (!r.ok) throw { message: "drive_http_" + r.status };
     return r.json();

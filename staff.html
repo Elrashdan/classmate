@@ -903,7 +903,8 @@
   function calHtml(tasks) {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0); const start = new Date(t0); start.setDate(t0.getDate() - (t0.getDay() + 1) % 7);
     const key = d => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), due = {};
-    tasks.forEach(t => { if (t.due_at) { const d = new Date(t.due_at); (due[key(d)] = due[key(d)] || []).push(t.title); } });
+    tasks.forEach(t => { const L = tkGrps(t).filter(([, x]) => !isManual(x) || hasDueDay(x));
+      (L.length ? L.map(([g, x]) => [x.due_at, t.title + " · مجموعة " + g]) : [[t.due_at, t.title]]).forEach(([at, nm]) => { if (at) { const d = new Date(at); (due[key(d)] = due[key(d)] || []).push(nm); } }); });
     const cells = []; for (let i = 0; i < 21; i++) { const d = new Date(start); d.setDate(start.getDate() + i); cells.push(d); }
     const mo = t0.toLocaleDateString(CM.LOC, { month: "long" });
     return `<span class="mw-cal"><span class="mw-cal-h"><b>${mo}</b><small>مواعيد التسليم</small></span><span class="mw-cal-g">${[6, 0, 1, 2, 3, 4, 5].map(d => `<em>${AR_D[d]}</em>`).join("")}${cells.map(d => { const ts = due[key(d)] || [], td = +d === +t0;
@@ -3560,6 +3561,8 @@
 
   /* ======================= التكليفات والدرجات ======================= */
   const gN = n => n == null || n === "" || !isFinite(Number(n)) ? "" : Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
+  // وقت الرفع بالضبط: متى سُجّل التسليم، ومتى حُفظ الملف على Drive إن سبق التسجيل بأكثر من عشر دقائق (رفع اكتمل ثم سُجّل لاحقًا)
+  const upGap = s => !!(s && s.kind === "drive" && s.submitted_at && s.file_modified && new Date(s.submitted_at) - new Date(s.file_modified) > 6e5);
   const dueStr = t => new Date(t).toLocaleString(CM.LOC, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const subOf = (t, code) => t && D && D.subs ? (D.subs[t.id] || {})[code] || null : null;
   // الطالب في مجموعة التكليف؟ وإلا يظهر استثناءً لو سلّم أو رُصدت له درجة (مثلًا نُقل من مجموعة لأخرى، أو سلّم مع مجموعة غير مجموعته)
@@ -3579,6 +3582,22 @@
   const taskRows = t => { const own = [], extra = [];
     for (const e of sortedEnroll()) { if (inTaskGrp(t, e)) own.push(e); else if (hasWork(t, e.student_code) || (tkExtra[t.id] && tkExtra[t.id].has(e.student_code))) extra.push(e); }
     return own.concat(extra); };
+  // تكليف دُمج من مجموعتين: لكل مجموعة موعدها وشرط حضورها (t.terms، نظير task_for في القاعدة).
+  // who = المجموعة التي سُلِّم أو رُصد معها كل طالب وقت الدمج، فلا يتغير موعده إن نُقل. tkFor تعيد التكليف كما يسري على الطالب
+  const tkGrpFor = (t, code) => { const w = (t.terms.who || {})[code]; if (w) return w;
+    if (!D._grpOf || D._grpOf.for !== D.enroll) D._grpOf = { for: D.enroll, m: new Map(D.enroll.map(e => [e.student_code, e.grp])) };
+    return D._grpOf.m.get(code); };
+  const tkForC = new WeakMap();
+  const tkAs = (t, g) => { const x = t.terms.groups[g]; if (!x) return t;
+    let m = tkForC.get(t); if (!m || m.for !== t.terms) tkForC.set(t, m = { for: t.terms });
+    if (!m["g:" + g]) { const o = m["g:" + g] = Object.create(t); Object.assign(o, x, { asGrp: g }); } return m["g:" + g]; };
+  const tkFor = (t, code) => !t || !t.terms || !t.terms.groups || t.asGrp || !D ? t : tkAs(t, tkGrpFor(t, code));
+  const tkMerged = t => !!(t && t.terms && t.terms.groups && !t.asGrp);
+  // المجموعات التي تختلف مواعيدها أو شروطها في التكليف المدموج: [[المجموعة، التكليف كما يسري عليها]…]
+  const tkGrps = t => { if (!tkMerged(t)) return []; const L = Object.keys(t.terms.groups).sort((a, b) => a.localeCompare(b, "ar")).map(g => [g, tkAs(t, g)]);
+    return new Set(L.map(([, x]) => tkDateTxt(x) + tkRuleTxt(x))).size > 1 ? L : []; };
+  const tkDateTxt = x => isManual(x) ? (hasDueDay(x) ? "الاستلام " + dayStr(cmpDate(x)) : "") : "آخر موعد للرفع " + dueStr(x.due_at);
+  const tkRuleTxt = x => x.at_home ? "يُنفَّذ في البيت (لا يُشترط الحضور)" : x.absent_rule === "refuse" ? "لا يُقبل ممن غاب " + DL(x) + " إلا بعذر" : hasDueDay(x) ? "من غاب " + DL(x) + " يُعلَّم متأخرًا" : "";
   // يوم الاستلام: لو للطالب محاضرة (لمجموعته) في يوم تسليم التكليف وكان غائبًا فيها ولم يحضر تعويضيًّا في اليوم نفسه، فغالبًا سلّم متأخرًا
   const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(); };
   // اليوم الذي يُقارن به الحضور: «يوم طرح المشروع» (present_day) إن حُدّد، وإلا يوم موعد التسليم
@@ -3590,6 +3609,7 @@
   const hasDueDay = t => { if (t.at_home) return false; if (t.present_day) return true; if (!t.due_at) return false; if (!isManual(t)) return true; const x = new Date(t.due_at); return x.getHours() === 23 && x.getMinutes() === 59 && x.getSeconds() === 0; };
   const dueDayCache = new WeakMap();
   const absentOnDue = (t, e) => {
+    t = tkFor(t, e.student_code);
     if (!hasDueDay(t)) return false;
     let day = dueDayCache.get(t);
     if (!day || day.for !== D) { const k = cmpKey(t); day = { for: D, list: D.sessions.filter(s => dayKey(s.started_at) === k) }; dueDayCache.set(t, day); }
@@ -3600,7 +3620,8 @@
   };
   const dueSessions = (t, e) => hasDueDay(t) ? D.sessions.filter(s => dayKey(s.started_at) === cmpKey(t) && (!e || isOwn(s, e))) : [];
   // اسم اليوم الذي يُقارن به الحضور: يوم طرح المشروع إن حُدّد، وإلا يوم الاستلام (الرصد اليدوي) أو يوم التسليم
-  const DL = t => t && t.present_day ? "يوم الطرح" : t && isManual(t) ? "يوم الاستلام" : "يوم التسليم";
+  const DL = (t, e) => { if (e) t = tkFor(t, e.student_code); const L = tkGrps(t); if (L.length) { const n = new Set(L.filter(([, x]) => hasDueDay(x)).map(([, x]) => DL(x))); return n.size === 1 ? [...n][0] : "يوم التسليم"; }
+    return t && t.present_day ? "يوم الطرح" : t && isManual(t) ? "يوم الاستلام" : "يوم التسليم"; };
   const excusedOf = (t, code) => !!((D.excuses || {})[t.id] || {})[code];
   // تسليم استثنائي بعد الموعد (بعذر): ext = { until, reason, by_email }
   const extnOf = (t, code) => ((D.exts || {})[t.id] || {})[code] || null;
@@ -3608,26 +3629,28 @@
   // فتعديل الموعد يعيد حساب كل التسليمات فورًا من دون تغيير وقت التسليم أو الدرجات.
   // التعديل اليدوي الموثق (late_by) والاستثناء الفردي يبقيان كما هما.
   const effLate = (t, s) => !!(s && s.submitted_at && (s.late_by ? s.late
-    : t && t.due_at && new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !extnOf(t, s.student_code)));
+    : t && t.due_at && new Date(s.submitted_at).getTime() > new Date(tkFor(t, s.student_code).due_at).getTime() && !extnOf(t, s.student_code)));
   const extLive = (t, code) => { const x = extnOf(t, code); return x && new Date(x.until).getTime() > Date.now() ? x : null; };
   const extTxt = x => CM.fmtD(x.until) + " " + CM.fmtT(x.until);
   const extCell = (t, e, s, run) => {
+    t = tkFor(t, e.student_code);
     const code = e.student_code, x = extnOf(t, code), live = extLive(t, code), past = new Date(t.due_at).getTime() < Date.now();
     const tip = x ? esc((x.reason ? "العذر: " + x.reason + " · " : "") + "فتحه " + staffName(x.by_email)) : "";
     if (s && s.submitted_at) return x && new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !effLate(t, s) ? ` <span class="chip ok" title="${tip}">تسليم استثنائي</span>` : "";
     if (live) return `<div style="margin-top:4px"><span class="chip warn" title="${tip}">تسليم استثنائي حتى ${esc(extTxt(live))}</span>${run ? ` <button class="btn xs ghost" data-extoff="${esc(code)}">إلغاء</button>` : ""}</div>`;
-    return run && past ? `<div style="margin-top:4px"><button class="btn xs" data-ext="${esc(code)}" title="يسمح لهذا الطالب وحده بالتسليم بعد انتهاء الموعد، بعذر ولمدة تحددها">فتح تسليم استثنائي</button></div>` : "";
+    return run && past && !isManual(t) ? `<div style="margin-top:4px"><button class="btn xs" data-ext="${esc(code)}" title="يسمح لهذا الطالب وحده بالتسليم بعد انتهاء الموعد، بعذر ولمدة تحددها">فتح تسليم استثنائي</button></div>` : "";
   };
   // «لا يُقبل ممن غاب يوم التسليم»: مرفوض ما لم يُقبل عذره
-  const refusedFor = (t, e) => t.absent_rule === "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code) && !extnOf(t, e.student_code);
+  const refusedFor = (t, e) => tkFor(t, e.student_code).absent_rule === "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code) && !extnOf(t, e.student_code);
   const excBtn = (t, e) => canRun(course()) ? ` <button class="btn xs ${excusedOf(t, e.student_code) ? "ghost" : ""}" data-exc="${esc(e.student_code)}" data-on="${excusedOf(t, e.student_code) ? 0 : 1}">${excusedOf(t, e.student_code) ? "إلغاء العذر" : "قبول بعذر"}</button>` : "";
   // إجراءات صف الطالب على الهاتف والتابلت في قائمة ⋮ واحدة بدل أزرار تأخذ سطرًا
-  const rowMore = (t, e, s, run, man) => { if (!run) return ""; const code = esc(e.student_code), it = [];
+  const rowMore = (t, e, s, run, man) => { if (!run) return ""; t = tkFor(t, e.student_code); man = man || isManual(t); const code = esc(e.student_code), it = [];
     if (t.absent_rule === "refuse" && absentOnDue(t, e)) it.push(`<button type="button" class="dd-i" role="menuitem" data-exc="${code}" data-on="${excusedOf(t, e.student_code) ? 0 : 1}">${excusedOf(t, e.student_code) ? "إلغاء العذر" : "قبول بعذر"}</button>`);
     if (!man && !(s && s.submitted_at)) { if (extLive(t, e.student_code)) it.push(`<button type="button" class="dd-i" role="menuitem" data-extoff="${code}">إلغاء التسليم الاستثنائي</button>`); else if (new Date(t.due_at).getTime() < Date.now()) it.push(`<button type="button" class="dd-i" role="menuitem" data-ext="${code}">فتح تسليم استثنائي</button>`); }
     if (s && s.rejected_at) it.push(`<button type="button" class="dd-i" role="menuitem" data-unrej="${code}">إلغاء رفض المشروع</button>`);
     return it.length ? CM.dd(`${H.I("more")}<span class="nm-more-l" aria-hidden="true">إجراءات</span><span class="sr">إجراءات ${esc(e.name)}</span>`, it, { end: true, cls: "nm-more", ghost: true, title: "إجراءات" }) : ""; };
-  const absChip = (t, e) => !absentOnDue(t, e) ? ""
+  const absChip = (t, e) => absChipOf(tkFor(t, e.student_code), e);
+  const absChipOf = (t, e) => !absentOnDue(t, e) ? ""
     : refusedFor(t, e) ? ` <span class="chip bad small" title="كان غائبًا في محاضرة ${DL(t)}، والتكليف لا يُقبل ممن غاب إلا بعذر تقبله.">مرفوض · غائب ${DL(t)}</span>${excBtn(t, e)}`
     : excusedOf(t, e.student_code) ? ` <span class="chip ok small" title="${esc((D.excuses[t.id][e.student_code].note || "") + " · " + staffName(D.excuses[t.id][e.student_code].by_email))}">غاب ${DL(t)} · مقبول بعذر</span>${t.absent_rule === "refuse" ? excBtn(t, e) : ""}`
     : ` <span class="chip bad small" title="كان غائبًا في محاضرة ${DL(t)}، فيُعدّ تسليمه متأخرًا. راجِع عذره قبل رصد الدرجة.">متأخر · غاب ${DL(t)}</span>`;
@@ -3643,7 +3666,7 @@
     const from = settings && settings.late_penalty_from;
     if (!from || !t || !s || !s.submitted_at || !t.due_at) return 0;
     const sub = new Date(s.submitted_at).getTime();
-    if (!(sub >= new Date(from).getTime() && sub > new Date(t.due_at).getTime())) return 0;
+    if (!(sub >= new Date(from).getTime() && sub > new Date(tkFor(t, s.student_code).due_at).getTime())) return 0;
     if ((ext === undefined ? extnOf(t, s.student_code) : ext) || (s.late_by && !s.late)) return 0;
     return 10;
   };
@@ -3662,7 +3685,7 @@
   const localDT = d => { const x = new Date(d), p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
   // أرقام عربية/فارسية إلى إنجليزية، والفاصلة العربية إلى نقطة
   const toNum = v => { if (v == null) return ""; if (typeof v === "object") v = v.result ?? (v.richText ? v.richText.map(x => x.text).join("") : v.text ?? ""); return String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g, ".").trim(); };
-  const lateOf = (t, e, s) => !!(s && s.submitted_at && (effLate(t, s) || (t.absent_rule !== "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code))));
+  const lateOf = (t, e, s) => !!(s && s.submitted_at && (effLate(t, s) || (tkFor(t, e.student_code).absent_rule !== "refuse" && absentOnDue(t, e) && !excusedOf(t, e.student_code))));
   function taskStats(t) {
     // سرعة: إحصائيات الكارت تُخزَّن لكل تحميل مادة، وتُعاد فقط إذا تبدّلت تسليمات التكليف أو الحضور أو الأعذار أو الخصومات
     const subsRef = D.subs[t.id], excRef = (D.excuses || {})[t.id];
@@ -3705,9 +3728,9 @@
   let tkMode = "submit";
   function taskFormHtml(t) {
     tfMinusInit(t);
-    const gs = groupsOf(), mode = t ? t.mode : tkMode, man = mode === "manual";
+    const mg = tkMerged(t), gs = mg ? [] : groupsOf(), mode = t ? t.mode : tkMode, man = mode === "manual";
     const due = t ? localDT(t.due_at) : localDT(Date.now() + 7 * 864e5).slice(0, 11) + "23:59";
-    const advOpen = !!(t && (partsOf(t) || Object.keys(tfMinus.sel).length || (!man && t.late === "close") || t.absent_rule === "refuse"));
+    const advOpen = !!(t && (partsOf(t) || Object.keys(tfMinus.sel).length || (!mg && ((!man && t.late === "close") || t.absent_rule === "refuse"))));
     return `<div class="tk-sf" id="tkFormBox"><h3>${t ? (man ? "تعديل الرصد اليدوي" : "تعديل التكليف") : "تكليف جديد"}</h3>
       ${t ? "" : `<div class="modepick" role="radiogroup">
         <button type="button" role="radio" data-mode="submit" aria-checked="${!man}"><b>تسليم من الطلبة</b><small>يرفع الطالب عمله من صفحته، وتصحّحه وأنت تراه</small></button>
@@ -3717,7 +3740,7 @@
         ${man ? "" : `<details class="tf-det" style="grid-column:1/-1" ${t && t.details ? "open" : ""}><summary><b>إضافة المطلوب</b><small>اختياري · يظهر للطالب</small></summary><label class="f"><span>المطلوب (يظهر للطالب)</span><textarea id="tfDet" maxlength="4000" placeholder="المقاس، والخامة، وعدد اللوحات، وطريقة الإخراج…">${esc(t ? t.details : "")}</textarea></label></details>`}
         ${gs.length ? `<label class="f"><span>لمن</span><select id="tfGrp"><option value="">الدفعة كاملة</option>${gs.map(g => `<option value="${esc(g)}" ${t && t.grp === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}
         <label class="f"><span>الدرجة العظمى</span><input type="number" id="tfMax" min="0.5" max="1000" step="0.5" value="${t ? gN(t.max_grade) : (D.tasks.length ? gN(D.tasks[D.tasks.length-1].max_grade) : 100)}" ${partsOf(t) ? "disabled" : ""}></label>
-                <div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div>
+        ${mg ? tfGroupsHtml(t) : `<div class="tf-sec" style="grid-column:1/-1">الموعد والتسليم</div>
           ${man ? "" : `<div class="f tf-due" style="grid-column:1/-1"><span>آخر موعد لرفع الملفات</span><span class="tf-due-wrap"><button type="button" class="tf-due-ar" id="tfDueAr" aria-label="اختيار آخر موعد لرفع الملفات"></button><input type="datetime-local" lang="ar-EG" id="tfDue" value="${due}" tabindex="-1" aria-hidden="true"></span></div>`}<fieldset class="f abs-rule place" style="grid-column:1/-1"><legend>أين يُنفَّذ المشروع؟</legend>
           <label><input type="radio" name="tfPlace" value="college" ${!t || !t.at_home ? "checked" : ""}> <b>في الكلية</b></label>
           <label><input type="radio" name="tfPlace" value="home" ${t && t.at_home ? "checked" : ""}> <b>في البيت</b></label></fieldset>
@@ -3728,10 +3751,10 @@
             <div class="tf-cal" id="tfCal"></div>
             <p class="small muted" style="margin:8px 0 0;text-align:center">المربع الأسود: محاضرة اتاخدت · الحلقة الخضراء: محاضرة جاية · الدائرة: اليوم</p>
           </div>
-        </div>
-        <details class="ss-adv tf-adv" style="grid-column:1/-1" ${advOpen ? "open" : ""}><summary><span><b>إعدادات إضافية</b><small class="muted">${man ? "" : "التسليم المتأخر، و"}تقسيم الدرجة، والخصم، والطالب الغائب. اتركها كما هي إن لم تحتجها.</small></span><span class="ss-adv-l">تغيير</span></summary>
+        </div>`}
+        <details class="ss-adv tf-adv" style="grid-column:1/-1" ${advOpen ? "open" : ""}><summary><span><b>إعدادات إضافية</b><small class="muted">${mg ? "تقسيم الدرجة، والخصم." : (man ? "" : "التسليم المتأخر، و") + "تقسيم الدرجة، والخصم، والطالب الغائب."} اتركها كما هي إن لم تحتجها.</small></span><span class="ss-adv-l">تغيير</span></summary>
           <div class="settings">
-          ${man ? "" : `<label class="f" style="grid-column:1/-1"><span>بعد آخر موعد للرفع</span><select id="tfLate"><option value="accept" ${!t || t.late === "accept" ? "selected" : ""}>يُقبل التسليم ويُعلَّم «متأخر»</option><option value="close" ${t && t.late === "close" ? "selected" : ""}>يُغلق التسليم</option></select></label>`}
+          ${man || mg ? "" : `<label class="f" style="grid-column:1/-1"><span>بعد آخر موعد للرفع</span><select id="tfLate"><option value="accept" ${!t || t.late === "accept" ? "selected" : ""}>يُقبل التسليم ويُعلَّم «متأخر»</option><option value="close" ${t && t.late === "close" ? "selected" : ""}>يُغلق التسليم</option></select></label>`}
           <div class="tf-parts" style="grid-column:1/-1">
             <label class="chk"><input type="checkbox" id="tfPartsOn" ${partsOf(t) ? "checked" : ""}> <span><b>الدرجة مقسّمة على مشاريع فرعية</b> · تكتب درجة كل مشروع، ويُحسب المجموع وحده</span></label>
             <div id="tfParts" ${partsOf(t) ? "" : "hidden"}></div>
@@ -3740,15 +3763,36 @@
             <label class="chk"><input type="checkbox" id="tfMinusOn" ${Object.keys(tfMinus.sel).length ? "checked" : ""}> <span><b>خصم لطلبة معيّنين</b> · تختارهم، ويُخصم منهم تلقائيًّا من درجة هذا التكليف</span></label>
             <div id="tfMinusBox" ${Object.keys(tfMinus.sel).length ? "" : "hidden"}></div>
           </div>
-            <div id="tfAbsBox" style="grid-column:1/-1" ${t && t.at_home ? "hidden" : ""}>
+            ${mg ? "" : `<div id="tfAbsBox" style="grid-column:1/-1" ${t && t.at_home ? "hidden" : ""}>
               <fieldset class="f abs-rule"><legend>الطالب الغائب في محاضرة ${man ? "يوم الاستلام" : "يوم طرح المشروع"}</legend>
                 <label><input type="radio" name="tfAbs" value="flag" ${!t || t.absent_rule !== "refuse" ? "checked" : ""}> يُقبل ${man ? "مشروعه" : "تسليمه"} ويُكتب بجانبه <b>«متأخر»</b></label>
                 <label><input type="radio" name="tfAbs" value="refuse" ${t && t.absent_rule === "refuse" ? "checked" : ""}> <b>لا يُقبل</b> ${man ? "مشروعه" : "تسليمه"} إلا إذا قبلتُ عذره</label></fieldset>
-            </div>
+            </div>`}
           </div></details>
       </div>
       <div class="row"><button class="btn primary" id="tfSave" disabled>${t ? "حفظ التعديل" : man ? "أنشئ الكشف" : "أضف التكليف"}</button><button class="btn ghost" id="tfCancel">إلغاء</button></div>
       <p class="small muted">${man ? "لا يظهر الرصد اليدوي للطلبة حتى تعلن درجاته. ويمكنك رصد الدرجات في الكشف مباشرة، أو تنزيل كشف إكسل لتملأه على الكمبيوتر أو تطبعه وتكتب بخط يدك ثم ترفعه." : "مجموع الدرجات العظمى للتكليفات يُحوَّل في كشف الدرجات إلى النهاية العظمى للأعمال الفصلية في اللائحة. فإن كانت الأعمال الفصلية 100، فاجعل درجة كل تكليف على قدر وزنه."}</p></div>`;
+  }
+  // تكليف مدموج: موعد كل مجموعة وشرط حضورها على حدة
+  const tfRuleOf = x => x.at_home ? "home" : x.absent_rule === "refuse" ? "refuse" : "flag";
+  function tfGroupsHtml(t) {
+    return Object.keys(t.terms.groups).sort((a, b) => a.localeCompare(b, "ar")).map(g => { const x = tkAs(t, g), man = isManual(x), v = tfRuleOf(x), day = man ? (hasDueDay({ ...t.terms.groups[g], at_home: false }) ? localDT(x.due_at).slice(0, 10) : "") : x.present_day ? pdStr(x) : "";
+      return `<div class="tf-sec" style="grid-column:1/-1">موعد مجموعة ${esc(g)}</div><div class="tf-g settings" data-tfg="${esc(g)}" style="grid-column:1/-1">
+        ${man ? "" : `<label class="f"><span>آخر موعد لرفع الملفات</span><input type="datetime-local" lang="ar-EG" data-k="due" value="${localDT(x.due_at)}"></label>
+        <label class="f"><span>بعد آخر موعد للرفع</span><select data-k="late"><option value="accept" ${x.late !== "close" ? "selected" : ""}>يُقبل التسليم ويُعلَّم «متأخر»</option><option value="close" ${x.late === "close" ? "selected" : ""}>يُغلق التسليم</option></select></label>`}
+        <label class="f"><span>الحضور ${man ? "يوم الاستلام" : "يوم طرح المشروع"}</span><select data-k="rule"><option value="flag" ${v === "flag" ? "selected" : ""}>الغائب يُعلَّم «متأخر»</option><option value="refuse" ${v === "refuse" ? "selected" : ""}>لا يُقبل ممن غاب إلا بعذر</option><option value="home" ${v === "home" ? "selected" : ""}>لا يُشترط (يُنفَّذ في البيت)</option></select></label>
+        <label class="f" ${v === "home" ? "hidden" : ""}><span>${man ? "يوم الاستلام" : "يوم طرح المشروع"}</span><input type="date" lang="ar-EG" data-k="day" value="${esc(day)}"></label></div>`; }).join("");
+  }
+  // يقرأ مواعيد المجموعات من النموذج. يعيد null إن لم يتغير شيء، ويرمي رسالة إن نقص حقل
+  function tfGroupsRead(el, t) {
+    const out = {}; let changed = false;
+    el.querySelectorAll("[data-tfg]").forEach(b => { const g = b.dataset.tfg, old = t.terms.groups[g], man = old.mode === "manual", v = k => (b.querySelector(`[data-k="${k}"]`) || {}).value || "", rule = v("rule"), was = b.querySelector('[data-k="day"]').defaultValue, day = v("day");
+      const x = { ...old, at_home: rule === "home", absent_rule: rule === "home" ? old.absent_rule : rule };
+      if (!man) { if (!v("due")) throw { message: "due_required" }; if (v("due") !== localDT(old.due_at)) x.due_at = new Date(v("due")).toISOString(); x.late = v("late"); }
+      if (rule === "refuse" && !day) throw { message: `اختر ${man ? "يوم الاستلام" : "يوم طرح المشروع"} لمجموعة ${g}، ليُقارن البرنامج حضور الطلبة به.` };
+      if (rule !== "home" && day !== was) { if (!man) x.present_day = day || null; else if (day) x.due_at = new Date(day + "T23:59").toISOString(); }
+      delete x.mode; out[g] = x; if (Object.keys(x).some(k => x[k] !== old[k])) changed = true; });
+    return changed ? out : null;
   }
   /* خصم لطلبة معيّنين: الحالة بتفضل محفوظة طول ما الفورم مفتوح */
   let tfMinus = { for: null, sel: {}, amt: 1, note: "", q: "" };
@@ -3825,6 +3869,7 @@
     const gsel = el.querySelector("#tfGrp"); if (gsel) gsel.addEventListener("change", () => drawCal(el));
     el.querySelectorAll('input[name="tfPlace"]').forEach(r => r.onchange = () => { const home = r.value === "home" && r.checked; ["#tfCol", "#tfAbsBox"].forEach(q => { const c = el.querySelector(q); if (c) c.hidden = home; }); });
     el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const keep = { title: $("#tfTitle").value, max: $("#tfMax").value }; tkMode = b.dataset.mode; renderTasks(); $("#tfTitle").value = keep.title; $("#tfMax").value = keep.max; $("#tfTitle").focus(); });
+    el.querySelectorAll('[data-tfg] [data-k="rule"]').forEach(q => q.onchange = () => { q.closest("[data-tfg]").querySelector('[data-k="day"]').closest("label").hidden = q.value === "home"; });
     const sv = $("#tfSave"); if (!sv) return;
     const chkTf = () => { sv.disabled = !$("#tfTitle").value.trim() || !(+$("#tfMax").value > 0); };
     ["tfTitle","tfMax"].forEach(id => { const i = $("#"+id); if (i) i.addEventListener("input", chkTf); }); chkTf();
@@ -3832,10 +3877,10 @@
     $("#tfCancel").onclick = () => { tkForm = null; tfMinus.for = null; H.close(); renderTasks(); };
     let made = null;
     sv.onclick = async () => {
-      const man = t ? isManual(t) : tkMode === "manual", dueV = man ? "" : $("#tfDue").value, partsOn = !!($("#tfPartsOn") || {}).checked;
-      const f = { man, title: $("#tfTitle").value.trim(), details: man ? "" : $("#tfDet").value, max: +$("#tfMax").value, due: dueV ? new Date(dueV).toISOString() : "", late: man ? "accept" : $("#tfLate").value, grp: ($("#tfGrp") || {}).value || null,
+      const man = t ? isManual(t) : tkMode === "manual", dueV = man || tkMerged(t) ? "" : $("#tfDue").value, partsOn = !!($("#tfPartsOn") || {}).checked, mg = tkMerged(t); let terms = null; if (mg) { try { terms = tfGroupsRead(el, t); } catch (e) { return showErr(e); } }
+      const f = { man, title: $("#tfTitle").value.trim(), details: man ? "" : $("#tfDet").value, max: +$("#tfMax").value, due: dueV ? new Date(dueV).toISOString() : "", late: man || mg ? "accept" : $("#tfLate").value, grp: ($("#tfGrp") || {}).value || null,
         parts: partsOn ? readParts(el) : null, home: (el.querySelector('input[name="tfPlace"]:checked') || {}).value === "home", day: (man ? $("#tfDay") : $("#tfPres") || {}).value || "", absent: (el.querySelector('input[name="tfAbs"]:checked') || {}).value || "flag",
-        minus: ($("#tfMinusOn") || {}).checked ? { ...tfMinus.sel } : {}, note: tfMinus.note.trim(), made };
+        minus: ($("#tfMinusOn") || {}).checked ? { ...tfMinus.sel } : {}, note: tfMinus.note.trim(), made, mg, terms };
       const bad = checkTask(f); if (bad) return showErr({ message: bad.m });
       sv.disabled = true;
       try {
@@ -3852,21 +3897,22 @@
     if (f.parts && f.parts.some(p => !p.name || !(p.max > 0))) return { k: "parts", m: "اكتب اسم كل مشروع فرعي ودرجته العظمى (رقم أكبر من صفر)." };
     if (!(f.max > 0)) return { k: "max", m: "bad_grade" };
     if (Object.values(f.minus).some(v => !(v > 0) || v > f.max)) return { k: "minus", m: "minus_range" };
-    if (!f.man && !f.due) return { k: "due", m: "due_required" };
-    if (!f.home && !f.day) return { k: "day", m: f.man ? "المشروع في الكلية: اختر «يوم الاستلام» من التقويم ليُقارن البرنامج حضور الطلبة به." : "المشروع في الكلية: اختر «يوم طرح المشروع» من التقويم ليُقارن البرنامج حضور الطلبة به." };
+    if (!f.mg && !f.man && !f.due) return { k: "due", m: "due_required" };
+    if (!f.mg && !f.home && !f.day) return { k: "day", m: f.man ? "المشروع في الكلية: اختر «يوم الاستلام» من التقويم ليُقارن البرنامج حضور الطلبة به." : "المشروع في الكلية: اختر «يوم طرح المشروع» من التقويم ليُقارن البرنامج حضور الطلبة به." };
     return null;
   }
   // يحفظ التكليف وإعداداته، ويرسل ما تغيّر فقط. إن انقطع الحفظ بعد الإنشاء تكمل المحاولة التالية التكليف نفسه (f.made) ولا تنشئ ثانيًا.
   async function saveTask(cid, f, t) {
-    const args = { p_title: f.title, p_details: f.man ? "" : f.details, p_max: f.max, p_due: f.man ? (f.day ? new Date(f.day + "T23:59").toISOString() : (t ? t.due_at : null)) : f.due, p_late: f.man ? "accept" : f.late, p_grp: f.grp || null };
+    const args = { p_title: f.title, p_details: f.man ? "" : f.details, p_max: f.max, p_due: f.mg ? t.due_at : f.man ? (f.day ? new Date(f.day + "T23:59").toISOString() : (t ? t.due_at : null)) : f.due, p_late: f.mg ? t.late : f.man ? "accept" : f.late, p_grp: f.grp || null };
     let was = t || f.made; const note = Object.keys(f.minus).length ? f.note : "", list = m => JSON.stringify(Object.entries(m || {}).map(([k, v]) => [k, Number(v)]).sort()), ps = p => JSON.stringify(p && p.map(x => [x.name, +x.max]));
     if (was) await rpc("update_task", { tid: was.id, ...args }); else was = f.made = { id: await rpc("create_task", { cid, ...args, p_mode: f.man ? "manual" : "submit" }) };
     const tid = was.id, put = async (name, a, now) => { await rpc(name, { tid, ...a }); if (!t) Object.assign(was, now); };
     const day = was.present_day ? pdStr(was) : "", want = f.home ? day : f.day;
     if (ps(f.parts) !== ps(partsOf(was))) await put("set_task_parts", { p_parts: f.parts }, { parts: f.parts });
-    if (!!was.at_home !== f.home) await put("set_task_place", { p_home: f.home }, { at_home: f.home });
-    if (f.absent !== (was.absent_rule || "flag")) await put("set_task_absent_rule", { p_rule: f.absent }, { absent_rule: f.absent });
-    if (!f.man && want !== day) await put("set_task_present_day", { p_day: want || null }, { present_day: want });
+    if (f.terms) await put("set_task_terms", { p_groups: f.terms }, {});
+    if (!f.mg && !!was.at_home !== f.home) await put("set_task_place", { p_home: f.home }, { at_home: f.home });
+    if (!f.mg && f.absent !== (was.absent_rule || "flag")) await put("set_task_absent_rule", { p_rule: f.absent }, { absent_rule: f.absent });
+    if (!f.mg && !f.man && want !== day) await put("set_task_present_day", { p_day: want || null }, { present_day: want });
     if (list(f.minus) !== list(was.minus) || note !== (was.minus_note || "")) await put("set_task_minus", { p_minus: f.minus, p_note: note }, { minus: f.minus, minus_note: note });
     return tid;
   }
@@ -3944,7 +3990,7 @@
       <label class="f gb1-pick"><span>التكليف</span><select id="gb1T">${ts.map(t => `<option value="${t.id}" ${t.id === one.id ? "selected" : ""}>${esc(t.title)}${isMid(t) ? " · ميدترم" : ""} · من ${gN(t.max_grade)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</option>`).join("")}</select></label>
       ${P ? `<div class="msg info small gb1-ro">هذا التكليف مقسّم إلى ${P.length} مشاريع فرعية: اضغط على درجة الطالب لترصد أجزاءها.</div>` : ""}
       <div class="gb1-list">${(gbFull ? rows : rows.slice(0, 100)).map((e, i) => { const sb = subOf(one, e.student_code), na = !inTaskGrp(one, e) && !hasWork(one, e.student_code), k = one.id + "|" + e.student_code, pend = gbPend[one.id] && e.student_code in gbPend[one.id];
-        return `<div class="gb1-r${na ? " na" : ""}" data-gbr="${esc(e.student_code)}"><span class="gb1-i mono">${i + 1}</span><span class="gb1-n"><b>${esc(e.name)}</b><small><bdi class="mono">${esc(e.student_code)}</bdi>${e.grp ? " · مجموعة " + esc(e.grp) : ""}${na ? " · من مجموعة أخرى" : ""}${refusedFor(one, e) ? `<br><span class="chip bad small">مرفوض · غائب ${DL(one)}</span> <button type="button" class="btn xs" data-gbexc="${one.id}|${esc(e.student_code)}">قبول بعذر</button>` : ""}</small></span>
+        return `<div class="gb1-r${na ? " na" : ""}" data-gbr="${esc(e.student_code)}"><span class="gb1-i mono">${i + 1}</span><span class="gb1-n"><b>${esc(e.name)}</b><small><bdi class="mono">${esc(e.student_code)}</bdi>${e.grp ? " · مجموعة " + esc(e.grp) : ""}${na ? " · من مجموعة أخرى" : ""}${refusedFor(one, e) ? `<br><span class="chip bad small">مرفوض · غائب ${DL(one, e)}</span> <button type="button" class="btn xs" data-gbexc="${one.id}|${esc(e.student_code)}">قبول بعذر</button>` : ""}</small></span>
           ${P ? (run && !refusedFor(one, e) ? `<button type="button" class="gb-pb gb1-v mono" data-gbp="${k}" aria-label="عدّل درجات ${esc(e.name)}">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</button>` : `<span class="gb1-v mono">${sb && sb.grade != null ? gN(totalOf(sb)) : "—"}</span>`) : `<span class="gb1-in"><input class="gb-in${pend ? " pend" : ""}" data-gb="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${pend ? esc(String(gbPend[one.id][e.student_code] ?? "")) : sb && sb.grade != null ? esc(gN(sb.grade)) : ""}" ${refusedFor(one, e) ? `disabled title="مرفوض: غاب ${DL(one)}. اقبل عذره أولًا لترصد درجته."` : run ? "" : "readonly"} aria-label="درجة ${esc(e.name)} من ${gN(one.max_grade)}"><small>/${gN(one.max_grade)}</small>${sb && Number(sb.bonus) ? `<i class="gb-b">+${gN(sb.bonus)}</i>` : ""}</span>`}</div>`; }).join("")}</div></div>`; })() : "";
     return `<div class="gb-box${gbFull ? " full" : ""}${one ? " one" : ""}" id="gbBox">${modeSeg}<div class="gb-bar no-print">${gs.length > 1 ? `<div class="cchips">${["all", ...gs].map(g => `<button type="button" class="cchip" data-gbg="${esc(g)}" aria-pressed="${gbG === g}">${g === "all" ? "كل المجموعات" : "مجموعة " + esc(g)}</button>`).join("")}</div>` : ""}
       ${CM.fq({ id: "gbQ", ph: "تصفية كشف الدرجات بالاسم أو الكود", value: gbQ })}
@@ -4039,6 +4085,7 @@
   const fileNm = x => x.kind === "drive" ? String(x.file_name || "الملف").replace(/^\d{6,}\s*-\s*/, "") : "رابط";
   // حالة التسليم بكلمة واحدة + كل الملاحظات اللي تخصه
   function stuState(t, e, s) {
+    t = tkFor(t, e.student_code);
     const code = e.student_code, man = isManual(t), due = new Date(t.due_at).getTime(), tags = [];
     const applies = inTaskGrp(t, e) || hasWork(t, code);
     if (!applies) return null;
@@ -4097,6 +4144,18 @@
     if (tkStu !== code) return;
     stuLog = r.error ? [] : r.data; renderTasks();
   }
+  // وقت الرفع من Google نفسه، لا من هاتف الطالب
+  const upTimes = {};
+  function fillUpTimes(el, due) {
+    el.querySelectorAll("[data-upg]").forEach(async b => {
+      const id = b.dataset.upg; b.textContent = "جارٍ قراءة وقت الرفع من Google…";
+      let m = upTimes[id]; if (!m) { try { m = upTimes[id] = await HD.meta(id); } catch (e) { m = null; } }
+      if (!m) { b.textContent = "تعذّرت قراءة وقت الرفع من Google. حدّث الصفحة وحاول مرة أخرى."; return; }
+      if (m.missing || m.trashed || !m.createdTime) { b.textContent = "الملف محذوف أو غير متاح، فلا يظهر وقت رفعه."; return; }
+      const d = due ? new Date(due).getTime() : null, a = new Date(m.createdTime).getTime(), z = new Date(m.modifiedTime).getTime();
+      b.innerHTML = `وقت الرفع من Google: <b style="white-space:nowrap">${esc(HD.at(m.createdTime))}</b>${d ? ` <span class="chip ${a > d ? "bad" : "ok"}">${a > d ? "بعد الموعد" : "قبل الموعد"}</span>` : ""}${z - a > 6e5 ? `<br>عُدِّل الملف بعد رفعه: <b style="white-space:nowrap">${esc(HD.at(m.modifiedTime))}</b>${d && z > d ? ` <span class="chip bad">بعد الموعد</span>` : ""}` : ""}`;
+    });
+  }
   function stuHistHtml(t, s) {
     const L = (stuLog || []).filter(x => x.task_id === t.id);
     if (stuLog == null) return `<div class="muted small">جارٍ تحميل السجل…</div>`;
@@ -4105,15 +4164,15 @@
       if (x.ev === "late_set") return `<li class="sl-ev"><span class="sl-t">${CM.fmtD(x.at)} ${CM.fmtT(x.at)}</span><span>${esc(staffName(x.by_email))} غيّر الحالة إلى <b>${x.late ? "متأخر" : "في الموعد"}</b>${x.note ? " · «" + esc(x.note) + "»" : ""}</span></li>`;
       const same = prev && prev.md5 && x.md5 ? prev.md5 === x.md5 : null; prev = x;
       const ev = { upload: "رفع", fix: "رفع بعد طلب الإصلاح", prev: "الملف الأصلي", backfill: "آخر نسخة مسجلة" }[x.ev] || "رفع";
-      return `<li><span class="sl-t">${CM.fmtD(x.at)} ${CM.fmtT(x.at)}</span><span><b>${ev}</b>${x.version ? ` · نسخة ${x.version}` : ""} · ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fileNm(x))}</a>` : esc(fileNm(x))}${x.size ? ` <span class="muted">(${sizeTxt(x.size)})</span>` : ""}
-        ${x.file_modified ? ` <span class="muted">· آخر تعديل للملف ${CM.fmtD(x.file_modified)} ${CM.fmtT(x.file_modified)}</span>` : ""}${new Date(x.at).getTime() > new Date(t.due_at).getTime() && x.ev !== "prev" ? ` <span class="chip warn">بعد الموعد</span>` : ""}${same === true ? ` <span class="chip ok">نفس الملف</span>` : same === false ? ` <span class="chip bad">ملف مختلف</span>` : ""}${x.note ? ` <span class="muted">· ${esc(x.note)}</span>` : ""}</span></li>`;
+      return `<li><span class="sl-t">${esc(HD.at(x.at))}</span><span><b>${ev}</b>${x.version ? ` · نسخة ${x.version}` : ""} · ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fileNm(x))}</a>` : esc(fileNm(x))}${x.size ? ` <span class="muted">(${sizeTxt(x.size)})</span>` : ""}
+        ${x.file_modified ? ` <span class="muted">· حُفظ على Drive ${esc(HD.at(x.file_modified))}</span>` : ""}${new Date(x.at).getTime() > new Date(tkFor(t, x.student_code || (s || {}).student_code).due_at).getTime() && x.ev !== "prev" ? ` <span class="chip warn">بعد الموعد</span>` : ""}${same === true ? ` <span class="chip ok">نفس الملف</span>` : same === false ? ` <span class="chip bad">ملف مختلف</span>` : ""}${x.note ? ` <span class="muted">· ${esc(x.note)}</span>` : ""}</span></li>`;
     }).join("");
     const old = s && s.version > L.filter(x => x.ev === "upload" || x.ev === "fix").length + (L.some(x => x.ev === "backfill") ? 1 : 0);
     return `<ul class="stu-log">${rows || `<li class="muted">لا توجد رفعات مسجلة</li>`}</ul>${old ? `<p class="small muted">الرفعات السابقة على 18 نوفمبر 2026 غير مسجلة بالتفصيل، ويظهر منها آخر نسخة فقط. ومن الآن تُسجَّل كل رفعة.</p>` : ""}`;
   }
   function renderStu(el, c) {
     const e = D.enroll.find(x => x.student_code === tkStu), run = canRun(c), code = e.student_code;
-    const items = tkOrdered(D.tasks.slice()).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).map(t => { const s = subOf(t, code), x = stuState(t, e, s); return x && { t, s, ...x }; }).filter(Boolean);
+    const items = tkOrdered(D.tasks.slice()).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).map(t => { const s = subOf(t, code), x = stuState(t, e, s); return x && { t: tkFor(t, code), s, ...x }; }).filter(Boolean);
     const up = items.filter(i => !isManual(i.t)), cnt = k => items.filter(i => k === "issue" ? i.issue : k === "all" ? true : i.st === k).length;
     const got = items.reduce((a, i) => a + (totalOf(i.s) || 0), 0), den = items.reduce((a, i) => a + Number(i.t.max_grade), 0), graded = items.filter(i => i.s && i.s.grade != null).length;
     const shown = items.filter(i => tkStuF === "all" || (tkStuF === "issue" ? i.issue : i.st === tkStuF || (tkStuF === "none" && i.st === "wait")));
@@ -4136,8 +4195,8 @@
         return `<article class="stu-tk st-${st}">
           <div class="stu-tk-h"><div><b class="stu-tk-t">${esc(t.title)}</b><div class="small muted">${man ? "رصد يدوي" : "الموعد " + esc(dueStr(t.due_at))}${t.grp ? " · مجموعة " + esc(t.grp) : ""}</div></div>
             <span class="chip ${ST[st]} stu-st">${esc(lab)}</span></div>
-          ${!man && sub ? `<div class="stu-when">${ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')} سلّم ${esc(dueStr(s.submitted_at))} · <b class="${sub > due ? "warn-t" : "ok-t"}">${sub > due ? "بعد الموعد بـ " + durTxt(sub - due) : "قبل الموعد بـ " + durTxt(due - sub)}</b></div>` : ""}
-          ${!man && s && s.url ? `<div class="stu-file">${ICO('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fileNm(s))}</a>${s.size ? ` <span class="muted small">${sizeTxt(s.size)}</span>` : ""}${s.file_modified ? ` <span class="muted small">· آخر تعديل للملف ${CM.fmtD(s.file_modified)} ${CM.fmtT(s.file_modified)}</span>` : ""}${s.note ? `<div class="muted small">«${esc(s.note)}»</div>` : ""}</div>` : ""}
+          ${!man && sub ? `<div class="stu-when">${ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')} سلّم ${esc(HD.at(s.submitted_at))} · <b class="${sub > due ? "warn-t" : "ok-t"}">${sub > due ? "بعد الموعد بـ " + durTxt(sub - due) : "قبل الموعد بـ " + durTxt(due - sub)}</b></div>` : ""}
+          ${!man && s && s.url ? `<div class="stu-file">${ICO('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>')} <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fileNm(s))}</a>${s.size ? ` <span class="muted small">${sizeTxt(s.size)}</span>` : ""}${s.file_modified ? ` <span class="muted small">· حُفظ على Drive ${esc(HD.at(s.file_modified))}</span>` : ""}${upGap(s) ? `<div class="muted small">رُفع الملف قبل تسجيل التسليم.${HD.canCheck ? ` <span data-upg="${esc(s.file_id)}"></span>` : ""}</div>` : ""}${s.note ? `<div class="muted small">«${esc(s.note)}»</div>` : ""}</div>` : ""}
           ${tags.length ? `<div class="nm-tags stu-tags">${tags.map(([k, l]) => `<span class="chip ${k}">${esc(l)}</span>`).join("")}</div>` : ""}
           ${s && s.late_note ? `<div class="small muted">سبب تعديل الحالة: «${esc(s.late_note)}»</div>` : ""}
           <div class="stu-tk-f"><span class="stu-g">${s && s.grade != null ? `الدرجة <b>${gN(totalOf(s))}</b> من ${gN(t.max_grade)}${Number(s.bonus) ? ` <span class="muted small">(+${gN(s.bonus)} بونص)</span>` : ""}${minusOf(t, code) ? ` <span class="muted small">(−${gN(minusOf(t, code))} خصم)</span>` : ""}${latePenaltyOf(t, s) ? ` <span class="muted small">(خصم تأخير −10)</span>` : ""}` : `<span class="muted">لم تُرصد له درجة بعد</span>`}</span>
@@ -4149,6 +4208,7 @@
           ${stuLate && stuLate.tid === t.id ? stuLateBox(t, s) : ""}
           ${open ? `<div class="stu-hist">${stuHistHtml(t, s)}</div>` : ""}
         </article>`; }).join("") : CM.empty("لا توجد تكليفات هنا.")}</div>`;
+    fillUpTimes(el);
     $("#stuBack").onclick = () => { tkStu = null; stuLate = null; renderTasks(); };
     wireStuPick(el);
     el.querySelectorAll("[data-stuf]").forEach(b => b.onclick = () => { tkStuF = b.dataset.stuf; renderTasks(); });
@@ -4169,6 +4229,7 @@
     }
   }
   function stuLateBox(t, s) {
+    t = tkFor(t, s.student_code);
     const auto = new Date(s.submitted_at).getTime() > new Date(t.due_at).getTime() && !extnOf(t, s.student_code);
     return `<div class="note-box se-box" id="stuLateBox"><b>حالة تسليم «${esc(t.title)}»</b>
       <span class="small muted">سلّم ${esc(dueStr(s.submitted_at))}، والموعد ${esc(dueStr(t.due_at))}. وفق الحساب التلقائي: <b>${auto ? "متأخر" : "في الموعد"}</b>. يظهر التعديل للطالب وفي الكشف والتقارير، ويُسجَّل باسمك.</span>
@@ -4218,13 +4279,11 @@
       done: async (r, title) => { tkSel = r && r.id || t.id; tkForm = null; tkEdits = {}; boardAt = 0; tkCacheDrop(); HXT.stale(); try { await loadCourse(); navMark(); say("tasks", "دُمج التكليفان في «" + title + "»."); } catch (e) { showErr(e); } } });
     tkMg = { a: t.id, b: hit ? hit.id : "", title: mgName(t.title), pick: {}, busy: false, err: "" }; renderTasks(); }
   function mgInfo(a, b, both) {
-    const man = isManual(a) && isManual(b), k = isManual(a) && !isManual(b) ? b : a, g = k === a ? b : a, same = isManual(a) === isManual(b);
+    const man = isManual(a) && isManual(b), none = D.enroll.filter(e => !e.grp).length;
     const codes = new Set(), rows = [a, b].flatMap(t => Object.values(D.subs[t.id] || {})); rows.forEach(s => { if (s.grade != null) codes.add(s.student_code); });
-    const due = same && new Date(g.due_at) > new Date(k.due_at) ? g.due_at : k.due_at, close = k.late === "close" || (same && g.late === "close");
-    const day = t => t.at_home ? "home" : t.absent_rule + "|" + (t.present_day ? pdStr(t) : dayKey(t.due_at)), none = D.enroll.filter(e => !e.grp).length;
+    const of = t => `مجموعة ${esc(t.grp)}: ${esc([tkDateTxt(t) || "رصد يدوي دون يوم استلام محدد", tkRuleTxt(t)].filter(Boolean).join("، "))}`;
     return [`كشف واحد للدفعة كلها، فيه ${CM.n(codes.size, CM.W.grade)} مرصودة كما هي.`,
-      man ? "" : `آخر موعد للرفع: ${esc(dueStr(due))}، وبعده ${close ? "يُغلق التسليم" : "يُقبل التسليم المتأخر"}.`,
-      day(a) !== day(b) && (hasDueDay(a) || hasDueDay(b)) ? "لن يُشترط حضور يوم التسليم، لأن يومه مختلف بين المجموعتين." : "",
+      `يبقى لكل مجموعة موعدها وشرط حضورها كما هما:<br>${of(a)}.<br>${of(b)}.`,
       a.released ? "الدرجات معلنة، فيرى الطلبة الاسم الجديد مباشرة." : "لن تظهر الدرجات للطلبة حتى تعلنها.",
       none ? `يظهر التكليف أيضًا للطلبة المسجلين دون مجموعة: ${none}` : "",
       man ? "" : "تتوقف روابط التنزيل التي أُرسلت من قبل لأي من التكليفين."].filter(Boolean).map(x => `<li>${x}</li>`).join("");
@@ -4317,7 +4376,7 @@
     const gs = courseGroups(), gNow = tkGrpNow();
     const gchips = gs.length > 1 && D.tasks.some(t => t.grp) ? `<div class="cchips tk-gchips" role="group" aria-label="تصفية حسب المجموعة">${[["all", "كل المجموعات"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, l]) => `<button type="button" class="cchip" data-tkgrp="${esc(k)}" aria-pressed="${gNow === k}">${esc(l)}</button>`).join("")}</div>` : "";
     const pc = (a, n) => n ? Math.min(100, Math.round(a / n * 100)) : 0;
-    const sub = r => r.man ? "رصد يدوي" + (hasDueDay(r.x) ? " · الاستلام <bdi>" + esc(dayStr(cmpDate(r.x))) + "</bdi>" : "") : (new Date(r.x.due_at) < new Date() ? "انتهى الرفع " : "الرفع حتى ") + "<bdi>" + esc(dueStr(r.x.due_at)) + "</bdi>";
+    const sub = r => tkGrps(r.x).length ? tkGrpLine(r.x) : r.man ? "رصد يدوي" + (hasDueDay(r.x) ? " · الاستلام <bdi>" + esc(dayStr(cmpDate(r.x))) + "</bdi>" : "") : (new Date(r.x.due_at) < new Date() ? "انتهى الرفع " : "الرفع حتى ") + "<bdi>" + esc(dueStr(r.x.due_at)) + "</bdi>";
     const bell = r => { const k = String(r.x.id), na = apN[k] || 0, np = ptN[k] || 0, tot = na + np; if (!tot) return "";
       return CM.dd(`${H.I("bell")}<i class="tk-bell-n">${tot > 99 ? "99+" : tot}</i><span class="sr">طلبات هذا التكليف: ${na} تظلم و${np} التماس</span>`, [
         `<div class="dd-h">طلبات «${esc(r.x.title)}»</div>`,
@@ -4480,8 +4539,14 @@
     const at = g.k === "empty" ? 0 : (man ? { grade: 1, rel: 2, done: 3 } : { wait: 1, grade: 2, rel: 3, done: 4 })[g.k] || 0;
     return `<ol class="bd-steps tk-steps no-print${man ? " two" : ""}">${S.map(([l, s], i) => { const n = i + 1; const dn = n < at || (n === S.length && t.released); return `<li class="${dn ? "done" : n === at ? "on" : ""}"${n === at ? ' aria-current="step"' : ""}><i>${dn ? "✓" : n}</i><span><b>${l}</b><small>${s}</small></span></li>`; }).join("")}</ol>`;
   }
+  // تكليف مدموج: موعد كل مجموعة بجانب اسمها
+  const tkShort = x => isManual(x) ? (hasDueDay(x) ? "الاستلام " + cmpDate(x).toLocaleDateString(CM.LOC, { day: "numeric", month: "long" }) : "رصد يدوي") : "الرفع حتى " + new Date(x.due_at).toLocaleDateString(CM.LOC, { day: "numeric", month: "long" });
+  const tkGrpLine = t => tkGrps(t).map(([g, x]) => `<span class="nowrap">مجموعة ${esc(g)}: <bdi>${esc(tkShort(x))}</bdi></span>`).join(" · ");
+  // ملاحظة غياب يوم التسليم (لكل مجموعة على حدة في التكليف المدموج)
+  const tkAbsNote = (t, nAbs, g) => hasDueDay(t) ? (nAbs ? `<div class="msg warn small" style="margin-top:8px"><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"}${g ? " من مجموعة " + esc(g) : ""} في محاضرة ${DL(t)} (${esc(dayStr(cmpDate(t)))})</b> ${t.absent_rule === "refuse" ? "<strong>هذا التكليف لا يُقبل ممن غاب</strong>: لا يستطيعون التسليم ولا تُرصد درجاتهم إلا إذا ضغطت «قبول بعذر» أمام الاسم (عذر مرضي أو غيره)." : "يُعدّ تسليمهم متأخرًا. تظهر أمام أسمائهم علامة «متأخر · غاب " + DL(t) + "»؛ راجِع العذر (مرضي أو غيره) ثم ارصد الدرجة، واكتب السبب في الملاحظة إن أردت."}</div>`
+          : !dueSessions(t).length ? `<p class="small muted" style="margin-top:6px">${g ? "مجموعة " + esc(g) + ": " : ""}لا توجد محاضرة مسجّلة في ${DL(t)} (${esc(dayStr(cmpDate(t)))})، لذا لا يمكن معرفة من سلّم متأخرًا من الحضور.</p>` : "") : "";
   // سطر قصير تحت عنوان التكليف، والتفاصيل كلها في «تفاصيل التكليف وشروطه»
-  const tkSumLine = (t, man, run) => [man ? (hasDueDay(t) ? `<span class="tks-i"><span class="tks-k">الاستلام</span> <b>${esc(dayStr(cmpDate(t)))}</b></span>` : "") : `<span class="tks-i"><span class="tks-k">آخر موعد</span> <b>${esc(dueStr(t.due_at))}</b></span>`, run ? "" : `<span class="tks-i tks-rel">${t.released ? "الدرجات معلنة للطلبة" : "الدرجات لم تُعلن بعد"}</span>`].filter(Boolean).join(`<span class="tks-s" aria-hidden="true"> · </span>`);
+  const tkSumLine = (t, man, run) => [tkGrps(t).length ? tkGrps(t).map(([g, x]) => `<span class="tks-i"><span class="tks-k">مجموعة ${esc(g)}</span> <b>${esc(tkDateTxt(x) || "رصد يدوي")}</b></span>`).join(`<span class="tks-s" aria-hidden="true"> · </span>`) : man ? (hasDueDay(t) ? `<span class="tks-i"><span class="tks-k">الاستلام</span> <b>${esc(dayStr(cmpDate(t)))}</b></span>` : "") : `<span class="tks-i"><span class="tks-k">آخر موعد</span> <b>${esc(dueStr(t.due_at))}</b></span>`, run ? "" : `<span class="tks-i tks-rel">${t.released ? "الدرجات معلنة للطلبة" : "الدرجات لم تُعلن بعد"}</span>`].filter(Boolean).join(`<span class="tks-s" aria-hidden="true"> · </span>`);
   // b285: على الموبايل يصير الشريط العلوي هو رأس التكليف (رجوع للتكليفات + العنوان + المادة)، فلا تتكدّس ثلاثة رؤوس
   function tkTop(c, t) {
     const top = document.querySelector(".screen header.top"); if (!top) return;
@@ -4546,17 +4611,17 @@
     const voiceBtn = voiceSide ? `<button class="btn icon tkx-voice" id="tkVoice" aria-label="رصد الدرجات بالصوت" title="${P ? "قل اسم الطالب ثم درجات مشاريعه الفرعية بالترتيب، فيسكنها البرنامج بعد مراجعتك" : "قل اسم الطالب ثم درجته، فيكتبها البرنامج في الكشف بعد مراجعتك"}">${MIC}<span>رصد الدرجات بالصوت</span></button>` : "";
     const info = `<details class="tk-info" id="tkInfo"><summary>تفاصيل التكليف وشروطه</summary>
         <p class="small muted">${[
-          man ? (hasDueDay(t) ? "يوم الاستلام " + esc(dayStr(cmpDate(t))) : "") : (t.present_day ? "يوم طرح المشروع " + esc(dayStr(cmpDate(t))) : ""),
-          man ? "" : "آخر موعد لرفع الملفات " + esc(dueStr(t.due_at)),
+          ...(tkGrps(t).length ? [] : [man ? (hasDueDay(t) ? "يوم الاستلام " + esc(dayStr(cmpDate(t))) : "") : (t.present_day ? "يوم طرح المشروع " + esc(dayStr(cmpDate(t))) : ""),
+          man ? "" : "آخر موعد لرفع الملفات " + esc(dueStr(t.due_at)),]),
           "الدرجة العظمى " + gN(t.max_grade),
-          man ? "" : (t.late === "close" ? "يُغلق التسليم بعد الموعد" : "يُقبل التسليم المتأخر ويُعلَّم"),
-          t.at_home ? "يُنفَّذ في البيت (لا يُشترط الحضور)" : t.absent_rule === "refuse" ? "في الكلية · لا يُقبل ممن غاب " + DL(t) + " إلا بعذر" : hasDueDay(t) ? "في الكلية · من غاب " + DL(t) + " يُعلَّم متأخرًا" : "",
+          ...(tkGrps(t).length ? [] : [man ? "" : (t.late === "close" ? "يُغلق التسليم بعد الموعد" : "يُقبل التسليم المتأخر ويُعلَّم"),
+          t.at_home ? "يُنفَّذ في البيت (لا يُشترط الحضور)" : t.absent_rule === "refuse" ? "في الكلية · لا يُقبل ممن غاب " + DL(t) + " إلا بعذر" : hasDueDay(t) ? "في الكلية · من غاب " + DL(t) + " يُعلَّم متأخرًا" : ""]),
           t.released ? "الدرجات معلنة للطلبة" : "الدرجات غير معلنة للطلبة"
         ].filter(Boolean).map(x => x.split(" · ").map(y => `<span>${y}</span>`).join(" · ")).join(" · ")}</p>
+        ${tkGrps(t).map(([g, x]) => `<p class="small tk-gterm"><b>مجموعة ${esc(g)}</b> ${esc([tkDateTxt(x) || "رصد يدوي دون يوم استلام محدد", !isManual(x) && x.present_day ? "يوم الطرح " + dayStr(cmpDate(x)) : "", isManual(x) ? "" : x.late === "close" ? "يُغلق التسليم بعد الموعد" : "يُقبل التسليم المتأخر ويُعلَّم", tkRuleTxt(x)].filter(Boolean).join(" · "))}</p>`).join("")}
         ${t.details ? `<p class="tk-det" style="margin-top:8px">${esc(t.details)}</p>` : ""}
         ${partsOf(t) ? `<p class="small" style="margin-top:6px">الدرجة مقسّمة على ${partsOf(t).length} مشاريع فرعية: ${partsOf(t).map(p => `<b>${esc(p.name)}</b> (${gN(p.max)})`).join(" + ")} = ${gN(t.max_grade)}</p>` : ""}
-        ${hasDueDay(t) ? (nAbs ? `<div class="msg warn small" style="margin-top:8px"><b>${nAbs === 1 ? "طالب واحد كان غائبًا" : nAbs === 2 ? "طالبان كانا غائبين" : CM.n(nAbs, CM.W.student) + " كانوا غائبين"} في محاضرة ${DL(t)} (${esc(dayStr(cmpDate(t)))})</b>${t.absent_rule === "refuse" ? "<strong>هذا التكليف لا يُقبل ممن غاب</strong>: لا يستطيعون التسليم ولا تُرصد درجاتهم إلا إذا ضغطت «قبول بعذر» أمام الاسم (عذر مرضي أو غيره)." : "يُعدّ تسليمهم متأخرًا. تظهر أمام أسمائهم علامة «متأخر · غاب " + DL(t) + "»؛ راجِع العذر (مرضي أو غيره) ثم ارصد الدرجة، واكتب السبب في الملاحظة إن أردت."}</div>`
-          : !dueSessions(t).length ? `<p class="small muted" style="margin-top:6px">لا توجد محاضرة مسجّلة في ${DL(t)} (${esc(dayStr(cmpDate(t)))})، لذا لا يمكن معرفة من سلّم متأخرًا من الحضور.</p>` : "") : ""}
+        ${(tkGrps(t).length ? tkGrps(t) : [["", t]]).map(([g, x]) => tkAbsNote(x, g ? rows.filter(e => tkFor(t, e.student_code) === x && absentOnDue(t, e)).length : nAbs, g)).join("")}
         ${st.avg != null ? `<p class="small" style="margin-top:6px">متوسط الدرجات المرصودة ${gN(Math.round(st.avg * 10) / 10)} من ${gN(t.max_grade)}${st.avg > Number(t.max_grade) ? " (مع البونص)" : ""}.</p>` : ""}</details>`;
     const pre = `${run ? appealWinForm(t) : ""}
       ${msgHtml("tasks")}
@@ -4592,10 +4657,10 @@
       ${list.length ? `<div class="tbl-wrap" id="tkWrap"><table class="tk-tbl"><thead><tr><th class="c">م</th><th>الكود</th><th>الاسم</th>${gs.length > 1 && !t.grp ? "<th>مج</th>" : ""}${man ? "" : "<th>التسليم</th><th>العمل</th>"}${partsOf(t) ? partsOf(t).map((p, i) => `<th class="c pth" title="${esc(p.name)}">${esc(p.name)}<br><small>(من ${gN(p.max)})</small></th>`).join("") : `<th class="c">الدرجة من ${gN(t.max_grade)}</th>`}${full ? `<th class="c">بونص</th>` : ""}<th class="c">المجموع</th>${full ? "<th>ملاحظة للطالب</th>" : ""}${stampCol ? "<th></th>" : ""}</tr></thead><tbody>
         ${list.map(e => { const s = subOf(t, e.student_code), code = esc(e.student_code), ck = s && s.kind === "drive" ? (CHECK[s.check_state] || ["none", "لم يُفحص"]) : null, n = rows.indexOf(e) + 1;
           return `<tr class="stu-card${tkEdits[e.student_code] ? " dirty" : ""}${s && s.grade != null ? "" : " ungraded"}" data-qname="${esc(e._nn || (e._nn = normAr(e.name)))}" data-qcode="${code}"><td class="tk-sec tk-sec1" aria-hidden="true"><span>الطالبة</span></td><td class="c muted mono tk-n"><span class="tk-n-l">مسلسل</span> ${n}</td><td class="mono tk-cd">${code}</td><td class="nm"><div class="nm-c"><span class="stu-av" aria-hidden="true">${esc((e.name || "؟").trim().charAt(0))}</span><button type="button" class="nm-t nm-lnk" data-stu="${code}" title="ملف ${esc(e.name)} في كل التكليفات">${esc(e.name)}</button><div class="nm-tags">${extraChip(t, e)}${absChip(t, e)}${minusChip(t, e.student_code)}${latePenaltyChip(t, s)}${fixChip(s)}${man || (s && s.submitted_at) ? "" : (() => { const x = extCell(t, e, s, run); return x ? `<span class="ph-x">${x.replace(/^<div style="margin-top:4px">|<\/div>$/g, "")}</span>` : ""; })()}${s && s.rejected_at ? ` <span class="chip bad" title="ظهر للطالب: «مشروعك مرفوض. توجّه لأستاذ المادة»">مرفوض</span>${run ? ` <button class="btn xs ghost" data-unrej="${code}" title="إلغاء الرفض">إلغاء</button>` : ""}` : ""}</div>${rowMore(t, e, s, run, man)}</div></td>${gs.length > 1 && !t.grp ? `<td class="c tk-mj" data-th="مج">${esc(e.grp || "—")}</td>` : ""}
-            ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)} ${CM.fmtT(s.submitted_at)}</span>${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
+            ${man ? "" : `<td class="tk-sec tk-sec2" aria-hidden="true"><span>التسليم</span></td><td class="small tk-subc"><div class="cell-s">${s && s.submitted_at ? `<span class="nowrap">${CM.fmtD(s.submitted_at)}</span> <span class="nowrap">${esc(new Date(s.submitted_at).toLocaleTimeString(CM.LOC, { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", second: "2-digit" }))}</span>${upGap(s) ? `<span class="muted tk-dr">على Drive: ${esc(HD.at(s.file_modified))}</span>` : ""}${effLate(t, s) || s.version > 1 ? `<span class="nm-tags">${effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${s.version > 1 ? `<span class="muted">التسليم ${s.version}</span>` : ""}</span>` : ""}${extCell(t, e, s, run)}` : `<span class="st-no">لم يسلّم</span>${extCell(t, e, s, run)}`}</div></td>
             <td class="small tk-work${s && s.url ? "" : " tk-empty"}">${s && s.url ? `${tkFileChip(s, code, e.name)}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${s.note ? `<div class="muted tk-note">«${esc(s.note)}»</div>` : ""}` : `<span class="muted">—</span>`}</td>`}
             <td class="tk-sec tk-sec3" aria-hidden="true"><span>الدرجة</span></td>${latePenaltyOf(t, s) ? `<td class="c tk-pen" data-th="خصم التأخير"><b>−10</b></td>` : ""}${partsOf(t) ? partsOf(t).map((p, i) => `<td class="c tk-g tk-p" data-th="${esc(p.name)}" data-of="/${gN(p.max)}">${run ? `<input type="text" class="gin pin ${badVal(valOf(e.student_code, "p" + i, s), +p.max) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-p="${code}" data-pi="${i}" value="${esc(valOf(e.student_code, "p" + i, s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" title="${esc(p.name)} (من ${gN(p.max)})">` : gN(s && Array.isArray(s.parts) ? s.parts[i] : "")}</td>`).join("")
-            : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : gN(s && s.grade)}</td>`}
+            : `<td class="c tk-g" data-th="الدرجة" data-of="/${gN(t.max_grade)}">${run ? `<input type="text" class="gin ${badVal(valOf(e.student_code, "grade", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? `disabled title="مرفوض: غاب ${DL(t, e)}. اقبل عذره أولًا لترصد درجته."` : ""} data-g="${code}" value="${esc(valOf(e.student_code, "grade", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off">` : gN(s && s.grade)}</td>`}
             ${full ? `<td class="c tk-g tk-bn" data-th="بونص">${run ? `<input type="text" class="gin bin ${badVal(valOf(e.student_code, "bonus", s), +t.max_grade) ? "bad" : ""}" ${refusedFor(t, e) ? "disabled" : ""} data-b="${code}" value="${esc(valOf(e.student_code, "bonus", s))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="—">` : (s && Number(s.bonus) ? "+" + gN(s.bonus) : "")}</td>` : ""}
             <td class="c mono tk-g tk-tt" data-th="المجموع"><b data-tot="${code}">${run ? liveTotal(t, e.student_code) : gN(totalOf(s))}</b></td>
             ${full ? `<td class="tk-fb" data-th="ملاحظة">${run ? `<input type="text" class="fin" data-f="${code}" maxlength="2000" value="${esc(valOf(e.student_code, "feedback", s))}" placeholder="ملاحظة للطالب (اختياري)" aria-label="ملاحظة للطالب ${esc(e.name)}">` : esc((s && s.feedback) || "")}</td>` : ""}
@@ -4908,7 +4973,7 @@
     const code = extFor.code, e = D.enroll.find(x => x.student_code === code), x = extLive(t, code);
     const d = new Date(Date.now() + 2 * 864e5), p = n => String(n).padStart(2, "0"), def = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T23:59";
     return `<div class="imp-box" id="extBox"><div class="row between"><h3>تسليم استثنائي: ${esc(e ? e.name : code)} <small class="muted mono">${esc(code)}</small></h3><button class="btn sm ghost" id="extX">إلغاء</button></div>
-      <p class="small">انتهى موعد التسليم (${esc(dueStr(t.due_at))}). يُفتح التسليم لهذا الطالب وحده حتى الموعد الذي تختاره، ويظهر له في صفحته. لا يُعلَّم تسليمه «متأخرًا» ويظهر لديك «تسليم استثنائي»، ويُكتب في السجل.</p>
+      <p class="small">انتهى موعد التسليم (${esc(dueStr(tkFor(t, code).due_at))}). يُفتح التسليم لهذا الطالب وحده حتى الموعد الذي تختاره، ويظهر له في صفحته. لا يُعلَّم تسليمه «متأخرًا» ويظهر لديك «تسليم استثنائي»، ويُكتب في السجل.</p>
       ${extFor.msg ? `<div class="msg bad small">${esc(extFor.msg)}</div>` : ""}
       <div class="ext-f"><label class="f"><span>العذر</span><input type="text" id="extWhy" maxlength="300" placeholder="مثلًا: عذر مرضي بشهادة، ظرف عائلي…" value="${esc(x ? x.reason : "")}"></label>
         <label class="f"><span>يُقبل تسليمه حتى</span><input type="datetime-local" id="extUntil" value="${esc(def)}"></label>
@@ -4938,7 +5003,7 @@
   }
   async function excuseToggle(t, code, on, after) {
     let note = "";
-    if (on) { note = prompt("قبول عذر " + nameOf(code) + " (غاب في محاضرة " + DL(t) + ").\nاكتب السبب (اختياري، مثل: عذر مرضي):", ""); if (note === null) return; }
+    if (on) { note = prompt("قبول عذر " + nameOf(code) + " (غاب في محاضرة " + DL(t, { student_code: code }) + ").\nاكتب السبب (اختياري، مثل: عذر مرضي):", ""); if (note === null) return; }
     try {
       await rpc("set_task_excuse", { tid: t.id, code, p_on: on, p_note: note || "" });
       const x = (D.excuses[t.id] = D.excuses[t.id] || {});
@@ -5101,8 +5166,8 @@
     const on = $("#grOpenNew"); if (on) { on.hidden = !(s && s.url); if (s && s.url) on.href = s.url; }
     $("#grPrevB").disabled = grader.i <= 0; $("#grNext").disabled = grader.i >= grader.order.length - 1;
     const v = k => { const d = grader.draft[code]; return d && k in d ? d[k] : origOf(s, k); };   // ما كُتب ولم يُعتمد يبقى مع صاحبه حتى يُحفظ
-    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}${latePenaltyChip(t, s)}`;
-    const subT = s && s.submitted_at ? "سلّم " + CM.fmtD(s.submitted_at) + " " + CM.fmtT(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
+    const chips = !e ? "" : `${refusedFor(t, e) ? `<span class="chip bad">مرفوض · غائب ${DL(t, e)}</span>` : absentOnDue(t, e) ? `<span class="chip ${excusedOf(t, code) ? "ok" : "bad"}">${excusedOf(t, code) ? "غاب · مقبول بعذر" : "غائب يوم التسليم"}</span>` : ""}${s && effLate(t, s) ? `<span class="chip warn">متأخر</span>` : ""}${ck && ck[0] !== "none" && ck[0] !== "ok" ? `<span class="chip ${ck[0]}">${ck[1]}</span>` : ""}${fixChip(s)}${s && s.grade != null ? `<span class="chip ok">مرصودة: ${gN(totalOf(s))}</span>` : ""}${minusOf(t, code) ? `<span class="chip bad">خصم ${gN(minusOf(t, code))}</span>` : ""}${latePenaltyChip(t, s)}`;
+    const subT = s && s.submitted_at ? "سلّم " + HD.at(s.submitted_at) + (s.version > 1 ? " · تسليم " + s.version : "") : "لم يسلّم";
     const msgH = grader.msg ? `<div class="msg ${grader.msg.startsWith("!") ? "bad" : "ok"} small gx-msg">${esc(grader.msg.replace(/^!/, ""))}</div>` : "";
     if (NU && $("#grChips")) $("#grChips").innerHTML = chips.replace(`<span class="chip warn">متأخر</span>`, "");
     if (NU) $("#grSide").innerHTML = !e ? HXG.empty(grader.f) : HXG.dock({ msg: grader.msg ? `<p class="hxin-msg ${grader.msg.startsWith("!") ? "bad" : "ok"}" role="${grader.msg.startsWith("!") ? "alert" : "status"}">${esc(grader.msg.replace(/^!/, ""))}</p>` : "", refused: refusedFor(t, e) ? (nEn ? "Refused, absent on " : "مرفوض لغيابه ") + CM.t(DL(t)) + "." : "", max: +t.max_grade, grade: v("grade"), bonus: v("bonus"), note: v("feedback"), parts: P ? P.map((p, i) => ({ name: p.name, max: p.max, val: v("p" + i) })) : null, det: grader.det, vcOn: !!grader.vcOn, said: s && s.note,
@@ -5125,7 +5190,7 @@
         </div>
         <div class="gx-nav" role="group" aria-label="التنقل بين الطلبة"><button type="button" class="btn sm" data-grgo="-1" ${grader.i <= 0 ? "disabled" : ""}>${GX_ARR(-1)} السابق</button><span class="small muted">${grader.i + 1} من ${grader.order.length}</span><button type="button" class="btn sm" data-grgo="1" ${grader.i >= grader.order.length - 1 ? "disabled" : ""}>التالي ${GX_ARR(1)}</button></div>
       </div>
-      ${refusedFor(t, e) ? `<div class="msg warn small"><b>مرفوض لغيابه ${DL(t)}.</b> لن تُرصد درجته إلا إذا قبلت عذره. <button class="btn sm" id="grExc">قبول بعذر</button></div>` : ""}
+      ${refusedFor(t, e) ? `<div class="msg warn small"><b>مرفوض لغيابه ${DL(t, e)}.</b> لن تُرصد درجته إلا إذا قبلت عذره. <button class="btn sm" id="grExc">قبول بعذر</button></div>` : ""}
       ${grader.vcOn ? `<p class="small gx-vct" id="grVcTxt">${P ? "قل درجات المشاريع الفرعية بالترتيب: " + P.map(x => esc(x.name) + " (من " + gN(x.max) + ")").join(" ثم ") + "، وستُحفظ وننتقل إلى التالي." : "قل الدرجة فقط، وستُحفظ وننتقل إلى التالي."}</p>` : ""}
       <div class="gx-det" ${grader.det ? "" : "hidden"}>
         <div class="gx-det-h"><b>ملاحظة ومشكلة الملف</b><button type="button" class="btn xs ghost" id="grDetX" aria-label="إغلاق">✕</button></div>
@@ -5413,7 +5478,7 @@
         if (!inTask.has(code)) { errs.push(code + ": ليس من طلبة المادة"); continue; }
         if (seen.has(code)) { errs.push(code + ": مكرر في الملف"); continue; } seen.add(code);
         const enr = D.enroll.find(x => x.student_code === code);
-        if (enr && refusedFor(t, enr)) { errs.push(code + " · " + nameOf(code) + ": مرفوض لغيابه " + DL(t) + " (اقبل عذره من الكشف أولًا)"); continue; }
+        if (enr && refusedFor(t, enr)) { errs.push(code + " · " + nameOf(code) + ": مرفوض لغيابه " + DL(t, enr) + " (اقبل عذره من الكشف أولًا)"); continue; }
         let pv = null;
         if (withP) {
           pv = P.map((p, i) => { const x = toNum(cellTxt(row.getCell(cP[i]).value)); return x === "" ? null : Number(x); });
@@ -5667,7 +5732,7 @@
   function ufHtml(code, tid, open, list, task) {
     const L = list || ufOf(code, tid);
     if (!L.length) return `<div class="small muted uf-none">لا توجد محاولات رفع فاشلة مسجَّلة لهذا الطالب على هذا التكليف.</div>`;
-    const approx = L.some(f => !f.exact), last = L[L.length - 1], t = task || D.tasks.find(x => x.id === tid), due = t && t.due_at ? new Date(t.due_at) : null;
+    const approx = L.some(f => !f.exact), last = L[L.length - 1], t = tkFor(task || D.tasks.find(x => x.id === tid), code), due = t && t.due_at ? new Date(t.due_at) : null;
     const before = due ? L.filter(f => new Date(f.at) <= due).length : null;
     return `<details class="uf"${open ? " open" : ""}><summary><span class="chip warn">${L.length === 1 ? "حاول الرفع مرة واحدة وفشل" : "حاول الرفع " + CM.n(L.length, CM.W.attempt) + " وفشل"}</span> <span class="small">آخر محاولة ${esc(ufWhen(last.at))}${due ? (before === L.length ? " · كلها قبل الموعد" : before ? " · " + CM.n(before, CM.W.attempt) + " قبل الموعد" : " · بعد الموعد") : ""}</span></summary>
       <ol class="uf-list small">${L.map(f => `<li><b>${esc(ufWhen(f.at))}</b> · ${esc(UF_ST[f.stage] || f.stage)}: ${esc(ufErr(f.err))}${ufMB(f.size)}${f.exact ? "" : ` <span class="muted">(تقريبي)</span>`}</li>`).join("")}</ol>
@@ -5720,13 +5785,15 @@
       : `${lp ? `<div class="qd-st bad">قُبل، لكن انتهت المهلة ${fmtDT(p.until)} ولم يسلّم بعد.</div>` : ""}<div class="qd-a"><button type="button" class="btn pri" data-pta="${p.id}">${lp ? "مدّ المهلة" : "قبول وفتح التسليم"}</button>${lp ? "" : `<button type="button" class="btn out" data-ptr="${p.id}">رفض</button>`}</div>`;
     return H.sheet("qd", `<div class="qd">${qHead(p, esc(ago(p.created_at)))}
       <div class="qd-main">
-      ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], ["الشهادة", p.file_url ? "مرفقة" : p.kind === "sick" ? "غير مرفقة" : "لا تلزم"]])}
+      ${qKpi([["التكليف", esc(p.task || "")], ["السبب", PT_K[p.kind] || "سبب آخر"], [p.kind === "sick" ? "الشهادة" : "الملف", p.file_url ? (p.kind === "sick" ? "مرفقة" : "مرفق") : p.kind === "sick" ? "غير مرفقة" : "لا يلزم"]])}
       ${p.note ? `<small class="mut">كلام الطالب</small><div class="qd-b">«${esc(p.note)}»</div>` : ""}
-      ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} عرض الشهادة الطبية</a>` : ""}
+      ${p.file_url ? `<a class="btn out qd-file" href="${esc(p.file_url)}" target="_blank" rel="noopener">${H.I("file")} ${p.kind === "sick" ? "عرض الشهادة الطبية" : "عرض الملف المرفوع"}</a>` : ""}
+      ${p.kind === "other" && p.file_id && HD.canCheck ? `<div class="qd-b"><span data-upg="${esc(p.file_id)}"></span><small class="mut" style="display:block">الموعد: ${esc(HD.at((tkFor(D.tasks.find(x => x.id === p.task_id), p.student_code) || {}).due_at))}. إن قبلت يُسجَّل هذا الملف وحده حين يفتح الطالب حاضرو.</small></div>` : ""}
       ${p.task_id ? ufHtml(p.student_code, p.task_id, false) : ""}
       ${act}</div></div>`, { cls: "stf q-sh", label: "تفاصيل الالتماس" });
   }
   function wirePetitions(el) {
+    const u0 = el.querySelector("[data-upg]"), p0 = u0 && (D.petitions || []).find(x => x.file_id === u0.dataset.upg); if (p0) fillUpTimes(el, (tkFor(D.tasks.find(x => x.id === p0.task_id), p0.student_code) || {}).due_at);
     const o = el.querySelector("#ptOld"); if (o) o.onclick = () => { ptShowOld = !ptShowOld; renderTasks(); };
     el.querySelectorAll("[data-pta]").forEach(b => b.onclick = () => { ptDec = { id: b.dataset.pta, accept: true }; renderTasks(); });
     el.querySelectorAll("[data-ptr]").forEach(b => b.onclick = () => { ptDec = { id: b.dataset.ptr, accept: false }; renderTasks(); const i = $("#ptWhy"); if (i) i.focus(); });
@@ -6114,7 +6181,7 @@
       else { const id = ++vcSeq; voice.entries.unshift({ id, raw: g.raw, cands, code, sure, grade, parts, extra, bonus, reject, at: now }); voice.flash = id; added++; }
       const wr = code && D.enroll.find(x => x.student_code === code);
       if (code && reject) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، مرفوض");
-      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + (P ? gs.slice(0, P.length).map(v => gN(v)).join("، ") + (extra ? "، وفيه درجات زيادة عن المشاريع" : gs.length < P.length ? "، والباقي كما هو" : "") : grade) + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t) + "" : ""));
+      else if (code) said.push(nameOf(code).split(" ").slice(0, 2).join(" ") + "، " + (P ? gs.slice(0, P.length).map(v => gN(v)).join("، ") + (extra ? "، وفيه درجات زيادة عن المشاريع" : gs.length < P.length ? "، والباقي كما هو" : "") : grade) + (bonus ? " وبونص " + bonus : "") + (wr && refusedFor(t, wr) ? "، مرفوض لغيابه " + DL(t, wr) + "" : wr && absentOnDue(t, wr) && !excusedOf(t, code) ? "، تنبيه: كان غائبًا " + DL(t, wr) + "" : ""));
     });
     vcMsg(""); drawVoiceList();
     vcAutoSave(t, P);
@@ -6122,7 +6189,7 @@
     if (said.length) { if (needAlert) setTimeout(() => vcSay(said.join("، ")), 560); else vcSay(said.join("، ")); }
   }
   function paintInterim() { const el = $("#vcInterim"); if (el && voice) el.textContent = voice.interim ? "…" + voice.interim.slice(-70) : (voice.listening && !NU ? CM.t(voice.speaking ? "يؤكّد بالصوت…" : "أسمعك…") : ""); }
-  const vcWhy = (t, e) => { if (!e.code) return "اختر الطالب"; if (e.reject) return ""; const w = D.enroll.find(x => x.student_code === e.code); if (w && refusedFor(t, w)) return "مرفوض لغيابه " + DL(t); const P = partsOf(t);
+  const vcWhy = (t, e) => { if (!e.code) return "اختر الطالب"; if (e.reject) return ""; const w = D.enroll.find(x => x.student_code === e.code); if (w && refusedFor(t, w)) return "مرفوض لغيابه " + DL(t, w); const P = partsOf(t);
     if (P) { if (e.extra) return "سمعت درجات أكثر من المشاريع الفرعية (" + P.length + "). راجِع السطر أو قله مرة أخرى، ولن يُعتمد كما هو"; const bad = P.findIndex((x, i) => e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max)); if (bad >= 0) return "درجة «" + P[bad].name + "» يجب أن تكون من 0 إلى " + gN(P[bad].max); if (!e.parts || e.parts.every(v => v === "")) return "اكتب درجة واحدة على الأقل"; }
     else { if (e.grade === "") return "اكتب الدرجة"; if (badVal(e.grade, +t.max_grade)) return "الدرجة يجب أن تكون من 0 إلى " + gN(t.max_grade); }
     if (badVal(e.bonus, +t.max_grade)) return "البونص غير صحيح"; return ""; };
@@ -6234,7 +6301,7 @@
       <div class="vc-rows">${voice.entries.slice(0, 25).map(e => { const ok = e.saved || vcValid(t, e), dup = e.code && seen[e.code] > 1;
         const ids = [...new Set([...e.cands.map(c => c.code), ...(e.code ? [e.code] : [])])], who = e.code && roster.find(r => r.student_code === e.code);
         return `<div class="vc-row ${!ok ? "bad" : e.sure ? "ok" : "warn"}${voice.flash === e.id ? " new" : ""}" data-vc="${e.id}">
-          <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${e.saved ? ` <b class="ok-t">· ${NU ? "حُفظ" : "حُفظ تلقائيًا"} ✓</b>` : ""}${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
+          <div class="vc-heard small muted">سمعت: «${esc(e.raw)}»${e.saved ? ` <b class="ok-t">· ${NU ? "حُفظ" : "حُفظ تلقائيًا"} ✓</b>` : ""}${dup ? ` <b class="warn-t">· مكرر</b>` : ""}${who && isExtra(t, who) ? ` <b class="warn-t">· استثناء من ${who.grp ? "مجموعة " + esc(who.grp) : "خارج المجموعة"}</b>` : ""}${who && refusedFor(t, who) ? ` <b class="bad-t">· مرفوض: غاب ${DL(t, who)} (لن تُرصد إلا بقبول عذره)</b>` : who && absentOnDue(t, who) ? ` <b class="bad-t">· غائب ${DL(t, who)}${excusedOf(t, who.student_code) ? " (مقبول بعذر)" : " (سلّم متأخرًا)"}</b>` : ""}</div>
           <select data-vk="code" aria-label="الطالب"><option value="">اختر الطالب</option>${ids.map((c, i) => { const r = roster.find(x => x.student_code === c); if (!r) return ""; const sc = e.cands.find(x => x.code === c); return `<option value="${esc(c)}" ${c === e.code ? "selected" : ""}>${esc(r.name)}${NU && !roster.some(x => x !== r && x.name === r.name) ? "" : " · " + esc(c)}${isExtra(t, r) ? " · مجموعة " + esc(r.grp || "—") : ""}${!NU && sc && i < e.cands.length ? ` · مطابقة ${Math.round(sc.score * 100)}%` : ""}</option>`; }).join("")}</select>
           ${e.reject ? `<span class="chip bad vc-rej">مرفوض</span><button class="btn xs ghost" data-vunrej="${e.id}" title="رصد درجة بدل الرفض">درجة بدلها</button>` : P ? `<div class="vc-parts">${P.map((x, i) => { const cur = e.code && subOf(t, e.code) && Array.isArray(subOf(t, e.code).parts) ? subOf(t, e.code).parts[i] : null; return `<label class="vc-part"><span>${i + 1}. ${esc(x.name)} <small>من ${gN(x.max)}</small></span><input type="text" data-vk="p${i}" class="gin ${e.parts && e.parts[i] !== "" && badVal(e.parts[i], +x.max) ? "bad" : ""}" value="${esc(e.parts ? e.parts[i] : "")}" placeholder="${cur != null ? "كما هو: " + gN(cur) : "يبقى كما هو"}" inputmode="decimal" aria-label="${esc(x.name)} من ${gN(x.max)}"></label>`; }).join("")}<label class="vc-part vc-part-b"><span>بونص</span><input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص"></label></div>` : `${NU ? `<label class="vc-gr" dir="ltr">` : ""}<input type="text" data-vk="grade" class="gin ${badVal(e.grade, +t.max_grade) ? "bad" : ""}" value="${esc(e.grade)}" inputmode="decimal" aria-label="الدرجة">${NU ? `<span>/ ${gN(t.max_grade)}</span></label>` : ""}
           <input type="text" data-vk="bonus" class="gin bin ${badVal(e.bonus, +t.max_grade) ? "bad" : ""}" value="${esc(e.bonus)}" placeholder="بونص" inputmode="decimal" aria-label="بونص">`}

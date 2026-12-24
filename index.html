@@ -1708,6 +1708,7 @@
       const all = r.tasks || [], live = t => t.mine || t.ext_until;
       tasks = all.filter(t => live(t) || !CM.altGraded(t, all, u => !!(u.mine && u.mine.graded)));
       tasks.forEach(t => { if (t.mine) t.mine.minus = Number(t.minus) || 0; }); tasksAt = Date.now(); tkOff = Number(r.now_ms) - Date.now(); tasksErr = false;
+      resumeUploads();
       if (home) renderHome();
       if (tkId) renderTask();
     } catch (e) {
@@ -1845,10 +1846,11 @@
       ${m.grade != null ? `<div class="result ok tk-grade">${H.ring(Math.round(Math.min(1, tot(m) / (Number(t.max) || 1)) * 100), 64, 7, "var(--lime)", gNum(tot(m)))}<b>درجتك ${gNum(tot(m))} من ${gNum(t.max)}</b>${Number(m.bonus) ? `<span class="small">${gNum(m.grade)} + ${gNum(m.bonus)} درجة إضافية (بونص)</span>` : ""}${Number(t.minus) ? `<span class="small">خصم ${gNum(t.minus)}${t.minus_note ? " (" + esc(t.minus_note) + ")" : ""}</span>` : ""}${Number(m.late_penalty) ? `<span class="small">خصم تأخير −10 من الدرجة قبل البونص</span>` : ""}${Array.isArray(t.parts) && t.parts.length && Array.isArray(m.parts) ? `<div class="tk-parts">${t.parts.map((p, i) => `<div><span>${esc(p.name)}</span><b>${m.parts[i] == null ? "—" : gNum(m.parts[i])} / ${gNum(p.max)}</b></div>`).join("")}</div>` : ""}${m.feedback ? `<span class="small">ملاحظة المحاضر: ${esc(m.feedback)}</span>` : ""}
         ${stampOk ? `<button class="btn sm" id="tkStamp" style="justify-self:start;margin-top:6px">نزّل نسختك المختومة بالدرجة (PDF)</button>` : ""}</div>` : ""}
       ${appealHtml(t)}
+      ${recoverHtml(t)}
       ${petitionHtml(t)}
       ${m.fix ? `<div class="msg bad fix-msg"><b>في مشكلة في ملفك:</b> ${esc(m.fix_reason || "الملف لم يُرفع بشكل صحيح")}.<br>يُرجى إعادة رفع صورة المشروع من «استبدال التسليم» بالأسفل. التسليم مفتوح لك حتى لو انتهى الموعد، ويبقى تسليمك محسوبًا في موعده.</div>` : ""}
       ${sub ? `<div class="tk-sub"><div class="eyebrow">تسليمك</div><div id="mineChk"></div>
-        <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${CM.fmtD(m.submitted_at)} ${CM.fmtT(m.submitted_at)}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
+        <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${esc(HD.at(m.submitted_at))}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
         ${effLate(t, m) ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.${Number(m.late_penalty) ? " وسيُخصم 10 درجات تأخير من الدرجة قبل البونص." : ""}</span>` : ""}
         ${m.kind === "drive" ? `<p class="small muted">لا تحذف هذا الملف من Drive ولا تعدّله؛ فالتطبيق يحفظ بصمته، وأي تعديل بعد التسليم يظهر للمحاضر.</p>` : ""}</div>` : ""}
       ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${driveFull && open && HD.ready ? `<button class="btn primary block" id="tkDriveAcct" style="margin-top:10px">استخدم حساب Google آخر للرفع</button><small class="muted" style="display:block;margin-top:6px">سيُرفع ملفك من الحساب الآخر، ولن يتغير حساب Google المرتبط باستعادة كلمة السر.</small>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
@@ -1893,7 +1895,7 @@
     const gl = $("#tkLink"); if (gl) gl.onclick = () => submitLink(t, $("#tkUrl").value.trim(), ($("#tkNote") || {}).value || "");
     const sp = $("#tkStamp"); if (sp) sp.onclick = () => myStamped(t, sp);
     if (window.HXU && $("#apOpen") && $("#tkIn .tk-form") && (t.mine || {}).grade == null) $("#tkIn").append($("#apOpen"));   // التسليم أولًا، ثم التظلم
-    wireAppeal(t); wirePetition(t);
+    wireAppeal(t); wirePetition(t); wireRecover(t);
     // هل ملف الطالب لسه ظاهر للمحاضر؟ (لو اتمسح من Drive أو اتقفلت مشاركته المحاضر مش هيقدر يفتحه)
     { const mm = t.mine || {}, box = $("#mineChk");
       if (box && mm.kind === "drive" && mm.file_id && HD.canCheck) HD.meta(mm.file_id).then(x => { const b = $("#mineChk"); if (!b || tkId !== t.id) return;
@@ -2099,6 +2101,7 @@
       const ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [""])[0];
       const name = HD.fileName(home.code + " - " + (home.name || "") + " - " + t.title) + ext;
       setUp("جارٍ رفع الملف…", 0); stage = "upload";
+      uplSet(t.id, { at: nowS(), name, note });
       const prog = p => { if (!up) return; up.pct = p; const b = $("#upBar"), n = $("#upPct"); if (b) b.style.width = Math.round(p * 100) + "%"; if (n) n.textContent = Math.round(p * 100) + "%"; };
       let meta = null;
       for (let k = 0; k < 3 && !meta; k++) {   // انقطاع أثناء الرفع: نعيد المحاولة تلقائيًّا مرتين
@@ -2106,24 +2109,112 @@
         catch (e) { if (k === 2 || !/Failed to fetch|drive_http_0|drive_http_5/.test(e.message || "")) throw e; setUp("انقطع الاتصال أثناء الرفع، جارٍ إعادة المحاولة…", 0); await new Promise(r => setTimeout(r, 1500 * (k + 1))); }
       }
       fileId = meta.id;
+      uplSet(t.id, { at: nowS(), name, note, meta: slimMeta(meta, f) });
       setUp("جارٍ إتاحة الملف للمحاضر…", 1); stage = "share";
       await HD.shareAnyone(meta.id);
+      uplSet(t.id, { at: nowS(), name, note, meta: slimMeta(meta, f), shared: true });
       setUp("جارٍ تسجيل التسليم…", 1); stage = "submit";
-      const r = await rpc("student_submit", { p_token: token, tid: t.id, p_kind: "drive", p_url: meta.webViewLink || ("https://drive.google.com/file/d/" + meta.id + "/view"),
-        p_file_id: meta.id, p_name: meta.name, p_mime: meta.mimeType || f.type, p_size: Number(meta.size) || f.size, p_md5: meta.md5Checksum, p_modified: meta.modifiedTime, p_note: note });
-      fileId = null;
+      const r = await registerUpload(t, slimMeta(meta, f), note);
+      fileId = null; uplDel(t.id);
       if (old && old !== meta.id) HD.trash(old);
       pickFile = null; tkMsg = r.fixed ? { k: "ok", t: r.match ? "تم! رُفع ملفك وتأكدنا أنه الملف نفسه الذي سلّمته في الموعد، ووصل المحاضرَ تنبيهٌ بأنك أصلحت ملفك." : "رُفع ملفك ووصل المحاضرَ تنبيهٌ بأنك أصلحته. هذا ملف مختلف عن الذي سلّمته في الموعد، لذلك سيراجعه المحاضر." }
         : { k: "ok", t: r.late ? "تم التسليم بعد الموعد، وسيظهر ذلك للمحاضر." : "تم التسليم. يمكنك استبدال الملف حتى موعد التسليم." };
     } catch (e) {
-      if (fileId) HD.trash(fileId);
-      const net = /Failed to fetch|NetworkError|network|Load failed/i.test(String(e && e.message || ""));
+      const net = isNet(e);
+      // الملف وصل إلى Drive ولم يُسجَّل بسبب الاتصال أو لأن الموعد انتهى أثناء الرفع: لا نحذفه، ويكمل الطالب تسجيله من الشاشة نفسها
+      const keep = fileId && (net || /drive_expired|drive_http_5|task_closed/.test(String(e && e.message || "")));
+      if (fileId && !keep) HD.trash(fileId);
+      if (!keep && !(stage === "upload" && net) && (stage === "upload" || fileId)) uplDel(t.id);
       const WHERE = { auth: "أثناء الاتصال بحساب Google", folder: "أثناء تجهيز المجلد على Google Drive", upload: "أثناء رفع الملف إلى Google Drive", share: "أثناء إتاحة الملف للمحاضر", submit: "أثناء تسجيل التسليم في حاضرو" };
       driveFull = String(e && e.message || "") === "drive_full";
       const redir = stage === "auth" && /drive_closed|drive_denied/.test(String(e && e.message || "")) && !!(window.CLASSMATE || {}).GOOGLE_REDIRECT;
-      tkMsg = { k: "bad", redir, alt: stage === "auth", t: redir ? "لم تكتمل الموافقة في نافذة Google (أُغلقت النافذة أو لم تظهر). اضغط «سلّم» مرة أخرى، وإن تكرر ذلك فاستخدم الطريقة الأخرى بالأسفل." : net ? "انقطع الاتصال " + WHERE[stage] + ". إن تكرر ذلك: أغلق الصفحة وافتحها من جديد واختر الملف مرة أخرى، أو جرّب متصفحًا آخر، أو سلّم «رابط» لملفك على Drive." : errText(e) };
+      tkMsg = keep ? null : { k: "bad", redir, alt: stage === "auth", t: redir ? "لم تكتمل الموافقة في نافذة Google (أُغلقت النافذة أو لم تظهر). اضغط «سلّم» مرة أخرى، وإن تكرر ذلك فاستخدم الطريقة الأخرى بالأسفل." : net ? "انقطع الاتصال " + WHERE[stage] + ". إن تكرر ذلك: أغلق الصفحة وافتحها من جديد واختر الملف مرة أخرى، أو جرّب متصفحًا آخر، أو سلّم «رابط» لملفك على Drive." : errText(e) };
       logErr("submit_" + stage, e, f, t.id);
     }
+    up = null; await loadTasks(true); renderTask();
+  }
+  /* ---------- رفع اكتمل على Drive ولم يُسجَّل في حاضرو (الصفحة أُغلقت أو انقطع الاتصال بين الخطوتين) ---------- */
+  // نحفظ على الهاتف أن الرفع بدأ، ثم بيانات الملف حين يكتمل، ونمسحها بعد التسجيل. rec: نتيجة البحث في Drive { tid, files, exact, err }
+  let rec = null, resuming = false;
+  const uplKey = () => "cm_upl_" + home.code;
+  const uplAll = () => { try { return (home && JSON.parse(store.get(uplKey()) || "{}")) || {}; } catch (e) { return {}; } };
+  const uplSet = (tid, v) => { const a = uplAll(); a[tid] = v; store.set(uplKey(), JSON.stringify(a)); };
+  const uplDel = tid => { const a = uplAll(); if (!(tid in a)) return; delete a[tid]; store.set(uplKey(), JSON.stringify(a)); };
+  const slimMeta = (x, f) => ({ id: x.id, name: x.name, mimeType: x.mimeType || (f && f.type) || "", size: Number(x.size) || (f ? f.size : null), md5Checksum: x.md5Checksum, createdTime: x.createdTime, modifiedTime: x.modifiedTime, webViewLink: x.webViewLink });
+  const driveUrl = x => x.webViewLink || "https://drive.google.com/file/d/" + x.id + "/view";
+  async function registerUpload(t, x, note) {
+    for (let k = 0; ; k++) {
+      try { return await rpc("student_submit", { p_token: token, tid: t.id, p_kind: "drive", p_url: driveUrl(x), p_file_id: x.id, p_name: x.name, p_mime: x.mimeType, p_size: x.size, p_md5: x.md5Checksum, p_modified: x.modifiedTime, p_note: note || "" }); }
+      catch (e) { if (k === 2 || !isNet(e)) throw e; await new Promise(r => setTimeout(r, 1500 * (k + 1))); }
+    }
+  }
+  const DONE_LATE = "اكتمل تسجيل ملفك الذي رفعته من قبل، ووصل تسليمك إلى المحاضر.";
+  // بعد كل تحميل للتكليفات: نمسح ما سُجّل فعلًا، ونكمل وحدنا ما كان جاهزًا والتسليم مفتوح له
+  async function resumeUploads() {
+    if (up || resuming || !home) return;
+    const all = uplAll(); let did = false;
+    resuming = true;
+    try {
+      for (const [tid, p] of Object.entries(all)) {
+        const t = (tasks || []).find(x => x.id === tid); if (!t) continue;
+        const m = t.mine || {};
+        if (m.graded || (p.meta && m.file_id === p.meta.id) || (m.submitted_at && new Date(m.submitted_at).getTime() >= p.at)) { uplDel(tid); continue; }
+        if (!p.meta || !p.shared || p.failed || !canSubmit(t)) continue;
+        try { await registerUpload(t, p.meta, p.note); uplDel(tid); did = true; if (tkId === tid) tkMsg = { k: "ok", t: DONE_LATE }; }
+        catch (e) { if (!isNet(e)) { uplSet(tid, { ...p, failed: true }); logErr("submit_resume", e, null, tid); } }
+      }
+    } finally { resuming = false; }
+    if (did) loadTasks(true);
+  }
+  function recoverHtml(t) {
+    const m = t.mine || {}, p = uplAll()[t.id], open = canSubmit(t);
+    if (up || !HD.ready || t.mode === "manual" || t.refused || m.graded || m.fix || (m.submitted_at && !p) || (limited && !open)) return "";
+    // الموعد انتهى: الطلب يصل إلى المحاضر مرة واحدة، وقراره يظهر في التماس التسليم
+    if (!open && petitions.some(x => x.task_id === t.id && x.status !== "withdrawn")) return "";
+    const act = open ? "أكمل تسجيل التسليم" : "أرسله إلى المحاضر";
+    const file = (x, i) => `<div class="rcv-f"><b>${esc(x.name)}</b><small>رُفع على Google Drive: ${esc(HD.at(x.createdTime || x.modifiedTime))}</small><button type="button" class="btn primary block" data-rcv="${i}">${act}</button></div>`;
+    const why = open ? "" : `<small>انتهى موعد التسليم، فيصل الملف ووقت رفعه إلى المحاضر ليقرر.</small>`;
+    const err = rec && rec.tid === t.id && rec.err ? `<div class="msg bad" role="alert">${esc(rec.err)}</div>` : "";
+    if (rec && rec.tid === t.id && rec.files) return `<div class="msg warn rcv">${rec.files.length
+      ? `<b>${rec.exact ? "وجدنا ملفك على Google Drive" : "اختر الملف الذي رفعته لهذا التكليف"}</b>${why}${rec.files.map(file).join("")}`
+      : `<b>لم نجد ملفًا رفعته لهذا التكليف من حاضرو.</b><small>إن رفعته من حساب Google آخر فابحث فيه.</small><button type="button" class="btn block" id="rcvAcct">ابحث في حساب Google آخر</button>`}${err}</div>`;
+    if (p && p.meta) return `<div class="msg warn rcv"><b>رُفع ملفك على Google Drive، ولم يُسجَّل في حاضرو بعد.</b>${why}${file(p.meta, "p")}${err}</div>`;
+    if (p) return `<div class="msg warn rcv"><b>بدأت رفع ملف لهذا التكليف ولم يكتمل تسجيله.</b><small>قد يكون الملف وصل إلى Google Drive الخاص بك.</small><button type="button" class="btn primary block" id="rcvFind">ابحث عنه وأكمل التسليم</button>${err}</div>`;
+    return `<button type="button" class="btn block ap-open" id="rcvFind">رفعت الملف من قبل ولا يظهر هنا؟ ابحث عنه</button>${err}`;
+  }
+  function wireRecover(t) {
+    const find = async (b, opts) => {
+      const auth = HD.authorize(opts); b.disabled = true; b.textContent = "جارٍ البحث في Google Drive…";
+      try {
+        await auth;
+        const used = new Set((tasks || []).map(x => x.mine && x.mine.file_id).filter(Boolean));
+        const files = (await HD.findUploads(home.code)).filter(x => !used.has(x.id)), mine = files.filter(x => x.name.replace(/\.[A-Za-z0-9]{1,8}$/, "").endsWith(" - " + HD.fileName(t.title)));
+        rec = { tid: t.id, files: (mine.length ? mine : files).slice(0, 10), exact: !!mine.length };
+      } catch (e) { rec = { tid: t.id, err: errText(e) }; logErr("recover_find", e, null, t.id); }
+      renderTask();
+    };
+    const f = $("#rcvFind"); if (f) f.onclick = () => find(f);
+    const a = $("#rcvAcct"); if (a) a.onclick = () => find(a, { selectAccount: true });
+    document.querySelectorAll("#tkIn [data-rcv]").forEach(b => b.onclick = () => { const p = uplAll()[t.id]; recoverSend(t, b.dataset.rcv === "p" ? p.meta : slimMeta(rec.files[+b.dataset.rcv]), p); });
+  }
+  async function recoverSend(t, x, p) {
+    if (up || resuming) return;
+    const note = (p && p.note) || "", shared = !!(p && p.shared && p.meta && p.meta.id === x.id), auth = shared ? null : HD.authorize();
+    setUp("جارٍ إتاحة الملف للمحاضر…", null); tkMsg = null;
+    try {
+      if (!shared) { await auth; uplSet(t.id, { at: nowS(), name: x.name, note, meta: x }); await HD.shareAnyone(x.id); }
+      uplSet(t.id, { at: nowS(), name: x.name, note, meta: x, shared: true });
+      if (canSubmit(t)) {
+        setUp("جارٍ تسجيل التسليم…", null);
+        await registerUpload(t, x, note); uplDel(t.id); tkMsg = { k: "ok", t: DONE_LATE };
+      } else {
+        setUp("جارٍ إرسال الطلب إلى المحاضر…", null);
+        await rpc("student_petition", { p_token: token, tid: t.id, p_kind: "other", p_note: "رفعت ملفي على Google Drive ولم يُسجَّل في حاضرو. وقت الرفع: " + HD.at(x.createdTime || x.modifiedTime), p_file_id: x.id, p_url: driveUrl(x), p_name: x.name, p_mime: x.mimeType, p_size: x.size });
+        petitions = await rpc("student_petitions", { p_token: token }).catch(() => petitions) || petitions;
+        tkMsg = { k: "ok", t: "وصل طلبك إلى المحاضر ومعه ملفك ووقت رفعه. إن قبله يُسجَّل تسليمك وحده حين تفتح حاضرو قبل انتهاء المهلة." };
+      }
+      rec = null;
+    } catch (e) { rec = { tid: t.id, err: errText(e) }; logErr("recover_send", e, null, t.id); }
     up = null; await loadTasks(true); renderTask();
   }
   // نسجّل أخطاء التسليم (دون بيانات الملف) لتشخيصها

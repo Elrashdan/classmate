@@ -108,8 +108,10 @@ function rpcResult(db, name, args, calls) {
       const keep = db.tasks.find(t => t.id === args.p_a), gone = db.tasks.find(t => t.id === args.p_b);
       const inBoth = code => [keep, gone].every(t => db.submissions.some(s => s.task_id === t.id && s.student_code === code));
       db.submissions = db.submissions.filter(s => ![keep.id, gone.id].includes(s.task_id) || !inBoth(s.student_code) || args.p_pick[s.student_code] === s.task_id);
+      const who = {}; db.submissions.forEach(s => { const t = [keep, gone].find(x => x.id === s.task_id); if (t) who[s.student_code] = t.grp; });
       db.submissions.forEach(s => { if (s.task_id === gone.id) s.task_id = keep.id; });
-      db.tasks = db.tasks.filter(t => t !== gone); Object.assign(keep, { title: args.p_title, grp: null });
+      const terms = t => ({ due_at: t.due_at, late: t.late, mode: t.mode, absent_rule: t.absent_rule, present_day: t.present_day, at_home: t.at_home });
+      db.tasks = db.tasks.filter(t => t !== gone); Object.assign(keep, { title: args.p_title, grp: null, terms: { groups: { [keep.grp]: terms(keep), [gone.grp]: terms(gone) }, who } });
       return { id: keep.id, graded: db.submissions.filter(s => s.task_id === keep.id && s.grade != null).length };
     }
     case "create_task": {
@@ -118,6 +120,7 @@ function rpcResult(db, name, args, calls) {
       return id;
     }
     case "update_task": { const t = db.tasks.find(x => x.id === args.tid); if (t) Object.assign(t, { title: args.p_title, details: args.p_details, max_grade: args.p_max, late: args.p_late, grp: args.p_grp }, args.p_due ? { due_at: args.p_due } : {}); return null; }
+    case "set_task_terms": { const t = db.tasks.find(x => x.id === args.tid); for (const g in t.terms.groups) Object.assign(t.terms.groups[g], args.p_groups[g]); return null; }
     case "task_reject": return (args.codes || []).length;
     // المحاضرة: كل نداء يغيّر البيانات كما يفعل الخادم، حتى ترى الشاشة أثره
     case "start_session": {
