@@ -59,9 +59,9 @@
     };
     const cache = new Map();
     const segs = (s, depth) => {
-      if (depth > 1 || !s.includes(" · ")) return null;
-      let any = false; const out = s.split(" · ").map(x => { const t = x && AR.test(x) ? tr(x, depth + 1) : null; if (t != null) { any = true; return t; } return AR.test(x) ? ISO(x) : x; });
-      return any ? out.join(" · ") : null;
+      if (depth > 1 || !/ [·•] /.test(s)) return null; const sep = s.includes(" · ") ? " · " : " • ";
+      let any = false; const out = s.split(sep).map(x => { const t = x && AR.test(x) ? tr(x, depth + 1) : null; if (t != null) { any = true; return t; } return AR.test(x) ? ISO(x) : x; });
+      return any ? out.join(sep) : null;
     };
     const tr = (s, depth = 0) => {
       if (cache.has(s)) return cache.get(s);
@@ -73,7 +73,7 @@
         // b314: نمط قصير زي «{0} في {1}» مايتطبّقش على اسم عربي كامل (اسم مادة فيه «في») لو ولا جزء منه اتترجم
         if (ok) { r = out; break; } if (fb == null && (hit || P.w > 3)) fb = out;
       } if (r == null && fb != null) r = segs(s, depth) || fb; }
-      // جملة مركّبة بـ « · »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
+      // جملة مركّبة بـ « · » أو « • »: كل جزء يتترجم لوحده، واللي مالوش ترجمة (اسم مادة مثلًا) يفضل زي ما هو
       if (r == null) r = segs(s, depth);
       // عداد أو سهم في آخر الزرار («الكل 6»، «الكود ↑»)
       if (r == null) { const mm = /^(.*[^\s\d]) ([\d٠-٩]+|[↑↓▲▼])$/.exec(s); if (mm) { const t = tr(mm[1], depth + 1); if (t != null) r = t + " " + mm[2]; } }
@@ -114,7 +114,9 @@
   CM.setLang = async l => { try { if (l === "en") localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch (e) {}
     // إشعارات الموبايل تتغير لغتها مع الصفحة (بحد أقصى ثانيتين عشان التحميل مايتأخرش)
     if (CM.pushLangSync) await Promise.race([CM.pushLangSync(l), new Promise(r => setTimeout(r, 2000))]);
-    const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
+    const u = new URL(location.href); u.searchParams.delete("lang");
+    // عنوان فيه «#» لا يُعاد تحميله بمجرد الانتقال إليه، فكانت اللغة لا تتغير: نصحّح العنوان ثم نعيد التحميل صراحة
+    history.replaceState(history.state, "", u.href); location.reload(); };
   CM.i18nOn = () => !!window.HADRO_I18N;   // b204: اختيار اللغة ظاهر للكل في الصفحات المترجمة
   // زرار اللغة التانية: مكتوب باللغة نفسها (English / العربية) عشان اللي مايقراش اللغة الحالية يلاقيه
   CM.langBtn = cls => { if (!CM.i18nOn()) return ""; const o = CM.lang === "en" ? "ar" : "en"; return `<button type="button" class="${cls || "btn sm ghost"}" data-lang-btn="${o}" data-keep lang="${o}" dir="${o === "en" ? "ltr" : "rtl"}">${o === "en" ? "English" : "العربية"}</button>`; };
@@ -179,7 +181,7 @@
   CM.times = n => n === 1 ? "مرة واحدة" : n === 2 ? "مرتين" : n <= 10 ? n + " مرات" : n + " مرة";
   // b178: العدد والمعدود في كل البرنامج: CM.n(8, CM.W.student) → «8 طلاب»، CM.n(15, CM.W.hour) → «15 ساعة»
   // الصيغ: [مفرد، مثنى، جمع (3–10)، تمييز (11+)]. الصفر والمفرد بالرقم، والمثنى بالكلمة بس.
-  CM.n = (n, w) => { n = +n || 0; const [one, two, few, many] = w; const k = Math.abs(n) % 100; return n === 2 ? two : n === 1 || n === 0 ? n + " " + one : k >= 3 && k <= 10 ? n + " " + few : n + " " + many; };
+  CM.n = (n, w) => { n = +n || 0; const [one, two, few, many] = w; const k = Math.abs(n) % 100; return n === 2 ? two : n === 1 ? (/واحدة?$/.test(one) ? one : one + (/ة$/.test(one.split(" ")[0]) ? " واحدة" : " واحد")) : n === 0 ? "0 " + one : k >= 3 && k <= 10 ? n + " " + few : n + " " + many; };
   CM.W = {
     student: ["طالب", "طالبين", "طلاب", "طالبًا"], course: ["مادة", "مادتين", "مواد", "مادة"], hour: ["ساعة", "ساعتين", "ساعات", "ساعة"],
     minute: ["دقيقة", "دقيقتين", "دقائق", "دقيقة"], day: ["يوم", "يومين", "أيام", "يومًا"], task: ["تكليف", "تكليفين", "تكليفات", "تكليفًا"],
@@ -328,7 +330,10 @@
     if (/only request this after|security purposes/i.test(m)) return "انتظر دقيقة قبل طلب رسالة دخول جديدة. ويمكنك استخدام آخر رسالة وصلتك.";
     if (/rate limit|too many/i.test(m)) return "طلبات كثيرة متتالية. انتظر دقيقة ثم أعد المحاولة.";
     if (/Token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.";
-    return "حدثت مشكلة: " + m;
+    // نص عربي من الخادم يُعرض كما هو. خطأ برمجي بالإنجليزية لا يفيد من يقرؤه: يذهب إلى سجل المتصفح.
+    if (/[\u0600-\u06FF]/.test(m)) return m;
+    if (window.console) console.warn("[hadro]", e);
+    return "حدث خطأ غير متوقع. أعد المحاولة بعد قليل.";
   };
 
   // استدعاء دالة على الخادم مباشرة (صفحة الطالب لا تحتاج مكتبة Supabase كلها؛ أخف وأسرع، ولا تعتمد على خادم خارجي للمكتبة)
@@ -557,8 +562,9 @@
     // في أفعال الحذف التركيز يبدأ على «إلغاء» عشان Enter بالغلط ما يمسحش حاجة
     const f = (o.danger && n) || d.querySelector("[data-yes]"); requestAnimationFrame(() => f.focus());
   });
-  CM.confirm = (text, o = {}) => dlg(text, { ok: o.ok || "تأكيد", cancel: o.cancel || "إلغاء", danger: !!o.danger, title: o.title });
-  CM.alert = (text, o = {}) => dlg(text, { ok: o.ok || "حسنًا", title: o.title });
+  const box = (t, o) => window.HX && HX.on && HX.ask ? HX.ask(t, o) : dlg(t, o);
+  CM.confirm = (text, o = {}) => box(text, { ok: o.ok || "تأكيد", cancel: o.cancel || "إلغاء", danger: !!o.danger, title: o.title });
+  CM.alert = (text, o = {}) => box(text, { ok: o.ok || "حسنًا", title: o.title });
   applyLook();
 
   /* ---------- الحركة مع التمرير (الواجهة الحديثة بس) ---------- */
@@ -1164,12 +1170,12 @@
         if (!declined) {
           if (!o.querySelector("#cgCons").checked) { err("علّم على الموافقة على المشاركة في أول الاستطلاع."); o.querySelector(".cg-consent").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           const miss = [...o.querySelectorAll(".cg-q[data-q]")].filter(q => ans[q.dataset.q] == null);
-          if (miss.length) { miss.forEach(q => q.classList.add("miss")); err("فاضل " + miss.length + " عبارة من غير إجابة."); miss[0].scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+          if (miss.length) { miss.forEach(q => q.classList.add("miss")); err("لم تُجب بعد عن " + CM.n(miss.length, ["عبارة", "عبارتين", "عبارات", "عبارة"]) + "."); miss[0].scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           ex.forEach(x => { if (x.opts) { const r = o.querySelector(`input[name="cgx_${x.k}"]:checked`); if (r) ans[x.k] = r.value; } else { const v = (o.querySelector(`[data-x="${x.k}"]`).value || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim(); if (v && !isNaN(+v)) ans[x.k] = +v; } });
           CM.SURVEY.open.forEach(([k]) => { const v = o.querySelector(`[data-o="${k}"]`).value.trim(); if (v) ans[k] = v.slice(0, 600); });
         }
         b.disabled = true;
-        try { await api.submit(sv.id, declined ? {} : ans, declined, !declined, Math.round((Date.now() - t0) / 1000)); card.innerHTML = `<div class="cg-thx">${CM.markHtml()}<b>${declined ? "تمام، شكرًا لك." : "شكرًا لمشاركتك!"}</b><span class="small muted">${declined ? "لن يظهر لك هذا الاستطلاع مرة أخرى." : "سُجّلت إجاباتك بمعرّف مجهول."}</span></div>`; setTimeout(() => { done(); res(); }, 1400); }
+        try { await api.submit(sv.id, declined ? {} : ans, declined, !declined, Math.round((Date.now() - t0) / 1000)); card.innerHTML = `<div class="cg-thx">${window.HX && HX.on ? HDS.R(declined ? "wave" : "joy", "cg-r") : CM.markHtml()}<b>${declined ? "شكرًا لك." : "شكرًا لمشاركتك!"}</b><span class="small muted">${declined ? "لن يظهر لك هذا الاستطلاع مرة أخرى." : "سُجّلت إجاباتك بمعرّف مجهول."}</span></div>`; setTimeout(() => { done(); res(); }, 1400); }
         catch (e) { b.disabled = false; err(api.err ? api.err(e) : "تعذّر الإرسال. حاول مرة أخرى."); }
       };
       o.querySelector("#cgSend").onclick = () => send(false);
@@ -1337,7 +1343,11 @@ document.addEventListener("click", ev => {
       const s = slides[i], last = i === slides.length - 1, many = slides.length > 1;
       const btns = last && o.actions ? o.actions.map((a, k) => `<button type="button" class="btn ${k ? "" : "primary"} block" data-a="${a.v}">${a.t}</button>`).join("")
         : `<button type="button" class="btn primary block" data-n>${last ? (o.doneText || "فهمت، لنبدأ") : "التالي"}</button>`;
-      CM.html(ov, `<div class="hdi-box">
+      const NG = window.HX && HX.on;   // الشكل الجديد: زر «السابق»، ورقم الخطوة، وشريط التقدم المقسوم
+      CM.html(ov, NG ? `<div class="hdi-box"><header class="hxi-h">${HX.mark()}<div>${s.eb ? `<b>${s.eb.replace(/ · \d+ من \d+$/, "")}</b>` : ""}${many ? `<small class="hxi-st">${CM.lang === "en" ? `Step ${i + 1} of ${slides.length}` : `الخطوة ${i + 1} من ${slides.length}`}</small>` : ""}</div><button type="button" class="nu-b wh" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></header>
+        <div class="hxi-g"><div class="hdi-art">${s.art}</div><div class="hxi-f"><div class="hdi-txt" aria-live="polite"><h2 id="hdiT">${s.t}</h2><p>${s.p}</p>${s.tips ? `<ul class="hdi-tips">${s.tips.map(x => `<li>${HX.icon("check_circle")}<span>${x}</span></li>`).join("")}</ul>` : ""}</div>
+        ${many ? `<div class="hxi-p" aria-hidden="true">${slides.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>` : ""}
+        <div class="hdi-btns">${i ? `<button type="button" class="btn" data-b>السابق</button>` : ""}${btns}</div></div></div></div>` : `<div class="hdi-box">
         <div class="hdi-top">${s.eb ? `<span class="hdi-eb">${s.eb}</span>` : "<span></span>"}<button type="button" class="hdi-skip" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></div>
         <div class="hdi-art">${s.art}</div>
         <div class="hdi-txt" aria-live="polite"><h2 id="hdiT">${s.t}</h2><p>${s.p}</p>${s.tips ? `<ul class="hdi-tips">${s.tips.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}</div>
@@ -1346,6 +1356,7 @@ document.addEventListener("click", ev => {
       ov.setAttribute("aria-labelledby", "hdiT");
       ov.querySelector("[data-x]").onclick = () => close("skip");
       const n = ov.querySelector("[data-n]"); if (n) { n.onclick = () => last ? close("done") : go(1); setTimeout(() => n.focus(), 30); }
+      const bk = ov.querySelector("[data-b]"); if (bk) bk.onclick = () => go(-1);
       ov.querySelectorAll("[data-a]").forEach(b => b.onclick = () => close(b.dataset.a));
     };
     const kd = e => { if (e.key === "Escape") close("skip"); else if (e.key === "ArrowLeft") go(1); else if (e.key === "ArrowRight") go(-1);
@@ -1421,7 +1432,11 @@ document.addEventListener("click", ev => {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).toLowerCase();
   let n = 0;
+  // داخل .screen: صف لكل اختيار (الاسم ثم الكود تحته) وعنوان لكل مجموعة، بدل سطر واحد فيه الاثنان
+  const row = t => { const p = t.split(" · "), k = p.length > 1 && /\d{4,}/.test(p[0]); return k ? `<b><bdi data-keep dir="auto">${esc(p[1])}</bdi></b><small><bdi data-keep dir="auto">${esc([p[0], ...p.slice(2)].join(" · "))}</bdi></small>` : esc(t); };
+  const grp = (o, prev) => { const g = o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "", q = prev && prev.parentNode.tagName === "OPTGROUP" ? prev.parentNode.label : ""; return g && g !== q ? `<div class="spick-g" role="presentation">${esc(g)}</div>` : ""; };
   function enhance(sel) {
+    const NU = () => !!sel.closest(".screen");
     if (sel.dataset.spickOn) return; sel.dataset.spickOn = "1";
     const id = "spk" + (++n), wrap = document.createElement("div"), inp = document.createElement("input"), list = document.createElement("div");
     wrap.className = "spick";
@@ -1434,16 +1449,17 @@ document.addEventListener("click", ev => {
     const opts = () => [...sel.options].filter(o => o.value);
     const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); };
     const draw = () => {
-      const q = norm(inp.value.trim()), all = opts(), hit = all.filter(o => !q || norm(o.text).includes(q));
+      const cur = sel.value && sel.selectedOptions[0], q = cur && cur.text === inp.value ? "" : norm(inp.value.trim()), all = opts(), hit = all.filter(o => !q || norm(o.text).includes(q));
       shown = hit.slice(0, 50); act = Math.max(0, Math.min(act, shown.length - 1));
-      list.innerHTML = shown.length ? shown.map((o, i) => `<button type="button" role="option" id="${id}-${i}" class="spick-o${i === act ? " on" : ""}" aria-selected="${i === act}" data-i="${i}">${esc(o.text)}</button>`).join("")
+      list.innerHTML = shown.length ? shown.map((o, i) => `${NU() ? grp(o, shown[i - 1]) : ""}<button type="button" role="option" id="${id}-${i}" class="spick-o${i === act ? " on" : ""}" aria-selected="${i === act}" data-i="${i}">${NU() ? row(o.text) : esc(o.text)}</button>`).join("")
         + (hit.length > shown.length ? `<div class="spick-more">${hit.length - shown.length} آخرون · اكتب جزءًا من الاسم أو الكود لتضييق البحث</div>` : "")
         : `<div class="spick-more">لا يوجد اسم أو كود مطابق.</div>`;
       list.hidden = false; inp.setAttribute("aria-expanded", "true");
-      if (shown.length) { inp.setAttribute("aria-activedescendant", id + "-" + act); const on = list.children[act]; if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+      if (shown.length) { inp.setAttribute("aria-activedescendant", id + "-" + act); const on = document.getElementById(id + "-" + act); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
     };
     const pick = i => { const o = shown[i]; if (!o) return; sel.value = o.value; inp.value = o.text; close(); sel.dispatchEvent(new Event("change", { bubbles: true })); };
     inp.addEventListener("focus", draw);
+    inp.addEventListener("click", draw);   // الخانة قد تكون مركّزة من قبل (فُتحت النافذة عليها، أو بعد اختيار)، فلا يصل focus ثانية
     inp.addEventListener("input", () => { act = 0; if (!inp.value && sel.value) { sel.value = ""; } draw(); });
     inp.addEventListener("keydown", e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) return draw(); act = (act + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % Math.max(1, shown.length); draw(); }

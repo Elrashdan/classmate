@@ -33,11 +33,11 @@ async function student(o = {}) {
   });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on("pageerror", e => errors.push(e.message));
   const load = async () => {
-    await page.goto(env.srv.url + "/index.html", { waitUntil: "load" });
+    await page.goto(env.srv.url + "/index.html" + (o.ui || ""), { waitUntil: "load" });
     await page.evaluate(files => { window.TR = []; HD.authorize = async () => "tok"; HD.hasToken = () => true; HD.folders = async () => "dir"; HD.shareAnyone = async id => { TR.push("share " + id); }; HD.trash = async id => { TR.push("trash " + id); }; HD.meta = async () => ({}); HD.account = async () => "student@example.com"; HD.findUploads = async () => files; HD.upload = async (f, p, name) => ({ ...files[0], name }); }, o.drive || []);
     await page.waitForFunction(() => performance.now() > 500);
   };
-  const task = async () => { if (new Date(st.due) < Date.now() && !st.ext) await page.locator('[data-tkf="missed"]').first().evaluate(b => b.click()); await page.locator('[data-task="t1"]').first().evaluate(b => b.click()); await page.waitForSelector("#tkTitle"); await page.waitForTimeout(200); };
+  const task = async () => { if (o.ui) await page.locator('[data-stab="tasks"]').first().evaluate(b => b.click()); if (new Date(st.due) < Date.now() && !st.ext && !o.ui) await page.locator('[data-tkf="missed"]').first().evaluate(b => b.click()); await page.locator('[data-task="t1"],[data-pt="t1"]').first().evaluate(b => b.click()); await page.waitForSelector("#tkTitle"); await page.waitForTimeout(200); };
   await load();
   return { page, st, errors, load, task, marker: () => page.evaluate(c => JSON.parse(localStorage.getItem("cm_upl_" + c) || "{}"), CODE), close: () => ctx.close() };
 }
@@ -61,8 +61,8 @@ test("a renamed assignment: the student picks from the unrecorded files", async 
   try { await s.task(); await click(s.page, "#rcvFind"); await s.page.waitForSelector("[data-rcv]"); assert.match(await s.page.locator(".rcv").innerText(), /اختر الملف/); } finally { await s.close(); }
 });
 
-test("nothing found: says which Google account was searched", async () => {
-  const s = await student({ due: -48 * H, drive: [] });
+for (const ui of ["", "?ui=new"]) test("nothing found: says which Google account was searched" + (ui && " · new look"), async () => {
+  const s = await student({ ui, due: -48 * H, drive: [] });
   try { await s.task(); await click(s.page, "#rcvFind"); await s.page.waitForSelector("#rcvAcct"); assert.match(await s.page.locator(".rcv").innerText(), /student@example\.com/); assert.deepEqual(s.errors, []); if (process.env.SHOTS) await s.page.locator(".rcv").screenshot({ path: process.env.SHOTS + "/none.png" }); } finally { await s.close(); }
 });
 
@@ -143,5 +143,31 @@ for (const vp of ["mobile", "desktop"]) test(`staff: exact upload time in the li
     assert.match(await s.page.locator(".q-sh").innerText(), /قبل الموعد/); assert.match(await s.page.locator(".q-sh").innerText(), /عرض الملف المرفوع/);
     if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/staff-req-${vp}.png` });
     assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
+for (const lang of ["ar", "en"]) test(`new look: the student finds an earlier upload and sends it to the lecturer · ${lang}`, async () => {
+  const s = await student({ ui: "?ui=new", lang, due: -48 * H, drive: [file("مشروع منزلي"), file("مشروع منزلي", { id: "drive-file-000003" })] });
+  try {
+    await s.page.addStyleTag({ content: "html{-webkit-text-size-adjust:130%;text-size-adjust:130%}" }); await s.task(); if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/nu-find-${lang}.png` });
+    await click(s.page, "#rcvFind"); await s.page.waitForSelector("[data-rcv]"); await s.page.locator(".rcv").scrollIntoViewIfNeeded(); await s.page.waitForTimeout(300);
+    assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll(".rcv,.rcv *")].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map(e => e.className || e.tagName)), []);
+    if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/nu-rcv-${lang}.png` });
+    await click(s.page, "[data-rcv]"); await s.page.waitForFunction(() => !document.querySelector("[data-rcv]")); assert.equal(s.st.sent.length, 1); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+for (const lang of ["ar", "en"]) test(`new look: Google's upload time against the student's own group date · ${lang}`, async () => {
+  const s = await open(env, "staff.html?ui=new", { viewport: { width: 411, height: 771 }, init: `localStorage.setItem("cm_lang","${lang}")` });
+  try {
+    const t = s.db.tasks[2], g = { mode: "submit", late: "accept", at_home: true, present_day: null, absent_rule: "flag" };
+    Object.assign(t, { grp: null, due_at: "2026-11-20T21:59:00.000Z", terms: { groups: { "أ": { ...g, due_at: "2026-11-07T21:59:00.000Z" }, "ب": { ...g, due_at: "2026-11-20T21:59:00.000Z" } }, who: {} } });
+    s.db.petitions = [{ id: "p1", task_id: t.id, task: "بحث", student_code: "122400104", name: "طالب", grp: "أ", kind: "other", note: "رفعت ملفي", file_id: "drive-file-000001", file_url: "https://drive.google.com/x", file_name: "w.jpg", status: "pending", reply: "", until: null, created_at: iso(-H) }];
+    s.db.feed = { mine: [{ kind: "petition", n: 1, course_id: t.course_id, ref: t.id }], notes: [], unread: 0 };
+    await s.page.reload(); await s.page.addStyleTag({ content: "html{-webkit-text-size-adjust:130%;text-size-adjust:130%}" }); await staffReady(s.page);
+    await s.page.evaluate(() => { HD.canCheck = true; HD.meta = async () => ({ createdTime: "2026-11-08T19:58:07.000Z", modifiedTime: "2026-11-08T19:58:12.000Z" }); });
+    await s.page.locator('[data-sgo="tasks"]:visible').first().click(); await s.page.locator("[data-reqs]:visible,[data-req]:visible").first().click(); await s.page.locator('.hxr [data-tab="pt"]').click(); await s.page.locator('.hxr-card [data-see]').click();
+    await s.page.waitForFunction(() => /9:58:07/.test((document.querySelector(".hxr-up [data-upg]") || {}).textContent || "")); const txt = await s.page.locator(".hxr-up").innerText();
+    assert.match(txt, lang === "en" ? /After the due|late|after/i : /بعد الموعد/, "late for group أ, although the other group still had time"); if (lang === "en") assert.doesNotMatch(txt, /[\u0621-\u064A]/);
+    await s.page.locator(".hxr-up").scrollIntoViewIfNeeded(); if (process.env.SHOTS) await s.page.screenshot({ path: `${process.env.SHOTS}/nu-req-${lang}.png` }); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
