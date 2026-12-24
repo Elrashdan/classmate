@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b449">
-<link rel="stylesheet" href="hd-2.css?v=b434">
+<link rel="stylesheet" href="hd-2.css?v=b457">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 <script src="hx/ui.js?v=b457"></script>
 <script src="hx/gate.js?v=b451"></script>
@@ -4200,7 +4200,71 @@
     const idle = window.requestIdleCallback || (f => setTimeout(f, 350));
     idle(() => { const step = () => { if (!host.isConnected) return; tkAppendCards(el); if (tkPendingCards.length) idle(step); }; step(); }, { timeout: 1200 });
   }
+  /* ---------- دمج تكليف مجموعتين في تكليف واحد (merge_tasks) ----------
+     القواعد نفسها مطبّقة في قاعدة البيانات؛ هنا تُعرض قبل الضغط ليعرف المحاضر ما سيحدث. */
+  let tkMg = null;   // { a, b, title, pick, busy, err }
+  const mgPartners = (c, t) => t && t.grp && canEditTask(c, t) ? tkOrdered(D.tasks.filter(x => x.grp && x.grp !== t.grp && canEditTask(c, x))) : [];
+  const mgName = v => String(v || "").replace(/\s*[-–—:·(]*\s*(?:جروب|مجموعة|المجموعة|group)\s*(?:[أاإبجدهو]|[a-f])(?![\u0621-\u064a\w])\s*\)?/gi, " ").replace(/\s+/g, " ").trim();
+  const mgBlock = (a, b) => courseGroups().some(g => g !== a.grp && g !== b.grp) ? "merge_more_groups"
+    : Number(a.max_grade) !== Number(b.max_grade) ? "merge_max" : JSON.stringify(partsOf(a)) !== JSON.stringify(partsOf(b)) ? "merge_parts"
+    : !!a.released !== !!b.released ? "merge_released" : isMid(a) !== isMid(b) ? "merge_midterm" : "";
+  // من له درجة في التكليفين (نُقل بين المجموعتين): تُعتمد درجة مجموعته الحالية ما لم يختر المحاضر غيرها
+  const mgBoth = (a, b) => Object.keys(D.subs[a.id] || {}).filter(code => { const x = subOf(a, code), y = subOf(b, code); return x && y && x.grade != null && y.grade != null; }).map(code => {
+    const e = D.enroll.find(z => z.student_code === code);
+    return { code, name: e ? e.name : code, ga: totalOf(subOf(a, code)), gb: totalOf(subOf(b, code)), def: e && e.grp === b.grp ? b.id : a.id }; });
+  function mgOpen(t) { const ps = mgPartners(course(), t), n = CM.projNo(t.title), hit = n && ps.find(x => CM.projNo(x.title) === n);
+    if (Object.keys(tkEdits).length) return toast("احفظ الدرجات أولًا، ثم ادمج التكليفين.");
+    tkMg = { a: t.id, b: hit ? hit.id : "", title: mgName(t.title), pick: {}, busy: false, err: "" }; renderTasks(); }
+  function mgInfo(a, b, both) {
+    const man = isManual(a) && isManual(b), k = isManual(a) && !isManual(b) ? b : a, g = k === a ? b : a, same = isManual(a) === isManual(b);
+    const codes = new Set(), rows = [a, b].flatMap(t => Object.values(D.subs[t.id] || {})); rows.forEach(s => { if (s.grade != null) codes.add(s.student_code); });
+    const due = same && new Date(g.due_at) > new Date(k.due_at) ? g.due_at : k.due_at, close = k.late === "close" || (same && g.late === "close");
+    const day = t => t.at_home ? "home" : t.absent_rule + "|" + (t.present_day ? pdStr(t) : dayKey(t.due_at)), none = D.enroll.filter(e => !e.grp).length;
+    return [`كشف واحد للدفعة كلها، فيه ${CM.n(codes.size, CM.W.grade)} مرصودة كما هي.`,
+      man ? "" : `آخر موعد للرفع: ${esc(dueStr(due))}، وبعده ${close ? "يُغلق التسليم" : "يُقبل التسليم المتأخر"}.`,
+      day(a) !== day(b) && (hasDueDay(a) || hasDueDay(b)) ? "لن يُشترط حضور يوم التسليم، لأن يومه مختلف بين المجموعتين." : "",
+      a.released ? "الدرجات معلنة، فيرى الطلبة الاسم الجديد مباشرة." : "لن تظهر الدرجات للطلبة حتى تعلنها.",
+      none ? `يظهر التكليف أيضًا للطلبة المسجلين دون مجموعة: ${none}` : "",
+      man ? "" : "تتوقف روابط التنزيل التي أُرسلت من قبل لأي من التكليفين."].filter(Boolean).map(x => `<li>${x}</li>`).join("");
+  }
+  function mgDraw() {
+    const box = $("#mgBox"), c = course(); if (!box || !tkMg) return;
+    const a = D.tasks.find(x => x.id === tkMg.a), b = D.tasks.find(x => x.id === tkMg.b), ps = mgPartners(c, a);
+    const bad = b ? mgBlock(a, b) : "", both = b && !bad ? mgBoth(a, b) : [], ask = both.filter(x => x.ga !== x.gb);
+    box.innerHTML = `<div class="mg-one"><small class="mut">مجموعة ${esc(a.grp)}</small><b data-keep dir="auto">${esc(a.title)}</b></div>
+      <label class="f"><span>ادمجه مع</span><select id="mgB"><option value="">اختر التكليف</option>${ps.map(x => `<option value="${esc(x.id)}" data-keep ${x.id === tkMg.b ? "selected" : ""}>${esc(x.title)} (${esc(x.grp)})</option>`).join("")}</select></label>
+      ${bad ? `<div class="msg bad" role="alert">${esc(errText({ message: bad }))}</div>` : ""}
+      ${tkMg.err ? `<div class="msg bad" id="mgErr" role="alert">${esc(tkMg.err)}</div>` : ""}
+      ${b && !bad ? `<label class="f"><span>اسم التكليف الجديد</span><input type="text" id="mgT" maxlength="200" autocomplete="off" data-nokeep value="${esc(tkMg.title)}"></label>
+      <div class="mg-res"><b>بعد الدمج</b><ul>${mgInfo(a, b, both)}</ul></div>
+      ${ask.length ? `<div class="mg-res"><b>طلبة لهم درجة في التكليفين: ${ask.length}</b><p class="small mut">اختر الدرجة التي تُعتمد لكل طالب. المحدد الآن هو درجة مجموعته الحالية.</p>${ask.map(x => { const p = tkMg.pick[x.code] || x.def; return `<div class="mg-st"><span data-keep dir="auto">${esc(x.name)}</span><div class="seg" role="group" aria-label="${esc(x.name)}">${[[a, x.ga], [b, x.gb]].map(([t, v]) => `<button type="button" class="${p === t.id ? "on" : ""}" aria-pressed="${p === t.id}" data-mgp="${esc(x.code)}|${esc(t.id)}">مجموعة ${esc(t.grp)}<i class="num">${gN(v)}</i></button>`).join("")}</div></div>`; }).join("")}</div>` : ""}
+      <p class="small mut">لا يمكن فصل التكليفين من التطبيق بعد الدمج.</p>` : ""}
+      <div class="lec-act"><button type="button" class="btn pri" id="mgGo" ${!b || bad || tkMg.busy ? "disabled" : ""}>${tkMg.busy ? "جارٍ الدمج…" : "ادمج التكليفين"}</button><button type="button" class="btn out" data-close>إلغاء</button></div>`;
+    $("#mgB").onchange = ev => { tkMg.b = ev.target.value; tkMg.pick = {}; tkMg.err = ""; mgDraw(); const s = $("#mgB"); if (s) s.focus(); };
+    const ti = $("#mgT"); if (ti) ti.oninput = () => { tkMg.title = ti.value; const m = $("#mgErr"); if (m) { tkMg.err = ""; m.remove(); } };
+    const er = $("#mgErr"); if (er) er.scrollIntoView({ block: "center" });
+    box.querySelectorAll("[data-mgp]").forEach(x => x.onclick = () => { const [code, id] = x.dataset.mgp.split("|"); tkMg.pick[code] = id;
+      x.parentNode.querySelectorAll("button").forEach(y => { y.classList.toggle("on", y === x); y.setAttribute("aria-pressed", String(y === x)); }); });
+    $("#mgGo").onclick = async () => {
+      if (!tkMg || tkMg.busy) return;
+      const title = tkMg.title.trim(); if (!title) { tkMg.err = "اكتب اسم التكليف الجديد."; mgDraw(); const i = $("#mgT"); if (i) i.focus({ preventScroll: true }); return; }
+      const pick = {}; both.forEach(x => { pick[x.code] = tkMg.pick[x.code] || x.def; });
+      tkMg.busy = true; tkMg.err = ""; mgDraw();
+      try { const r = await rpc("merge_tasks", { p_a: a.id, p_b: b.id, p_title: title, p_pick: pick });
+        tkMg = null; H.close(); tkSel = r && r.id || null; tkForm = null; tkEdits = {}; boardAt = 0; await loadCourse(); navMark(); say("tasks", "دُمج التكليفان في «" + title + "»."); }
+      catch (e) { if (tkMg) { tkMg.busy = false; tkMg.err = errText(e); mgDraw(); } else showErr(e); }
+    };
+  }
+  function mgMount(el) {
+    if (!tkMg) return;
+    const a = D.tasks.find(x => x.id === tkMg.a); if (!a || !mgPartners(course(), a).length) { tkMg = null; return; }
+    el.insertAdjacentHTML("beforeend", H.sheet("tkmg", `<div class="stack mg" id="mgBox"></div>`, { title: "دمج تكليف مجموعتين", label: "دمج تكليف مجموعتين", cls: "rg-sh" }));
+    mgDraw(); const p = el.querySelector('[data-pop="tkmg"]');
+    p.addEventListener("hd-close", () => { if (tkMg && tkMg.busy) return; tkMg = null; });
+    requestAnimationFrame(() => { if (tkMg) H.open("tkmg"); });
+  }
   function wireTkGo(el) {
+    el.querySelectorAll("[data-tkmg]").forEach(b => b.onclick = () => { const t = D.tasks.find(y => String(y.id) === b.dataset.tkmg); if (t) mgOpen(t); });
     // فقاعة جرس الطلبات مربوطة بجرس بطاقتها: تنقلب لأعلى إذا لم تكفِ المساحة أسفلها فوق شريط التنقل
     // قائمتا جرس الطلبات و⋯ التعديل: قائمة عائمة مدمجة مربوطة بزرها كطبقة
     // فوق المحتوى (نمط Mobbin: dropdown/popover مؤقت أعلى الشاشة ومربوط
@@ -4260,6 +4324,7 @@
       ], { end: true, ghost: true, cls: "tk-bell no-print", title: "طلبات هذا التكليف" }); };
     const head = (r, ic) => `<div class="tk-h"><span class="ico ${ic}">${H.I(r.man ? "edit" : "task")}</span><div class="tk-t"><b>${esc(r.x.title)}${midChip(r.x)}</b><small class="tk-due"><span class="tk-due-a">${sub(r)}</span><span class="tk-due-b">الدرجة من <bdi class="num" dir="ltr">${gN(r.x.max_grade)}</bdi></span>${r.x.grp ? `<span class="tk-due-b">مجموعة ${esc(r.x.grp)}</span>` : ""}</small></div>${bell(r)}${CM.dd(`${H.I("more")}<span class="sr">خيارات التكليف</span>`, [
       canEditTask(c, r.x) ? `<button type="button" class="dd-i" data-tkedit="${esc(r.x.id)}"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>` : "",
+      mgPartners(c, r.x).length ? `<button type="button" class="dd-i" data-tkmg="${esc(r.x.id)}"><i class="dd-ic">${H.I("users")}</i>دمج مع تكليف مجموعة أخرى</button>` : "",
       `<button type="button" class="dd-i" data-tkgo="${esc(r.x.id)}"><i class="dd-ic">${H.I("task")}</i>فتح التكليف</button>`
     ], { end: true, ghost: true, cls: "tk-cardmenu no-print", title: "خيارات التكليف" })}</div>`;
     const bars = r => `${r.man ? "" : `<span class="tk-p"><span class="bar"><i class="l" style="width:${pc(r.s.sub, r.s.n)}%"></i></span><small>سلّم إلكترونيًا <bdi dir="rtl">${r.s.sub} من ${r.s.n}</bdi></small></span>`}<span class="tk-p"><span class="bar"><i class="b" style="width:${pc(r.s.graded, r.s.n)}%"></i></span><small>لديهم درجة <bdi dir="rtl">${r.s.graded} من ${r.s.n}</bdi>${!r.man && r.s.graded > r.s.sub ? " (منها درجات رُصدت يدويًا)" : ""}</small></span>`;
@@ -4302,7 +4367,7 @@
         e => { if (tkSel === t.id && view === "course" && ctab === "tasks") { el.innerHTML = `<div class="msg bad">${esc(errText(e))}</div>`; } });
       return;
     }
-    if (t) return renderTask(el, c, t);
+    if (t) { renderTask(el, c, t); mgMount(el); return; }
     if (tkStu && !D.enroll.some(e => e.student_code === tkStu)) tkStu = null;
     if (tkStu) return renderStu(el, c);
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
@@ -4352,6 +4417,7 @@
     const xb = $("#tkXls"); if (xb) xb.onclick = () => exportGrades(false);
     const xp = $("#tkPdf"); if (xp) xp.onclick = () => exportGrades(true);
     el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { retV = null; tkListY = (mainEl() || {}).scrollTop || 0; tkSel = b.dataset.tk; tkForm = null; tkEdits = {}; tkFilter = "all"; tkQ = ""; gimp = null; flash.tasks = ""; renderTasks(); navMark(); el.scrollIntoView({ block: "start" }); });
+    mgMount(el);
   }
   // القيم الأصلية كما تُعرض في الخانات
   // تقسيم الدرجة على مشاريع فرعية: t.parts = [{name, max}] و s.parts = [درجة أو null]، والمفاتيح p0, p1…
@@ -4448,7 +4514,8 @@
     const DOTS = ICO('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'), MIC = ICO('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
     const more = CM.dd(DOTS + `<span class="sr">خيارات التكليف</span>`, [
       ...(edit ? [`<div class="dd-h">التكليف</div>`, `<button class="dd-i" id="tkEdit"><i class="dd-ic">${H.I("edit")}</i>تعديل التكليف</button>`, NU && !man ? `<button class="dd-i" id="tkExt48"><i class="dd-ic">${H.I("cal")}</i>تمديد الموعد +48 ساعة</button>` : "",
-        isOwner(c) ? `<button class="dd-i" id="tkMid" title="${isMid(t) ? "يعود تكليفًا عاديًّا يدخل في حساب أعلى التكليفات" : "درجته تُحسب " + gN(mtPct(c)) + "% ثابتة من الأعمال الفصلية في كشف الكنترول، ولا تُستبعد أبدًا"}"><i class="dd-ic">${ICO(MIDI)}</i>${isMid(t) ? "إلغاء تعيينه ميدترم" : "اجعله الميدترم (" + gN(mtPct(c)) + "%)"}</button>` : ""] : []),
+        isOwner(c) ? `<button class="dd-i" id="tkMid" title="${isMid(t) ? "يعود تكليفًا عاديًّا يدخل في حساب أعلى التكليفات" : "درجته تُحسب " + gN(mtPct(c)) + "% ثابتة من الأعمال الفصلية في كشف الكنترول، ولا تُستبعد أبدًا"}"><i class="dd-ic">${ICO(MIDI)}</i>${isMid(t) ? "إلغاء تعيينه ميدترم" : "اجعله الميدترم (" + gN(mtPct(c)) + "%)"}</button>` : "",
+        mgPartners(c, t).length ? `<button type="button" class="dd-i" id="tkMerge"><i class="dd-ic">${H.I("users")}</i>دمج مع تكليف مجموعة أخرى</button>` : ""] : []),
       ...(run && topItems.length ? [`<hr><div class="dd-h">التصحيح والإعلان</div>`, ...topItems] : []),
       ...(run ? [`<hr><div class="dd-h">كشف الرصد</div>`,
         NU ? `<button class="dd-i" id="tkAllSheet"><i class="dd-ic">${H.I("list")}</i>درجات المادة كلها</button>` : "",
@@ -4593,6 +4660,7 @@
     };
     const ed = $("#tkEdit"); if (ed) ed.onclick = () => { if (NU) return nForm(t); tkForm = tkForm === t.id ? null : t.id; renderTasks(); };
     const e48 = $("#tkExt48"); if (e48) e48.onclick = () => nTaskAct("extend", t, st);
+    const mgb = $("#tkMerge"); if (mgb) mgb.onclick = () => mgOpen(t);
     const mdb = $("#tkMid"); if (mdb) mdb.onclick = () => setMid(t, !isMid(t));
     wireTaskForm(el, t);
     const dl = $("#tkDel"); if (dl) dl.onclick = () => { if (NU) return nTaskAct("remove", t, st); confirmKey = "deltask"; renderTasks(); const i = $("#tdName"); if (i) i.focus(); };
