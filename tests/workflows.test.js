@@ -18,7 +18,8 @@ test("grading screen shows an error with retry (not an endless spinner) when the
     await retry.waitFor({ timeout: 6000 });
     assert.match(await s.page.locator(".main").innerText(), /تعذّر تحميل التسليمات/);
     s.calls.failRpc.delete("staff_feed");
-    await retry.click();
+    // The page also retries by itself after a few seconds, so the button may already be gone.
+    await retry.click({ timeout: 2000 }).catch(e => { if (!/Timeout|detached/.test(e.message)) throw e; });
     await s.page.waitForFunction(() => !document.querySelector("[data-feed-retry]") && !/جارٍ تحميل التسليمات/.test(document.querySelector(".main").textContent), null, { timeout: 10000 });
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }

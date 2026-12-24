@@ -33,7 +33,7 @@ async function student(o = {}) {
   });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on("pageerror", e => errors.push(e.message));
   const load = async () => {
-    await page.goto(env.srv.url + "/index.html" + (o.ui || ""), { waitUntil: "load" });
+    await page.goto(env.srv.url + "/index.html" + (o.ui || "?ui=old"), { waitUntil: "load" });
     await page.evaluate(files => { window.TR = []; HD.authorize = async () => "tok"; HD.hasToken = () => true; HD.folders = async () => "dir"; HD.shareAnyone = async id => { TR.push("share " + id); }; HD.trash = async id => { TR.push("trash " + id); }; HD.meta = async () => ({}); HD.findUploads = async () => files; HD.upload = async (f, p, name) => ({ ...files[0], name }); }, o.drive || []);
     await page.waitForFunction(() => performance.now() > 500);
   };
