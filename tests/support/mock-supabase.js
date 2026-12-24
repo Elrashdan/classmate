@@ -52,6 +52,14 @@ function rpcResult(db, name, args, calls) {
       });
       return rows.length;
     }
+    case "merge_tasks": {   // same outcome as the database function (its own rules are tested in tests/sql/merge-tasks.sql)
+      const keep = db.tasks.find(t => t.id === args.p_a), gone = db.tasks.find(t => t.id === args.p_b);
+      const inBoth = code => [keep, gone].every(t => db.submissions.some(s => s.task_id === t.id && s.student_code === code));
+      db.submissions = db.submissions.filter(s => ![keep.id, gone.id].includes(s.task_id) || !inBoth(s.student_code) || args.p_pick[s.student_code] === s.task_id);
+      db.submissions.forEach(s => { if (s.task_id === gone.id) s.task_id = keep.id; });
+      db.tasks = db.tasks.filter(t => t !== gone); Object.assign(keep, { title: args.p_title, grp: null });
+      return { id: keep.id, graded: db.submissions.filter(s => s.task_id === keep.id && s.grade != null).length };
+    }
     case "task_reject": return (args.codes || []).length;
     default: return null;
   }
