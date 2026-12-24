@@ -60,7 +60,7 @@ test("student: the covered project is not listed as «not graded», a really mis
     const home = { code: MOVED, name: "طالب تجريبي", now_ms: Date.now(), courses: [{ id: COURSE, name: "م", grp: "ب", label: "", absences: 0, level: 0, seen: 0, held: 0, missed: [], session: null }] };
     await ctx.route(/\/rpc\/student_(home|tasks)/, r => r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: CORS })
       : r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: JSON.stringify(r.request().url().includes("student_home") ? home : { now_ms: Date.now(), tasks }) }));
-    const page = await ctx.newPage(); await page.goto(env.srv.url + "/index.html", { waitUntil: "load" });
+    const page = await ctx.newPage(); await page.goto(env.srv.url + "/index.html?ui=" + (process.env.HADRO_UI || "old"), { waitUntil: "load" });
     await page.waitForSelector("[data-task]");
     const ids = await page.locator("[data-task]").evaluateAll(l => l.map(b => b.dataset.task));
     assert.deepEqual([...new Set(ids)].sort(), [id(1), id(2), id(4)]);

@@ -27,7 +27,7 @@ async function student(tab, { fail = false, lang = "ar", vp = "mobile" } = {}) {
   });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.goto(env.srv.url + "/index.html", { waitUntil: "load" });
+  await page.goto(env.srv.url + "/index.html?ui=" + (process.env.HADRO_UI || "old"), { waitUntil: "load" });
   // hd.js swallows clicks for 350ms after a drag, and its clock starts at page load.
   await page.waitForFunction(() => performance.now() > 500);
   return { page, st, errors, close: () => ctx.close() };

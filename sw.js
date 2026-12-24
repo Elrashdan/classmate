@@ -3,16 +3,16 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const CACHE = "hadro-v270";
+const CACHE = "hadro-v271";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
 // القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
 // بيحفظ نسخة محدش بيطلبها والصفحة متفتحش بدون إنترنت. tests/offline.test.js بيتأكد من التطابق.
 const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "manifest.json", "vendor/jsQR.js",
-  "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b231", "hd.css?v=b449", "hd-2.css?v=b463", "editor-overrides.css?v=b409",
-  "hx/ui.js?v=b463", "hx/pick.js?v=b448", "hx/tasks.js?v=b463", "hx/today.js?v=b463", "hx/live.js?v=b463", "hx/staff.js?v=b463", "hx/course.js?v=b463", "hx/stu.js?v=b463", "hx/gate.js?v=b451", "hx/acct.js?v=b463", "hx/form.js?v=b463", "hx/reqs.js?v=b463", "hx/grade.js?v=b463", "hx/hx.css?v=b463", "hx/motion.css?v=b463", "hx/motion.js?v=b463", "hx/mark.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
-  "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b463", "hd.js?v=b463", "i18n-en.js?v=b464",
-  "catalog.js?v=b231", "regform.js?v=b231", "drive.js?v=b464", "pack.js?v=b231", "research.js?v=b451", "timetable.js?v=b463", "voice.js?v=b435"];
+  "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b231", "hd.css?v=b449", "hd-2.css?v=b465", "editor-overrides.css?v=b409",
+  "hx/ui.js?v=b465", "hx/pick.js?v=b448", "hx/tasks.js?v=b465", "hx/today.js?v=b465", "hx/live.js?v=b465", "hx/staff.js?v=b465", "hx/course.js?v=b465", "hx/stu.js?v=b465", "hx/gate.js?v=b451", "hx/acct.js?v=b465", "hx/form.js?v=b465", "hx/reqs.js?v=b465", "hx/grade.js?v=b465", "hx/hx.css?v=b465", "hx/motion.css?v=b465", "hx/motion.js?v=b465", "hx/mark.webp", "hx/hader-talk.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
+  "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b465", "hd.js?v=b465", "i18n-en.js?v=b465",
+  "catalog.js?v=b231", "regform.js?v=b231", "drive.js?v=b465", "pack.js?v=b231", "research.js?v=b451", "timetable.js?v=b465", "voice.js?v=b435"];
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {

@@ -261,7 +261,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   // b313: النوافذ السفلية على الهاتف تتبع الإصبع، وتُغلق بالسحب لأسفل أو بالضغط خارجها أو بزر الرجوع في النظام
   const SHQ = ".sht.on,details.dd[open]>.dd-m";
   const isBottom = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom >= innerHeight - 4 && r.width >= innerWidth * .9 && innerWidth < 600; };
-  const openSheets = () => [...D.querySelectorAll(SHQ)].filter(el => !el.closest("#tkOv") && isBottom(el));
+  // تحت نافذة مفتوحة لا تُحسب إلا القوائم التي بداخلها
+  const openSheets = () => { const top = [...D.querySelectorAll("dialog[open]")].pop(); return [...D.querySelectorAll(SHQ)].filter(el => !el.closest("#tkOv") && (!top || top.contains(el)) && isBottom(el)); };
   function shut(sh) {
     if (!sh) return;
     if (sh.classList.contains("dd-m")) { const d = sh.parentElement; if (d) d.open = false; return; }
@@ -309,7 +310,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   let ign = 0, sq = 0;
   const hs = () => history.state || {};
   function hSync() {
-    sq = 0; const on = openSheets().length > 0;
+    sq = 0; if (window.HX && HX.backing && HX.backing()) return; const on = openSheets().length > 0;
     try {
       if (on && !hs().hdSh) history.pushState(Object.assign({}, hs(), { hdSh: 1 }), "");
       else if (!on && hs().hdSh) { ign++; history.back(); }
@@ -317,13 +318,14 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   }
   const hQ = () => { if (!sq) { sq = 1; setTimeout(hSync, 60); } };
   new MutationObserver(hQ).observe(D.documentElement, { subtree: true, attributes: true, attributeFilter: ["class", "open"] });
+  D.addEventListener("nu-back", hQ);
   window.addEventListener("popstate", e => {
     if (ign) { ign--; e.stopImmediatePropagation(); return; }
     const o = openSheets(); if (o.length && !(e.state && e.state.hdSh)) { e.stopImmediatePropagation(); o.forEach(shut); }
   });
   // قائمة الحساب تُغلق مع أي اختيار منها، حتى لو كانت الشاشة المطلوبة مفتوحة من قبل
   if (NU) D.addEventListener("click", e => { const m = e.target.closest && e.target.closest(".pop.nu-acct :is(.mi,.nu-more a)"); if (m && !m.dataset.open) close(m.closest(".app")); }, true);
-  window.HDS = { wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
+  window.HDS = { backed: () => ign > 0 && !!ign--, wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
 
 /* b325: قائمة الاختيار الجديدة: كل <select> داخل الواجهة الجديدة يصير زرًّا محددًا بنظام الأزرار ونافذة اختيار تفتح بحركة

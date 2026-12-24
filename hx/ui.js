@@ -11,7 +11,7 @@
   const HX = window.HX = { on: (q ? q[1] : st.get("cm_ui") || R.dataset.ui) === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b463"><link rel="stylesheet" href="hx/motion.css?v=b463"><script src="hx/motion.js?v=b463"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b465"><link rel="stylesheet" href="hx/motion.css?v=b465"><script src="hx/motion.js?v=b465"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -216,11 +216,15 @@
      run: العمل نفسه (إن رجع false تبقى مفتوحة). done: ما يحدث بعد إغلاقها، مثل فتح شاشة أخرى. */
   const stack = []; let own = 0, wait = null;
   window.addEventListener("popstate", e => {
-    if (own) { own--; e.stopImmediatePropagation(); const w = wait; wait = null; if (w) w(); return; }
+    if (own) { own--; e.stopImmediatePropagation(); const w = wait; wait = null; if (w) w(); D.dispatchEvent(new Event("nu-back")); return; }
+    // رجوع نفّذته hd.js لأن قائمة أُغلقت، وليس من المستخدم: لا يغلق نافذة فُتحت أثناءه
+    if (window.HDS && HDS.backed && HDS.backed()) { e.stopImmediatePropagation(); if (stack.length && !(history.state && history.state.nuDlg)) mark(); return; }
     const d = stack[stack.length - 1]; if (!d || (e.state && e.state.nuDlg === stack.length)) return; e.stopImmediatePropagation();
     if (d.held && d.held()) { mark(); d.leave(); } else d.drop();
   });
-  const mark = () => { try { history.pushState(Object.assign({}, history.state, { nuDlg: stack.length }), ""); } catch (e) {} };
+  // نافذة فُتحت من قائمة سفلية تأخذ خطوة القائمة في السجل بدل أن تضيف فوقها، وإلا رجعت القائمة خطوتها بعد إغلاقها فأغلقت النافذة
+  const mark = () => { try { const s = Object.assign({}, history.state, { nuDlg: stack.length }), sheet = s.hdSh; delete s.hdSh; history[sheet ? "replaceState" : "pushState"](s, ""); } catch (e) {} };
+  HX.backing = () => own > 0;
   // طبقة فوق الشاشة: تُفتح، وتُغلق مرة واحدة، ويعود التركيز إلى ما فتحها
   const layer = (el, onClose) => {
     const from = D.activeElement; let shut = null;
