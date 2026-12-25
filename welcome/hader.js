@@ -1,0 +1,25 @@
+// حاضر المرسوم: رسمات أنمي حقيقية متتابعة على ورقة شفافة، تُعرض رسمة وراء رسمة كما يفعل رسامو الأنمي (12 رسمة في الثانية). لا مجسم له.
+import { T, C, Build, PLANE, inkMat } from "./ink.js";
+const S = { // w×h حجم الرسمة وu طول الوحدة بالبكسل، x إزاحة جسمه عن وسط الرسمة. يطبعها frames/clips3.py
+  hero: { w: 301, h: 456, u: 184, x: -.014 }, run: { w: 285, h: 424, u: 184, x: -.008 }, brake: { w: 352, h: 390, u: 153, x: .216 }, scan: { w: 378, h: 454, u: 239, x: .042 },
+  joy: { w: 418, h: 493, u: 279, x: .057 }, throw: { w: 422, h: 378, u: 164, x: .427 }, grade: { w: 296, h: 440, u: 174, x: -.04 }, edge: { w: 440, h: 396, u: 236, x: -.182 } };
+export class Drawn {
+  async load() {
+    this.root = new T.Group(); this.m = {};
+    for (const k in S) {
+      const s = S[k], i = new Image(); i.src = `v/${k}.webp`; await i.decode(); const t = new T.Texture(i); t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true;
+      s.c = Math.round(i.naturalWidth / s.w); s.r = Math.round(i.naturalHeight / s.h);
+      const m = new Build().add(PLANE, [0, .5, 0], [0, 0, 0], [1, 1, 1], { c: "#fff", d: "#fff", g: 1, id: .5 }).mesh(); m.material = inkMat(t); m.castShadow = m.receiveShadow = false; m.scale.set(s.w / s.u, s.h / s.u, 1); m.position.x = s.x; m.visible = false; m.frustumCulled = false; this.m[k] = m; this.root.add(m);
+    }
+    this.sh = new Build().add(new T.CircleGeometry(1, 40), [0, .03, 0], [-Math.PI / 2, 0, 0], [.56, .24, 1], { c: "#8f95a1", d: "#8f95a1", g: 1, id: 0 }).mesh(null, false); return this;
+  }
+  // يضع الرسمة رقم n من اللقطة k، وظلها على الأرض عند الارتفاع g
+  at(set, k, n, x, y, z, g = null, scale = 1) {
+    this.root.visible = true; if (this.root.parent !== set) set.add(this.root, this.sh); for (const q in this.m) this.m[q].visible = q === k;
+    const s = S[k]; n = Math.max(0, Math.floor(n)); const e = 1.2, W = s.c * s.w, Q = s.r * s.h; // هامش بكسل حتى لا تتسرب حافة الرسمة المجاورة
+    this.m[k].material.uniforms.uCell.value.set((s.w - 2 * e) / W, (s.h - 2 * e) / Q, ((n % s.c) * s.w + e) / W, 1 - ((Math.floor(n / s.c) + 1) * s.h - e) / Q); this.root.position.set(x, y, z); this.root.scale.setScalar(scale);
+    this.sh.visible = g !== null; if (g !== null) { this.sh.position.set(x, g, z); this.sh.scale.setScalar(scale * Math.max(.45, 1 - (y - g) * .28)); }
+  }
+  hide() { this.root.visible = this.sh.visible = false; }
+  look(p, o) { this.root.rotation.y = Math.atan2(p.x - o.x - this.root.position.x, p.z - this.root.position.z); }
+}

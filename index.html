@@ -497,7 +497,16 @@
     pg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5"/><path d="M8 13h8M8 17h5"/></svg>`,
     st: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9l3 3 6-5"/></svg>`
   };
+  // أول زيارة لهذا الجهاز: جولة الترحيب مرة واحدة، ثم «من أنت؟». نسجّلها قبل الانتقال حتى لا يُحبس أحد فيها
+  const tour = () => location.assign("welcome/" + (/[?&]ui=/.test(location.search) ? "?ui=new" : ""));
+  function firstVisit() {
+    if (!window.HXIN || store.get("cm_welcomed") || (navigator.connection && navigator.connection.saveData) || /[?&](?!ui=)\w+=/.test(location.search) || location.hash.length > 1) return false;
+    store.set("cm_welcomed", "1"); if (store.get("cm_welcomed") !== "1") return false;
+    try { if (!document.createElement("canvas").getContext("webgl2")) return false; } catch (e) { return false; }
+    store.set("cm_seen_stu", "1"); location.replace("welcome/" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); return true;   // الجولة تغني عن الشرح القديم
+  }
   function renderChoose() {
+    if (firstVisit()) return;
     closeQr && closeQr();
     const W = window.HDS, I = W.I;
     W.render(app, W.shell({ bare: 1, body: W.wl({ pose: "wave", anim: 1,
@@ -517,8 +526,9 @@
         + HXIN.role({ tag: "button", a: 'type="button" id="chUg"', k: "l", ic: "school", t: L2("طالب بكالوريوس", "Undergraduate student"), s: L2("سجّل حضورك وسلّم تكليفاتك", "Register attendance and submit work") })
         + HXIN.role({ tag: "a", a: 'href="pg.html" data-role="pg"', k: "", ic: "menu_book", t: L2("طالب دراسات عليا", "Postgraduate student"), s: L2("الدبلوم والماجستير والدكتوراه", "Diploma, master's and PhD") })
         + HXIN.role({ tag: "a", a: 'href="staff.html" data-role="staff"', k: "", ic: "badge", t: L2("عضو هيئة تدريس أو معيد", "Lecturer or teaching assistant"), s: L2("محاضرات وحضور وتصحيح", "Lectures, attendance and grading") })
-        + `</div><div class="hxin-q"><p>${L2("لديك حساب طالب؟", "Have a student account?")} <button type="button" class="hxin-ln" id="chLog">${L2("سجّل دخولك", "Sign in")}</button></p><p>${L2("طالب جديد؟", "New student?")} <button type="button" class="hxin-ln" id="chReg">${L2("أنشئ حسابك بالاستمارة", "Sign up with the form")}</button></p></div><p class="hxin-ft">${L2("هل تحتاج إلى مساعدة؟", "Need help?")} <button type="button" class="hxin-ln" id="helpOut">${L2("اسأل حاضر", "Ask Hader")}</button></p>` + HXIN.close() }));
+        + `</div><div class="hxin-q"><p>${L2("لديك حساب طالب؟", "Have a student account?")} <button type="button" class="hxin-ln" id="chLog">${L2("سجّل دخولك", "Sign in")}</button></p><p>${L2("طالب جديد؟", "New student?")} <button type="button" class="hxin-ln" id="chReg">${L2("أنشئ حسابك بالاستمارة", "Sign up with the form")}</button></p></div><p class="hxin-ft">${L2("هل تحتاج إلى مساعدة؟", "Need help?")} <button type="button" class="hxin-ln" id="helpOut">${L2("اسأل حاضر", "Ask Hader")}</button></p><p class="hxin-ft"><button type="button" class="hxin-ln" id="chTour">${L2("شاهد جولة حاضرو", "Watch the Hadro tour")}</button></p>` + HXIN.close() }));
       [["#chLog", "login"], ["#chReg", "reg"]].forEach(([q, t]) => { $(q).onclick = () => { authTab = t; chosen = true; authMsg = ""; try { history.pushState({ auth: 1 }, ""); } catch (e) {} renderAuth(); }; }); }
+    const tr = $("#chTour"); if (tr) tr.onclick = tour;
     const ho = $("#helpOut"); if (ho) ho.onclick = () => openHelp("ask");
     $("#chUg").onclick = async () => {
       const v = await CM.intro("stu", [

@@ -24,6 +24,7 @@ async function open(env, pathName, o = {}) {
   const ctx = await env.browser.newContext(ctxOpts);
   if ((o.speech || "fake") === "fake") await ctx.addInitScript({ path: path.join(__dirname, "fake-speech.js") });
   if (o.speech === "none") await ctx.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined }); });
+  if (!o.first) await ctx.addInitScript(() => { try { localStorage.setItem("cm_welcomed", "1"); } catch (e) {} });   // o.first: a first visit, which opens the tour
   if (o.init) await ctx.addInitScript(o.init);
   const m = await mock.install(ctx, { loggedIn: o.loggedIn, failRpc: o.failRpc, student: o.student, longNames: o.longNames, noCourses: o.noCourses, feed: o.feed, requests: o.requests }); if (o.tweak) o.tweak(m.db);
   const page = await ctx.newPage();

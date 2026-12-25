@@ -3,7 +3,7 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const CACHE = "hadro-v271";
+const CACHE = "hadro-v272";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
 // القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
@@ -37,6 +37,7 @@ self.addEventListener("fetch", e => {
   const mine = url.origin === location.origin;
   if (!mine && !CACHE_HOSTS.includes(url.hostname)) return;
   if (mine && url.pathname.includes("/art/")) return;   // الرسومات والفيديو: المتصفح يتولاها مباشرة (طلبات Range للفيديو، خصوصًا سفاري)
+  if (mine && url.pathname.includes("/welcome/")) return;   // جولة أول زيارة: ملفاتها كبيرة ولا حاجة إليها دون إنترنت
   const fixed = !mine || url.searchParams.has("v");   // ثابتة: خط/مكتبة خارجية أو ملف برقم نسخته
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
