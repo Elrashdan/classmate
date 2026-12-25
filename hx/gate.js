@@ -8,8 +8,10 @@
   // o: who، pose، chip، title، sub، note:{ic,t}، steps:{l,at}، dark، big (البداية: الروبوت كبير على الهاتف أيضًا)
   const head = o => `<header><span class="hxin-bk"></span>${HX.mark()}<div><b data-keep>${L2("حاضرو", "Hadro")}</b><small>${PLACE[o.who || ""]()}</small></div>
     ${o.steps ? `<ol class="hxin-st">${o.steps.l.map((t, i) => `<li class="${i === o.steps.at ? "on" : i < o.steps.at ? "ok" : ""}"><i>${i < o.steps.at ? I("check") : i + 1}</i><span>${t}</span></li>`).join("")}</ol>` : ""}${CM.langBtn("nu-b wh hxin-lg") || ""}${o.out ? `<button type="button" class="nu-b wh" id="out">${I("logout")}<span>${L2("خروج", "Sign out")}</span></button>` : ""}</header>`;
+  // رسمات تنتهي عند الخصر: لا تقف وحدها أبدًا، بل خلف حافة الفقاعة أو البطاقة
+  const HALF = { phone: 1, win: 1, hello: 1, scan2: 1, peek: 1 };
   HXIN.open = o => `<div id="hxin" class="hxin${o.big ? " big" : ""}">${head(o)}
-    <div class="hxin-g"><aside>${o.move === "hi" ? hi("hxin-r", 1) : o.move ? HDS.M(o.move, "hxin-r mv") : HDS.R(o.pose || "wave", "hxin-r", o.anim)}<div class="hxin-b">${o.chip ? `<em>${o.chip}</em>` : ""}<h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ""}</div>${o.why ? `<ul class="hxin-w">${o.why.map(([i, t]) => `<li>${I(i)}<span>${t}</span></li>`).join("")}</ul>` : ""}${o.note ? `<div class="hxin-n">${I(o.note.ic)}<span>${o.note.t}</span></div>` : ""}</aside><div class="hxin-f">`;
+    <div class="hxin-g"><aside>${o.move ? HDS.M(o.move, "hxin-r mv" + (HALF[o.move] ? " half" : "")) : HDS.R(o.pose || "wave", "hxin-r", o.anim)}<div class="hxin-b">${o.chip ? `<em>${o.chip}</em>` : ""}<h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ""}</div>${o.why ? `<ul class="hxin-w">${o.why.map(([i, t]) => `<li>${I(i)}<span>${t}</span></li>`).join("")}</ul>` : ""}${o.note ? `<div class="hxin-n">${I(o.note.ic)}<span>${o.note.t}</span></div>` : ""}</aside><div class="hxin-f">`;
   HXIN.close = () => "</div></div></div>";
   /* حاضر المرسوم رسمة رسمة (hx/hi.webp، 25 رسمة 440×396، 12 في الثانية): يصعد من خلف البطاقة، ثم يلوّح ما دامت الشاشة مفتوحة */
   const FW = 440, FH = 396, RISE = [0, 1, 2, 3, 4, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], UP = 9, WAVE = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 23, 22, 21, 20, 19, 18, 17, 16];

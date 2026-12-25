@@ -46,3 +46,10 @@ test("nobody is held up: no WebGL, a broken story, a picture that does not arriv
   s = await open(env, "staff.html?ui=new&x=1", { viewport: phone, loggedIn: false, first: true }); try { await s.page.waitForSelector("#lgEmail", { state: "attached" }); assert.match(s.page.url(), /staff\.html/); } finally { await s.close(); }
   s = await open(env, "staff.html", { viewport: phone, loggedIn: false, first: true, ui: undefined }); try { await s.page.waitForTimeout(900); assert.ok(process.env.HADRO_UI === "new" || /staff\.html/.test(s.page.url())); } finally { await s.close(); }
 });
+test("Hader is never cut at the waist in the open: whole beside a sign in, or behind the edge of a box", async () => {
+  for (const viewport of [phone, { width: 1169, height: 720 }]) { const s = await open(env, "index.html?ui=new", { viewport, loggedIn: false, init: () => { localStorage.setItem("cm_role", "stu"); localStorage.setItem("cm_welcomed", "1"); } }), p = s.page; try {
+    await p.waitForSelector("#code"); assert.equal(await p.locator("#hxin .half, #hxin canvas").count(), 0); assert.match(await p.getAttribute("#hxin .hxin-r", "src"), /h-cheer/);
+    await p.evaluate(() => document.body.insertAdjacentHTML("beforeend", HXIN.gate({ cur: "push", t: "t", p: "p", act: "", at: 2, tot: 2 }))); await p.waitForFunction(() => document.querySelector("#sgate .half").naturalWidth);
+    assert.ok(await p.evaluate(() => { const f = document.querySelector("#sgate .half").getBoundingClientRect(); return [...document.querySelectorAll("#sgate .hxin-b, #sgate .hxin-w")].some(b => { const r = b.getBoundingClientRect(); return r.top < f.bottom && r.bottom > f.bottom && r.left < f.right && r.right > f.left; }); }), "covered " + viewport.width);
+  } finally { await s.close(); } }
+});
