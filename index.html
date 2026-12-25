@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b465"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b467"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -24,10 +24,10 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b449">
-<link rel="stylesheet" href="hd-2.css?v=b465">
+<link rel="stylesheet" href="hd-2.css?v=b467">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b465"></script>
-<script src="hx/stu.js?v=b465"></script>
+<script src="hx/ui.js?v=b467"></script>
+<script src="hx/stu.js?v=b467"></script>
 <script src="hx/gate.js?v=b451"></script>
 </head>
 <body>
@@ -38,11 +38,11 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b465"></script>
-<script src="drive.js?v=b465"></script>
+<script src="common.js?v=b467"></script>
+<script src="drive.js?v=b467"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b465"></script>
+<script src="hd.js?v=b467"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -500,7 +500,7 @@
   // أول زيارة لهذا الجهاز: جولة الترحيب مرة واحدة، ثم «من أنت؟». نسجّلها قبل الانتقال حتى لا يُحبس أحد فيها
   const tour = () => location.assign("welcome/" + (/[?&]ui=/.test(location.search) ? "?ui=new" : ""));
   function firstVisit() {
-    if (!window.HXIN || store.get("cm_welcomed") || (navigator.connection && navigator.connection.saveData) || /[?&](?!ui=)\w+=/.test(location.search) || location.hash.length > 1) return false;
+    if (!window.HXIN || store.get("cm_welcomed") || navigator.onLine === false || (navigator.connection && navigator.connection.saveData) || /[?&](?!ui=)\w+=/.test(location.search) || location.hash.length > 1) return false;
     store.set("cm_welcomed", "1"); if (store.get("cm_welcomed") !== "1") return false;
     try { if (!document.createElement("canvas").getContext("webgl2")) return false; } catch (e) { return false; }
     store.set("cm_seen_stu", "1"); location.replace("welcome/" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); return true;   // الجولة تغني عن الشرح القديم
@@ -624,7 +624,7 @@
         <ul class="hxin-li"><li>${HX.icon("description")}<span>${L2("نقرأ منها كودك واسمك ومستواك ومقرراتك.", "We read your code, name, level and courses from it.")}</span></li><li>${HX.icon("menu_book")}<span>${L2("تُضاف إلى موادك تلقائيًّا، ثم تختار كلمة السر.", "You are added to your courses, then choose a password.")}</span></li><li>${HX.icon("phone_iphone")}<span>${L2("يرتبط الحساب بهذا الهاتف، فسجّل منه هو، ولا تستخدم التصفح الخفي.", "The account is linked to this phone, so use it here and not in a private window.")}</span></li></ul>
         ${msgs}<div class="hxin-a"><button type="button" class="nu-b pri" id="rfOpen" ${!device ? "disabled" : ""}>${HX.icon("upload_file")}<span>${L2("ارفع استمارة التسجيل", "Upload the form")}</span></button></div>${iosTip()}
         <div class="hxin-nw"><span>${L2("لديك حساب؟", "Have an account?")}</span><button type="button" class="nu-b" id="tLogin">${HX.icon("login")}<span>${L2("ادخل بالكود", "Sign in with your code")}</span></button></div>`;
-      W.render(app, W.shell({ bare: 1, body: HXIN.open(lg ? { who: "stu", pose: "tablet", title: L2("أهلًا بعودتك!", "Welcome back!"), sub: L2("ادخل بكود الطالب وكلمة السر، أو ببصمتك.", "Sign in with your code and password, or your fingerprint."), note: { ic: "shield_person", t: L2("حسابك مرتبط بهاتفك، فلا يسجّل حضورك غيرك.", "Your account is linked to your phone, so nobody else can register for you.") } }
+      W.render(app, W.shell({ bare: 1, body: HXIN.open(lg ? { who: "stu", move: "hello", title: L2("أهلًا بعودتك!", "Welcome back!"), sub: L2("ادخل بكود الطالب وكلمة السر، أو ببصمتك.", "Sign in with your code and password, or your fingerprint."), note: { ic: "shield_person", t: L2("حسابك مرتبط بهاتفك، فلا يسجّل حضورك غيرك.", "Your account is linked to your phone, so nobody else can register for you.") } }
         : { who: "stu", pose: "scan", steps: { l: [L2("الاستمارة", "Form"), L2("المراجعة", "Check"), L2("الدخول", "Enter")], at: 0 }, title: L2("التسجيل بالاستمارة", "Sign up with the form"), sub: L2("ملف PDF أو صورة واضحة، وأنا أقرأ منها بياناتك.", "A PDF or a clear picture, and I read your details from it."), note: { ic: "shield_person", t: L2("تُقرأ الاستمارة على هاتفك فقط، ولا تُرفع إلى أي مكان.", "The form is read on your phone only and is never uploaded.") } })
         + b2 + `<p class="hxin-ft"><button type="button" class="hxin-ln" id="helpOut">${L2("لديك مشكلة؟ اسأل حاضر", "A problem? Ask Hader")}</button><button type="button" id="chBack">${L2("رجوع", "Back")}</button></p>` + HXIN.close() })); HXIN.after(app);
     } else W.render(app, W.shell({ bare: 1, body: W.wl({ pose: lg ? "point" : "think", cls: lg ? "" : "sm",
@@ -1853,7 +1853,7 @@
       ${t.ext_until && m.grade == null && new Date(t.due_at).getTime() < nowS() ? `<div class="msg ok"><b>فُتح لك تسليم استثنائي</b> حتى ${esc(extTxt(t))}${t.ext_reason ? ` (${esc(t.ext_reason)})` : ""}. لا يُحسب تسليمك متأخرًا.</div>` : ""}
       ${Number(t.minus) && m.grade == null ? `<div class="msg warn"><b>عليك خصم ${gNum(t.minus)} من درجة هذا التكليف.</b>${t.minus_note ? " السبب: " + esc(t.minus_note) + "." : ""} سيُخصم من درجتك بعد التصحيح.</div>` : ""}
       ${t.refused && m.grade == null ? `<div class="msg bad">لا يُقبل ${t.mode === "manual" ? "مشروعك" : "تسليمك"} في هذا التكليف لأنك غبت في محاضرة ${sDL(t)}. إن كان لك عذر (مرضي أو غيره) فراجِع المحاضر ليقبله.</div>` : ""}
-      ${m.grade != null ? `<div class="result ok tk-grade">${H.ring(Math.round(Math.min(1, tot(m) / (Number(t.max) || 1)) * 100), 64, 7, "var(--lime)", gNum(tot(m)))}<b>درجتك ${gNum(tot(m))} من ${gNum(t.max)}</b>${Number(m.bonus) ? `<span class="small">${gNum(m.grade)} + ${gNum(m.bonus)} درجة إضافية (بونص)</span>` : ""}${Number(t.minus) ? `<span class="small">خصم ${gNum(t.minus)}${t.minus_note ? " (" + esc(t.minus_note) + ")" : ""}</span>` : ""}${Number(m.late_penalty) ? `<span class="small">خصم تأخير −10 من الدرجة قبل البونص</span>` : ""}${Array.isArray(t.parts) && t.parts.length && Array.isArray(m.parts) ? `<div class="tk-parts">${t.parts.map((p, i) => `<div><span>${esc(p.name)}</span><b>${m.parts[i] == null ? "—" : gNum(m.parts[i])} / ${gNum(p.max)}</b></div>`).join("")}</div>` : ""}${m.feedback ? `<span class="small">ملاحظة المحاضر: ${esc(m.feedback)}</span>` : ""}
+      ${m.grade != null ? `<div class="result ok tk-grade">${window.HXU && tot(m) >= .6 * Number(t.max) ? H.M("cheer", "tk-gh") : ""}${H.ring(Math.round(Math.min(1, tot(m) / (Number(t.max) || 1)) * 100), 64, 7, "var(--lime)", gNum(tot(m)))}<b>درجتك ${gNum(tot(m))} من ${gNum(t.max)}</b>${Number(m.bonus) ? `<span class="small">${gNum(m.grade)} + ${gNum(m.bonus)} درجة إضافية (بونص)</span>` : ""}${Number(t.minus) ? `<span class="small">خصم ${gNum(t.minus)}${t.minus_note ? " (" + esc(t.minus_note) + ")" : ""}</span>` : ""}${Number(m.late_penalty) ? `<span class="small">خصم تأخير −10 من الدرجة قبل البونص</span>` : ""}${Array.isArray(t.parts) && t.parts.length && Array.isArray(m.parts) ? `<div class="tk-parts">${t.parts.map((p, i) => `<div><span>${esc(p.name)}</span><b>${m.parts[i] == null ? "—" : gNum(m.parts[i])} / ${gNum(p.max)}</b></div>`).join("")}</div>` : ""}${m.feedback ? `<span class="small">ملاحظة المحاضر: ${esc(m.feedback)}</span>` : ""}
         ${stampOk ? `<button class="btn sm" id="tkStamp" style="justify-self:start;margin-top:6px">نزّل نسختك المختومة بالدرجة (PDF)</button>` : ""}</div>` : ""}
       ${appealHtml(t)}
       ${recoverHtml(t)}
@@ -1863,7 +1863,7 @@
         <a href="${esc(m.url)}" target="_blank" rel="noopener" class="tk-file"><b>${esc(m.kind === "drive" ? m.file_name || "الملف" : m.url)}</b><small>${m.kind === "drive" ? "على Google Drive الخاص بك" + (m.size ? " · " + HD.size(m.size) : "") : "رابط"} · ${esc(HD.at(m.submitted_at))}${m.version > 1 ? " · التسليم رقم " + m.version : ""}</small></a>
         ${effLate(t, m) ? `<span class="small warn-t">سُلِّم بعد الموعد، ويظهر ذلك للمحاضر.${Number(m.late_penalty) ? " وسيُخصم 10 درجات تأخير من الدرجة قبل البونص." : ""}</span>` : ""}
         ${m.kind === "drive" ? `<p class="small muted">لا تحذف هذا الملف من Drive ولا تعدّله؛ فالتطبيق يحفظ بصمته، وأي تعديل بعد التسليم يظهر للمحاضر.</p>` : ""}</div>` : ""}
-      ${tkMsg ? `<div class="msg ${tkMsg.k}">${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${driveFull && open && HD.ready ? `<button class="btn primary block" id="tkDriveAcct" style="margin-top:10px">استخدم حساب Google آخر للرفع</button><small class="muted" style="display:block;margin-top:6px">سيُرفع ملفك من الحساب الآخر، ولن يتغير حساب Google المرتبط باستعادة كلمة السر.</small>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
+      ${tkMsg ? `<div class="msg ${tkMsg.k}${tkMsg.hd && window.HXU ? " hd" : ""}">${tkMsg.hd && window.HXU ? H.M(tkMsg.hd, "") : ""}${esc(tkMsg.t)}${tkMsg.alt && open && HD.ready ? `<div class="alt-sub"><b>أو سلّم رابطًا بدلًا من الرفع:</b><ol class="small"><li>افتح تطبيق Google Drive وارفع الملف منه.</li><li>اضغط ⋮ على الملف ← «مشاركة» ← «أي شخص لديه الرابط» ← «نسخ الرابط».</li><li>ارجع هنا والصقه.</li></ol><button class="btn block" id="tkAlt">سلّم رابطًا بدلًا من ذلك</button><small class="muted">وإن كنت تستخدم Safari وظهرت لك صفحة خطأ من Google، فجرّب فتح الموقع من Google Chrome.</small></div>` : ""}${driveFull && open && HD.ready ? `<button class="btn primary block" id="tkDriveAcct" style="margin-top:10px">استخدم حساب Google آخر للرفع</button><small class="muted" style="display:block;margin-top:6px">سيُرفع ملفك من الحساب الآخر، ولن يتغير حساب Google المرتبط باستعادة كلمة السر.</small>` : ""}${tkMsg.redir ? `<button class="btn primary block" id="tkRedir" style="margin-top:10px">جرّب طريقة أخرى: افتح صفحة Google في نفس الصفحة</button><small class="muted" style="display:block;margin-top:6px">ستنتقل إلى صفحة Google لتختار حسابك وتوافق، ثم ترجع إلى هنا ويُكمَل التسليم وحده.</small>` : ""}</div>` : ""}
       ${up ? `<div class="tk-up"><div class="row between small"><span>${esc(up.phase)}</span><span class="mono" id="upPct">${up.pct != null ? Math.round(up.pct * 100) + "%" : ""}</span></div><div class="qbar"><i id="upBar" style="width:${Math.round((up.pct || 0) * 100)}%"></i></div><p class="small muted">لا تغلق الصفحة حتى يكتمل التسليم.</p></div>`
       : open ? `<div class="tk-form">
         <h3>${sub ? "استبدال التسليم" : "سلّم التكليف"}</h3>
@@ -2128,8 +2128,8 @@
       const r = await registerUpload(t, slimMeta(meta, f), note);
       fileId = null; uplDel(t.id);
       if (old && old !== meta.id) HD.trash(old);
-      pickFile = null; tkMsg = r.fixed ? { k: "ok", t: r.match ? "تم! رُفع ملفك وتأكدنا أنه الملف نفسه الذي سلّمته في الموعد، ووصل المحاضرَ تنبيهٌ بأنك أصلحت ملفك." : "رُفع ملفك ووصل المحاضرَ تنبيهٌ بأنك أصلحته. هذا ملف مختلف عن الذي سلّمته في الموعد، لذلك سيراجعه المحاضر." }
-        : { k: "ok", t: r.late ? "تم التسليم بعد الموعد، وسيظهر ذلك للمحاضر." : "تم التسليم. يمكنك استبدال الملف حتى موعد التسليم." };
+      pickFile = null; tkMsg = r.fixed ? { k: "ok", hd: "send", t: r.match ? "تم! رُفع ملفك وتأكدنا أنه الملف نفسه الذي سلّمته في الموعد، ووصل المحاضرَ تنبيهٌ بأنك أصلحت ملفك." : "رُفع ملفك ووصل المحاضرَ تنبيهٌ بأنك أصلحته. هذا ملف مختلف عن الذي سلّمته في الموعد، لذلك سيراجعه المحاضر." }
+        : { k: "ok", hd: "send", t: r.late ? "تم التسليم بعد الموعد، وسيظهر ذلك للمحاضر." : "تم التسليم. يمكنك استبدال الملف حتى موعد التسليم." };
     } catch (e) {
       const net = isNet(e);
       // الملف وصل إلى Drive ولم يُسجَّل بسبب الاتصال أو لأن الموعد انتهى أثناء الرفع: لا نحذفه، ويكمل الطالب تسجيله من الشاشة نفسها
@@ -2171,7 +2171,7 @@
         const m = t.mine || {};
         if (m.graded || (p.meta && m.file_id === p.meta.id) || (m.submitted_at && new Date(m.submitted_at).getTime() >= p.at)) { uplDel(tid); continue; }
         if (!p.meta || !p.shared || p.failed || !canSubmit(t)) continue;
-        try { await registerUpload(t, p.meta, p.note); uplDel(tid); did = true; if (tkId === tid) tkMsg = { k: "ok", t: DONE_LATE }; }
+        try { await registerUpload(t, p.meta, p.note); uplDel(tid); did = true; if (tkId === tid) tkMsg = { k: "ok", hd: "send", t: DONE_LATE }; }
         catch (e) { if (!isNet(e)) { uplSet(tid, { ...p, failed: true }); logErr("submit_resume", e, null, tid); } }
       }
     } finally { resuming = false; }
@@ -2218,7 +2218,7 @@
       uplSet(t.id, { at: nowS(), name: x.name, note, meta: x, shared: true });
       if (canSubmit(t)) {
         setUp("جارٍ تسجيل التسليم…", null);
-        await registerUpload(t, x, note); uplDel(t.id); tkMsg = { k: "ok", t: DONE_LATE };
+        await registerUpload(t, x, note); uplDel(t.id); tkMsg = { k: "ok", hd: "send", t: DONE_LATE };
       } else {
         setUp("جارٍ إرسال الطلب إلى المحاضر…", null);
         await rpc("student_petition", { p_token: token, tid: t.id, p_kind: "other", p_note: "رفعت ملفي على Google Drive ولم يُسجَّل في حاضرو. وقت الرفع: " + HD.at(x.createdTime || x.modifiedTime), p_file_id: x.id, p_url: driveUrl(x), p_name: x.name, p_mime: x.mimeType, p_size: x.size });
@@ -2270,7 +2270,7 @@
     setUp("جارٍ تسجيل التسليم…", null);
     try {
       const r = await rpc("student_submit", { p_token: token, tid: t.id, p_kind: "link", p_url: url, p_file_id: null, p_name: "", p_mime: null, p_size: null, p_md5: null, p_modified: null, p_note: note });
-      tkMsg = { k: "ok", t: r.fixed ? "سُلِّم الرابط، ووصل إلى المحاضر تنبيه بأنك أصلحت ملفك." : r.late ? "سُلِّم الرابط بعد الموعد، وسيظهر ذلك للمحاضر." : "تم تسليم الرابط." };
+      tkMsg = { k: "ok", hd: "send", t: r.fixed ? "سُلِّم الرابط، ووصل إلى المحاضر تنبيه بأنك أصلحت ملفك." : r.late ? "سُلِّم الرابط بعد الموعد، وسيظهر ذلك للمحاضر." : "تم تسليم الرابط." };
     } catch (e) { tkMsg = { k: "bad", t: errText(e) }; }
     up = null; await loadTasks(true); renderTask();
   }
