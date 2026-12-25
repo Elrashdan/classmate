@@ -14,13 +14,13 @@ const src = (s, q) => s.page.locator(q).first().getAttribute("src");
 
 test("every move named in the code has its moving and its still picture", () => {
   const files = ["index.html", "staff.html", "hd.js", ...fs.readdirSync(path.join(ROOT, "hx")).filter(f => f.endsWith(".js")).map(f => "hx/" + f)], used = new Set();
-  for (const f of files) for (const m of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/\b(?:HDS|H)\.M\("(\w+)"|\b(?:hd|move): "(\w+)"|\bempty\("(\w+)"|"(skid|shock)"\]/g)) used.add(m[1] || m[2] || m[3] || m[4]);
+  for (const f of files) for (const m of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/\b(?:HDS|H)\.M\("(\w+)"|\b(?:hd|move): "(\w+)"|\bempty\("(\w+)"|"(oops|shock)"\]/g)) used.add(m[1] || m[2] || m[3] || m[4]);
   assert.ok(used.size >= 12, [...used].join(" "));
   for (const n of used) for (const e of [".webp", ".still.webp"]) assert.ok(fs.existsSync(path.join(ROOT, "art", "h-" + n + e)), n + e);
 });
 for (const [name, tweak, tab, q, move] of [
   ["attendance recorded", ses({ mine: { status: "present", at: new Date().toISOString(), via: "code" } }), "", ".hxu-ok img", "win"],
-  ["registration closed", ses({ open: false }), "", ".hxu-st img", "skid"],
+  ["registration closed", ses({ open: false }), "", ".hxu-st img", "oops"],
   ["no assignments", db => { db.student.student_tasks.tasks = []; }, "tasks", ".hxu-em img", "peek"]
 ]) test(`${name}: Hader shows it, and stands still when motion is off`, async () => {
   let s = await at(tweak, tab); try { assert.equal(await src(s, q), `art/h-${move}.webp`); assert.ok(await s.page.locator(q).first().evaluate(async e => { await e.decode(); return e.naturalWidth > 0; })); assert.deepEqual(s.errors, []); } finally { await s.close(); }

@@ -56,7 +56,7 @@
     else {
       const w = m.limited ? [L2("سجّل حضورك من هاتفك المرتبط بالحساب.", "Register from the phone linked to your account.")]
         : mine ? [L2("طلبك بانتظار موافقة المحاضر", "Waiting for the lecturer's approval"), mine.reason ? own(mine.reason) : ""]
-        : !s.open ? [L2("أُغلق التسجيل بالرمز", "Registering by code is closed"), L2("إن كنت موجودًا، فاعرض بطاقة الحضور على المحاضر أو المعيد ليمسحها.", "If you are here, show your attendance card to the lecturer or assistant."), "skid"]
+        : !s.open ? [L2("أُغلق التسجيل بالرمز", "Registering by code is closed"), L2("إن كنت موجودًا، فاعرض بطاقة الحضور على المحاضر أو المعيد ليمسحها.", "If you are here, show your attendance card to the lecturer or assistant."), "oops"]
         : !s.own && !s.allow_makeup ? [L2(`محاضرة اليوم للمجموعة ${s.grp}`, `Today's lecture is for group ${s.grp}`), L2("محاضرتك في موعدها الخاص. وللتعويض اطلب من المحاضر إتاحة الحضور التعويضي.", "Yours is at its own time. For a make-up, ask the lecturer to allow it.")]
         : [L2("استُنفدت محاولاتك في هذه المحاضرة", "No tries left in this lecture"), L2("كُتب الرمز خطأً 5 مرات. اعرض بطاقة الحضور على المحاضر.", "The code was wrong 5 times. Show your card to the lecturer."), "shock"];
       b = `<div class="hxu-st${w[2] ? " hd" : ""}">${w[2] ? HDS.M(w[2], "hxu-sth") : ""}<b>${w[0]}</b>${w[1] ? `<small>${w[1]}</small>` : ""}</div>${m.limited ? "" : `<button type="button" class="nu-b dark" data-qrcard>${I("qr_code_2")}<span>${L2("اعرض بطاقة الحضور", "Show the attendance card")}</span></button>`}`;
