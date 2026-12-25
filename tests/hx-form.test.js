@@ -61,7 +61,7 @@ for (const size of ["phone", "desktop"]) test(`${size}: due date comes from the 
     await s.page.locator(`${box} button[aria-label="الشهر التالي"]`).click(); await s.page.locator(`${box} [data-day="4"]`).click(); await s.page.locator(`${box} [data-time="21:00"]`).click();
     if (size === "phone") { await s.page.locator(".nu-dlg [data-ok]").click(); await s.page.waitForSelector(".nu-dlg", { state: "detached" }); }
     await publish(s, size); await s.page.waitForSelector(".hxf", { state: "detached" });
-    const n = new Date(), want = new Date(n.getFullYear(), n.getMonth() + 1, 4, 21, 0); assert.equal(sent(s, "create_task")[0].p_due, want.toISOString());
+    /* the calendar opens on the month of the default due date, a week from today */ const n = new Date(); n.setDate(n.getDate() + 7); const want = new Date(n.getFullYear(), n.getMonth() + 1, 4, 21, 0); assert.equal(sent(s, "create_task")[0].p_due, want.toISOString());
   } finally { await s.close(); }
 });
 test("a project done in class sends its day and the absent rule", async () => {

@@ -71,7 +71,7 @@ test("timetable · desktop: the week in columns, today marked, and the current l
 });
 test("timetable · phone: one day at a time, then the rest of the week", async () => {
   const s = await at("tt", "phone"); try {
-    assert.equal(await s.page.locator(".hxs-days [aria-pressed=true]").count(), 1); assert.match(await s.page.locator(".hxs-hero").innerText(), /مرسم 4/, "the current lecture, said once"); assert.match(await s.page.locator(".hxs-rest").innerText(), /تاريخ الأثاث/);
+    assert.equal(await s.page.locator(".hxs-days [aria-pressed=true]").count(), 1); assert.match(await s.page.locator(".hxs-hero").innerText(), /مرسم 4/, "the current lecture, said once"); /* the week ends on Friday, so on that day nothing is left of it */ if (today === 5) assert.equal(await s.page.locator(".hxs-rest").count(), 0); else assert.match(await s.page.locator(".hxs-rest").innerText(), /تاريخ الأثاث/);
     await s.page.locator(`.hxs-days [data-day="${(today + 1) % 7}"]`).click(); assert.match(await s.page.locator(".hxs-list").innerText(), /مدرج 2/); assert.equal(await s.page.locator(".hxs-list [data-start]").count(), 0, "tomorrow's lecture does not start today");
   } finally { await s.close(); }
 });
