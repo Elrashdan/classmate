@@ -11,7 +11,27 @@
   const HX = window.HX = { on: (q ? q[1] : st.get("cm_ui") || R.dataset.ui) === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b468"><link rel="stylesheet" href="hx/motion.css?v=b468"><script src="hx/motion.js?v=b468"><\/script>');
+  /* من لم يسجّل دخوله يبدأ دائمًا من سؤال «وأنت؟»، ثم ترحيب فئته، ثم دخولها. العلامة لهذا التبويب وحده: أي شاشة دخول وصل إليها.
+     "staff+" اختارها الآن فيرى ترحيبها، و"staff=" يدخلها مباشرة، و"staff" هو فيها، فإعادة التحميل أو الرجوع تبقيه عندها.
+     HX.came: "new" من السؤال، أو "direct"، أو "again"، أو "" لمن لم يمر بالسؤال. */
+  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); return true; } catch (e) { return false; } } };
+  HX.at = v => ss.set("cm_at", v);
+  HX.direct = on => ss.set("cm_direct", on ? "1" : "");   // شبكة بطيئة وضغط «الدخول مباشرة»: لا حكايات حتى يغلق التبويب أو يسجّل خروجه
+  HX.isDirect = () => ss.get("cm_direct") === "1";
+  HX.arrive = who => {
+    const v = ss.get("cm_at") || "", n = (performance.getEntriesByType("navigation")[0] || {}).type || "navigate";
+    HX.came = v === who + "+" ? "new" : v === who + "=" ? "direct" : v === who && n !== "navigate" ? "again" : HX.isDirect() && (who !== "stu" || st.get("cm_role") === "stu") ? "direct" : "";
+    if (HX.came) { if (!HX.at(who)) HX.came = "direct"; } else if (!ss.set("cm_try", "1")) HX.came = "direct";   // متصفح يمنع التخزين: لا ندور بين الصفحتين
+    return HX.came;
+  };
+  // صفحتا هيئة التدريس والدراسات العليا: من ليس له جلسة ولم يمر بالسؤال يرجع إليه. رابط فيه ما يُفتح (رمز بريد أو إشعار) يبقى كما هو
+  HX.door = (who, key) => {
+    if (HX.came == null) HX.arrive(who);
+    try { if (HX.came || location.hash || /[?&](?!ui=)\w+=/.test(location.search) || Object.keys(localStorage).some(k => key.test(k))) return false; } catch (e) { return false; }
+    st.set("cm_role", null); HX.at(""); location.replace("./" + location.search); return true;
+  };
+  HX.toAsk = () => { st.set("cm_role", null); HX.at(""); HX.direct(false); location.replace("./" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); };   // بعد تسجيل الخروج
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b469"><link rel="stylesheet" href="hx/motion.css?v=b469"><script src="hx/motion.js?v=b469"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {

@@ -7,11 +7,29 @@
   const D = document, L2 = (ar, en) => D.documentElement.lang === "en" ? en : ar, quiet = () => HX.still ? HX.still() : matchMedia("(prefers-reduced-motion:reduce)").matches;
   let host = null; try { host = parent !== window && parent.HXL && parent.HXL.is(window) ? parent.HXL : null; } catch (e) {}
 
+  /* ---------- حكاية فوق شاشة دخول مرسومة ومنتظرة (welcome/staff): تنتهي فتظهر من غير تحميل ---------- */
+  let kid = null, after = null;
+  const can = () => { try { return navigator.onLine !== false && !(navigator.connection && navigator.connection.saveData) && !!D.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } };
+  const story = src => new Promise(end => {
+    const f = D.createElement("iframe"), u = D.getElementById("app"), l = D.documentElement.lang === "en" ? "en" : "ar"; f.className = "lp-k"; f.title = L2("حكاية حاضرو", "The Hadro story");
+    f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:900;background:#fff"; f.src = src; kid = f; if (u) u.inert = true;
+    after = async () => {
+      for (let i = 0; i < 40 && !D.querySelector("#hxin"); i++) await new Promise(k => setTimeout(k, 100));   // الدخول يُرسم أولًا
+      if (kid !== f) return; let n = "ar"; try { n = localStorage.getItem("cm_lang") === "en" ? "en" : "ar"; } catch (e) {} if (n !== l) return location.reload();   // غيّر اللغة داخل الحكاية
+      kid = null; if (u) u.inert = false; const x = () => { f.remove(); end(); }; if (look) look(); if (quiet()) return x();
+      f.animate({ opacity: [1, 0] }, { duration: 320, easing: "ease-out", fill: "forwards" }).finished.then(x, x);
+    };
+    f.onload = () => { try { f.contentWindow.document.URL; } catch (e) { after(); } }; D.body.append(f);
+  });
+  let look = null, heard = null;
+  window.HXK = { can, story, is: w => !!kid && kid.contentWindow === w, ready: r => { if (heard) heard(r); else if (r.go) r.go(); }, done: () => after && after() };
+
   /* ---------- داخل الإطار: صفحة الترحيب والدخول ---------- */
   if (host) {
     const alone = () => host.alone(location.href); let seen = false, busy = 0;
     if (D.documentElement.dataset.page === "home") return alone();
-    const pic = () => D.querySelector(".hd-intro .hdi-art img") || D.querySelector("#hxin .hxin-r"), look = () => {
+    const pic = () => D.querySelector(".hd-intro .hdi-art img") || D.querySelector("#hxin .hxin-r"); heard = r => { seen = true; host.ready(r); }; look = () => {
+      if (kid) return;
       const art = pic();
       if (art) { if (!seen) { seen = true; const ok = () => host.ready({ box: () => pic().getBoundingClientRect() }); const wait = i => new Promise(k => !i || i.complete !== false ? k() : (i.onload = i.onerror = k)); Promise.all([wait(art), wait(D.querySelector(".wld .scn img"))]).then(ok); } return; }
       if (seen && !D.querySelector(".hd-intro, #hxin") && (D.querySelector(".hd-loader") || D.querySelector(".nu-app"))) return alone();   // تم الدخول
