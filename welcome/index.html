@@ -41,13 +41,13 @@ header>div{display:flex;gap:13px}#lang{width:48px;padding:0;background:#fff;colo
 /* التحميل: عداد وقرص يمتلئ */
 #ld{position:fixed;inset:0;background:#fff;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .35s;--k:0}
 #ld i{width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--k)*360deg),#e6e8ec 0);display:grid;place-items:center}#ld i::before{content:"";grid-area:1/1;width:112px;height:112px;border-radius:50%;background:#fff}#ld i b{grid-area:1/1;z-index:1;font:900 38px/1 Cairo;direction:ltr}
-.ready #ld{opacity:0;pointer-events:none}
+.ready #ld{opacity:0;pointer-events:none}.in #ld{display:none}
 #no{display:none;position:fixed;inset:0;place-content:center;padding:24px;text-align:center;background:#fff}
 @media (max-height:640px){#hero{top:8%}.cap{font-size:17px;padding:8px 14px}}
 @media (min-width:900px) and (min-height:600px){.cap{font-size:22px;max-width:400px}#hero{top:24%;right:max(5vw,calc((100vw - 1240px)/2));left:auto;text-align:right}#hero h1{font-size:clamp(120px,15vw,220px)}#hero p{font-size:21px;margin:0}#cue{right:max(5vw,calc((100vw - 1240px)/2));left:auto}}
 @media (prefers-reduced-motion:reduce){#cue svg{animation:none}*{transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.js?v=b467","./story.js":"./story.js?v=b467","./world.js":"./world.js?v=b467","./hader.js":"./hader.js?v=b467","./ink.js":"./ink.js?v=b467"}}</script></head>
+<script type="importmap">{"imports":{"three":"./lib/three.js?v=b468","./story.js":"./story.js?v=b468","./world.js":"./world.js?v=b468","./hader.js":"./hader.js?v=b468","./ink.js":"./ink.js?v=b468"}}</script></head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
 <main id="sc" tabindex="0" aria-label="حكاية حاضرو، مرّر للأسفل"><div id="pg"></div></main>
@@ -69,7 +69,9 @@ header>div{display:flex;gap:13px}#lang{width:48px;padding:0;background:#fff;colo
   </div>
 <div id="ld" role="status" aria-label="جارٍ التحميل"><i><b id="pc">0</b></i></div>
 <div id="no"><p>تعذّر عرض الجولة على هذا المتصفح.</p></div>
-<script type="module">// الدخول يعمل من اللحظة الأولى، ومن لا يستطيع جهازه عرض الجولة يذهب إلى الدخول مباشرة
-const out=()=>{const m=/[?&](ui=\w+)/.exec(location.search);location.replace("../"+(m?"?"+m[1]:""));};document.querySelectorAll("[data-in]").forEach(b=>b.onclick=out);
+<script type="module">// الدخول يعمل من اللحظة الأولى، ومن لا يستطيع جهازه عرض الجولة يذهب إلى الدخول مباشرة. الجولة للطالب، فالخروج منها إلى دخول الطالب
+let host=null;try{host=parent!==window&&parent.HXL&&parent.HXL.is(window)?parent.HXL:null}catch(e){}
+if(host)document.documentElement.classList.add("in");window.__host=host;
+const out=()=>{try{localStorage.setItem("cm_role","stu")}catch(e){}if(host)return host.done();const m=/[?&](ui=\w+)/.exec(location.search);location.replace("../"+(m?"?"+m[1]:""));};document.querySelectorAll("[data-in]").forEach(b=>b.onclick=out);
 import("./story.js").catch(e=>{console.warn(e);out()})</script>
 </body></html>

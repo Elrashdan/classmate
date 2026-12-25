@@ -121,5 +121,8 @@ $("#lang").onclick = () => { en = !en; try { if (en) localStorage.setItem("cm_la
 const mo = $("#mo"), sync = () => { mo.setAttribute("aria-pressed", !still); mo.querySelector("span").textContent = en ? still ? "Motion is off" : "Motion is on" : still ? "الحركة متوقفة" : "الحركة تعمل"; }; mo.onclick = () => { still = !still; iris = 9; dirty = 3; try { localStorage.setItem("cm_hd_motion", still ? "off" : "on"); } catch { } sync(); }; speak(); sync();
 $("#again").onclick = () => $("#sc").scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 size(); y = ty; for (const s of SHOTS) { sets.forEach(g => g.visible = g === s.set); s.go(0, 0); stage.r.compile(stage.scene, stage.cam); } words(); paint(); await load(100);
-document.body.classList.add("ready"); setTimeout(() => { live = true; dirty = 3; }, still ? 0 : 260); requestAnimationFrame(frame);
+document.body.classList.add("ready");
+// داخل مشهد الانتقال (hx/leap.js): ننتظر حتى يصل الممر إلى موضع حاضر، ثم تبدأ الحكاية
+const go = () => { live = true; dirty = 3; }, host = window.__host;
+if (host) { iris = 9; dirty = 3; host.ready({ go, box: () => H.box(stage.cam, w, h) }); } else setTimeout(go, still ? 0 : 260); requestAnimationFrame(frame);
 window.__s = { go(v, T0 = 1.3) { y = ty = v; t = T0; iris = 9; live = true; still = true; dirty = 0; paint(); words(); }, marks, END, get q() { return q; }, stage, get y() { return y; } };

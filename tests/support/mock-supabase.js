@@ -198,7 +198,7 @@ async function install(ctx, opts = {}) {
   // No push support: the first-login "turn on notifications" step would cover every screen in a test browser.
   if (opts.student) await ctx.addInitScript(() => { try { delete window.PushManager; if (!localStorage.getItem("cm_token")) { localStorage.setItem("cm_token", "test-token"); localStorage.setItem("cm_last_code", "122400100"); } } catch (e) {} });
   // First-run tours would cover the screens under test: mark them as already seen.
-  if (opts.tours !== true) await ctx.addInitScript(() => { try { ["staff", "stu", "scan", "st_live", "st_reg", "st_students", "st_report", "st_tasks", "st_team", "st_log"].forEach(k => localStorage.setItem("cm_seen_" + k, "1")); } catch (e) {} });
+  if (opts.tours !== true) await ctx.addInitScript(() => { try { ["staff", "stu", "pg", "scan", "st_live", "st_reg", "st_students", "st_report", "st_tasks", "st_team", "st_log"].forEach(k => localStorage.setItem("cm_seen_" + k, "1")); } catch (e) {} });
   // Third-party hosts (fonts, Google) are unreachable in CI: answer them empty so pages do not stall.
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|accounts\.google\.com|apis\.google\.com|example\.com/, r => r.fulfill({ status: 200, contentType: "text/html", body: "" }));
   await ctx.route(SB + "/**", async route => {

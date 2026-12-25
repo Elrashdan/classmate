@@ -24,7 +24,7 @@ const arabic = (p, within) => p.evaluate(w => { const t = document.createTreeWal
 /* ---------- the student ---------- */
 test("signing in: the same card as the other entrances, with a way to the other two", async () => {
   const s = await pg("phone", { loggedIn: false, wait: "#hxin" }), p = s.page; try {
-    assert.equal(await p.locator("#hxin .hxin-who > *").count(), 3); assert.equal(await p.locator('#hxin .hxin-who [aria-current="page"]').innerText(), "دراسات عليا");
+    assert.equal(await p.locator('#hxin .hxin-f a[href], #hxin .hxin-who').count(), 0); assert.ok(await p.locator("#hxin header #chBack").isVisible());
     await p.click("#aGo"); await p.waitForSelector("#hxin .msg.bad"); await p.click("#aNew"); await p.waitForSelector("#aSend"); await p.locator("#hxin header #aBack").click(); await p.waitForSelector("#aPass"); await p.click("#aForgot"); await p.waitForSelector("#aNew2");
     await p.click("#aEmail"); await p.fill("#aEmail", "sara@f-arts.capu.edu.eg"); await p.fill("#aNew", "secret-12"); await p.fill("#aNew2", "secret-12"); await p.click("#aSend"); await p.waitForSelector("#aCode"); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
