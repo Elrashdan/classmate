@@ -86,6 +86,8 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   const I = (n, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
   // الشكل الجديد: وضعية الكلام هي صورة صاحب التصميم، ينظر ويشير إلى اليمين، فمكانها دائمًا يسار الكلام
   const R = (pose, cls, anim) => NU && (pose === "point" || cls === "hc-rb") ? `<img class="${cls} hd-talk" src="hx/hader-talk.webp" width="430" height="673" alt="">` : `<img class="${cls == null ? "rb" : cls}" src="art/h-${pose}${anim ? "" : ".still"}.webp" alt="" ${anim ? "" : 'loading="lazy"'}>`;
+  // حركات حاضر في الرسائل (art/h-<name>.webp): تتحرك ما لم تُوقف الحركة، وإلا فصورتها الثابتة
+  const M = (name, cls) => R(name, cls, !(NU && HX.still && HX.still()));
   const ring = (v, s, w, col, lab) => { s = s || 54; w = w || 6; col = col || "var(--limeink)"; v = Math.max(0, Math.min(100, Number(v) || 0)); const r = (s - w) / 2, c = 2 * Math.PI * r, t = String(lab == null ? Math.round(v) + "%" : lab), fs = Math.round((s - 2 * w) * (t.length > 3 ? .29 : .36));
     return `<div class="ring ${s > 80 ? "big" : ""}" style="width:${s}px;height:${s}px;--rfs:${fs}px"><svg width="${s}" height="${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${w}"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(2)} ${c.toFixed(2)}"/></svg><b class="num">${esc(t)}</b></div>`; };
   const spark = (a, col) => { if (!a || a.length < 2 || !a.some(v => v > 0)) return ""; col = col || "var(--limeink)"; const mx = Math.max(...a), W = 120, H = 30; const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 3 - v / mx * (H - 7)).toFixed(1)}`).join(" "); return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H - 2}" x2="${W}" y2="${H - 2}" stroke="currentColor" stroke-opacity=".28" stroke-width="1" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
@@ -183,7 +185,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
     el.className = "hd-toastpop" + (o.bad ? " bad" : o.info ? " info" : " ok");
     el.setAttribute("role", o.bad ? "alert" : "status");
     el.style.setProperty("--ms", ms + "ms");
-    if (window.HX && HX.on) { const ic = D.createElement("span"); ic.className = "hd-toastpop-i"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = HX.icon(o.bad ? "error" : o.info ? "info" : "check"); el.append(ic); }
+    if (window.HX && HX.on) { const ic = D.createElement("span"); ic.className = "hd-toastpop-i"; ic.setAttribute("aria-hidden", "true"); if (o.hd) { ic.className += " hd"; ic.innerHTML = M(o.hd, ""); } else ic.innerHTML = HX.icon(o.bad ? "error" : o.info ? "info" : "check"); el.append(ic); }
     const tx = D.createElement("span"); tx.className = "hd-toastpop-t"; tx.textContent = t;
     const x = D.createElement("button"); x.type = "button"; x.className = "hd-toastpop-x";
     x.setAttribute("aria-label", D.documentElement.lang === "en" ? "Dismiss" : "تجاهل"); x.textContent = "×";
@@ -325,7 +327,7 @@ hash:'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'
   });
   // قائمة الحساب تُغلق مع أي اختيار منها، حتى لو كانت الشاشة المطلوبة مفتوحة من قبل
   if (NU) D.addEventListener("click", e => { const m = e.target.closest && e.target.closest(".pop.nu-acct :is(.mi,.nu-more a)"); if (m && !m.dataset.open) close(m.closest(".app")); }, true);
-  window.HDS = { backed: () => ign > 0 && !!ign--, wl, WLLOGO, I, R, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
+  window.HDS = { backed: () => ign > 0 && !!ign--, wl, WLLOGO, I, R, M, ring, spark, LOGO, esc, ini, avc, nav, topbar, acct, shell, sheet, empty, loading, appearance, open, close, toggle, toast, keep, render, leave, look, scrollTop, setTheme, isDark, P };
 })();
 
 /* b325: قائمة الاختيار الجديدة: كل <select> داخل الواجهة الجديدة يصير زرًّا محددًا بنظام الأزرار ونافذة اختيار تفتح بحركة

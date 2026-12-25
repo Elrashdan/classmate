@@ -11,7 +11,7 @@
   const HX = window.HX = { on: (q ? q[1] : st.get("cm_ui") || R.dataset.ui) === "new", errText: e => String((e && e.message) || e || "") };
   if (!HX.on) return;
   R.classList.add("nu");
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b465"><link rel="stylesheet" href="hx/motion.css?v=b465"><script src="hx/motion.js?v=b465"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b467"><link rel="stylesheet" href="hx/motion.css?v=b467"><script src="hx/motion.js?v=b467"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -151,7 +151,7 @@
 
   /* ---------- قطع صغيرة ---------- */
   HX.badge = (kind, text) => `<span class="nu-bdg ${kind}">${esc(text)}</span>`;
-  HX.empty = o => `<div class="nu-emp"><b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}${o.action ? `<button type="button" class="nu-b pri" ${o.action.attr}>${esc(o.action.t)}</button>` : ""}</div>`;
+  HX.empty = o => `<div class="nu-emp">${o.hd && window.HDS ? HDS.M(o.hd, "nu-emp-h") : ""}<b>${esc(o.title)}</b>${o.sub ? `<p>${esc(o.sub)}</p>` : ""}${o.action ? `<button type="button" class="nu-b pri" ${o.action.attr}>${esc(o.action.t)}</button>` : ""}</div>`;
 
   // الشكل نفسه للتحميل والخطأ. a: خاصية زر المحاولة.
   // kind: sheet نقاط للكشوفات، list هيكل للقوائم، وما عداهما «المد»

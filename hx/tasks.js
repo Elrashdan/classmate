@@ -185,7 +185,7 @@
   // المهمة من قائمة هذه الشاشة: الأعداد من البيانات المحمّلة، ثم تُحدَّث القائمة
   function act(k, r) {
     const t = S.data.tasks.find(x => x.id === r.id), all = S.data.subs.filter(s => s.task_id === r.id), o = { api: C.api, n: r.n, none: Math.max(0, r.n - all.filter(s => s.grade != null).length), work: all.filter(s => s.submitted_at || s.grade != null).length, appeals: C.canGrade(r.cid),
-      done: (x, gone) => { if (gone) { S.data.tasks = S.data.tasks.filter(y => y !== t); S.sel = null; } C.changed(r.cid); C.toast(gone ? L2("حُذف التكليف.", "Assignment deleted.") : k === "release" ? "أُعلنت الدرجات، ويراها كل طالب في صفحته." : k === "hide" ? "أُخفيت الدرجات عن الطلبة." : "مُدّد الموعد 48 ساعة."); HXT.draw(); } };
+      done: (x, gone) => { if (gone) { S.data.tasks = S.data.tasks.filter(y => y !== t); S.sel = null; } C.changed(r.cid); C.toast(gone ? L2("حُذف التكليف.", "Assignment deleted.") : k === "release" ? "أُعلنت الدرجات، ويراها كل طالب في صفحته." : k === "hide" ? "أُخفيت الدرجات عن الطلبة." : "مُدّد الموعد 48 ساعة.", !gone && k === "release" ? { hd: "send" } : null); HXT.draw(); } };
     if (k === "edit") return C.edit(t); if (k === "merge") return C.merge(r.cid, r.id); if (k === "sheet") return C.openTask(r.cid, r.id); HXT[{ release: "release", hide: "hide", time: "extend", del: "remove" }[k]](t, o);
   }
 

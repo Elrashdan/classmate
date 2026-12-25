@@ -57,7 +57,7 @@
     const only = S.tid ? (Object.values(S.data || []).find(r => r.task_id === S.tid) || {}).task || S.name : S.cid ? course(S.cid).name : "";
     HX.flip ? HX.flip(b, ".hxr-card", x => x.dataset.r, paint) : paint(); function paint() { CM.html(b, `${S.said ? `<p class="hxr-said" role="status">${I("check_circle")}<span>${S.said}</span></p>` : ""}${(S.cid || S.tid) && only ? `<p class="hxr-only"><span>${L2("تعرض طلبات:", "Showing requests for:")} ${own(only)}</span><button type="button" class="nu-b" data-all>كل المواد</button></p>` : ""}
       ${S.data && S.miss.length && !S.err ? `<p class="hxr-miss" role="alert"><span>${L2("تعذّر تحميل طلبات:", "Couldn't load requests for:")} ${S.miss.map(c => own(c.name)).join("، ")}</span><button type="button" class="nu-b" data-again>حاول مرة أخرى</button></p>` : ""}
-      ${S.err ? HX.failed({ title: "تعذّر تحميل الطلبات", sub: S.err, a: "data-again" }) : !S.data ? HX.loading("جارٍ تحميل الطلبات", "list") : (l.map(cardHtml).join("") || HX.empty(S.tab === "ap" ? { title: "لا تظلمات بانتظار قرارك", sub: "حين يتظلم طالب من درجته يظهر طلبه هنا." } : { title: "لا التماسات بانتظار قرارك", sub: "حين يطلب طالب فتح التسليم بعد الموعد يظهر طلبه هنا." })) + oldHtml(old(S.tab))}`); }
+      ${S.err ? HX.failed({ title: "تعذّر تحميل الطلبات", sub: S.err, a: "data-again" }) : !S.data ? HX.loading("جارٍ تحميل الطلبات", "list") : (l.map(cardHtml).join("") || HX.empty(S.tab === "ap" ? { hd: "peek", title: "لا تظلمات بانتظار قرارك", sub: "حين يتظلم طالب من درجته يظهر طلبه هنا." } : { hd: "peek", title: "لا التماسات بانتظار قرارك", sub: "حين يطلب طالب فتح التسليم بعد الموعد يظهر طلبه هنا." })) + oldHtml(old(S.tab))}`); }
     b.scrollTop = y;
   }
 
