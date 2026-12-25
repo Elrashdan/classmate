@@ -1,34 +1,48 @@
-// The first-visit tour (welcome/): shown once, always lets you in, follows the app's language, and never traps anyone.
+// The first visit: Hader asks who you are, then each group has its own way: its welcome, then its sign in. Nobody sees a sign in first.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boot, open } = require("./support/harness");
 let env;
 test.before(async () => { env = await boot(); });
 test.after(async () => { await env.close(); });
-const phone = { width: 411, height: 760 }, first = (o = {}) => open(env, "index.html?ui=new", Object.assign({ viewport: phone, loggedIn: false, first: true }, o));
-const ready = p => p.waitForSelector("body.ready", { timeout: 60000 });
+const phone = { width: 411, height: 760 }, first = (o = {}, f = "index.html") => open(env, f + "?ui=new", Object.assign({ viewport: phone, loggedIn: false, first: true }, o));
+const ready = p => p.waitForSelector("body.ready", { timeout: 60000 }), asked = p => p.waitForSelector("#hxin.hello.on");
+const leave = async p => { await p.waitForURL(/\/welcome\//); await p.waitForSelector("header [data-in]", { state: "attached" }); await p.evaluate(() => document.querySelector("header [data-in]").click()); await p.waitForSelector("#code"); };
 
-test("a first visit opens the tour once, and Sign in leads to «who are you»", async () => {
+test("whichever page is opened first, Hader's question comes before any sign in", async () => {
+  for (const f of ["index.html", "staff.html", "pg.html"]) { const s = await first({ init: () => { window.__f = 0; new MutationObserver(() => { if (document.querySelector("#lgEmail,#aEmail,#code")) sessionStorage.setItem("saw", "1"); }).observe(document, { childList: true, subtree: true }); } }, f), p = s.page; try {
+    await asked(p); assert.match(await p.innerText("#hxin .hxin-b"), /أنا حاضر[\s\S]*وأنت؟/); assert.equal(await p.locator("#hxin .hxin-role").count(), 3); assert.equal(await p.evaluate(() => sessionStorage.getItem("saw")), null, f); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); } }
+});
+test("staff and postgraduates: their own welcome, their own sign in, and Back asks again", async () => {
   const s = await first(), p = s.page; try {
-    await p.waitForURL(/\/welcome\//); await ready(p); assert.match(await p.innerText("#hero"), /حاضرو/);
-    await p.click("header [data-in]"); await p.waitForSelector("#chLog"); assert.ok(!/welcome/.test(p.url()));
-    await p.reload(); await p.waitForSelector("#chLog"); assert.ok(!/welcome/.test(p.url()));
-    await p.click("#chTour"); await p.waitForURL(/\/welcome\//); await p.goBack(); await p.waitForSelector("#chLog"); assert.deepEqual(s.errors, []);
+    for (const [r, field] of [["staff", "#lgEmail"], ["pg", "#aEmail"]]) {
+      await asked(p); await p.click(`[data-role=${r}]`); await p.waitForSelector(".hd-intro"); for (let i = 0; i < 3; i++) await p.click(".hd-intro [data-n]");
+      await p.waitForSelector(".hd-intro", { state: "detached" }); assert.ok(await p.locator(field).isVisible()); await p.reload(); await p.waitForSelector(field); assert.equal(await p.locator(".hd-intro").count(), 0);
+      await p.click("#chBack");
+    }
+    await asked(p); assert.equal(await p.evaluate(() => localStorage.getItem("cm_role")), null); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
-test("the tour can be left before it finishes loading", async () => {
-  const s = await first(), p = s.page; try { await p.waitForURL(/\/welcome\//); await p.waitForSelector("header [data-in]"); await p.evaluate(() => document.querySelector("header [data-in]").click()); await p.waitForSelector("#chLog"); } finally { await s.close(); }
-});
-test("the language chosen in the tour is the app's language", async () => {
+test("a student: the story once, then the student sign in, on later visits too", async () => {
   const s = await first(), p = s.page; try {
-    await p.waitForURL(/\/welcome\//); await ready(p); await p.click("#lang"); assert.equal(await p.evaluate(() => document.documentElement.dir), "ltr"); assert.match(await p.innerText("#hero"), /Hadro/);
-    await p.click("header [data-in]"); await p.waitForSelector("#chLog"); assert.match(await p.innerText("#hxin"), /Who are you/);
+    await asked(p); await p.click("#chUg"); await p.waitForURL(/\/welcome\//); await ready(p); assert.match(await p.innerText("#hero"), /حاضرو/);
+    await p.click("header [data-in]"); await p.waitForSelector("#code"); assert.ok(!/welcome/.test(p.url())); await p.reload(); await p.waitForSelector("#code");
+    await p.click("#chTour"); await leave(p); await p.click("#chBack"); await asked(p); await p.click("#chUg"); await p.waitForSelector("#code"); assert.ok(!/welcome/.test(p.url())); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
-test("no tour: a link with something to open, a device without WebGL, a broken tour, the old look", async () => {
-  for (const [u, o] of [["index.html?ui=new&x=1", {}], ["index.html?ui=new", { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : g.call(this, k, ...a); }; } }]]) {
-    const s = await open(env, u, Object.assign({ viewport: phone, loggedIn: false, first: true }, o)); try { await s.page.waitForSelector("#chLog"); assert.ok(!/welcome/.test(s.page.url())); } finally { await s.close(); }
-  }
-  const s = await first({ loggedIn: false, ui: null }); try { await s.page.waitForURL(/\/welcome\//); await s.ctx.route(/story\.js/, r => r.abort()); await s.page.reload(); await s.page.waitForSelector("#chLog"); } finally { await s.close(); }
-  const o = await open(env, "index.html", { viewport: phone, loggedIn: false, first: true }); try { await o.page.waitForTimeout(1200); assert.ok(process.env.HADRO_UI === "new" || !/welcome/.test(o.page.url())); } finally { await o.close(); }
+test("the language chosen in the story is the app's language", async () => {
+  const s = await first(), p = s.page; try {
+    await asked(p); await p.click("#chUg"); await p.waitForURL(/\/welcome\//); await ready(p); await p.click("#lang"); assert.equal(await p.evaluate(() => document.documentElement.dir), "ltr"); assert.match(await p.innerText("#hero"), /Hadro/);
+    await leave(p); assert.match(await p.innerText("#hxin"), /Student sign in/);
+  } finally { await s.close(); }
+});
+test("nobody is held up: no WebGL, a broken story, a picture that does not arrive, motion off, a link with something to open, the old look", async () => {
+  let s = await first({ init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : g.call(this, k, ...a); }; } });
+  try { await asked(s.page); await s.page.click("#chUg"); await s.page.waitForSelector(".hd-intro"); await s.page.click(".hd-intro [data-n]"); await s.page.click(".hd-intro [data-n]"); await s.page.click('.hd-intro [data-a="login"]'); await s.page.waitForSelector("#code"); } finally { await s.close(); }
+  s = await first(); try { await asked(s.page); await s.ctx.route(/story\.js/, r => r.abort()); await s.page.click("#chUg"); await s.page.waitForSelector("#code"); } finally { await s.close(); }
+  s = await first(); try { await s.ctx.route(/hi\.webp/, r => r.abort()); await s.page.reload(); await asked(s.page); await s.page.click("[data-role=staff]"); await s.page.waitForURL(/staff\.html/); } finally { await s.close(); }
+  s = await first({ init: () => localStorage.setItem("cm_hd_motion", "off") }); try { await asked(s.page); await s.page.waitForTimeout(500); const pic = () => s.page.evaluate(() => document.querySelector("canvas.hi-c").toDataURL().length), a = await pic(); await s.page.waitForTimeout(400); assert.ok(a > 9000); assert.equal(await pic(), a); } finally { await s.close(); }
+  s = await open(env, "staff.html?ui=new&x=1", { viewport: phone, loggedIn: false, first: true }); try { await s.page.waitForSelector("#lgEmail", { state: "attached" }); assert.match(s.page.url(), /staff\.html/); } finally { await s.close(); }
+  s = await open(env, "staff.html", { viewport: phone, loggedIn: false, first: true, ui: undefined }); try { await s.page.waitForTimeout(900); assert.ok(process.env.HADRO_UI === "new" || /staff\.html/.test(s.page.url())); } finally { await s.close(); }
 });

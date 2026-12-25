@@ -15,15 +15,15 @@ async function at(page, size = "phone", o = {}) {
 const skip = async p => { for (let i = 0; i < 6 && await p.locator(".hd-intro:visible").count(); i++) { await p.keyboard.press("Escape"); await p.waitForTimeout(250); } };
 async function to(p, step) {   // the student page: choose → login / reg / reset
   if (step === "choose") return;
-  await p.click(step === "reg" ? "#chReg" : "#chLog"); await p.waitForSelector(step === "reg" ? "#rfOpen" : "#code");
+  await p.click("#chUg"); await p.waitForSelector("#code"); if (step === "reg") { await p.click("#tReg"); await p.waitForSelector("#rfOpen"); }
   if (step === "reset") { await p.click("#rsOpen"); await p.waitForSelector("#rsCode"); }
 }
-test("who are you: three doors, and quick ways to sign in or sign up", async () => {
-  const s = await at("index.html"), p = s.page; try { assert.equal(await p.locator("#hxin .hxin-role").count(), 3); await to(p, "login"); assert.ok(await p.locator("#hxin #pass").isVisible()); await p.click("#chBack"); await p.waitForSelector("#chReg"); await to(p, "reg"); assert.match(await p.innerText("#hxin"), /استمارة/); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+test("who are you: Hader asks, with three doors", async () => {
+  const s = await at("index.html"), p = s.page; try { assert.equal(await p.locator("#hxin .hxin-role").count(), 3); await to(p, "login"); assert.ok(await p.locator("#hxin #pass").isVisible()); await p.click("#chBack"); await p.waitForSelector(".hello.on"); await to(p, "reg"); assert.match(await p.innerText("#hxin"), /استمارة/); assert.deepEqual(s.errors, []); } finally { await s.close(); }
 });
 test("a tap right after the page opens is not lost", async () => {
   const s = await open(env, "index.html?ui=new", { viewport: SIZES.phone, loggedIn: false }), p = s.page;
-  try { await p.evaluate(() => { Object.defineProperty(performance, "now", { value: () => 100 }); }); await p.waitForSelector("#chLog"); await p.click("#chLog"); assert.ok(await p.locator("#code").isVisible()); } finally { await s.close(); }
+  try { await p.evaluate(() => { Object.defineProperty(performance, "now", { value: () => 100 }); }); await p.waitForSelector("#chUg"); await p.click("#chUg"); assert.ok(await p.locator("#code").isVisible()); } finally { await s.close(); }
 });
 test("student sign in: an empty form says what is missing, a wrong one says so and keeps the code", async () => {
   const s = await at("index.html", "phone", { failRpc: ["student_login"] }), p = s.page; try { await to(p, "login"); await p.click("#go"); await p.waitForSelector("#hxin .msg.bad"); await p.fill("#code", "122400100"); await p.fill("#pass", "secret1"); await p.click("#go"); await p.waitForTimeout(500); assert.ok(await p.locator("#hxin .msg.bad").isVisible()); assert.equal(await p.inputValue("#code"), "122400100"); } finally { await s.close(); }
@@ -31,9 +31,9 @@ test("student sign in: an empty form says what is missing, a wrong one says so a
 test("a forgotten password: the ways to confirm are there and Back returns to sign in", async () => {
   const s = await at("index.html"), p = s.page; try { await to(p, "reset"); assert.ok(await p.locator("#rsReq").isVisible()); await p.locator("#hxin header #rsBack").click(); await p.waitForSelector("#code"); } finally { await s.close(); }
 });
-test("staff sign in: the three doors, the fields, first time, forgotten password and asking for an account", async () => {
+test("staff sign in: its own way in with no other group in it, the fields, first time, forgotten password and asking for an account", async () => {
   const s = await at("staff.html"), p = s.page; try {
-    assert.equal(await p.locator("#hxin .hxin-who > *").count(), 3); assert.equal(await p.locator('#hxin .hxin-who [aria-current="page"]').count(), 1);
+    assert.equal(await p.locator('#hxin .hxin-f a[href], #hxin .hxin-who').count(), 0); assert.ok(await p.locator("#hxin header #chBack").isVisible());
     await p.click("#lgPwGo"); await p.waitForSelector("#hxin .msg.bad"); await p.click("#lgForgot"); await p.waitForSelector("#lgNew2"); await p.locator("#hxin #lgBack").click(); await p.waitForSelector("#lgPass");
     await p.click("#lgFirst"); await p.waitForSelector("#lgNew2"); await p.locator("#hxin #lgBack").click(); await p.click("#lgReq"); await p.waitForSelector("#rqName"); await p.locator("#hxin #lgBack").click(); await p.waitForSelector("#lgPass"); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }

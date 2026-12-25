@@ -21,19 +21,20 @@
 <link rel="stylesheet" href="ui-tools.css?v=b231">
 <link rel="stylesheet" href="ui-staff.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b449">
-<link rel="stylesheet" href="hd-2.css?v=b467">
-<script src="hx/ui.js?v=b467"></script>
-<script>if(window.HX&&HX.on){window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b467"><\/script>');}}catch(e){}}</script>
+<link rel="stylesheet" href="hd-2.css?v=b468">
+<script src="hx/ui.js?v=b468"></script>
+<script>/* أول زيارة تبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */try{if(window.HX&&HX.on&&!localStorage.getItem("cm_role")&&!localStorage.getItem("cm_welcomed")&&!localStorage.getItem("cm_seen_pg")&&!location.hash&&!/[?&](?!ui=)\w+=/.test(location.search)&&!Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$|^hadro-pg-auth$/.test(k)}))location.replace("./"+location.search)}catch(e){}</script>
+<script>if(window.HX&&HX.on){window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b468"><\/script>');}}catch(e){}}</script>
 </head>
 <body class="hd">
 <div class="screen pgx" id="scr"><div class="app bare"><main class="main" id="hdMain"><div class="pg" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div></main></div></div>
 <script src="vendor/supabase.js?v=b231"></script>
 <script>window.HADRO_AUTH_KEY = "hadro-pg-auth";</script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b467"></script>
-<script src="hd.js?v=b467"></script>
-<script src="hx/gate.js?v=b451"></script>
-<script src="hx/pg.js?v=b456"></script>
+<script src="common.js?v=b468"></script>
+<script src="hd.js?v=b468"></script>
+<script src="hx/gate.js?v=b468"></script>
+<script src="hx/pg.js?v=b468"></script>
 <script>
 (function () {
   const { $, esc, rpc, store, sb } = CM;
@@ -68,6 +69,11 @@
   let introOn = false;
   function renderAuth() {
     mode(1);
+    if (NG && st.step === "pass" && !introOn && !CM.seen("pg")) { introOn = true; const eb = LL("تعرّف على حاضرو", "Meet Hadro"); CM.intro("pg", [
+      { eb, art: HDS.M("phone"), t: LL("سجّل مقرراتك من هاتفك", "Choose your courses on your phone"), p: LL("تظهر لك مقررات لائحتك أنت، فتختار منها ما تدرسه هذا الترم.", "You see the courses in your own programme and pick this term's.") },
+      { eb, art: HDS.M("run"), t: LL("احجز مقعدك عند أستاذك", "Take your place with a professor"), p: LL("اختر الأستاذ، واعرف المقاعد الباقية قبل أن تحجز.", "Pick the professor and see how many places are left first.") },
+      { eb, art: HDS.M("win"), t: LL("ساعاتك محسوبة أمامك", "Your hours, counted for you"), p: LL("تعرف ما أتممته وما بقي لك حتى تنتهي من اللائحة.", "See what you have finished and what is left in your programme.") }
+    ], { doneText: LL("تسجيل الدخول", "Sign in") }).then(() => { const e = $("#aEmail"); if (e) e.focus(); }); }
     if (NG) CM.html(app, NG.auth(st, DOMAIN)); else CM.html(app, HDS.wl({ cls: st.step === "pass" ? "" : "sm", pose: st.step === "pass" ? "wave" : st.step === "email" ? "think" : "point", anim: 1,
       top: `<a class="ib" href="./" aria-label="رجوع إلى صفحة الدخول">${I("chev", "flip")}</a>${HDS.WLLOGO}<span class="wl-sp"></span>`,
       bub: st.step === "pass" ? "أهلًا! سجّل مقرراتك من مكانك ببريد الكلية." : st.step === "email" ? (st.newUser ? "أنشئ حسابك ببريد الكلية، وسأرسل لك رمزًا للتأكيد." : "اختر كلمة سر جديدة، وسأرسل لك رمزًا للتأكيد.") : "راجع بريدك واكتب الرمز الذي وصلك.",
