@@ -194,7 +194,7 @@ test("writing fields and page backgrounds carry the design values, with no older
   const seen = async (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility()).map(e => { const c = getComputedStyle(e); return [e.id, c.backgroundColor, c.borderTopColor].join(" "); }), sel);
   const s = await open(env, "staff.html?ui=new", { viewport: SIZES.desktop, loggedIn: false });
   try { await s.page.waitForSelector("#lgEmail"); assert.deepEqual(await seen(s.page, "#lgEmail,#lgPass"), ["lgEmail rgb(255, 255, 255) rgb(20, 21, 25)", "lgPass rgb(255, 255, 255) rgb(20, 21, 25)"]);
-    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(255, 255, 255)"); } finally { await s.close(); }
+    const bg = await s.page.evaluate(() => { let e = document.elementFromPoint(8, innerHeight / 2), c; while (e && /, 0\)$/.test(c = getComputedStyle(e).backgroundColor)) e = e.parentElement; return c; }); assert.equal(bg, "rgb(236, 238, 241)"); /* the paper of the drawn world */ } finally { await s.close(); }
   const t = await staff(SIZES.desktop);
   try { await go(t.page, { v: "course", t: "team", sv: "team" }); await t.page.waitForSelector("#cName");
     const b = await t.page.evaluate(() => ["#cName", "#blCode"].map(q => { const c = getComputedStyle(document.querySelector(q)); return c.backgroundColor + " " + c.borderTopColor; })); assert.deepEqual(b, Array(2).fill("rgb(255, 255, 255) rgb(222, 222, 222)")); } finally { await t.close(); }

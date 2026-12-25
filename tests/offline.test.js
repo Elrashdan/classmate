@@ -23,7 +23,7 @@ test("student page opens offline after one online visit", async () => {
   const env = await boot();
   try {
     const ctx = await env.browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ar-EG", serviceWorkers: "allow" });
-    await ctx.addInitScript(() => { try { localStorage.setItem("cm_welcomed", "1"); } catch (e) {} });   // not a first visit: the tour would take the page away
+    await ctx.addInitScript(() => { try { sessionStorage.setItem("cm_direct", "1"); } catch (e) {} });   // straight to the sign in
     await mock.install(ctx, { loggedIn: false });
     const page = await ctx.newPage();
     await page.goto(env.srv.url + "/index.html", { waitUntil: "load" });
