@@ -6,8 +6,9 @@ const S = { // w×h حجم الرسمة وu طول الوحدة بالبكسل،
 export class Drawn {
   async load() {
     this.root = new T.Group(); this.m = {};
+    const pics = {}; for (const k in S) { pics[k] = new Image(); pics[k].src = `v/${k}.webp`; }   // تُطلب كلها معًا
     for (const k in S) {
-      const s = S[k], i = new Image(); i.src = `v/${k}.webp`; await i.decode(); const t = new T.Texture(i); t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true;
+      const s = S[k], i = pics[k]; await i.decode(); const t = new T.Texture(i); t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true;
       s.c = Math.round(i.naturalWidth / s.w); s.r = Math.round(i.naturalHeight / s.h);
       const m = new Build().add(PLANE, [0, .5, 0], [0, 0, 0], [1, 1, 1], { c: "#fff", d: "#fff", g: 1, id: .5 }).mesh(); m.material = inkMat(t); m.castShadow = m.receiveShadow = false; m.scale.set(s.w / s.u, s.h / s.u, 1); m.position.x = s.x; m.visible = false; m.frustumCulled = false; this.m[k] = m; this.root.add(m);
     }
@@ -20,6 +21,8 @@ export class Drawn {
     this.m[k].material.uniforms.uCell.value.set((s.w - 2 * e) / W, (s.h - 2 * e) / Q, ((n % s.c) * s.w + e) / W, 1 - ((Math.floor(n / s.c) + 1) * s.h - e) / Q); this.root.position.set(x, y, z); this.root.scale.setScalar(scale);
     this.sh.visible = g !== null; if (g !== null) { this.sh.position.set(x, g, z); this.sh.scale.setScalar(scale * Math.max(.45, 1 - (y - g) * .28)); }
   }
+  // مستطيل حاضر على الشاشة بالبكسل
+  box(cam, w, h) { const p = this.root.position, g = this.root.parent.position, k = Object.keys(this.m).find(q => this.m[q].visible) || "hero", H = S[k].h / S[k].u, W = S[k].w / S[k].u, a = new T.Vector3(p.x + g.x, p.y, p.z).project(cam), b = new T.Vector3(p.x + g.x, p.y + H, p.z).project(cam), hh = (b.y - a.y) / 2 * h, ww = hh * W / H, x = (a.x + b.x + 2) / 4 * w; return { left: x - ww / 2, top: (1 - b.y) / 2 * h, width: ww, height: hh }; }
   hide() { this.root.visible = this.sh.visible = false; }
   look(p, o) { this.root.rotation.y = Math.atan2(p.x - o.x - this.root.position.x, p.z - this.root.position.z); }
 }

@@ -3,7 +3,7 @@
   Hadro · نظام إدارة الحضور
   © 2026 أحمد محمد راشد حامد (Ahmed Mohamed Rashed Hamed). جميع الحقوق محفوظة. All rights reserved.
 -->
-<html lang="ar" dir="rtl" translate="no" data-ui="new">
+<html lang="ar" dir="rtl" translate="no" data-ui="new" data-page="home">
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -29,6 +29,7 @@
 <script src="hx/ui.js?v=b468"></script>
 <script src="hx/stu.js?v=b468"></script>
 <script src="hx/gate.js?v=b468"></script>
+<script src="hx/leap.js?v=b468"></script>
 </head>
 <body>
 <div class="wrap narrow" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -498,11 +499,16 @@
     st: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9l3 3 6-5"/></svg>`
   };
   // مسار الطالب: سؤال «وأنت؟»، ثم حكاية الترحيب مرة واحدة، ثم دخوله. من لا يستطيع جهازه عرضها يرى الشرح القصير
-  const tour = () => location.assign("welcome/" + (/[?&]ui=/.test(location.search) ? "?ui=new" : ""));
-  function firstTour() {
+  const uiq = () => /[?&]ui=/.test(location.search) ? "?ui=new" : "";
+  function tour(from) {
+    const src = "welcome/" + uiq(), back = () => { try { store.del("cm_role"); } catch (e) {} chosen = false; authMsg = ""; authNote = ""; renderChoose(); };
+    if (window.HXL && from) return HXL.go({ from, src, back, skip: () => HXL.leave(toSignIn), done: toSignIn }); location.assign(src);
+  }
+  const toSignIn = () => { store.set("cm_role", "stu"); chosen = true; authTab = "login"; authMsg = ""; authNote = ""; renderAuth(); };
+  function firstTour(from) {
     if (!window.HXIN || store.get("cm_welcomed") || navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return false;
     try { if (!document.createElement("canvas").getContext("webgl2")) return false; } catch (e) { return false; }
-    store.set("cm_welcomed", "1"); store.set("cm_seen_stu", "1"); tour(); return true;
+    store.set("cm_welcomed", "1"); store.set("cm_seen_stu", "1"); tour(from); return true;
   }
   let greeted = false;
   function renderChoose() {
@@ -520,10 +526,10 @@
         </div>
         <p class="wl-foot">${I("help")} هل تحتاج إلى مساعدة؟ <button type="button" class="lnk" id="helpOut">اسأل حاضر</button></p>` }) }));
     if (window.HXIN) { const L2 = (a, e) => CM.lang === "en" ? e : a;
-      W.render(app, W.shell({ bare: 1, body: HXIN.hello({ again: greeted, foot: `<p class="hxin-ft">${L2("هل تحتاج إلى مساعدة؟", "Need help?")} <button type="button" class="hxin-ln" id="helpOut">${L2("اسأل حاضر", "Ask Hader")}</button></p>` }) })); HXIN.after(app); greeted = true; }
+      W.render(app, W.shell({ bare: 1, body: HXIN.hello({ again: greeted, foot: `<p class="hxin-ft">${L2("هل تحتاج إلى مساعدة؟", "Need help?")} <button type="button" class="hxin-ln" id="helpOut">${L2("اسأل حاضر", "Ask Hader")}</button></p>` }) })); HXIN.after(app); greeted = true; if (window.HXL) HXL.warm(); }
     const ho = $("#helpOut"); if (ho) ho.onclick = () => openHelp("ask");
     $("#chUg").onclick = async () => {
-      if (firstTour()) return;
+      if (firstTour($("#chUg"))) return;
       const v = await CM.intro("stu", [
         { eb: "تعرّف على حاضرو · 1 من 3", art: window.HXIN ? HDS.M("scan") : CM.illus("qr"), t: "سجّل حضورك في ثوانٍ", p: "امسح رمز المحاضرة من شاشة القاعة، أو اكتب الرمز بيدك إن تعذّر المسح." },
         { eb: "تعرّف على حاضرو · 2 من 3", art: window.HXIN ? HDS.M("look") : CM.illus("calendar"), t: "غيابك واضح أمامك", p: "تعرف عدد مرات غيابك في كل مادة، وتصلك الإنذارات قبل أن تفاجئك." },
@@ -533,7 +539,8 @@
       if (v === "reg") authTab = "reg"; else if (v === "login") authTab = "login";
       chosen = true; authMsg = ""; try { history.pushState({ auth: 1 }, ""); } catch (e) {} renderAuth(); };
     // الانتقال بلا ترك الصفحة الموحدة في سجل الرجوع: «رجوع» من صفحة المحاضر لا يعيد إلى هنا
-    app.querySelectorAll("[data-role]").forEach(a => a.onclick = ev => { ev.preventDefault(); store.set("cm_role", a.dataset.role); location.replace(a.getAttribute("href")); });
+    app.querySelectorAll("[data-role]").forEach(a => a.onclick = ev => { ev.preventDefault(); store.set("cm_role", a.dataset.role); const u = a.getAttribute("href");
+      if (window.HXL && window.HXIN) return HXL.go({ from: a, src: u + uiq(), url: u + uiq(), back: () => { store.del("cm_role"); chosen = false; renderChoose(); }, skip: () => location.replace(u) }); location.replace(u); });
   }
   // من اختار قبل ذلك ودخوله ما زال قائمًا: إلى صفحته مباشرة
   function autoRole() {
@@ -619,7 +626,7 @@
         <ul class="hxin-li"><li>${HX.icon("description")}<span>${L2("نقرأ منها كودك واسمك ومستواك ومقرراتك.", "We read your code, name, level and courses from it.")}</span></li><li>${HX.icon("menu_book")}<span>${L2("تُضاف إلى موادك تلقائيًّا، ثم تختار كلمة السر.", "You are added to your courses, then choose a password.")}</span></li><li>${HX.icon("phone_iphone")}<span>${L2("يرتبط الحساب بهذا الهاتف، فسجّل منه هو، ولا تستخدم التصفح الخفي.", "The account is linked to this phone, so use it here and not in a private window.")}</span></li></ul>
         ${msgs}<div class="hxin-a"><button type="button" class="nu-b pri" id="rfOpen" ${!device ? "disabled" : ""}>${HX.icon("upload_file")}<span>${L2("ارفع استمارة التسجيل", "Upload the form")}</span></button></div>${iosTip()}
         <div class="hxin-nw"><span>${L2("لديك حساب؟", "Have an account?")}</span><button type="button" class="nu-b" id="tLogin">${HX.icon("login")}<span>${L2("ادخل بالكود", "Sign in with your code")}</span></button></div>`;
-      W.render(app, W.shell({ bare: 1, body: HXIN.open(lg ? { who: "stu", move: "cheer", title: L2("أهلًا بك", "Welcome"), sub: L2("محاضرتك تنتظرك.", "Your lecture is waiting."), note: { ic: "shield_person", t: L2("حسابك مرتبط بهاتفك، فلا يسجّل حضورك غيرك.", "Your account is linked to your phone, so nobody else can register for you.") } }
+      W.render(app, W.shell({ bare: 1, body: HXIN.open(lg ? { who: "stu", move: "glance", title: L2("أهلًا بك", "Welcome"), sub: L2("محاضرتك تنتظرك.", "Your lecture is waiting."), note: { ic: "shield_person", t: L2("حسابك مرتبط بهاتفك، فلا يسجّل حضورك غيرك.", "Your account is linked to your phone, so nobody else can register for you.") } }
         : { who: "stu", pose: "scan", steps: { l: [L2("الاستمارة", "Form"), L2("المراجعة", "Check"), L2("الدخول", "Enter")], at: 0 }, title: L2("التسجيل بالاستمارة", "Sign up with the form"), sub: L2("ملف PDF أو صورة واضحة، وأنا أقرأ منها بياناتك.", "A PDF or a clear picture, and I read your details from it."), note: { ic: "shield_person", t: L2("تُقرأ الاستمارة على هاتفك فقط، ولا تُرفع إلى أي مكان.", "The form is read on your phone only and is never uploaded.") } })
         + b2 + `<p class="hxin-ft"><button type="button" class="hxin-ln" id="helpOut">${L2("لديك مشكلة؟ اسأل حاضر", "A problem? Ask Hader")}</button>${lg ? `<button type="button" class="hxin-ln" id="chTour">${L2("شاهد الترحيب من جديد", "Watch the welcome again")}</button>` : ""}<button type="button" id="chBack">${L2("رجوع", "Back")}</button></p>` + HXIN.close() })); HXIN.after(app);
     } else W.render(app, W.shell({ bare: 1, body: W.wl({ pose: lg ? "point" : "think", cls: lg ? "" : "sm",
@@ -629,7 +636,7 @@
     if (authKeep) { const k = authKeep, c = $("#code"), p = $("#pass"), p2 = $("#pass2"); authKeep = null;
       if (c && k.code) c.value = k.code; if (p && k.pass) p.value = k.pass;
       const f = k.pass && p2 ? p2 : p; if (f) setTimeout(() => f.focus(), 60); }
-    const tw = $("#chTour"); if (tw) tw.onclick = tour;
+    const tw = $("#chTour"); if (tw) tw.onclick = () => tour(tw);
     $("#chBack").onclick = () => { if (store.get("cm_role") === "stu") store.del("cm_role"); chosen = false; authMsg = ""; authNote = ""; renderChoose(); };
     const tl = $("#tLogin"); if (tl) tl.onclick = () => { authTab = "login"; authMsg = ""; authNote = ""; renderAuth(); };
     const tr = $("#tReg"); if (tr) tr.onclick = () => { authTab = "reg"; authMsg = ""; authNote = ""; renderAuth(); };

@@ -1326,7 +1326,7 @@ document.addEventListener("click", ev => {
   CM.intro = (key, slides, o) => new Promise(res => {
     o = o || {};
     if (key && !o.force && seen(key)) return res("seen");
-    const ov = document.createElement("div"); ov.className = "hd-intro"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    const ov = document.createElement("div"); const wl = window.HXIN && HXIN.scene && { stu: 1, pg: 1, staff: 1 }[key]; ov.className = "hd-intro" + (wl ? " wld" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     let i = 0, x0 = null;
     const prevFocus = document.activeElement;
     /* b219: لو الزرار اللي فتح الشرح اتعاد رسمه وهو مفتوح، التركيز كان بيروح لأول الصفحة. نرجّعه للقسم الحالي بدل كده */
@@ -1344,7 +1344,7 @@ document.addEventListener("click", ev => {
       const btns = last && o.actions ? o.actions.map((a, k) => `<button type="button" class="btn ${k ? "" : "primary"} block" data-a="${a.v}">${a.t}</button>`).join("")
         : `<button type="button" class="btn primary block" data-n>${last ? (o.doneText || "فهمت، لنبدأ") : "التالي"}</button>`;
       const NG = window.HX && HX.on;   // الشكل الجديد: زر «السابق»، ورقم الخطوة، وشريط التقدم المقسوم
-      CM.html(ov, NG ? `<div class="hdi-box"><header class="hxi-h">${HX.mark()}<div>${s.eb ? `<b>${s.eb.replace(/ · \d+ من \d+$/, "")}</b>` : ""}${many ? `<small class="hxi-st">${CM.lang === "en" ? `Step ${i + 1} of ${slides.length}` : `الخطوة ${i + 1} من ${slides.length}`}</small>` : ""}</div><button type="button" class="nu-b wh" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></header>
+      CM.html(ov, NG ? `${wl ? HXIN.scene(key) : ""}<div class="hdi-box"><header class="hxi-h">${HX.mark()}<div>${s.eb ? `<b>${s.eb.replace(/ · \d+ من \d+$/, "")}</b>` : ""}${many ? `<small class="hxi-st">${CM.lang === "en" ? `Step ${i + 1} of ${slides.length}` : `الخطوة ${i + 1} من ${slides.length}`}</small>` : ""}</div><button type="button" class="nu-b wh" data-x>${many && !last ? "تخطٍّ" : "إغلاق"}</button></header>
         <div class="hxi-g"><div class="hdi-art">${s.art}</div><div class="hxi-f"><div class="hdi-txt" aria-live="polite"><h2 id="hdiT">${s.t}</h2><p>${s.p}</p>${s.tips ? `<ul class="hdi-tips">${s.tips.map(x => `<li>${HX.icon("check_circle")}<span>${x}</span></li>`).join("")}</ul>` : ""}</div>
         ${many ? `<div class="hxi-p" aria-hidden="true">${slides.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>` : ""}
         <div class="hdi-btns">${i ? `<button type="button" class="btn" data-b>السابق</button>` : ""}${btns}</div></div></div></div>` : `<div class="hdi-box">
