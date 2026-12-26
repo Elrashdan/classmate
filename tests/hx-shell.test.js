@@ -171,11 +171,13 @@ test("Hader understands the main jobs in plain Arabic", async () => {
   } finally { await s.close(); }
 });
 
-test("student: Hader opens over the screen and takes them to absence", async () => {
+test("student: Hader answers from their own data, then takes them to absence", async () => {
   const s = await student(SIZES.tablet);
   try {
     await s.page.locator(".nu-foot #helpBtn2").click(); await s.page.waitForSelector(".nu-hader[open]");
     await s.page.locator(".nu-hader input").fill("غيابي كام"); await s.page.keyboard.press("Enter");
+    await s.page.waitForFunction(() => /غبت 4 مرات/.test(document.querySelector(".nu-hader .nu-hd-t").textContent));
+    await s.page.locator(".nu-hader .nu-hd-a button", { hasText: "افتح غيابي" }).click();
     await s.page.waitForFunction(() => /غيابي/.test(document.querySelector(".nu-nav a[aria-current=page]").textContent));
   } finally { await s.close(); }
 });

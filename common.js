@@ -752,6 +752,7 @@
   ];
   CM.normAr = x => String(x || "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[؟?!.,،:«»"()]/g, " ").replace(/\s+/g, " ").trim();
   CM.faqSearch = (q, who) => {
+    if (window.HXB && String(q || "").trim()) return window.HXB.guide(q, who, CM.FAQ).slice(0, 4).map(x => x.f);   // المحرك نفسه الذي يفهم به «حاضر» (hx/brain.js)
     const words = CM.normAr(q).split(" ").filter(w => w.length > 1 && !["ازاي", "اعمل", "عايز", "ممكن", "انا", "في", "من", "علي", "على", "مش", "ليه", "هو", "دي", "ده"].includes(w));
     const list = CM.FAQ.filter(f => f.who === "all" || f.who === who);
     if (!words.length) return list.slice(0, 6);
@@ -832,11 +833,15 @@
     const ic = (d, c) => `<svg class="${c || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
     const CHV = ic("M6 9l6 6 6-6", "hc-chv"), FWD = ic("M15 6l-6 6 6 6", "hc-fwd"), BACK = ic("M9 6l6 6-6 6", "hc-bk");
     const rb = (pose, cls) => H && H.R ? H.R(pose, cls, 1) : "";
+    // إجابة من بيانات المستخدم نفسه فوق أسئلة الدليل
+    const ansHtml = () => { const r = st.ans; return r && st.q ? `<div class="hc-faq hc-data" data-keep><p><b>${esc(r.say)}</b></p>${(r.rows || []).map(x => `<p>${esc(x.t)}${x.s ? `<br><small>${esc(x.s)}</small>` : ""}</p>`).join("")}</div>` : ""; };
+    const reRes = () => { const r = el.querySelector(".hc-res"); if (!r) return; const tmp = document.createElement("div"); tmp.innerHTML = faqHtml(); r.replaceWith(tmp.querySelector(".hc-res")); };
+    const askData = () => { clearTimeout(st.at); st.ans = null; const v = st.q.trim(), n = st.an = (st.an || 0) + 1; if (o.ask && v.length > 2) st.at = setTimeout(async () => { const r = await o.ask(v, {}).catch(() => null); if (n !== st.an || !r || ["guide", "none", "go", "hi", "which"].includes(r.k)) return; st.ans = r; reRes(); }, 500); };
     function faqHtml() {
       const res = CM.faqSearch(st.q, o.who);
       return `<div class="hc-ask"><div class="hc-hero">${rb(st.q && !res.length ? "think" : "wave", "hc-rb")}<div class="hc-bub"><b>أهلًا، أنا «حاضر»</b><p>اكتب سؤالك بكلماتك، وسأعرض لك الإجابة من دليل حاضرو.</p></div></div>
         ${CM.fq({ id: "hcQ", ph: "مثلًا: نسيت كلمة السر، كيف أسجّل حضوري…", value: st.q, cls: "hc-q" })}
-        <div class="hc-res">${res.length ? `<small class="hc-rh">${st.q ? "أقرب الإجابات لسؤالك" : "أسئلة شائعة"}</small>` + res.map((f, i) => `<details class="hc-faq" ${st.q && i === 0 ? "open" : ""}><summary><span>${esc(f.q)}</span>${CHV}</summary><div class="hc-a">${f.a}</div></details>`).join("") : `<div class="hc-none">لم أجد إجابة جاهزة لسؤالك. جرّب كلمات أخرى، أو راسل الإدارة.</div>`}</div>
+        <div class="hc-res">${ansHtml()}${res.length ? `<small class="hc-rh">${st.q ? "أقرب الإجابات لسؤالك" : "أسئلة شائعة"}</small>` + res.map((f, i) => `<details class="hc-faq" ${st.q && i === 0 ? "open" : ""}><summary><span>${esc(f.q)}</span>${CHV}</summary><div class="hc-a">${f.a}</div></details>`).join("") : `<div class="hc-none">لم أجد إجابة جاهزة لسؤالك. جرّب كلمات أخرى، أو راسل الإدارة.</div>`}</div>
         <div class="hc-more"><div class="hc-mt"><b>لم تجد ما تبحث عنه؟</b><small>${o.api ? "راسل الإدارة، وسيصلك الرد هنا وفي الإشعارات." : esc(o.loginHint || "سجّل دخولك أولًا لتتمكن من مراسلة الإدارة.")}</small></div>${o.api ? `<button class="btn sm primary" data-hct="new">راسل الإدارة</button>` : ""}</div></div>`;
     }
     function newHtml() {
@@ -876,7 +881,7 @@
       $$("#hcX").forEach(b => b.onclick = close);
       el.querySelector(".scrim").onclick = close;
       el.querySelectorAll("[data-hct]").forEach(b => b.onclick = () => { if (b.dataset.hct === "new" && st.tab === "ask") { clearTimeout(st.lt); logQ(true); } st.tab = b.dataset.hct; st.msg = ""; st.open = null; if (st.tab === "list" && !st.items) load(); draw(); if (st.tab === "new") { const s = document.getElementById("hcSubj"); if (s && st.q && !st.form.subject) { s.value = st.q; st.form.subject = st.q; } } });
-      const q = document.getElementById("hcQ"); if (q) { q.oninput = () => { st.q = q.value; clearTimeout(st.lt); st.lt = setTimeout(() => logQ(false), 1800); const r = el.querySelector(".hc-res"); const tmp = document.createElement("div"); tmp.innerHTML = faqHtml(); r.replaceWith(tmp.querySelector(".hc-res")); }; if (st.tab === "ask" && matchMedia("(min-width:700px)").matches) q.focus(); }
+      const q = document.getElementById("hcQ"); if (q) { q.oninput = () => { st.q = q.value; clearTimeout(st.lt); st.lt = setTimeout(() => logQ(false), 1800); askData(); reRes(); }; if (st.tab === "ask" && matchMedia("(min-width:700px)").matches) q.focus(); }
       el.querySelectorAll("[data-hcc]").forEach(b => b.onclick = () => { st.form.cat = b.dataset.hcc; el.querySelectorAll("[data-hcc]").forEach(x => { x.setAttribute("aria-pressed", x === b); x.setAttribute("aria-checked", x === b); }); });
       const sj = document.getElementById("hcSubj"); if (sj) sj.oninput = () => { st.form.subject = sj.value; };
       const bd = document.getElementById("hcBody"); if (bd) bd.oninput = () => { st.form.body = bd.value; };
@@ -898,7 +903,8 @@
     const $$ = s => el.querySelectorAll(s);
     // نسجّل السؤال (بدون أي بيانات شخصية) لنعرف ما يجيب عنه المساعد وما ينقصه
     function logQ(esc) {
-      const v = (st.q || "").trim(); if (v.length < 3) return;
+      if (st.ans && st.ans.k === "stu") return;   // سؤال عن طالب بعينه لا يُسجَّل
+      const v = (st.q || "").trim().replace(/[\d٠-٩]{5,}/g, "#"); if (v.length < 3) return;
       const key = v + "|" + esc; if (st.logged === key) return; st.logged = key;
       const r = CM.faqSearch(v, o.who); CM.rpc("faq_log_add", { p_who: o.who, p_q: v, p_hits: r.length, p_top: r[0] ? r[0].q : "", p_escalated: !!esc }).catch(() => {});
     }

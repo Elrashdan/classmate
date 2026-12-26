@@ -31,7 +31,7 @@
     st.set("cm_role", null); HX.at(""); location.replace("./" + location.search); return true;
   };
   HX.toAsk = () => { st.set("cm_role", null); HX.at(""); HX.direct(false); location.replace("./" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); };   // بعد تسجيل الخروج
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b471"><link rel="stylesheet" href="hx/motion.css?v=b471"><script src="hx/motion.js?v=b471"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b472"><link rel="stylesheet" href="hx/motion.css?v=b472"><script src="hx/motion.js?v=b472"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -308,15 +308,33 @@
   const ROUTES = [["live", /محاضر|حضور القاعه|lecture/], ["new", /(جديد|اضيف|اضافه|انشئ|اعمل).*(تكليف|واجب)|(تكليف|واجب).*جديد|new assignment/], ["requests", /تظلم|التماس|طلبات|appeal|petition|request/], ["warnings", /انذار|حرمان|warning/], ["msgs", /رسال|رسايل|message/], ["tt", /جدول|schedule|timetable/],
     ["abs", /غياب|absen/], ["qr", /سجل.*حضور|حضور|رمز|qr|attend/], ["grades", /درجات|درجه|نتيج|grade|mark/], ["tasks", /تصحيح|صحح|تكليف|واجب|رصد|assignment/], ["students", /طلب[هة]|طالب|student/], ["team", /فريق|معيد|team/], ["courses", /مواد|ماده|مقرر|course/], ["home", /اليوم|رئيسي|home|today/]];
   HX.route = (t, allow) => { const n = norm(t), r = ROUTES.find(([k, re]) => (!allow || allow.includes(k)) && re.test(n)); return r ? r[0] : null; };
+  // o.ask(سؤال، ذاكرة) تعيد إجابة hx/ask.js، وo.log يسجّل ما لم يُفهم. o.q سؤال يُجاب عنه فور الفتح.
   HX.hader = o => {
-    const el = D.createElement("dialog"), me = layer(el), close = me.close; el.className = "nu-hader"; el.setAttribute("aria-label", "المساعد حاضر");
-    const hi = CM.lang === "en" ? `Hello${o.name ? " \u2068" + o.name + "\u2069" : ""}. What do you need?` : `أهلًا${o.name ? " " + o.name : ""}. ماذا تحتاج الآن؟`;
-    put(el, `<img class="nu-hd-r" src="hx/hader-talk.webp" width="430" height="673" alt=""><div class="nu-hd-in"><span class="nu-hd-tag" aria-hidden="true"><i>${MARK}<b data-keep>${CM.lang === "en" ? "Hadir" : "حاضر"}</b></i></span><div class="nu-hd-h"><p class="nu-hd-t" role="status">${esc(hi)}</p><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></div><div class="nu-hd-a">${o.tips.map((a, i) => `<button type="button" class="nu-b" data-i="${i}">${esc(a.t)}</button>`).join("")}</div><form class="nu-hd-q"><input type="text" aria-label="اكتب ما تحتاجه" placeholder="اكتب ما تحتاجه…" enterkeyhint="go" autocomplete="off"><button class="nu-b pri">اسأل</button></form></div>`);
-    const go = k => close().then(() => o.go(k));
-    el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-x]")) return void close(); const b = e.target.closest("[data-i]"); if (b) go(o.tips[+b.dataset.i].go); });
-    el.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const i = el.querySelector("input"), k = HX.route(i.value, o.keys); if (!i.value.trim()) return i.focus(); if (k) return void go(k); el.querySelector(".nu-hd-t").textContent = o.can; i.select(); });
-    me.open();
-    const f = el.querySelector("input"); if (!matchMedia("(hover:none)").matches) f.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
+    const el = D.createElement("dialog"), me = layer(el), close = me.close, en = CM.lang === "en", ctx = {}; el.className = "nu-hader"; el.setAttribute("aria-label", "المساعد حاضر");
+    const hi = en ? `Hello${o.name ? " \u2068" + o.name + "\u2069" : ""}. What do you need?` : `أهلًا${o.name ? " " + o.name : ""}. ماذا تحتاج الآن؟`;
+    put(el, `<img class="nu-hd-r" src="hx/hader-talk.webp" width="430" height="673" alt=""><div class="nu-hd-in"><span class="nu-hd-tag" aria-hidden="true"><i>${MARK}<b data-keep>${en ? "Hadir" : "حاضر"}</b></i></span><div class="nu-hd-h"><p class="nu-hd-t" role="status">${esc(hi)}</p><button type="button" class="nu-ib" data-x aria-label="إغلاق">${icon("close")}</button></div><div class="nu-hd-x" hidden></div><div class="nu-hd-a"></div><form class="nu-hd-q"><input type="text" aria-label="اكتب سؤالك" placeholder="اكتب سؤالك…" enterkeyhint="go" autocomplete="off" maxlength="200"><button class="nu-b pri">اسأل</button></form></div>`);
+    const T = el.querySelector(".nu-hd-t"), X = el.querySelector(".nu-hd-x"), A = el.querySelector(".nu-hd-a"), I = el.querySelector("input"); let L = [], seq = 0;
+    const go = k => close().then(() => o.go(k)), add = x => L.push(x) - 1;
+    const btns = l => { A.innerHTML = l.map(x => `<button type="button" class="nu-b" data-i="${add(x)}"${x.keep ? " data-keep" : ""}>${esc(x.t)}</button>`).join(""); A.hidden = !l.length; };
+    const show = (r, q) => {
+      L = []; const bad = r.k === "none" && !(r.near || []).length; T.toggleAttribute("data-keep", !bad); T.textContent = bad ? o.can : r.say;
+      const row = x => { const b = `<b>${esc(x.t)}</b>${x.s ? `<small${x.c ? ` class="${x.c}"` : ""}>${esc(x.s)}</small>` : ""}`; return x.go ? `<button type="button" class="nu-hd-i" data-i="${add(x)}"><span>${b}</span>${icon("chevron_left", "go")}</button>` : `<div class="nu-hd-i"><span>${b}</span></div>`; };
+      const near = (r.near || []).map(f => ({ t: CM.t(f), ask: { text: f } }));
+      X.innerHTML = (r.html ? `<div class="nu-hd-g">${r.html}</div>` : "") + ((r.rows || []).length ? `<div class="nu-hd-l" data-keep>${r.rows.map(row).join("")}</div>` : ""); X.hidden = !X.innerHTML; X.scrollTop = 0; el.classList.toggle("has-x", !X.hidden);
+      btns([...(r.acts || []), ...(r.more || []).map(m => typeof m === "string" ? { t: m, ask: { text: m } } : m), ...near].slice(0, r.k === "which" || r.k === "stu" ? 7 : 3).map(x => ({ ...x, keep: true })));
+      if (r.k === "none" && o.contact) A.insertAdjacentHTML("beforeend", `<button type="button" class="nu-b" data-i="${add({ call: o.contact })}">راسل الإدارة</button>`), A.hidden = false;
+      if (o.log && q) o.log(q, r);
+    };
+    const ask = async q => {
+      const n = ++seq, text = typeof q === "object" ? q.text : q; I.value = ""; I.placeholder = text; const w = setTimeout(() => { if (n === seq) { T.removeAttribute("data-keep"); T.textContent = "لحظة، أبحث في بياناتك…"; el.setAttribute("aria-busy", "true"); } }, 250);
+      let r; try { r = await o.ask(q, ctx); } catch (e) { r = { k: "err", say: CM.t("تعذّر الوصول إلى بياناتك الآن. تحقق من الاتصال ثم أعد المحاولة."), more: [{ t: CM.t("أعد المحاولة"), ask: q }] }; }
+      clearTimeout(w); if (n !== seq || !el.isConnected) return; el.removeAttribute("aria-busy"); if (!r) return; if (r.k === "go") return void go(r.go.nav); show(r, text);
+    };
+    btns(o.tips);
+    el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-x]")) return void close(); const b = e.target.closest("[data-i]"), x = b && L[+b.dataset.i]; if (!x) return; if (x.ask) return void ask(x.ask); if (x.call) return void close().then(x.call); go(x.go && x.go.nav || x.go); });
+    el.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const v = I.value.trim(); if (!v) return I.focus(); if (o.ask) return void ask(v); const k = HX.route(v, o.keys); if (k) return void go(k); T.textContent = o.can; I.select(); });
+    me.open(); if (o.q) ask(o.q);
+    if (!matchMedia("(hover:none)").matches) I.focus({ preventScroll: true }); else el.querySelector("[data-x]").focus({ preventScroll: true });
     return me;
   };
   // أقسام لا يسعها شريط الهاتف: تظهر أعلى قائمة الحساب على الهاتف فقط
