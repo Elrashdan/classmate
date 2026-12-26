@@ -165,11 +165,12 @@ function filterRows(rows, params) {
   let out = rows;
   for (const [k, v] of params) {
     if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
-    const m = /^(eq|neq|in|is|gte|lte|gt|lt)\.(.*)$/.exec(v); if (!m) continue;
+    const m = /^(eq|neq|in|is|gte|lte|gt|lt|ilike)\.(.*)$/.exec(v); if (!m) continue;
     const [, op, raw] = m;
     if (op === "eq") out = out.filter(r => String(r[k]) === raw);
     else if (op === "neq") out = out.filter(r => String(r[k]) !== raw);
     else if (op === "in") { const set = new Set(raw.replace(/^\(|\)$/g, "").split(",").map(s => s.replace(/^"|"$/g, ""))); out = out.filter(r => set.has(String(r[k]))); }
+    else if (op === "ilike") { const re = new RegExp("^" + raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$", "i"); out = out.filter(r => re.test(String(r[k]))); }
     else if (op === "is") out = out.filter(r => (raw === "null" ? r[k] == null : String(r[k]) === raw));
   }
   return out;
