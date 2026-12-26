@@ -1,6 +1,6 @@
 // الانتقال من سؤال «وأنت؟» إلى ترحيب الفئة بلا شاشة تحميل: تكبر البطاقة التي اختارها الزائر فتصير ممرًا يجري فيه حاضر،
-// وتُحمَّل الشاشة التالية تحته في إطار كامل، فإذا جهزت صغر الممر حتى موضع حاضر فيها واختفى. المشهد خفيف (رسمة واحدة) ومحمَّل من قبل،
-// وحركته transform فقط، فلا يتقطع والشاشة التالية تُبنى. وبعد نجاح الدخول تُفتح الصفحة وحدها بلا إطار.
+// وتُحمَّل الشاشة التالية تحته في إطار كامل، فإذا جهزت صغر الممر حتى موضع حاضر فيها واختفى. المشهد لوحة واحدة صغيرة محمَّلة من قبل
+// (hx/corridor.js) تُرسم خارج الصفحة في Worker، فلا يتقطع والشاشة التالية تُبنى. وبعد نجاح الدخول تُفتح الصفحة وحدها بلا إطار.
 (function () {
   "use strict";
   if (!window.HX || !HX.on) return;
@@ -43,36 +43,34 @@
   /* ---------- الصفحة الرئيسية: المشهد ---------- */
   const CSS = `.lp-f{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:900;background:var(--nu-card-bg)}
 .lp{direction:ltr;position:fixed;inset:0;z-index:950;overflow:hidden;background:var(--nu-card-bg);--k:var(--nu-ink);clip-path:inset(0);contain:strict}.lp-e{position:fixed;z-index:951;border:4px solid var(--nu-ink);border-radius:24px;pointer-events:none;box-sizing:border-box}
-.lp-w,.lp-3{position:absolute;inset:0}.lp-w{transform-origin:0 0}.lp-3{perspective:640px;perspective-origin:50% 44%}
-.lp svg{overflow:visible;position:absolute;inset:0;width:100%;height:100%}.lp line{stroke:var(--k);stroke-width:2.5;vector-effect:non-scaling-stroke}
-.lp-3 b{position:absolute;left:50%;top:5%;bottom:11%;width:var(--w);margin-left:calc(var(--w)/-2);box-sizing:border-box;border:7px solid var(--k);transform-style:preserve-3d;will-change:transform;animation:lp-z 3.2s linear infinite;animation-delay:calc(var(--i)*-.4s)}
-.lp-3 b.d{border-width:16px;box-shadow:inset 0 0 0 6px var(--nu-accent)}
-.lp-3 i{position:absolute;top:22%;height:34%;width:300px;box-sizing:border-box;border:6px solid var(--k);background:var(--nu-card-muted)}.lp-3 i.a{left:0;transform-origin:0 50%;transform:rotateY(90deg)}.lp-3 i.z{right:0;transform-origin:100% 50%;transform:rotateY(-90deg)}
-.lp-3 u{position:absolute;top:0;left:32%;right:32%;height:170px;background:var(--nu-accent);border:6px solid var(--k);box-sizing:border-box;transform-origin:50% 0;transform:rotateX(-90deg)}
-@keyframes lp-z{0%{transform:translateZ(620px)}100%{transform:translateZ(-4600px)}}
-.lp-fog{position:absolute;inset:0;background:radial-gradient(ellipse var(--fx) var(--fy) at 50% 44%,var(--nu-card-bg) 38%,transparent)}.lp .fl{fill:var(--nu-card-muted)}.lp .cl{fill:var(--nu-accent-tint)}
-.lp-s{position:absolute;left:50%;bottom:11.5%;width:26vh;height:3.4vh;margin-left:-13vh;border-radius:50%;background:rgba(20,21,25,.2)}
-.lp-h{position:absolute;left:50%;bottom:13%;height:var(--h);width:calc(var(--h)*224/427);margin-left:calc(var(--h)*-112/427);overflow:hidden}.lp-h img{display:block;height:100%;width:1300%;max-width:none;will-change:transform;animation:lp-r .546s steps(13) infinite}@keyframes lp-r{to{transform:translateX(-100%)}}
-.lp-n{position:absolute;inset:auto 0 max(20px,env(safe-area-inset-bottom));display:grid;justify-items:center;z-index:2}.lp-n button{min-height:48px;padding:8px 22px;border-radius:14px;border:3px solid var(--nu-ink);background:var(--nu-card-bg);color:var(--nu-ink);font:800 16px/1.6 Cairo,system-ui,sans-serif;cursor:pointer}
-.lp.q *{animation:none!important}.lp.q b{transform:translateZ(calc(400px - var(--i)*520px))}`;
+.lp-w{position:absolute;inset:0;transform-origin:0 0}.lp-c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lp-n{position:absolute;inset:auto 0 max(20px,env(safe-area-inset-bottom));display:grid;justify-items:center;z-index:2}.lp-n button{min-height:48px;padding:8px 22px;border-radius:14px;border:3px solid var(--nu-ink);background:var(--nu-card-bg);color:var(--nu-ink);font:800 16px/1.6 Cairo,system-ui,sans-serif;cursor:pointer}`;
   let F = null, st = null, S = null;   // F: الإطار، S: المشهد
-  const img = new Image(); let asked = false;
+  const src = (D.currentScript && D.currentScript.src || "hx/leap.js").replace("leap.js", "corridor.js"), img = new Image(); let asked = false, wk = null, run = null;
+  // العامل يُجهَّز مع السؤال ومعه صورة حاضر. فإن تعذر رسمت الصفحة المشهد بنفسها
+  const crew = () => { if (wk || bad || !window.Worker || !HTMLCanvasElement.prototype.transferControlToOffscreen || !window.OffscreenCanvas) return; try { const w = wk = new Worker(src); w.onmessage = e => { if (e.data === "no") lost(w); }; w.onerror = () => lost(w); w.postMessage({ pic: new URL("hx/run.webp", D.baseURI).href }); } catch (e) { wk = null; bad = true; } };
+  let bad = false; const lost = w => { if (wk !== w) return; w.terminate(); wk = null; bad = true; if (S) scene(); };
+  const here = () => window.HXC ? Promise.resolve() : new Promise((k, x) => { const s = D.createElement("script"); s.src = src; s.onload = k; s.onerror = x; D.head.append(s); });
+  const drop = () => { if (run) run.stop(); run = null; if (wk) wk.terminate(); wk = null; };
+  function scene() {
+    const s = S, g = getComputedStyle(s), v = k => g.getPropertyValue("--nu-" + k).trim(), W = innerWidth, H = innerHeight, cv = D.createElement("canvas"); cv.className = "lp-c"; cv.setAttribute("aria-hidden", "true");
+    const o = { W, H, w: Math.min(W * .94, H * 1.15), h: s.m[2], r: Math.min(2, devicePixelRatio || 1, 1600 / Math.max(W, H)), still: quiet(), c: { bg: v("card-bg"), ink: v("ink"), soft: v("card-muted"), lime: v("accent"), tint: v("accent-tint") } };
+    s.querySelector(".lp-w").replaceChildren(cv); crew();
+    if (wk) { const f = cv.transferControlToOffscreen(); wk.postMessage({ cv: f, o }, [f]); return; }
+    here().then(() => { if (S !== s) return; run = window.HXC(cv, o, f => requestAnimationFrame(f)); const k = () => run && run.hader(img); if (img.complete && img.naturalWidth) k(); else { img.onload = k; if (!img.src) img.src = "hx/run.webp"; } }, () => {});
+  }
   const HXL = window.HXL = {
     is: w => !!F && F.contentWindow === w,
     // تُنادى مع سؤال «وأنت؟» حتى يكون المشهد حاضرًا قبل الاختيار
-    warm() { if (asked) return; asked = true; const s = D.createElement("style"); s.textContent = CSS; D.head.append(s); img.src = "hx/run.webp"; },
+    warm() { if (asked) return; asked = true; const s = D.createElement("style"); s.textContent = CSS; D.head.append(s); crew(); if (!wk && !img.src) { here().catch(() => {}); img.src = "hx/run.webp"; } },
     // o: {from: العنصر المضغوط, src, url: العنوان الذي يظهر, back(), fail(), skip(): زر «الدخول مباشرة»}
     go(o) {
       if (S || F) return true; HXL.warm(); st = o; const t0 = performance.now(), q = quiet();
       S = D.createElement("div"); S.className = "lp" + (q ? " q" : ""); S.setAttribute("role", "status"); S.setAttribute("aria-label", L2("تُفتح الشاشة", "Opening"));
-      S.innerHTML = `<div class="lp-w"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="lp-3" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<b class="${i % 2 ? "" : "d"}" style="--i:${i}">${i % 2 ? '<i class="a"></i><i class="z"></i><u></u>' : ""}</b>`).join("")}</div><span class="lp-fog"></span><span class="lp-s"></span><div class="lp-h"></div></div><div class="lp-n"></div>`;
-      const W = innerWidth, H = innerHeight, w = Math.min(W * .94, H * 1.15), h = Math.min(H * .5, W * 1.05), x0 = (W - w) / 2, C = [[x0, H * .05], [x0 + w, H * .05], [x0, H * .89], [x0 + w, H * .89]];
-      S.style.setProperty("--w", w + "px"); S.style.setProperty("--h", h + "px");
-      const far = (x, y) => `${50 + (x / W * 100 - 50) * 9},${44 + (y / H * 100 - 44) * 9}`; S.style.setProperty("--fx", w * .24 + "px"); S.style.setProperty("--fy", H * .22 + "px");
-      S.querySelector("svg").innerHTML = `<polygon class="fl" points="50,44 ${far(...C[2])} ${far(...C[3])}"/><polygon class="cl" points="50,44 ${far(...C[0])} ${far(...C[1])}"/>` + C.map(([x, y]) => `<line x1="50" y1="44" x2="${50 + (x / W * 100 - 50) * 9}" y2="${44 + (y / H * 100 - 44) * 9}"/>`).join(""); S.querySelector(".lp-h").append(img); if (q) img.style.transform = "translateX(-30.77%)"; else img.style.transform = "";
+      S.innerHTML = `<div class="lp-w"></div><div class="lp-n"></div>`; const W = innerWidth, H = innerHeight, h = Math.min(H * .5, W * 1.05);
       F = D.createElement("iframe"); F.className = "lp-f"; F.title = L2("حاضرو", "Hadro"); F.src = o.src; F.onload = () => { try { F.contentWindow.document.URL; } catch (e) { location.assign(o.src); } };   // متصفح يعزل الإطار: تُفتح الصفحة وحدها
       const E = D.createElement("div"); E.className = "lp-e";
-      D.body.append(S, E); S.E = E; S.at = t0; S.m = [W / 2, H * .87 - h / 2, h];
+      D.body.append(S, E); S.E = E; S.at = t0; S.m = [W / 2, H * .87 - h / 2, h]; scene();
       const r = o.from.getBoundingClientRect(), a = move(r, true, q ? 0 : 520);
       // الإطار يبدأ بعد أن تملأ الحركة الشاشة، فلا يزاحمها
       a.then(() => { if (F) D.body.insertBefore(F, S); const u = D.getElementById("app"); if (u) { u.inert = true; } });
@@ -87,18 +85,20 @@
         if (!S) return; let b = null; try { b = r.box && r.box(); } catch (e) {} if (!b || !b.height || b.top > innerHeight) b = { left: innerWidth / 2 - 60, top: innerHeight * .4, width: 120, height: 200 };
         await move(b, false, q ? 0 : 640); if (!S) return; if (r.go) r.go(); const s = S; S = null;
         try { F && F.focus({ preventScroll: true }); } catch (e) {}
-        if (!q) await Promise.all([s, s.E].map(e => e.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" }).finished)); s.remove(); s.E.remove();
+        if (!q) await Promise.all([s, s.E].map(e => e.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" }).finished)); s.remove(); s.E.remove(); drop();
       }, q ? 0 : Math.max(0, 1700 - (performance.now() - S.at)));
     },
     // خروج من الإطار إلى الصفحة الرئيسية: تُرسم الشاشة تحته أولًا ثم يتلاشى
     leave(draw) {
       const f = F, s = S; F = S = null; if (s) { clearTimeout(s.late); clearTimeout(s.fail); } const u = D.getElementById("app"); if (u) u.inert = false; if (draw) draw();
       let l = "ar"; try { l = localStorage.getItem("cm_lang") === "en" ? "en" : "ar"; } catch (e) {} if (l !== (D.documentElement.lang === "en" ? "en" : "ar")) { [f, s, s && s.E].forEach(e => e && !e.isConnected && D.body.append(e)); return location.reload(); }   // غيّر اللغة داخل الإطار
-      const o = [f, s, s && s.E].filter(e => e && e.isConnected), end = () => o.forEach(e => e.remove()); if (quiet() || !o.length) return end();
+      const o = [f, s, s && s.E].filter(e => e && e.isConnected), end = () => { o.forEach(e => e.remove()); if (s) drop(); }; if (quiet() || !o.length) return end();
       Promise.all(o.map(e => e.animate({ opacity: [1, 0] }, { duration: 320, easing: "ease-out", fill: "forwards" }).finished)).then(end, end);
     },
     back() { if (!F) return; const b = st.back, now = () => { if (F) HXL.leave(b); }; if (st.pushed) { history.back(); setTimeout(now, 400); } else now(); },
     done() { HXL.leave(st.done); },
+    // للاختبار: كم رسمة خرجت حتى الآن، وهل حضر حاضر
+    beat: () => run ? Promise.resolve({ n: run.n, hader: run.on }) : new Promise(k => { if (!wk) return k(null); const w = wk, f = e => { if (e.data && e.data.n !== undefined) { w.removeEventListener("message", f); k(e.data); } }; w.addEventListener("message", f); w.postMessage({ ask: 1 }); }),
     alone(u) { location.replace(u); }
   };
   addEventListener("popstate", () => { if (F || S) HXL.leave(st.back); });

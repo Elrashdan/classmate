@@ -94,7 +94,7 @@ function words() {
 }
 function frame(n) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (n - last) / 1000 || .016); last = n;
-  const d = ty - y; if (still) { if (d) { y = ty; dirty = 2; } } else { t += dt; y += Math.abs(d) < .0004 ? d : d * (1 - Math.exp(-dt * 9)); if (live && iris < 1.2) iris += dt * .9 * (iris + .12) * 3; else if (iris < 9 && live) iris = 9; dirty = 1; }
+  const d = ty - y; if (still) { if (d) { y = ty; dirty = 2; } } else { t += dt; y += Math.abs(d) < .0004 ? d : d * (1 - Math.exp(-dt * 9)); if (live && iris < 1.2) iris += dt * .9 * (iris + .12) * 3; else if (iris < 9 && live) iris = 9; if (live || !host) dirty = 1; }
   if (!dirty || document.hidden) return; dirty--; paint(); words();
   if (!still && live) { slow = slow * .95 + (dt > .03 ? 1 : 0) * .05; if (slow > .6 && q > 1.3) { q = Math.max(1.3, q - .2); slow = 0; size(); } }
 }
@@ -105,7 +105,7 @@ const speak = () => { const d = document.documentElement; d.lang = en ? "en" : "
 $("#lang").onclick = () => { en = !en; try { if (en) localStorage.setItem("cm_lang", "en"); else localStorage.removeItem("cm_lang"); localStorage.setItem("cm_i18n", "1"); } catch { } speak(); sync(); };
 const mo = $("#mo"), sync = () => { mo.setAttribute("aria-pressed", !still); mo.querySelector("span").textContent = en ? still ? "Motion is off" : "Motion is on" : still ? "الحركة متوقفة" : "الحركة تعمل"; }; mo.onclick = () => { still = !still; iris = 9; dirty = 3; try { localStorage.setItem("cm_hd_motion", still ? "off" : "on"); } catch { } sync(); }; speak(); sync();
 $("#again").onclick = () => $("#sc").scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
-size(); y = ty; for (const s of SHOTS) { sets.forEach(g => g.visible = g === s.set); s.go(0, 0); stage.r.compile(stage.scene, stage.cam); } words(); paint(); await load(100);
+size(); y = ty; for (const s of SHOTS) { sets.forEach(g => g.visible = g === s.set); s.go(0, 0); stage.r.compile(stage.scene, stage.cam); if (window.__host) await new Promise(k => setTimeout(k, 16)); } words(); paint(); await load(100);
 document.body.classList.add("ready");
 // داخل مشهد الانتقال (hx/leap.js): ننتظر حتى يصل الممر إلى موضع حاضر، ثم تبدأ الحكاية
 const go = () => { live = true; dirty = 3; }, host = window.__host;

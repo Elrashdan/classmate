@@ -70,10 +70,22 @@ test("Hader is never cut at the waist in the open: whole beside a sign in, or be
 test("no loading screen between the question and the welcome: the corridor plays at once and stays until the next screen is whole", async () => {
   for (const r of ["staff", "pg", "stu"]) { const s = await first(), p = s.page; try {
     await asked(p); await s.ctx.route(/staff\.js|pg\.js|hd\.js|story\.js/, async x => { await new Promise(k => setTimeout(k, 1500)); await x.continue(); });
-    await p.click(r === "stu" ? "#chUg" : `[data-role=${r}]`); assert.ok(await p.locator(".lp .lp-h img").evaluate(i => i.complete && i.naturalWidth > 0), "the scene needs no loading");
+    await p.click(r === "stu" ? "#chUg" : `[data-role=${r}]`); await p.waitForTimeout(150); assert.equal((await p.evaluate(() => HXL.beat())).hader, true, "the scene needs no loading");
     const gap = await p.evaluate(() => new Promise(done => { let bad = 0; const t = setInterval(() => { const c = document.querySelector(".lp"), f = document.querySelector(".lp-f"); if (c) return; clearInterval(t); const d = f && f.contentDocument, ld = d && [...d.querySelectorAll("#ld,.hd-loader")].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && +getComputedStyle(e).opacity > .05); done(d && !ld.length && (!!d.querySelector(".hd-intro .hdi-art img, #hero") || !!d.querySelector(".lp-k") && d.querySelector(".lp-k").contentDocument.body.matches(".ready"))); }, 20); }));
     assert.ok(gap, r); assert.deepEqual(s.errors, []);
   } finally { await s.close(); } }
+});
+test("the corridor is light enough for a phone: little drawing memory, and it keeps running while the page is busy", async () => {
+  const s = await first({ viewport: { width: 360, height: 706 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), p = s.page; try {
+    await asked(p); await p.waitForTimeout(600); const c = await s.ctx.newCDPSession(p); let L = []; await c.send("DOM.enable"); c.on("LayerTree.layerTreeDidChange", e => { if (e.layers) L = e.layers; }); await c.send("LayerTree.enable");
+    await s.ctx.route(/story\.js/, async x => { await new Promise(k => setTimeout(k, 2500)); await x.continue().catch(() => {}); }); await p.tap("#chUg"); await p.waitForTimeout(700);
+    const mb = L.filter(l => l.drawsContent).reduce((a, l) => a + l.width * l.height * 36 / 1e6, 0); assert.ok(mb > 5 && mb < 200, "layers " + Math.round(mb) + " MB");   // it was 780, and phones dropped Hader and half the lines
+    const n = await p.evaluate(async () => { const a = await HXL.beat(), t = performance.now(); while (performance.now() - t < 900); const b = await HXL.beat(); return b.n - a.n; }); assert.ok(n > 8, "drew " + n + " while the page was busy"); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("the corridor still plays where a worker cannot draw, or its script does not arrive", async () => {
+  let s = await first({ init: () => { delete window.OffscreenCanvas; } }), p = s.page; try { await asked(p); await p.click("#chUg"); await p.waitForFunction(async () => { const b = await HXL.beat(); return b && b.hader && b.n > 3; }); await ready(await inside(p)); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+  s = await first(); p = s.page; try { await s.ctx.route(/corridor\.js/, r => r.abort()); await p.reload(); await asked(p); await p.click("#chUg"); await ready(await inside(p)); } finally { await s.close(); }
 });
 test("inside the corridor's page: Back asks again, and a sign in opens the page on its own", async () => {
   const s = await first(), p = s.page; try {
