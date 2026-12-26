@@ -59,7 +59,7 @@ async function moved(o = {}) {
   if (o.old) await s.page.route(/\/rest\/v1\/enrollments\?.*grp_moves/, r => r.fulfill({ status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ code: "42703", message: "column enrollments.grp_moves does not exist" }) }));
   await s.page.reload({ waitUntil: "load" }); await staffReady(s.page); return s;
 }
-const names = (s, n) => s.page.evaluate(async tk => { const st = { v: "course", t: "tasks", tk }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); await new Promise(r => setTimeout(r, 900)); return document.querySelector(".app .main").textContent; }, id(n));
+const names = (s, n) => s.page.evaluate(async tk => { const st = { v: "course", t: "tasks", tk }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); await new Promise(r => setTimeout(r, 900)); return document.querySelector(".app .main .pg:not([data-kept])").textContent; }, id(n));   // the app may keep the assignments page ready, hidden, beside the open one
 
 test("a move on record: work due before it is not asked, work due after it still is", async () => {
   const s = await moved();
