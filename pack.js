@@ -10,7 +10,7 @@
   HP.loadExcelJS = () => script("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js", () => window.ExcelJS, "تعذّر تحميل أداة إكسل. تأكّد من الاتصال بالإنترنت وأعد المحاولة.");
   HP.loadJSZip = () => script("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", () => window.JSZip, "تعذّر تحميل أداة الضغط. تأكّد من الاتصال بالإنترنت.");
 
-  const XC = { head: "FF16382F", headInk: "FFFFFFFF", line: "FFD5DDDA", band: "FFF6F8F7", title: "FF16382F", muted: "FF5A6A66" };
+  const XC = { head: "FF16382F", headInk: "FFFFFFFF", line: "FFD5DDDA", band: "FFF6F8F7", title: "FF16382F", muted: "FF5A6A66", miss: "FFF8D3D3", missInk: "FFA11B1B" };
   const fill = argb => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
   const thin = { style: "thin", color: { argb: XC.line } }, box = { top: thin, left: thin, bottom: thin, right: thin };
   const gN = n => Number(n).toLocaleString("en", { maximumFractionDigits: 2 });
@@ -47,8 +47,9 @@
     const ws = wb.addWorksheet("كشف الرصد", { views: [{ rightToLeft: true, state: "frozen", ySplit: 5 }] });
     sheetTitle(ws, NC, "كشف رصد: " + o.title, o.sub);
     ws.mergeCells(3, 1, 3, NC);
-    ws.getCell(3, 1).value = "الدرجة العظمى " + gN(max) + (P ? " (مقسّمة: " + P.map(p => p.name + " " + gN(p.max)).join(" + ") + ") · اكتب درجة كل مشروع فرعي في خانته، والمجموع يُحسب وحده" : " · اكتب الدرجة في خانتها") + "، والبونص (إن وجد) في خانته. لا تغيّر عمود الكود. بعد الملء يُرفع الملف من «رفع كشف إكسل» في صفحة التكليف على حاضرو فتُرصد الدرجات.";
-    ws.getCell(3, 1).font = { name: "Arial", size: 9.5, color: { argb: XC.muted } }; ws.getCell(3, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(3).height = P ? 42 : 30;
+    ws.getCell(3, 1).value = "الدرجة العظمى " + gN(max) + (P ? " (مقسّمة: " + P.map(p => p.name + " " + gN(p.max)).join(" + ") + ") · اكتب درجة كل مشروع فرعي في خانته، والمجموع يُحسب وحده" : " · اكتب الدرجة في خانتها") + "، والبونص (إن وجد) في خانته. لا تغيّر عمود الكود. بعد الملء يُرفع الملف من «رفع كشف إكسل» في صفحة التكليف على حاضرو فتُرصد الدرجات.\n"
+      + (o.withWork ? "الصف الأحمر كله: لم يسلّم. " : "") + "الاسم والخانة بالأحمر: درجة لم تُرصد.";
+    ws.getCell(3, 1).font = { name: "Arial", size: 9.5, color: { argb: XC.muted } }; ws.getCell(3, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(3).height = P ? 56 : 44;
     headRow(ws, 5, ["م", "الكود", "الاسم", "المجموعة", ...(P ? P.map((p, i) => "جزء " + (i + 1) + ": " + p.name + " (من " + gN(p.max) + ")") : []), (P ? "المجموع" : "الدرجة") + " (من " + gN(max) + ")", "بونص", "ملاحظة", ...(o.withWork ? ["العمل المسلَّم"] : []), ...(withFile ? ["رقم الملف في المجلد"] : [])]);
     if (P) {   // صف فوق المشاريع الفرعية: اسم التكليف (المشروع) يعلوها كلها
       for (let j = 1; j <= NC; j++) { const cl = ws.getCell(4, j); cl.fill = fill(j >= 5 && j < cG ? XC.head : "FFFFFFFF"); cl.border = j >= 5 && j < cG ? box : {}; }
@@ -81,6 +82,27 @@
       r.getCell(cF).protection = { locked: false };
     });
     const end = 6 + o.rows.length;
+    /* الناقص بالأحمر: من لم يسلّم صفه كله، ومن سلّم بلا درجة (أو ينقصه جزء) اسمه وخانته.
+       ما دام الكشف بلا أي درجة لا تُلوَّن خاناته، وإلا صار كله أحمر.
+       في الإكسل تنسيق شرطي، فيزول الأحمر وحده حين تُكتب الدرجة. والـPDF لا يقرأ التنسيق الشرطي، فيلوّنه wbToPdf بـ hadroMark */
+    if (o.rows.length) {
+      const last = end - 1, G = "$" + L(cG), any = `COUNT(${G}$6:${G}$${last})>0`;
+      const style = { fill: { type: "pattern", pattern: "solid", bgColor: { argb: XC.miss } }, font: { color: { argb: XC.missInk } } };
+      const rule = (ref, f, priority) => ws.addConditionalFormatting({ ref, rules: [{ type: "expression", priority, formulae: [f], style }] });
+      if (cW) { const w = "$" + L(cW) + "6"; rule(`A6:${L(NC)}${last}`, `AND(${G}6="",OR(${w}="لم يسلّم",LEFT(${w},6)="مرفوض:"))`, 1); }
+      const gap = P ? `COUNT($${L(5)}6:$${L(4 + np)}6)<${np}` : `${G}6=""`;
+      rule(`C6:C${last}`, `AND(${gap},${any})`, 2); rule(`${L(cG)}6:${L(cG)}${last}`, `AND(${gap},${any})`, 3);
+      if (P) rule(`${L(5)}6:${L(4 + np)}${last}`, `AND(${L(5)}6="",${any})`, 4);
+    }
+    ws.hadroMark = () => {
+      const any = o.rows.some(x => x.s && x.s.grade != null);
+      o.rows.forEach((x, i) => {
+        const s = x.s, none = !s || s.grade == null, pv = s && Array.isArray(s.parts) ? s.parts : none ? [] : null;
+        const gaps = P && pv ? P.map((_, k) => k).filter(k => pv[k] == null) : [];
+        const red = cW && none && !(s && s.url) ? Array.from({ length: NC }, (_, j) => j + 1) : any && (none || gaps.length) ? [3, cG, ...gaps.map(k => 5 + k)] : [];
+        red.forEach(j => { const cl = ws.getRow(6 + i).getCell(j); cl.fill = fill(XC.miss); cl.font = { ...cl.font, color: { argb: XC.missInk } }; });
+      });
+    };
     const sg = ws.getRow(end + 1); ws.mergeCells(end + 1, 1, end + 1, NC); sg.height = 34;
     sg.getCell(1).value = "اسم المصحح وتوقيعه: ……………………………………     التاريخ: ……… / ……… / ………"; sg.getCell(1).font = { name: "Arial", size: 11, bold: true }; sg.getCell(1).alignment = { horizontal: "right", vertical: "bottom", readingOrder: "rtl" };
     [5, 12, 32, 10, ...(P ? P.map(() => 13) : []), 15, 10, 30, ...(o.withWork ? [34] : []), ...(withFile ? [12] : [])].forEach((w, j) => { ws.getColumn(j + 1).width = w; });
@@ -283,6 +305,7 @@
     pdf.setTitle(fileName.replace(/\.pdf$/i, "")); pdf.setCreator("Hadro"); pdf.setAuthor(((window.CM && CM.APP) || {}).author || "Hadro");
     for (const nm of names) {
       const ws = typeof nm === "string" ? wb.getWorksheet(nm) : nm; if (!ws) continue;
+      if (ws.hadroMark) ws.hadroMark();
       for (const { cv, land } of await HP.sheetPages(ws)) {
         const bytes = await new Promise(ok => cv.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), "image/jpeg", 0.9));
         const img = await pdf.embedJpg(bytes), W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89;
