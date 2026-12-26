@@ -41,3 +41,16 @@ for (const full of [false, true]) for (const [w, h] of [[411, 890], [834, 1100],
     assert.equal(new Set(R).size, 1, [...new Set(R)].join("\n"));
   } finally { await s.close(); }
 });
+for (const [w, h] of [[360, 740], [411, 890], [1169, 800]]) for (const n of [2, 3, 5]) test(`${w}: ${n} parts, the marks and the name choices share one grid`, async () => {
+  const s = await open(env, "staff.html?ui=new", { viewport: { width: w, height: h }, isMobile: w < 600, tweak: db => { const t = db.tasks.find(x => x.id === mock.T2); t.max_grade = 100 * n; t.parts = ["مسقط أفقي", "القطاع", "الواجهة", "المنظور الداخلي", "الخامات"].slice(0, n).map(name => ({ name, max: 100 })); } }), p = s.page;
+  try {
+    await staffReady(p); if (w < 600) await p.addStyleTag({ content: "html{-webkit-text-size-adjust:130%;text-size-adjust:130%}" });
+    await goTask(p, mock.T2); await p.evaluate(() => document.querySelector("#tkVoice").click()); await p.waitForFunction(() => window.__sr.active);
+    await p.evaluate(n => window.__sr.say("محمد زغلول " + [60, 62, 70, 80, 90].slice(0, n).join(" ")), n); await p.waitForSelector("#vcOv .vc-yes");
+    const g = await p.evaluate(() => { const c = document.querySelector("#vcOv .vc-row"), box = e => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), w: Math.round(r.width), m: Math.round(r.top + r.height / 2) }; }, all = q => [...c.querySelectorAll(q)].map(box); return { gin: all(".vc-part .gin"), yes: all(".vc-yes")[0], picks: all(".vc-pick"), sel: all("select")[0], del: all("[data-vdel]")[0], over: c.scrollWidth > c.clientWidth + 1, radius: getComputedStyle(c.querySelector(".vc-part .gin")).borderTopLeftRadius }; });
+    assert.equal(g.over, false); assert.equal(g.radius, "12px", "no old round field"); assert.ok(Math.abs(g.sel.m - g.del.m) <= 1, "the arrow and the X are on one line");
+    assert.equal(g.gin.length, n + 1); for (let i = 0; i < g.gin.length; i += 2) { const a = g.gin[i], b = g.gin[i + 1]; assert.ok(Math.abs(a.r - g.yes.r) <= 1); assert.ok(Math.abs((b || a).l - g.yes.l) <= 1, "every row reaches both edges"); if (b) { assert.equal(a.t, b.t); assert.ok(Math.abs(a.w - b.w) <= 1); } }
+    assert.ok(g.picks.length); for (const k of g.picks) assert.deepEqual([k.l, k.r], [g.yes.l, g.yes.r], "names are as wide as the confirm button");
+    await p.locator("#vcOv .vc-yes").click(); await p.waitForFunction(() => !document.querySelector("#vcOv .vc-fix")); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
