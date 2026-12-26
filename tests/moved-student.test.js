@@ -48,6 +48,45 @@ test("staff average: a course that did not opt in is counted as before", async (
   try { assert.equal(await average(s, MOVED), "42%"); } finally { await s.close(); }   // 210 / 5
 });
 
+// Recorded moves (enrollments.grp_moves) and single assignments the lecturer spared (enrollments.spared), in any course.
+const day = n => new Date(Date.now() - n * 864e5).toISOString();
+async function moved(o = {}) {
+  const s = await open(env, "staff.html", { ui: o.ui, init: () => { localStorage.setItem("cm_tklay", "sheet"); } });
+  const base = s.db.tasks[0], sub = (n, code, grade) => ({ ...s.db.submissions[0], task_id: id(n), student_code: code, kind: null, url: null, submitted_at: null, grade });
+  const M = s.db.enrollments.find(e => e.student_code === MOVED); M.grp_moves = [{ from: o.from ?? "أ", to: "ب", at: day(10) }]; if (o.spared) M.spared = [id(3)];
+  s.db.tasks = [[1, "قبل النقل", 20], [2, "بعد النقل", 5], [3, "بعد النقل أيضًا", 4]].map(([n, title, d]) => ({ ...base, id: id(n), title, grp: "ب", mode: "manual", max_grade: 100, due_at: day(d), released: true }));
+  s.db.submissions = [sub(2, MOVED, 60), sub(2, STAYED, 60), sub(1, STAYED, 60), sub(3, STAYED, 60)];
+  if (o.old) await s.page.route(/\/rest\/v1\/enrollments\?.*grp_moves/, r => r.fulfill({ status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ code: "42703", message: "column enrollments.grp_moves does not exist" }) }));
+  await s.page.reload({ waitUntil: "load" }); await staffReady(s.page); return s;
+}
+const names = (s, n) => s.page.evaluate(async tk => { const st = { v: "course", t: "tasks", tk }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); await new Promise(r => setTimeout(r, 900)); return document.querySelector(".app .main").textContent; }, id(n));
+
+test("a move on record: work due before it is not asked, work due after it still is", async () => {
+  const s = await moved();
+  try {
+    assert.equal(await average(s, MOVED), "30%");   // (60 + 0) / 2
+    assert.equal(await average(s, STAYED), "60%");
+    const who = s.db.enrollments.find(e => e.student_code === MOVED).name;
+    assert.ok(!(await names(s, 1)).includes(who), "not in the list of the earlier assignment");
+    assert.ok((await names(s, 3)).includes(who), "in the list of the later one");
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
+test("a spared assignment is left out; a first group is not a move; a database without the columns works as before", async () => {
+  for (const [o, want] of [[{ spared: true }, "60%"], [{ from: "" }, "20%"], [{ old: true }, null]]) {
+    const s = await moved(o); try { const got = await average(s, MOVED); if (want) assert.equal(got, want, JSON.stringify(o)); else assert.ok(got, "the course still opens"); } finally { await s.close(); }
+  }
+});
+
+test("the group at a date follows every move", async () => {
+  const s = await open(env, "staff.html");
+  try {
+    const got = await s.page.evaluate(() => { const e = { grp: "أ", grp_moves: [{ from: "ب", to: "أ", at: "2026-11-20" }, { from: "أ", to: "ب", at: "2026-11-10" }] }; return ["2026-11-01", "2026-11-15", "2026-11-25"].map(d => CM.grpAt(e, Date.parse(d))).concat(CM.grpAt({ grp: "ب" }, 0)); });
+    assert.deepEqual(got, ["أ", "ب", "أ", "ب"]);
+  } finally { await s.close(); }
+});
+
 test("student: the covered project is not listed as «not graded», a really missing one still is", async () => {
   const ctx = await env.browser.newContext({ viewport: VIEWPORTS.mobile, locale: "ar-EG" });
   try {

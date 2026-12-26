@@ -78,3 +78,13 @@ test("help centre: a question about one's own data is answered above the guide",
     await s.page.locator('[data-hct="ask"]').click(); await s.page.locator("#hcQ").fill("غيابي كام"); await s.page.waitForSelector(".hc-data"); assert.match(await s.page.locator(".hc-data").innerText(), /غبت 4 مرات/); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
+test("Hader: a moved student is not asked for what was due before the move, nor for the other group's work", async () => {
+  const day = n => new Date(Date.now() + n * 864e5).toISOString(), t = (id, title, grp, due) => ({ id, course_id: "c1", title, grp, max_grade: 10, mode: "submit", due_at: day(due) });
+  const tasks = [t("a1", "لوحة أولى", "أ", -30), t("b1", "لوحة ثانية", "ب", -30), t("b2", "لوحة ثالثة", "ب", -2)];
+  const say = async (x, subs = {}) => { const m = S.staff(), e = (await m.students(["20230103"], true))[0]; Object.assign(e, x); m.students = async () => [e]; m.student = async () => ({ sessions: [], att: {}, tasks, subs }); const r = await w.HXA.ask("تكليفات 20230103", m, {}); return [r.say, (r.rows || []).map(y => y.t)]; };
+  const mv = { grp_moves: [{ from: "أ", to: "ب", at: day(-10) }] };
+  let r = await say({}); assert.match(r[0], /0 من 2/); assert.deepEqual(Array.from(r[1]).sort(), ["لوحة ثالثة", "لوحة ثانية"]);
+  r = await say(mv); assert.match(r[0], /0 من 1/); assert.deepEqual(Array.from(r[1]), ["لوحة ثالثة"]);
+  r = await say({ ...mv, spared: ["b2"] }); assert.match(r[0], /0 من 0/);
+  r = await say(mv, { a1: { grade: 7 } }); assert.match(r[0], /1 من 2/);
+});

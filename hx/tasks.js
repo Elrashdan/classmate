@@ -9,13 +9,15 @@
     return new Set(l.map(x => Date.parse(x.due) || 0)).size > 1 ? l : null; };
   HXT.build = (tasks, subs, appeals, petitions, now, enroll) => {
     const by = {}; subs.forEach(s => (by[s.task_id] = by[s.task_id] || []).push(s));
+    // نُقل إلى مجموعة التكليف بعد موعده: ليس من كشفه (CM.notAsked)
+    const got = new Set(subs.filter(s => s.grade != null).map(s => s.task_id + "|" + s.student_code)), off = (t, e) => typeof CM !== "undefined" && CM.notAsked(t, e, tasks, u => got.has(u.id + "|" + e.student_code));
     return tasks.map(t => {
       // كشف التكليف كما في صفحته: طلبة مجموعته، ومن له عمل فيه ثم نُقل إلى مجموعة أخرى. دون هذا يظهر «7 من 6»
-      const man = t.mode !== "submit", all0 = by[t.id] || [], done = new Set(all0.filter(s => s.submitted_at || s.grade != null).map(s => s.student_code)), people = (enroll || []).filter(e => e.course_id === t.course_id && (!t.grp || e.grp === t.grp || done.has(e.student_code))), inn = new Set(people.map(e => e.student_code));
+      const man = t.mode !== "submit", all0 = by[t.id] || [], done = new Set(all0.filter(s => s.submitted_at || s.grade != null).map(s => s.student_code)), people = (enroll || []).filter(e => e.course_id === t.course_id && (done.has(e.student_code) || (!t.grp || e.grp === t.grp) && !off(t, e))), inn = new Set(people.map(e => e.student_code));
       const all = all0.filter(s => !s.rejected_at && (!man || !inn.size || inn.has(s.student_code))), work = man ? all.filter(s => s.grade != null) : all.filter(s => s.submitted_at || s.grade != null);
       const graded = all.filter(s => full(t, s)).length, need = man ? Math.max(people.length, work.length) : work.length, left = Math.max(0, need - graded), G = dates(t), ds = G && G.map(x => Date.parse(x.due)).filter(x => x).sort((a, b) => a - b), last = G && ds.length ? ds[ds.length - 1] : Date.parse(t.due_at), near = G && ds.length ? ds.find(x => x > now) || last : 0, past = !t.due_at || last <= now;
       const state = t.released ? "published" : graded && !left ? "ready" : man ? (past || work.length ? "grade" : "collecting") : left ? "grade" : "collecting";
-      return { id: t.id, cid: t.course_id, title: t.title, max: Number(t.max_grade), due: near ? new Date(near).toISOString() : t.due_at, ...(G ? { dates: G, dueGrp: G.filter(x => Date.parse(x.due) === near).map(x => x.g) } : {}), mode: t.mode, parts: t.parts, grp: t.grp, state, n: people.length, submitted: man ? null : all.filter(s => s.submitted_at).length, graded, left,
+      return { id: t.id, cid: t.course_id, title: t.title, max: Number(t.max_grade), due: near ? new Date(near).toISOString() : t.due_at, ...(G ? { dates: G, dueGrp: G.filter(x => Date.parse(x.due) === near).map(x => x.g) } : {}), mode: t.mode, parts: t.parts, grp: t.grp, state, n: people.length, off: (enroll || []).filter(e => e.course_id === t.course_id && t.grp && e.grp === t.grp && !inn.has(e.student_code)).map(e => e.student_code), submitted: man ? null : all.filter(s => s.submitted_at).length, graded, left,
         appeals: num(appeals.filter(a => a.task_id === t.id)), petitions: num(petitions.filter(a => a.task_id === t.id)), created: t.created_at };
     });
   };
@@ -72,7 +74,7 @@
     if (S.busy) return; S.busy = true; S.err = ""; S.key = key(); const ids = C.courses().map(c => c.id), me = ++seq;
     try {
       const tk = ids.length ? await C.sb.from("tasks").select("*").in("course_id", ids).order("due_at") : { data: [] }; if (tk.error) throw tk.error;
-      const tid = tk.data.map(t => t.id), [en, subs] = ids.length ? await Promise.all([CM.fetchAll(() => C.sb.from("enrollments").select("course_id,student_code,name,grp").in("course_id", ids).order("course_id").order("student_code")), tid.length ? CM.fetchAll(() => C.sb.from("submissions").select(SUB).in("task_id", tid).order("task_id").order("student_code")) : []]) : [[], []];
+      const tid = tk.data.map(t => t.id), [en, subs] = ids.length ? await Promise.all([CM.withMoves("course_id,student_code,name,grp", k => CM.fetchAll(() => C.sb.from("enrollments").select(k).in("course_id", ids).order("course_id").order("student_code"))), tid.length ? CM.fetchAll(() => C.sb.from("submissions").select(SUB).in("task_id", tid).order("task_id").order("student_code")) : []]) : [[], []];
       if (me === seq) { S.data = { tasks: tk.data, en, subs }; S.at = Date.now(); }
     } catch (e) { if (me === seq && !S.data) S.err = HX.errText(e); }
     if (me !== seq) return; S.busy = false; HXT.draw();
@@ -99,7 +101,7 @@
   function pane(r) {
     if (!r) return `<section class="hxt-pane"></section>`;
     const can = C.canGrade(r.cid), own = C.canEdit(r.cid, S.data.tasks.find(t => t.id === r.id)), dl = deeds(r, { can, own }), d = S.det && S.det.id === r.id ? S.det : null, split = r.parts && r.parts.length, step = r.state === "published" ? 3 : r.state === "ready" ? 2 : r.submitted || r.graded ? 1 : 0;
-    const people = S.data.en.filter(e => e.course_id === r.cid && (!r.grp || e.grp === r.grp)), sub = e => (d && d.subs || {})[e.student_code], of = { all: people, none: people.filter(e => !(sub(e) && sub(e).submitted_at)), zero: people.filter(e => !(sub(e) && sub(e).grade != null)) };
+    const people = S.data.en.filter(e => e.course_id === r.cid && (!r.grp || e.grp === r.grp) && !r.off.includes(e.student_code)), sub = e => (d && d.subs || {})[e.student_code], of = { all: people, none: people.filter(e => !(sub(e) && sub(e).submitted_at)), zero: people.filter(e => !(sub(e) && sub(e).grade != null)) };
     const f = r.mode === "submit" ? FL : FL.filter(x => x[0] !== "none"); if (!f.some(x => x[0] === S.f)) S.f = "all";
     const body = d && d.err ? HX.failed({ title: "تعذّر تحميل الطلبة", sub: d.err, a: "data-again" }) : !d || !d.subs ? HX.loading("جارٍ تحميل الطلبة") : !people.length ? HX.empty({ title: "لا طلبة في هذا الكشف", sub: "ارفع كشف الطلبة من صفحة المادة." }) : !of[S.f].length ? HX.empty({ title: "لا أحد هنا" }) : `<div class="hxt-tb"><table><thead><tr><th>الطالب</th><th class="w">الكود</th>${r.mode === "submit" ? "<th>التسليم</th>" : ""}<th>الدرجة من ${r.max}</th>${r.mode === "submit" ? "<th></th>" : ""}</tr></thead><tbody>${of[S.f].map(e => { const s = sub(e) || {}, ed = S.edits[e.student_code], v = ed != null ? ed : s.grade == null ? "" : s.grade, bad = ed != null && !valid(ed, r);
         return `<tr><td><b data-keep dir="auto">${esc(e.name)}</b><small>${e.grp ? "مجموعة " + esc(e.grp) : ""}</small></td><td class="w num">${esc(e.student_code)}</td>${r.mode === "submit" ? `<td>${s.rejected_at ? bdg("مرفوض", "bad") : s.submitted_at ? bdg(s.late ? "سلّم متأخرًا" : "تم التسليم", s.late ? "warn" : "ok") : bdg("لم يسلّم", "bad")}</td>` : ""}<td>${split || !can ? `<b class="num">${v === "" ? "—" : esc(v)}</b>` : `<input class="hxt-g num${bad ? " bad" : ""}" type="text" inputmode="decimal" data-code="${esc(e.student_code)}" value="${esc(v)}" aria-label="الدرجة: ${esc(e.name)}" ${bad ? 'aria-invalid="true"' : ""} autocomplete="off">`}</td>${r.mode === "submit" ? `<td>${s.submitted_at ? `<button type="button" class="nu-b" data-view="${esc(e.student_code)}">افتح العمل</button>` : ""}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>`;

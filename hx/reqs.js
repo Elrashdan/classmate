@@ -155,8 +155,9 @@
     const fail = m => { V.err = m; const e = body.querySelector(".nu-err"); e.textContent = m; e.hidden = false; const f = body.querySelector(V.ask === "ok" || !V.ask ? g.parts ? `[data-part="${g.at || 0}"]` : "[data-grade]" : "[data-reply]"); if (f) f.focus(); e.scrollIntoView({ block: "nearest" }); };
     async function works() {
       V.werr = ""; V.works = null; paint();
-      try { const tq = await C.sb.from("tasks").select("*").eq("course_id", r.cid).order("due_at"); if (tq.error) throw tq.error; const T = tq.data.filter(t => t.id !== r.task_id && (!t.grp || t.grp === r.grp)), ids = T.map(t => t.id), q = tb => ids.length ? C.sb.from(tb).select("*").in("task_id", ids).eq("student_code", r.student_code).then(x => { if (x.error) throw x.error; return x.data; }) : [], [ss, xs] = await Promise.all([q("submissions"), q("task_extensions")]);
-        V.works = T.map(t => ({ t: C.forStu(t, r.student_code, r.grp), s: ss.find(s => s.task_id === t.id), x: xs.find(s => s.task_id === t.id && s.active !== false) || null })); } catch (e) { V.werr = HX.errText(e); }
+      try { const tq = await C.sb.from("tasks").select("*").eq("course_id", r.cid).order("due_at"); if (tq.error) throw tq.error; const T = tq.data.filter(t => t.id !== r.task_id && (!t.grp || t.grp === r.grp)), ids = tq.data.map(t => t.id), q = tb => ids.length ? C.sb.from(tb).select("*").in("task_id", ids).eq("student_code", r.student_code).then(x => { if (x.error) throw x.error; return x.data; }) : [], [ss, xs, en] = await Promise.all([q("submissions"), q("task_extensions"), CM.withMoves("student_code,grp", k => C.sb.from("enrollments").select(k).eq("course_id", r.cid).eq("student_code", r.student_code).then(x => { if (x.error) throw x.error; return x.data[0]; }))]);
+        const asked = t => !en || ss.some(s => s.task_id === t.id) || xs.some(x => x.task_id === t.id && x.active !== false) || !CM.notAsked(t, en, tq.data, u => ss.some(s => s.task_id === u.id && s.grade != null));
+        V.works = T.filter(asked).map(t => ({ t: C.forStu(t, r.student_code, r.grp), s: ss.find(s => s.task_id === t.id), x: xs.find(s => s.task_id === t.id && s.active !== false) || null })); } catch (e) { V.werr = HX.errText(e); }
       if (V.prev) paint();
     }
     wire(body, r, g, upd);
