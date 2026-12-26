@@ -31,7 +31,7 @@
     st.set("cm_role", null); HX.at(""); location.replace("./" + location.search); return true;
   };
   HX.toAsk = () => { st.set("cm_role", null); HX.at(""); HX.direct(false); location.replace("./" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); };   // بعد تسجيل الخروج
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b470"><link rel="stylesheet" href="hx/motion.css?v=b470"><script src="hx/motion.js?v=b470"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b471"><link rel="stylesheet" href="hx/motion.css?v=b471"><script src="hx/motion.js?v=b471"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
