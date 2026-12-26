@@ -1498,3 +1498,15 @@ CM.altGraded = (t, all, graded) => {
   const n = CM.projNo(t.title); if (!n) return null;
   return all.find(u => u.course_id === t.course_id && u.grp && u.grp !== t.grp && CM.projNo(u.title) === n && graded(u)) || null;
 };
+
+/* ===== تكليف لم يكن مطلوبًا من الطالب لأنه نُقل إلى المجموعة بعد موعده =====
+   grp_moves = [{from, to, at}] يسجّلها الخادم عند كل نقل · spared = تكليفات أعفاه منها المحاضر. نظيرتها في القاعدة task_spared. */
+CM.grpAt = (e, at) => { const m = (e.grp_moves || []).filter(x => Date.parse(x.at) > at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]; return m ? m.from : e.grp; };
+// e: تسجيل الطالب في المادة · يُسأل فقط عن تكليف لمجموعته الحالية لا عمل له فيه ولا مهلة مفتوحة
+CM.notAsked = (t, e, all, graded) => {
+  const due = Date.parse(t.due_at); if (!t.grp || t.grp !== e.grp || !(due < Date.now())) return false;
+  if ((e.spared || []).includes(t.id)) return true;
+  const g = CM.grpAt(e, due); return !!g && g !== t.grp || !!CM.altGraded(t, all, graded);
+};
+// يقرأ أعمدة النقل إن وُجدت في القاعدة، وإلا قرأ الباقي بدونها
+CM.withMoves = (cols, run) => run(cols + ",grp_moves,spared").catch(e => { if (/grp_moves|spared|permission denied/.test(String(e && e.message)) || /^(42703|42501)$/.test(String(e && e.code))) return run(cols); throw e; });
