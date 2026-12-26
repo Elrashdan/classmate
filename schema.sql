@@ -7288,6 +7288,7 @@ begin
     for a in 1..greatest(1, coalesce(array_length(string_to_array(coalesce(substring(s.title from '\((.*)\)'), s.title), '/'), 1), 1)) loop
       cand := array(select c.id from courses c
                      where not c.archived and c.academic_year = s.academic_year and c.term = s.term and c.level = s.level
+                       and coalesce(c.program, 'عام') = 'عام'
                        and tt_track_ok(s.track, c.track) and tt_course_alt(s.title, c.name) = a);
       if cardinality(cand) = 1 then m := m || cand; end if;
     end loop;
