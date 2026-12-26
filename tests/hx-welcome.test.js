@@ -9,7 +9,7 @@ const phone = { width: 411, height: 760 }, first = (o = {}, f = "index.html") =>
 const ready = p => p.waitForSelector("body.ready", { timeout: 60000 }), asked = p => p.waitForSelector("#hxin.hello.on");
 const inside = async p => { const h = await p.waitForSelector(".lp-f", { state: "attached" }), f = await h.contentFrame(); await p.waitForSelector(".lp", { state: "detached", timeout: 40000 }); return f; };   // the next screen opens under the corridor
 const leave = async p => { const f = await inside(p); await f.evaluate(() => document.querySelector("header [data-in]").click()); await p.waitForSelector("#code"); await p.waitForSelector(".lp-f", { state: "detached" }); };
-const staffStory = async f => { const h = await f.waitForSelector(".lp-k", { state: "attached" }), k = await h.contentFrame(); await ready(k); return k; };   // the staff story plays over its sign in
+const staffStory = async f => { const h = await f.waitForSelector(".lp-k", { state: "attached" }), k = await h.contentFrame(); await ready(k); return k; };   // the staff and postgraduate stories play over their sign in
 
 test("whichever page is opened first, Hader's question comes before any sign in", async () => {
   for (const f of ["index.html", "staff.html", "pg.html"]) { const s = await first({ init: () => { window.__f = 0; new MutationObserver(() => { if (document.querySelector("#lgEmail,#aEmail,#code")) sessionStorage.setItem("saw", "1"); }).observe(document, { childList: true, subtree: true }); } }, f), p = s.page; try {
@@ -20,8 +20,7 @@ test("staff and postgraduates: their own welcome, their own sign in, and Back as
   const s = await first(), p = s.page; try {
     for (const [r, field] of [["staff", "#lgEmail"], ["pg", "#aEmail"]]) {
       await asked(p); await p.click(`[data-role=${r}]`); const f = await inside(p); assert.ok(p.url().includes(r + ".html"));
-      if (r === "staff") { const k = await staffStory(f); assert.match(await k.innerText("#hero"), /حاضرو/); await k.evaluate(() => document.querySelector("header [data-in]").click()); await f.waitForSelector(".lp-k", { state: "detached" }); }
-      else { for (let i = 0; i < 3; i++) await f.click(".hd-intro [data-n]"); await f.waitForSelector(".hd-intro", { state: "detached" }); }
+const k = await staffStory(f); assert.match(await k.innerText("#hero"), r === "pg" ? /بوابة الدراسات العليا/ : /حاضرو/); await k.evaluate(() => document.querySelector("header [data-in]").click()); await f.waitForSelector(".lp-k", { state: "detached" });
       assert.ok(await f.locator(field).isVisible()); await p.reload(); await p.waitForSelector(field); assert.equal(await p.locator(".hd-intro,.lp-k").count(), 0);
       await p.click("#chBack");
     }
@@ -96,7 +95,7 @@ test("inside the corridor's page: Back asks again, and a sign in opens the page 
 });
 test("every welcome and sign in is in the student story's world and colours, light even on a dark phone", async () => {
   const L = [["index.html", "", ".hello.on"], ["pg.html", "pg", ".hd-intro", 2], ["index.html", "stu", "#code", 1], ["staff.html", "staff", "#lgEmail", 1], ["pg.html", "pg", "#aEmail", 1]];
-  await Promise.all(L.map(async ([f, r, q, seen]) => { const s = await first({ first: seen !== 1, init: new Function(`${seen === 2 ? `sessionStorage.setItem("cm_at","${r}+");` : ""}localStorage.setItem("cm_theme","dark");localStorage.setItem("cm_role","${r}");if(!"${r}")localStorage.removeItem("cm_role");${seen ? `localStorage.setItem("cm_seen_${r}","1");` : ""}`) }, f), p = s.page; try {
+  await Promise.all(L.map(async ([f, r, q, seen]) => { const s = await first({ first: seen !== 1, init: new Function(`${seen === 2 ? `sessionStorage.setItem("cm_at","${r}+");HTMLCanvasElement.prototype.getContext=(g=>function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)})(HTMLCanvasElement.prototype.getContext);` : ""}localStorage.setItem("cm_theme","dark");localStorage.setItem("cm_role","${r}");if(!"${r}")localStorage.removeItem("cm_role");${seen ? `localStorage.setItem("cm_seen_${r}","1");` : ""}`) }, f), p = s.page; try {
     await p.waitForSelector(q); await p.waitForFunction(() => document.querySelector(".wld .scn img").naturalWidth > 0);
     const c = await p.evaluate(() => { const w = document.querySelector(".hd-intro.wld") || document.querySelector(".hxin.wld"), g = getComputedStyle(w), b = getComputedStyle(w.querySelector(".hxin-f,.hxi-f")), i = w.querySelector("input"); return [g.getPropertyValue("--nu-accent").trim(), b.backgroundColor, b.borderTopColor, i ? getComputedStyle(i).backgroundColor : "rgb(255, 255, 255)", document.documentElement.scrollWidth <= innerWidth]; });
     assert.deepEqual(c, ["#c8f23a", "rgb(255, 255, 255)", "rgb(20, 21, 25)", "rgb(255, 255, 255)", true], f + r); assert.deepEqual(s.errors, []);
