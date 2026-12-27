@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b476"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b477"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b472">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b473"></script>
+<script src="hx/ui.js?v=b477"></script>
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b475"></script>
 <script>/* من لم يسجّل دخوله يبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */window.HX&&HX.on&&HX.door("staff",/^sb-.*-auth-token$/)</script>
@@ -42,7 +42,7 @@
 <script src="hx/staff.js?v=b472"></script>
 <script src="hx/course.js?v=b472"></script>
 <script src="hx/form.js?v=b472"></script>
-<script src="hx/reqs.js?v=b475"></script>
+<script src="hx/reqs.js?v=b477"></script>
 <script src="hx/grade.js?v=b472"></script>
 </head>
 <body>
@@ -1823,7 +1823,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
   }
   function nReqs(start) {
     const l = courses.filter(c => !c.archived), m = l.filter(mineC);
-    HXR.open({ sb, rpc, me: me.name || me.email, courses: () => m.length ? m : l, can: cid => canRun(courses.find(x => x.id === cid)), penalty: latePenaltyOf, print: apPrint, forStu: tkWith, upTimes: fillUpTimes, fails: (l2, t) => l2.length ? ufHtml(l2[0].student_code, t.id, false, l2, t) : "", ago, hader: nHader, go: sGo, start,
+    HXR.open({ sb, rpc, me: me.name || me.email, courses: () => m.length ? m : l, can: cid => canRun(courses.find(x => x.id === cid)), penalty: latePenaltyOf, print: apPrint, forStu: tkWith, dayOf: t => dayKnown(t) ? { at: cmpDate(t), label: DL(t) } : null, upTimes: fillUpTimes, fails: (l2, t) => l2.length ? ufHtml(l2[0].student_code, t.id, false, l2, t) : "", ago, hader: nHader, go: sGo, start,
       changed: () => { boardAt = 0; tkCacheDrop(); loadFeed(); HXT.stale(); }, closed: did => { if (!did) return; if (view === "course") loadCourse().catch(showErr); else { D = null; render(); } } });
   }
   // حاضر: ثلاثة أعمال تناسب الشاشة المفتوحة، وسؤال مكتوب ينقل إلى الشاشة المطلوبة
@@ -3680,7 +3680,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
   const cmpDate = t => t.present_day ? new Date(pdStr(t) + "T12:00:00") : new Date(t.due_at);
   const cmpKey = t => dayKey(cmpDate(t));
   // الرصد اليدوي القديم مخزَّن بتاريخ إنشائه؛ يوم الاستلام المختار من التقويم يُحفظ الساعة 23:59 تمامًا
-  const hasDueDay = t => { if (t.at_home) return false; if (t.present_day) return true; if (!t.due_at) return false; if (!isManual(t)) return true; const x = new Date(t.due_at); return x.getHours() === 23 && x.getMinutes() === 59 && x.getSeconds() === 0; };
+  const hasDueDay = t => !t.at_home && dayKnown(t);
+  const dayKnown = t => { if (t.present_day) return true; if (!t.due_at) return false; if (!isManual(t)) return true; const x = new Date(t.due_at); return x.getHours() === 23 && x.getMinutes() === 59 && x.getSeconds() === 0; };
   const dueDayCache = new WeakMap();
   const absentOnDue = (t, e) => {
     t = tkFor(t, e.student_code);
