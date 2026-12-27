@@ -119,7 +119,7 @@ test("a grade earned in the old group stays in sight: in the new group's grade s
   const s = await sheet(COURSE);
   try {
     await s.page.evaluate(() => localStorage.setItem("cm_gbmode", "all")); await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
-    const avg = await average(s, MOVED), cols = g => s.page.evaluate(async g => { document.querySelector(`.pg:not([data-kept]) [data-gbg="${g}"]`).click(); await new Promise(r => setTimeout(r, 200)); return [...document.querySelectorAll(".pg:not([data-kept]) .gb-in")].filter(i => i.value).map(i => i.dataset.gb.slice(35).replace("|", ":") + "=" + i.value).sort(); }, g);
+    const avg = await average(s, MOVED), cols = g => s.page.evaluate(async g => { document.querySelector(`.pg:not([data-kept]) [data-gbg="${g}"]`).click(); await new Promise(r => setTimeout(r, 200)); return [...document.querySelectorAll(".pg:not([data-kept]) .gb-in")].filter(i => i.value).map(i => i.dataset.gb.slice(35).replaceAll("|", ":") + "=" + i.value).sort(); }, g);
     const b = await cols("ب"); assert.deepEqual(b, [`1:${MOVED}=80`, `2:${MOVED}=60`, `4:${MOVED}=70`, `4:${STAYED}=70`]);   // 1 and 2 belong to group أ
     assert.equal(await average(s, MOVED), avg);
     // one assignment at a time: the group's own work opens first, and an old-group one lists only the student who has a grade in it
