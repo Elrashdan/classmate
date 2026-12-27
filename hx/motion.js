@@ -92,7 +92,7 @@
     now.forEach((x, i) => { const o = old.get(ks[i]), r = x.getBoundingClientRect(); if (!o) x.animate([{ opacity: 0, transform: "translateY(8px)" }, {}], { duration: 260, easing: EASE }); else if (Math.abs(o.top - r.top) > 1 || Math.abs(o.left - r.left) > 1) x.animate([{ transform: `translate(${o.left - r.left}px,${o.top - r.top}px)` }, { transform: "none" }], { duration: 260, easing: EASE }); });
   };
   // النافذة المغلقة تنزل ثم تختفي. لا تستقبل ضغطًا ولا يراها قارئ الشاشة.
-  HX.bye = el => { if (still()) return el.remove(); el.classList.add("nu-bye"); el.inert = true; el.setAttribute("aria-hidden", "true"); setTimeout(() => el.remove(), 150); };
+  HX.bye = el => { if (still()) return el.remove(); el.classList.add("nu-bye"); el.inert = true; el.setAttribute("aria-hidden", "true"); setTimeout(() => el.remove(), el.matches(".nu-hader") ? 240 : 150); };
 
   /* ---------- الأرقام ---------- */
   const roll = (a, b) => { a = String(a); b = String(b); const w = Math.max(a.length, b.length), up = parseFloat(b) >= parseFloat(a); a = a.padStart(w); b = b.padStart(w); return `<span class="hm-roll" aria-hidden="true">${[...b].map((c, i) => c === a[i] ? `<i>${c}</i>` : up ? `<span><i>${a[i]}</i><i>${c}</i></span>` : `<span class="dn"><i>${c}</i><i>${a[i]}</i></span>`).join("")}</span>`; };

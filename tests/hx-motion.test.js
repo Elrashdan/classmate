@@ -45,6 +45,28 @@ test("rejecting sits under the arrow, which closes by Escape and by a press outs
     await c.locator(".hm-mn summary").click(); await p.locator(".hxr-card h2").nth(1).click(); assert.equal(await p.locator(".hm-mn[open]").count(), 0); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
+// A closed window keeps its place and layout while it leaves: rules tied to [open] once let Hader jump to a small copy in the middle.
+const leaving = (p, sel, parts) => p.evaluate(([sel, parts]) => new Promise(done => {
+  const el = document.querySelector(sel), q = [el, ...parts.map(x => el.querySelector(x))], at = () => q.map(x => [x.offsetLeft, x.offsetTop, x.offsetWidth, x.offsetHeight].join()).join(" "), was = at(), seen = [], fade = [];
+  const step = () => { if (!el.isConnected) return done({ was, seen: [...new Set(seen)], fade }); if (!el.open) { seen.push(at()); fade.push(+getComputedStyle(q[1]).opacity); } requestAnimationFrame(step); };
+  step(); el.dispatchEvent(new Event("cancel", { cancelable: true }));
+}), [sel, parts]);
+for (const lang of ["ar", "en"]) for (const [size, viewport] of Object.entries({ phone: PHONE, side: { width: 844, height: 390 }, tablet: { width: 820, height: 1180 }, desktop: { width: 1440, height: 900 } })) test(`${size} ${lang}: Hader leaves from where he stands, smoothly`, async () => {
+  const s = await staff({ viewport, init: lang === "en" ? () => localStorage.setItem("cm_lang", "en") : undefined }), p = s.page; try {
+    const call = async () => { await p.evaluate(() => document.querySelector("#goHelp2").click()); await p.waitForSelector(".nu-hader[open]"); };
+    await call(); await p.waitForFunction(() => document.querySelector(".nu-hd-r").naturalWidth); await p.waitForTimeout(600);
+    const a = await leaving(p, ".nu-hader", [".nu-hd-r", ".nu-hd-in"]); assert.deepEqual(a.seen, [a.was]); assert.ok(a.fade.length > 2 && a.fade[0] > .8, "starts in full view " + a.fade); assert.ok(a.fade.every((x, i) => !i || x <= a.fade[i - 1] + .001), "never comes back " + a.fade);
+    await call(); await p.waitForTimeout(90); const b = await leaving(p, ".nu-hader", [".nu-hd-r", ".nu-hd-in"]); assert.deepEqual(b.seen, [b.was]); assert.ok(b.fade.slice(2).every((x, i) => x <= b.fade[i + 1] + .001), "closed while arriving " + b.fade);
+    await p.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await call(); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".nu-hd-r")).opacity), "1"); const c = await leaving(p, ".nu-hader", [".nu-hd-r"]); assert.ok(c.fade.length <= 1, "no motion when it is off");
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("a full page keeps its layout while it leaves", async () => {
+  const s = await staff({ viewport: { width: 1440, height: 900 } }), p = s.page; try {
+    await p.evaluate(() => { const g = HX.page({ cls: "hxr", label: "x" }); g.el.innerHTML = '<header style="height:60px"></header><div style="height:90px"></div><aside style="width:200px"></aside>'; }); await p.waitForTimeout(400);
+    const a = await leaving(p, ".nu-page", ["header", "div", "aside"]); assert.ok(a.seen.length); assert.deepEqual(a.seen, [a.was]);
+  } finally { await s.close(); }
+});
 test("the pill slides and leaves nothing behind; closing a window leaves nothing behind", async () => {
   const s = await staff(), p = s.page; try {
     await go(p, "tasks"); await p.waitForSelector(".hxt-row"); await p.locator('.hxt-tabs [data-tab]').nth(1).click(); await p.waitForSelector(".hm-thumb", { state: "attached" }); await p.waitForFunction(() => !document.querySelector(".hm-thumb")); assert.equal(await p.locator('.hxt-top .hxt-tabs [data-tab][aria-pressed=true]').count(), 1);

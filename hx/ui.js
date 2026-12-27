@@ -31,7 +31,7 @@
     st.set("cm_role", null); HX.at(""); location.replace("./" + location.search); return true;
   };
   HX.toAsk = () => { st.set("cm_role", null); HX.at(""); HX.direct(false); location.replace("./" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); };   // بعد تسجيل الخروج
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b477"><link rel="stylesheet" href="hx/motion.css?v=b472"><script src="hx/motion.js?v=b472"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b478"><link rel="stylesheet" href="hx/motion.css?v=b478"><script src="hx/motion.js?v=b478"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -246,9 +246,10 @@
   const mark = () => { try { const s = Object.assign({}, history.state, { nuDlg: stack.length }), sheet = s.hdSh; delete s.hdSh; history[sheet ? "replaceState" : "pushState"](s, ""); } catch (e) {} };
   HX.backing = () => own > 0;
   // طبقة فوق الشاشة: تُفتح، وتُغلق مرة واحدة، ويعود التركيز إلى ما فتحها
+  // nu-bye قبل close: لو غابت العلامتان لحظة لاختفت النافذة وبدأ خروجها من الصفر
   const layer = (el, onClose) => {
     const from = D.activeElement; let shut = null;
-    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.close(); HX.bye ? HX.bye(el) : el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); };
+    const drop = () => { const i = stack.indexOf(me); if (i < 0) return; stack.splice(i, 1); el.classList.add("nu-bye"); el.close(); HX.bye ? HX.bye(el) : el.remove(); if (from && from.isConnected) try { from.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); };
     const close = () => shut || (shut = new Promise(res => { const mine = history.state && history.state.nuDlg === stack.length; drop(); if (!mine) return res(); own++; wait = res; history.back(); }));
     const me = { el, close, drop, leave: close, open() { D.querySelectorAll("dialog.nu-bye").forEach(x => x.remove()); D.body.append(el); el.showModal(); stack.push(me); mark(); } };
     el.addEventListener("cancel", e => { e.preventDefault(); me.leave(); });
