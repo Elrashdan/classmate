@@ -16,8 +16,8 @@ const PAST = new Date(Date.now() - 20 * 864e5).toISOString();
 const T = [[1, "المشروع الأول جروب أ طبيعه صامته الوان", "أ"], [2, "المشروع الحادي عشر : واجهة - جروب أ", "أ"],
   [3, "المشروع الاول : طبيعه صامتة رصاص", "ب"], [4, "المشروع الثاني : مشروع منزلي ١", "ب"], [5, "المشروع الحادي عشر : رسم منزلي", "ب"]];
 
-async function sheet(course) {
-  const s = await open(env, "staff.html", { init: () => { localStorage.setItem("cm_tklay", "sheet"); } });
+async function sheet(course, ui) {
+  const s = await open(env, "staff.html", { ui, viewport: VIEWPORTS.desktop, init: () => { localStorage.setItem("cm_tklay", "sheet"); } });
   const swap = JSON.parse(JSON.stringify(s.db).split(mock.CID).join(course));
   const base = swap.tasks[0];
   swap.tasks = T.map(([n, title, grp]) => ({ ...base, id: id(n), title, grp, max_grade: 100, due_at: PAST, released: true }));
@@ -112,5 +112,36 @@ test("project numbers are read from real titles", async () => {
   try {
     const got = await s.page.evaluate(() => ["المشروع الأول جروب أ", "المشروع الاول : طبيعه", "المشروع السادس مشروع منزلي ٣", "المشروع الثالث: رسم", "المشروع الثاني عشر : لوحة", "المشروع الحادي عشر - واجهة", "رسم الجسم", "امتحان ميد تيرم"].map(CM.projNo));
     assert.deepEqual(got, ["الاول", "الاول", "السادس", "الثالث", "الثاني عشر", "الحادي عشر", null, null]);
+  } finally { await s.close(); }
+});
+
+test("a grade earned in the old group stays in sight: in the new group's grade sheet", async () => {
+  const s = await sheet(COURSE);
+  try {
+    await s.page.evaluate(() => localStorage.setItem("cm_gbmode", "all")); await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
+    const avg = await average(s, MOVED), cols = g => s.page.evaluate(async g => { document.querySelector(`.pg:not([data-kept]) [data-gbg="${g}"]`).click(); await new Promise(r => setTimeout(r, 200)); return [...document.querySelectorAll(".pg:not([data-kept]) .gb-in")].filter(i => i.value).map(i => i.dataset.gb.slice(35).replaceAll("|", ":") + "=" + i.value).sort(); }, g);
+    const b = await cols("ب"); assert.deepEqual(b, [`1:${MOVED}=80`, `2:${MOVED}=60`, `4:${MOVED}=70`, `4:${STAYED}=70`]);   // 1 and 2 belong to group أ
+    assert.equal(await average(s, MOVED), avg);
+    // one assignment at a time: the group's own work opens first, and an old-group one lists only the student who has a grade in it
+    const one = await s.page.evaluate(async n => {
+      const q = x => document.querySelector(".pg:not([data-kept]) " + x), wait = () => new Promise(r => setTimeout(r, 200));
+      q('[data-gbmode="one"]').click(); await wait(); const first = q("#gb1T").value; q("#gb1T").value = n; q("#gb1T").dispatchEvent(new Event("change")); await wait();
+      return { first, rows: [...document.querySelectorAll(".pg:not([data-kept]) .gb1-r")].map(r => r.dataset.gbr + "=" + r.querySelector(".gb-in").value) };
+    }, id(1));
+    assert.ok([3, 4, 5].map(id).includes(one.first)); assert.deepEqual(one.rows, [`${MOVED}=80`]);
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+
+test("new look: a moved student is still listed beside the old group's assignment, and that work counts in the students list", async () => {
+  const s = await sheet(COURSE, null);
+  try {
+    await s.page.locator('.nu-nav [data-sgo="tasks"]').first().click(); await s.page.locator(`[data-row="${id(1)}"]`).first().click();
+    await s.page.waitForSelector(`.hxt-pane [data-code="${MOVED}"]`);
+    assert.equal(await s.page.locator(`.hxt-pane [data-code="${MOVED}"]`).inputValue(), "80");
+    assert.equal(await s.page.locator(`.hxt-pane [data-code="${STAYED}"]`).count(), 0);   // never worked in group أ
+    const done = await s.page.evaluate(async code => { const st = { v: "course", t: "students" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st })); for (let i = 0; i < 40; i++) { const b = document.querySelector(`#rosterPanel [data-p="${code}"]`); if (b) return b.closest(".hxp-r").querySelector(".t").textContent.match(/\d+/g).map(Number); await new Promise(r => setTimeout(r, 100)); } return null; }, MOVED);
+    assert.deepEqual(done, [3, 3]);
+    assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
