@@ -145,3 +145,29 @@ test("new look: a moved student is still listed beside the old group's assignmen
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
+
+test("final sheet: a moved student's marks are all there, and coursework is out of that student's own assignments", async () => {
+  const s = await sheet(COURSE, null);
+  try {
+    s.db.courses.find(c => c.id === COURSE).cw_max = 100;
+    await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
+    // a workbook that only remembers the values written in it
+    await s.page.evaluate(() => {
+      const col = n => { let o = ""; for (; n; n = Math.floor((n - 1) / 26)) o = String.fromCharCode(65 + (n - 1) % 26) + o; return o; };
+      window.BOOK = {};
+      window.ExcelJS = { Workbook: class { constructor() { this.worksheets = []; this.xlsx = { writeBuffer: async () => new ArrayBuffer(8) }; }
+        eachSheet(f) { this.worksheets.forEach(f); }
+        addWorksheet(name) { const R = {}, C = {}, w = { name, mergeCells() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { number: r, cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
+      const st = { v: "course", t: "tasks", sv: "courses" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st }));
+    });
+    await s.page.locator(".pg:not([data-kept]) #tkTools").locator("visible=true").first().click();
+    const done = s.page.waitForEvent("download"); await s.page.locator('dialog [data-nt="xls"]').first().click(); await done;
+    const r = await s.page.evaluate(code => {
+      const v = x => x && x.value && typeof x.value === "object" && "result" in x.value ? x.value.result : x && x.value, at = (n, c) => Object.values(BOOK[n]).find(r => String(v(r.cells[c])) === code).cells;
+      const row = at("كشف المراجعة", 2), head = BOOK["كشف المراجعة"][6].cells, find = t => Object.keys(head).find(k => String(head[k].value).startsWith(t));
+      return { marks: Object.keys(head).filter(k => /^المشروع/.test(head[k].value)).map(k => v(row[k])).filter(x => typeof x === "number").sort(), work: v(row[find("الأعمال الفصلية")]), final: v(at("كشف الكنترول", 2)[4]) };
+    }, MOVED);
+    assert.deepEqual(r, { marks: [60, 70, 80], work: 70, final: 70 });   // (80 + 60 + 70) / 3, not / 5
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});

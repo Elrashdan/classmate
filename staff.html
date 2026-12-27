@@ -6724,7 +6724,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       const blocks = []; let cc = 5;
       ts.forEach(t => { const P = partsOf(t); blocks.push({ t, P, c0: cc, tot: cc + (P ? P.length : 0) }); cc += P ? P.length + 1 : 1; });
       const sumC = cc, totCols = blocks.map(b => b.tot);
-      const tail = [BN ? "مجموع " + BNt + (MT.length ? " والميدترم" : "") + "\n(لكل طالب)" : "مجموع التكليفات\n(من " + gN(S) + ")"];
+      const tail = [BN ? "مجموع " + BNt + (MT.length ? " والميدترم" : "") + "\n(لكل طالب)" : "مجموع التكليفات\n" + (ts.some(t => t.grp) ? "(لكل طالب)" : "(من " + gN(S) + ")")];
       if (hasCw) tail.push("الأعمال الفصلية\n(من " + cw + ")");
       if (hasCw && ex) tail.push("الامتحان\n(من " + ex + ")", "المجموع\n(من " + (cw + ex) + ")");
       tail.push("متوسط الدرجات\n(كشف الكنترول · من " + tgt + ")", "التقدير", "الغياب", "حالة الغياب");
@@ -6736,7 +6736,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       ws.mergeCells(4, 1, 4, N);
       ws.getCell(4, 1).value = (MT.length ? "الميدترم ثابت لا يُستبعد أبدًا، ونصيبه " + gN(MP) + "%: درجة الطالب فيه ÷ درجته العظمى × " + gN(Math.round(midSh * 100) / 100) + ". وباقي التكليفات" + (BN ? " (يُحسب لكل طالب " + BNt + " منها بنسبة درجته، والمستبعد رمادي ومشطوب)" : "") + " لها " + gN(100 - MP) + "%: مجموع درجاته فيها ÷ مجموع درجاتها العظمى × " + gN(Math.round(restSh * 100) / 100) + ". " + (hasCw ? "الأعمال الفصلية" : "المتوسط") + " = مجموع الاثنين مقرّبًا إلى أقرب عدد صحيح. "
         : BN ? "يُحسب لكل طالب " + BNt + " من تكليفاته (بنسبة درجته في كل تكليف)، والتكليف المستبعد درجته رمادي ومشطوبة. " + (hasCw ? "الأعمال الفصلية = مجموع درجاته في التكليفات المحسوبة ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح. " : "")
-        : hasCw ? "الأعمال الفصلية = مجموع درجات التكليفات ÷ " + gN(S) + " × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف بعد خصم التأخير والخصم الفردي من الدرجة ثم إضافة البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم. الخلية الرمادية المشطوبة: درجة محذوفة من المتوسط.";
+        : hasCw ? "الأعمال الفصلية = مجموع درجات الطالب في تكليفاته ÷ مجموع درجاتها العظمى × " + cw + "، مقرّبة إلى أقرب عدد صحيح، ولا تتجاوز " + cw + " مع البونص. " : "") + "التقدير حسب اللائحة من نسبة المتوسط: 89% فأكثر امتياز، 76% جيد جدًا، 70% جيد، 60% مقبول، أقل من 60% راسب. درجة كل تكليف بعد خصم التأخير والخصم الفردي من الدرجة ثم إضافة البونص، والتكليف المقسّم تظهر تحته درجات مشاريعه الفرعية ثم مجموعه. الخلية الفارغة: لم تُرصد درجة. الخلية الوردية: لم يسلّم. الخلية الرمادية المشطوبة: درجة محذوفة من المتوسط.";
       ws.getCell(4, 1).font = { name: "Arial", size: 9, color: { argb: XC.muted } }; ws.getCell(4, 1).alignment = { horizontal: "right", readingOrder: "rtl", wrapText: true }; ws.getRow(4).height = MT.length ? 44 : 28;
       const hc = (r, c2, v, sub) => { const cl = ws.getCell(r, c2); cl.value = v; cl.fill = fill(sub ? "FF2C5A4E" : XC.head); cl.font = { name: "Arial", bold: true, size: sub ? 9 : 10, color: { argb: XC.headInk } }; cl.alignment = { horizontal: "center", vertical: "middle", wrapText: true, readingOrder: "rtl" }; cl.border = box; };
       const both = (c2, v) => { hc(6, c2, v); hc(7, c2, ""); ws.mergeCells(6, c2, 7, c2); };
@@ -6750,6 +6750,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       });
       tail.forEach((v, k) => both(sumC + k, v));
       ws.getRow(6).height = 40; ws.getRow(7).height = 40;
+      // العظمى لكل طالب من تكليفاته هو: لا يدخل فيها تكليف لمجموعة أخرى لم يُطلب منه. null: له تكليف ليس من أعمدة هذا الكشف
+      const denOf = e => { const l = D.tasks.filter(t => counts(t, e)); return l.every(t => ts.includes(t)) ? l.reduce((a, t) => a + Number(t.max_grade), 0) : null; };
       const col = i => ws.getColumn(i).letter, sumF = r => totCols.map(k => col(k) + r).join(",");
       rows.forEach((e, i) => {
         const r = 8 + i, row = ws.getRow(r), ab = absences(e), w = CM.lvl(ab);
@@ -6766,7 +6768,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         const kept = BN ? keptOf(e) : null, keptSum = kept && kept.some(x => x.g != null) ? Math.round(kept.reduce((a, x) => a + (x.g || 0), 0) * 100) / 100 : "";
         row.getCell(sumC).value = BN ? keptSum : ts.length ? { formula: `IF(COUNT(${sumF(r)})=0,"",SUM(${sumF(r)}))`, result: sumV } : null;
         let k = sumC + 1;
-        if (hasCw) { row.getCell(k).value = BN || MT.length ? avgOf(e) : { formula: `IF(${col(sumC)}${r}="","",MIN(${cw},ROUND(${col(sumC)}${r}/${S}*${cw},0)))`, result: sumV === "" ? "" : Math.min(cw, Math.round(sumV / S * cw)) }; k++; }
+        const den = denOf(e);
+        if (hasCw) { row.getCell(k).value = BN || MT.length || !den ? avgOf(e) : { formula: `IF(${col(sumC)}${r}="","",MIN(${cw},ROUND(${col(sumC)}${r}/${den}*${cw},0)))`, result: sumV === "" ? "" : Math.min(cw, Math.round(sumV / den * cw)) }; k++; }
         if (hasCw && ex) { row.getCell(k).value = null; row.getCell(k + 1).value = { formula: `IF(OR(${col(k - 1)}${r}="",${col(k)}${r}=""),"",${col(k - 1)}${r}+${col(k)}${r})`, result: "" }; k += 2; }
         row.getCell(k).value = avgOf(e); k++;
         const gr = gradeOf(pctOf(e)), grC = k; row.getCell(k).value = gr ? gr[1] : ""; k++;
