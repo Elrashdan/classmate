@@ -76,7 +76,7 @@ test("timetable · phone: one day at a time, then the rest of the week", async (
   } finally { await s.close(); }
 });
 test("timetable: search finds a room, the whole department's timetable is one press away, and none published says so", async () => {
-  const s = await at("tt", "desktop"); try { await s.page.locator("#hxsQ").fill("مدرج"); assert.equal(await s.page.locator(".hxs-slot:visible").count(), 1); await s.page.locator('[data-ttm="all"]').click(); await s.page.waitForSelector("#ttArea"); await s.page.locator('[data-ttm="me"]').click(); await s.page.waitForSelector(".hxs-day"); assert.deepEqual(s.errors, []); } finally { await s.close(); }
+  const s = await at("tt", "desktop"); try { await s.page.locator("#hxsQ").fill("مدرج"); await s.page.waitForTimeout(300); assert.equal(await s.page.locator(".hxs-slot:visible").count(), 1); await s.page.locator('[data-ttm="all"]').click(); await s.page.waitForSelector("#ttArea"); await s.page.locator('[data-ttm="me"]').click(); await s.page.waitForSelector(".hxs-day"); assert.deepEqual(s.errors, []); } finally { await s.close(); }
   const n = await open(env, "staff.html?ui=new", { viewport: SIZES.phone }); try { await staffReady(n.page); await go(n.page, "tt"); await n.page.waitForSelector("#hxs .nu-emp"); assert.match(await n.page.locator("#hxs").innerText(), /لم يُنشر/); } finally { await n.close(); }
 });
 
@@ -85,7 +85,7 @@ for (const size of Object.keys(SIZES)) test(`warnings · ${size}: students of al
   const s = await at("warnings", size); try {
     await s.page.waitForSelector(".hxs-w"); const n = await s.page.locator(".hxs-w").count(), first = await s.page.locator(".hxs-w").first().innerText(); assert.match(first, /محمد أحمد علي/); assert.match(first, /إنذار ثانٍ/);
     for (const b of await s.page.locator(".hxs-f button").all()) { await b.click(); const want = +(await b.locator("i").innerText()); assert.equal(await s.page.locator(".hxs-w").count(), want, await b.innerText()); }
-    await s.page.locator(".hxs-f button").first().click(); assert.equal(await s.page.locator(".hxs-w").count(), n); await s.page.locator("#hxsQ").fill("سلمى"); assert.equal(await s.page.locator(".hxs-w").count(), 1); assert.deepEqual(s.errors, []);
+    await s.page.locator(".hxs-f button").first().click(); assert.equal(await s.page.locator(".hxs-w").count(), n); await s.page.locator("#hxsQ").fill("سلمى"); await s.page.waitForTimeout(300); assert.equal(await s.page.locator(".hxs-w").count(), 1); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("warnings: one student's window shows the lectures missed and sends the warning once, with the note", async () => {

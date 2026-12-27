@@ -120,7 +120,7 @@ test("the column menu sorts and filters", async () => {
     const first = () => s.page.locator(".hxg-sheet [data-st]").evaluateAll(l => l.map(e => e.dataset.st)), menu = async () => { await s.page.locator(`[data-col="${T1}"]`).click(); await s.page.waitForSelector(".hxg-cm"); };
     await menu(); await s.page.locator('.hxg-cm [data-sort="desc"]').click(); assert.deepEqual((await first()).slice(0, 3), [code(1), code(0), code(2)]); await menu(); await s.page.locator('.hxg-cm [data-sort="asc"]').click(); assert.deepEqual((await first()).slice(0, 2), [code(2), code(0)]);
     await menu(); await s.page.locator('.hxg-cm input[value="zero"]').check(); assert.equal((await first()).length, 9); await s.page.locator('.hxg-cm input[value="abs"]').check(); assert.ok((await first()).includes(code(4))); assert.ok((await first()).length < 5);
-    await s.page.locator(".hxg-cm [data-clear]").click(); assert.equal((await first()).length, 12); await menu(); await s.page.locator('.hxg-cm input[type="search"]').fill("سلمى"); assert.deepEqual(await first(), [code(1)]); await s.page.keyboard.press("Escape"); assert.equal(await s.page.locator(".hxg-cm").count(), 0); assert.equal(await s.page.locator(".hxg-sheet").count(), 1);
+    await s.page.locator(".hxg-cm [data-clear]").click(); assert.equal((await first()).length, 12); await menu(); await s.page.locator('.hxg-cm input[type="search"]').fill("سلمى"); await s.page.waitForTimeout(300); assert.deepEqual(await first(), [code(1)]); await s.page.keyboard.press("Escape"); assert.equal(await s.page.locator(".hxg-cm").count(), 0); assert.equal(await s.page.locator(".hxg-sheet").count(), 1);
   } finally { await s.close(); }
 });
 test("phone: one circle per assignment opens its grade and note", async () => {

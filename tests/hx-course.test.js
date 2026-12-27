@@ -22,7 +22,7 @@ for (const size of Object.keys(SIZES)) test(`students · ${size}: everyone is li
   const s = await at("students", size); try {
     const row = s.page.locator("#hxp .hxp-r"); assert.equal(await row.count(), 12); assert.equal(await s.page.locator("#rosterPanel :is(.rg-h,.rs-row,#rsTbl)").count(), 0, "nothing of the old screen");
     for (const b of await s.page.locator("#hxp .hxs-f button").all()) { await b.click(); assert.equal(await row.count(), +(await b.locator("i").innerText()), await b.innerText()); }
-    await s.page.locator("#hxp .hxs-f button").first().click(); await s.page.locator("#hxpQ").fill("سلمى"); assert.equal(await row.count(), 1); assert.match(await row.first().innerText(), /سلمى/); assert.deepEqual(s.errors, []);
+    await s.page.locator("#hxp .hxs-f button").first().click(); await s.page.locator("#hxpQ").fill("سلمى"); await s.page.waitForTimeout(300); assert.equal(await row.count(), 1); assert.match(await row.first().innerText(), /سلمى/); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
 test("students: the table sorts by a column, both ways", async () => {

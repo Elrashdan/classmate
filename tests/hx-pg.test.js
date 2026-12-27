@@ -98,7 +98,7 @@ test("removing a professor or a student asks first", async () => {
   } finally { await s.close(); }
 });
 test("students: search by name keeps the field, and the hours show who is under the minimum", async () => {
-  const s = await office(), p = s.page; try { await tab(p, "students"); assert.equal(await p.locator("[data-stu]").count(), 3); await p.locator("#sQ").pressSequentially("عمر"); assert.equal(await p.locator("[data-stu]").count(), 1); assert.equal(await p.inputValue("#sQ"), "عمر"); assert.equal(await p.evaluate(() => document.activeElement.id), "sQ"); } finally { await s.close(); }
+  const s = await office(), p = s.page; try { await tab(p, "students"); assert.equal(await p.locator("[data-stu]").count(), 3); await p.locator("#sQ").pressSequentially("عمر"); await p.waitForTimeout(300); assert.equal(await p.locator("[data-stu]").count(), 1); assert.equal(await p.inputValue("#sQ"), "عمر"); assert.equal(await p.evaluate(() => document.activeElement.id), "sQ"); } finally { await s.close(); }
 });
 test("limits of hours: saved for the chosen programme", async () => {
   const s = await office(), p = s.page; try { await tab(p, "limits"); await p.click('[data-prog="M-ST"]'); await p.fill("#lMax", "17"); await p.click("#lSave"); await p.waitForSelector("#hxpg [role=status]"); assert.deepEqual(sent(s, "pg_set_limits")[0].args, { p_program: "M-ST", p_min: 9, p_max: 17 }); } finally { await s.close(); }
