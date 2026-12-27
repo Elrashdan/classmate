@@ -85,6 +85,31 @@ test("desktop: unsaved sheet changes are counted, saved together, and kept when 
     s.calls.failGrade = false; const n = sent(s).length; await s.page.locator("[data-gsave]:visible").first().click(); await s.page.waitForFunction(() => !document.querySelector(".hxg-bar")); assert.deepEqual(sent(s).slice(n).map(a => [a.tid, a.rows[0].code, a.rows[0].grade]).sort(), [[T1, code(0), 14], [T3, code(1), 16]].sort()); assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
+// كشف المادة العريض: 18 تكليفًا، نصفها لكل مجموعة
+const many = db => { const b = db.tasks.find(t => t.id === T1); db.enrollments.forEach((e, i) => { e.grp = i % 2 ? "أ" : "ب"; }); for (let i = 0; i < 15; i++) db.tasks.push({ ...b, id: "22222222-2222-4222-8222-2222222224" + String(i).padStart(2, "0"), title: "المشروع رقم " + i + " : طبيعة صامتة بالألوان الخشب", grp: i % 2 ? "أ" : "ب" }); };
+test("a wide sheet shows its scroll bar, moves by its buttons and the arrow keys, and never hides the cell in use", async () => {
+  const s = await sheet({ width: 1169, height: 760 }, { data: many }), p = s.page;
+  try {
+    const b = p.locator(".hxg-sb.tbv"), left = () => b.evaluate(e => Math.abs(e.scrollLeft)), free = () => p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(), h = [...document.querySelectorAll(".hxg-sb thead th")].map(e => e.getBoundingClientRect()); return r.right <= h[0].left + 1 && r.left >= h.at(-1).right - 1; });
+    assert.notEqual(await b.evaluate(e => getComputedStyle(e).scrollbarWidth), "none"); assert.ok(await b.evaluate(e => e.scrollWidth > e.clientWidth + 100)); assert.ok(await p.locator("thead th").nth(3).evaluate(e => e.getBoundingClientRect().width) <= 100);
+    assert.ok(await p.locator('[data-go="-1"]').isDisabled()); await p.locator('[data-go="1"]').click(); await p.waitForFunction(() => Math.abs(document.querySelector(".hxg-sb").scrollLeft) > 200); assert.ok(await p.locator('[data-go="-1"]').isEnabled());
+    await b.evaluate(e => { e.scrollLeft = 0; }); const row = p.locator("tbody tr").first().locator("td[data-cell] :is(input,button)"), n = await row.count(); assert.equal(n, 18); await row.first().focus();
+    for (let i = 1; i < n; i++) { await p.keyboard.press("ArrowLeft"); assert.ok(await free(), "column " + i); } assert.ok(await row.last().evaluate(e => e === document.activeElement)); assert.ok(await left() > 300); await p.keyboard.press("ArrowRight"); assert.ok(await row.nth(n - 2).evaluate(e => e === document.activeElement));
+    await p.locator("[data-c]").first().fill("5"); await p.locator(".hxg-bar").waitFor(); assert.ok(await p.evaluate(() => document.querySelector(".hxg-sb").getBoundingClientRect().bottom <= document.querySelector(".hxg-bar").getBoundingClientRect().top), "the save bar covers the scroll bar"); assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("choosing a group leaves only its assignments, and a mark typed before is never hidden or lost", async () => {
+  const s = await sheet(SIZES.desktop, { data: many }), p = s.page;
+  try {
+    const cols = () => p.locator("thead [data-col]").evaluateAll(l => l.map(e => e.dataset.col).filter(x => x !== "name" && x !== "sum")), all = await cols(), B = "22222222-2222-4222-8222-222222222400", A = "22222222-2222-4222-8222-222222222401"; assert.equal(all.length, 18);
+    await p.selectOption("[data-grp]", "أ"); let c = await cols(); assert.ok(c.includes(A)); assert.ok(!c.includes(B)); await p.selectOption("[data-grp]", "all"); await p.locator(`[data-c="${B}|${code(0)}"]`).fill("11"); await p.selectOption("[data-grp]", "أ"); c = await cols(); assert.ok(c.includes(B));
+    await p.locator("[data-gsave]:visible").first().click(); await p.waitForFunction(() => !document.querySelector(".hxg-bar")); assert.deepEqual([sent(s)[0].tid, sent(s)[0].rows[0].grade], [B, 11]);
+  } finally { await s.close(); }
+});
+test("the column menu opens the assignment itself", async () => {
+  const s = await sheet(SIZES.desktop);
+  try { await s.page.locator(`[data-col="${T1}"]`).click(); await s.page.locator(".hxg-cm [data-task]").click(); await s.page.waitForFunction(() => !document.querySelector(".hxg-sheet")); assert.ok(await s.page.locator("#tkVoice").isVisible()); } finally { await s.close(); }
+});
 test("leaving the sheet with typed grades asks first", async () => {
   const s = await sheet(SIZES.desktop);
   try { await s.page.locator("[data-c]").first().fill("9"); await s.page.locator(".hxg-sheet [data-x]").first().click(); await s.page.waitForSelector(".nu-dlg"); await s.page.locator(".nu-dlg footer .pri").click(); await s.page.waitForFunction(() => !document.querySelector(".nu-dlg")); assert.equal(await s.page.locator("[data-c]").first().inputValue(), "9"); } finally { await s.close(); }
