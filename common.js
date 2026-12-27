@@ -1321,10 +1321,46 @@ document.addEventListener("click", ev => {
   // إعادة رسم الصفحة من غير ما الرسمة تبدأ من الأول: نرجّع نفس العنصر لو اتكرر
   CM.html = (el, html) => {
     const keep = {}; el.querySelectorAll("[data-art]").forEach(n => { keep[n.dataset.art] = n; });
-    el.innerHTML = html;
+    if (!around(el, html)) el.innerHTML = html;
     el.querySelectorAll("[data-art]").forEach(n => { const o = keep[n.dataset.art]; if (o && o !== n) { n.replaceWith(o); delete keep[n.dataset.art]; } });
     kick(el);
   };
+  /* الكتابة في خانات البحث.
+     لوحة مفاتيح الهاتف تكتب الكلمة العربية وهي «مفتوحة» داخل الخانة. إن استُبدلت الخانة بنسخة جديدة أثناء ذلك انقطع اتصال اللوحة بها
+     فسقطت حروف. لذلك يُرسم ما حول الخانة وتبقى هي في مكانها، وتُحسب النتائج مرة واحدة حين يهدأ المستخدم لا مع كل حرف. */
+  const SETTLE = 180, waiting = new WeakMap(), isQ = i => !!i && i.tagName === "INPUT" && i.type === "search";
+  function around(el, html) {
+    const inp = document.activeElement; if (!isQ(inp) || !el.contains(inp)) return false;
+    // جزء يُضاف فوق الشاشة وليس من رسمها، كقائمة العمود
+    const stay = inp.closest("[data-stay]"), t = el.cloneNode(false); t.innerHTML = html;
+    if (stay && stay.parentNode === el) { [...el.childNodes].forEach(n => { if (n !== stay) n.remove(); }); stay.before(...t.childNodes); return true; }
+    const same = inp.id ? [...t.querySelectorAll('input[type="search"]')].filter(i => i.id === inp.id) : [...t.querySelectorAll('input[type="search"]:not([id])')].filter(i => i.getAttribute("placeholder") === inp.getAttribute("placeholder"));
+    if (same.length !== 1) return false;
+    const unit = i => i.closest("label,.fq") || i, up = (n, top) => { const l = []; for (; n && n !== top; n = n.parentNode) l.push(n); return l; };
+    const a = up(unit(inp), el), b = up(unit(same[0]), t); if (a.length !== b.length || a.some((n, i) => n.tagName !== b[i].tagName)) return false;
+    const v = same[0].value; if (!waiting.has(inp) && v.trim() !== inp.value.trim()) inp.value = v;
+    a.forEach((n, i) => {
+      const m = b[i], p = n.parentNode, kids = [...m.parentNode.childNodes], at = kids.indexOf(m);
+      if (i) { [...n.attributes].forEach(x => { if (!m.hasAttribute(x.name)) n.removeAttribute(x.name); }); [...m.attributes].forEach(x => { if (n.getAttribute(x.name) !== x.value) n.setAttribute(x.name, x.value); }); }
+      [...p.childNodes].forEach(x => { if (x !== n && !(n === inp && x.classList && x.classList.contains("mic-s"))) x.remove(); });
+      n.before(...kids.slice(0, at)); n.after(...kids.slice(at + 1));
+    });
+    return true;
+  }
+  // يعيد التركيز والمؤشر إن اضطر الرسم إلى استبدال الخانة
+  CM.again = (sel, fn) => {
+    const i = document.querySelector(sel), p = i ? i.selectionStart : 0; fn();
+    const n = document.querySelector(sel); if (n && n !== document.activeElement) { n.focus({ preventScroll: true }); try { n.setSelectionRange(p, p); } catch (e) {} }
+  };
+  const flush = i => { const t = waiting.get(i); if (!t) return; clearTimeout(t); waiting.delete(i); if (i.isConnected) i.dispatchEvent(new Event("input", { bubbles: true })); };
+  addEventListener("input", e => {
+    const i = e.target; if (!e.isTrusted || !isQ(i)) return;
+    e.stopImmediatePropagation(); clearTimeout(waiting.get(i)); waiting.set(i, setTimeout(() => flush(i), SETTLE));
+  }, true);
+  addEventListener("keydown", e => { if (e.key === "Enter" && isQ(e.target)) flush(e.target); }, true);
+  addEventListener("change", e => { if (isQ(e.target)) flush(e.target); }, true);
+  // ضغطة على زر قبل أن يهدأ: تُحسب الكتابة أولًا، فلا يعود البحث بعد أن مسحه الزر
+  addEventListener("click", e => { const i = document.activeElement; if (isQ(i) && i !== e.target) flush(i); }, true);
   const seen = k => { try { return !!localStorage.getItem("cm_seen_" + k); } catch (e) { return false; } };
   const mark = k => { try { localStorage.setItem("cm_seen_" + k, "1"); } catch (e) {} };
   CM.seen = seen;

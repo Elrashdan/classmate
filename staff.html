@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b472">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b479"></script>
+<script src="hx/ui.js?v=b480"></script>
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b475"></script>
 <script>/* من لم يسجّل دخوله يبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */window.HX&&HX.on&&HX.door("staff",/^sb-.*-auth-token$/)</script>
@@ -43,7 +43,7 @@
 <script src="hx/course.js?v=b472"></script>
 <script src="hx/form.js?v=b472"></script>
 <script src="hx/reqs.js?v=b477"></script>
-<script src="hx/grade.js?v=b478"></script>
+<script src="hx/grade.js?v=b480"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -74,7 +74,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b475"></script>
+<script src="common.js?v=b480"></script>
 <script src="drive.js?v=b472"></script>
 <script src="pack.js?v=b474"></script>
 <script src="catalog.js?v=b231"></script>
@@ -2696,7 +2696,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const manCodes = Array.isArray(manFor) ? manFor : null;
     const fb = (k, t) => { const C = LCOLS[k], srt = sort.col === k && !!lv.sort, flt = C.list && lv.f[k]; return `<button type="button" class="chip fbtn ${srt || flt ? "on" : ""}" data-lcol="${k}" aria-haspopup="true">${t}${sort.col === k && lv.sort ? (sort.dir > 0 ? " ▲" : " ▼") : ""}${flt ? " ·" : ""}${H.I("chevd")}</button>`; };
     const kp = (n, t, cls) => `<div class="kpi ${cls}"><b class="num">${n}</b><small>${t}</small></div>`;
-    el.innerHTML = `<div class="ch lv-h"><div><small class="mut">${s.grp ? "المجموعة " + esc(s.grp) : "الدفعة كاملة"} · ${esc(CM.fmtD(s.started_at))}${s.ended ? " · منتهية" : " · جارية الآن"}</small><h3>حضور المحاضرة ${s.n}</h3></div></div>
+    CM.html(el, `<div class="ch lv-h"><div><small class="mut">${s.grp ? "المجموعة " + esc(s.grp) : "الدفعة كاملة"} · ${esc(CM.fmtD(s.started_at))}${s.ended ? " · منتهية" : " · جارية الآن"}</small><h3>حضور المحاضرة ${s.n}</h3></div></div>
       <div class="g4 mini lv-k">${kp(pres.length, "حاضر", "ok")}${kp(pend.length, "بحاجة إلى موافقة", pend.length ? "warn" : "")}${kp(rej.length, "محاولة مرفوضة", rej.length ? "bad" : "")}${kp(abs.length, done ? "غائب" : "لم يسجّل بعد", "")}</div>
       <div class="card pad0 lv-card">
         <div class="row tbar lv-tb"><div class="seg lv-seg" role="group" aria-label="عرض الطلبة" data-keep-seg>${Object.entries(TABN).map(([k, t]) => `<button type="button" data-lt="${k}" class="${liveTab === k ? "on" : ""}" aria-pressed="${liveTab === k}">${t}<i>${{ all: pres.length + pend.length, pend: pend.length, pres: pres.length, rej: rej.length, abs: abs.length }[k]}</i></button>`).join("")}</div></div>
@@ -2722,7 +2722,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         </div>`; }).join("")}
       ${shown.length > (lv.cap || 60) ? `<button type="button" class="btn sm out lv-more" id="lvMore">عرض المزيد <i class="lv-nb">${shown.length - (lv.cap || 60)}</i></button>` : ""}
       </div>` : `<div class="lv-empty">${q || lv.f.st || lv.f.grp ? `<div class="empty">لا يوجد طالب مطابق للبحث أو التصفية في «${TABN[liveTab]}».${liveTab !== "all" ? " جرّب تبويب «الكل» أو «غائب»." : ""}</div>` : `<div class="empty">${liveTab === "rej" ? "لا توجد محاولات مرفوضة." : liveTab === "pend" ? "لا توجد طلبات معلّقة." : liveTab === "abs" ? "سجّل جميع الطلبة." : "لم يسجّل أحد بعد. يكتب الطلبة الرمز الظاهر على الشاشة من هواتفهم."}</div>`}</div>`}
-      </div>`;
+      </div>`);
     // b418: ارتفاع قائمة الموبايل على قد آخر ثلاثة صفوف كاملة، فعند التمرير
     // لنهايتها تستقر أول بطاقة مرئية كاملة تحت شريط التحديد بلا قص، وآخر
     // طالب وأزراره فوق الشريط السفلي بمسافة أمان.
@@ -2731,7 +2731,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       if (lrows.length > 3) lw0.style.maxHeight = Math.min(lrows.slice(-3).reduce((a, r) => a + r.offsetHeight, 0) + 16, Math.round(innerHeight * 0.56)) + "px"; }
     const after = async () => { if (running()) await refreshLive(); else await loadCourse(); };
     el.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; lvSel.clear(); confirmKey = null; renderLive(); });
-    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; lv.cap = lq.value.trim() ? 25 : 60; clearTimeout(lq._t); lq._t = setTimeout(() => { renderLive(); const r = $("#lvQ"); if (r) { r.focus(); try { r.setSelectionRange(r.value.length, r.value.length); } catch (e) {} } }, 120); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const lq = $("#lvQ"); if (lq) { lq.oninput = () => { lv.q = lq.value; lv.cap = lq.value.trim() ? 25 : 60; CM.again("#lvQ", renderLive); }; if (keepQ) { lq.focus(); try { lq.setSelectionRange(selA, selB); } catch (e) {} } }
     const lvm = $("#lvMore"); if (lvm) lvm.onclick = () => { lv.cap = (lv.cap || 60) + 60; renderLive(); };
     const lc = $("#lvClear"); if (lc) lc.onclick = () => { lv.q = ""; lv.sort = null; lv.f = { st: null, grp: null }; lv.cap = 60; closeFpop(); renderLive(); };
     el.querySelectorAll("[data-lcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "l:" + b.dataset.lcol ? closeFpop() : openFpop(b, LG, "l:"); });
@@ -2956,7 +2956,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         ${list.length ? `<div class="card pad0 rgm-list">${(rgm.all ? list : list.slice(0, q ? 30 : 80)).map(e => { const a = attendance(e), ab = absences(e), p = a.own ? a.pct : 0;
           return `<button type="button" class="row rgm-r" data-rgs="${esc(e.student_code)}"><span class="av s ${H.avc(e.name)}">${esc(H.ini(e.name))}</span><span class="t"><b>${esc(e.name)}</b><small class="num">${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""} · غاب ${ab}</small>${lvChip(ab) ? `<span class="rgm-wc">${lvChip(ab)}</span>` : ""}</span><span class="rgm-ra">${a.own ? H.ring(p, 40, 4, rgCol(p), "") + `<b class="num">${p}%</b>` : `<b class="num mut">—</b>`}</span></button>`; }).join("")}</div>` : `<div class="card rgm-none">${H.I("search")}<span>لا يوجد طلاب مطابقون للبحث أو التصفية.</span></div>`}`;
     }
-    el.innerHTML = `<div class="rgm stack">${top}${msgHtml("reg")}${body}</div>`;
+    CM.html(el, `<div class="rgm stack">${top}${msgHtml("reg")}${body}</div>`);
     wireRegM(el, ss);
     rgmSheetSync(el);
   }
@@ -3037,7 +3037,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     el.querySelectorAll("[data-rgs]").forEach(b => b.onclick = () => { rgm.stu = b.dataset.rgs; rgm.rm = null; rgm.mark = null; R(); H.scrollTop(); });
     const lc = el.querySelector("[data-rglast]"); if (lc) lc.onclick = () => { rgm.mode = "lec"; rgm.sid = lc.dataset.rglast; rgm.q = ""; rgm.chg = {}; R(); H.scrollTop(); };
     const bk = el.querySelector("[data-rgback]"); if (bk) bk.onclick = () => { rgm.stu = null; rgm.mark = null; R(); };
-    const q = $("#rgmQ"); if (q) q.oninput = () => { rgm.q = q.value; const p = q.selectionStart; R(); const n = $("#rgmQ"); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
+    const q = $("#rgmQ"); if (q) q.oninput = () => { rgm.q = q.value; CM.again("#rgmQ", R); };
     const sl = $("#rgmS"); if (sl) sl.onchange = () => { rgm.sid = sl.value; rgm.chg = {}; R(); };
     el.querySelectorAll("[data-rgt]").forEach(b => b.onclick = () => { const [code, v] = b.dataset.rgt.split("|"), r = (D.att[rgm.sid] || {})[code], cur = !r ? "a" : r.status === "pending" ? "q" : "p";
       if (v === cur) delete rgm.chg[code]; else rgm.chg[code] = v; R(); });
@@ -3081,7 +3081,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const seg = gs.length > 1 ? `<div class="seg rg-seg" role="tablist" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" role="tab" data-rg="${esc(k)}" data-keep-seg class="${regGroup === k ? "on" : ""}" aria-selected="${regGroup === k}">${esc(t)}</button>`).join("")}</div>` : "";
     const warn = cnt.slice(1).some(Boolean) ? `<div class="rg-warn" aria-label="الإنذارات">${cnt.map((n, i) => i && n ? `<span class="rg-w l${i}">${CM.WARN[i].t}<b class="num">${n}</b></span>` : "").join("")}</div>` : `<div class="rg-warn"><span class="rg-w l0">${H.I("check")}لا توجد إنذارات حتى الآن</span></div>`;
     const legend = `<div class="rg-lgd"><span><span class="cell p">ح</span>حاضر</span><span><span class="cell y">ي</span>يدوي</span><span><span class="cell t">ت</span>تعويض مع مجموعة أخرى</span><span><span class="cell l">م</span>بانتظار الاعتماد</span><span><span class="cell a">غ</span>غائب</span><span><span class="cell e">إ</span>إجازة (لا تُحتسب)</span><span><span class="cell z">·</span>ليست لمجموعته</span></div>`;
-    el.innerHTML = (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm out rgm-bk" id="rgmBack">${RG_BK()}<span>العرض المبسّط</span></button></div>` : "") + `<div class="rg-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(nLec, CM.W.lecture)}${nOff ? ` · ${nOff} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</small></div><div class="rg-ha">${seg}${more}</div></div>
+    CM.html(el, (isMob() ? `<div class="rgm-back"><button type="button" class="btn sm out rgm-bk" id="rgmBack">${RG_BK()}<span>العرض المبسّط</span></button></div>` : "") + `<div class="rg-h"><div class="rg-ht"><h3>كشف الحضور</h3><small class="mut">${CM.n(nLec, CM.W.lecture)}${nOff ? ` · ${nOff} إجازة` : ""} · ${CM.n(D.enroll.length, CM.W.student)}</small></div><div class="rg-ha">${seg}${more}</div></div>
       ${msgHtml("reg")}
       ${impBoxHtml()}
       ${ss.length ? `${warn}
@@ -3094,11 +3094,11 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       <p class="mut small rg-note">يُحتسب الغياب فور إغلاق التسجيل في المحاضرة، وإذا سُجِّل الطالب بعد ذلك يدويًّا أو بمسح بطاقته أُلغي الغياب. ويُلغي كل حضور تعويضي غيابًا واحدًا. الغياب مرتين إنذار أول، و3 مرات إنذار ثانٍ، و4 مرات إنذار ثالث ونهائي، و5 مرات انسحاب إجباري.${mng ? " اضغط رقم أي محاضرة في رأس الجدول لتعديلها أو تعليمها إجازة أو حذفها، واضغط «غ» في خانة طالب لتحضيره في محاضرة غاب عنها." : ""}</p>`
       : `<div class="card">${H.empty("سيمتلئ الكشف بمجرد بدء المحاضرات", "sleep", "ابدأ أول محاضرة من قسم «المحاضرة»، وسيظهر حضور كل طالب هنا.")}</div>`}
       <div class="pop lecp rg-lp" data-pop="rglec" role="menu" aria-label="خيارات المحاضرة"></div>
-      ${dsBox()}${seBox()}${offBox()}${pmBox()}`;
+      ${dsBox()}${seBox()}${offBox()}${pmBox()}`);
     el.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { regGroup = b.dataset.rg; renderRegister(); });
     const rb = $("#rgmBack"); if (rb) rb.onclick = () => { rgm.table = false; renderRegister(); };
     el.querySelectorAll("[data-rcol]").forEach(b => b.onclick = ev => { ev.stopPropagation(); fpopCol === "r:" + b.dataset.rcol ? closeFpop() : openFpop(b, RGG, "r:"); });
-    const rq = $("#rgQ"); if (rq) { rq.oninput = () => { rg.q = rq.value; clearTimeout(rq._t); rq._t = setTimeout(() => { renderRegister(); const r = $("#rgQ"); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 120); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const rq = $("#rgQ"); if (rq) { rq.oninput = () => { rg.q = rq.value; CM.again("#rgQ", renderRegister); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
     const ral = $("#rgAll"); if (ral) ral.onclick = () => { rg.all = true; renderRegister(); };
     const rc = $("#rgClear"); if (rc) rc.onclick = () => { rg.q = ""; rg.sort = null; rg.f = {}; closeFpop(); renderRegister(); };
     const rw = $("#regWrap"); if (rw) rw.onscroll = () => { scrollClose(); const lp = el.querySelector('[data-pop="rglec"].on'); if (lp) H.close(); };
@@ -3410,14 +3410,14 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const rows = q ? all.filter(x => (x.e._nn || (x.e._nn = normAr(x.e.name))).includes(q) || x.e.student_code.includes(q)) : all;
     const sh = p.closest(".sht"); if (sh) sh.setAttribute("aria-label", CM.WARN[l].t);
     const LK = ["ok", "warn", "warn", "bad", "out"];
-    p.innerHTML = `<div class="sh-h lvl-h"><span class="lvl-dot l${l}" aria-hidden="true"></span><b>${CM.WARN[l].t}</b><span class="chip s ${LK[l]}">${all.length}</span><button type="button" class="ib" data-close aria-label="إغلاق">${H.I("x")}</button></div>
+    CM.html(p, `<div class="sh-h lvl-h"><span class="lvl-dot l${l}" aria-hidden="true"></span><b>${CM.WARN[l].t}</b><span class="chip s ${LK[l]}">${all.length}</span><button type="button" class="ib" data-close aria-label="إغلاق">${H.I("x")}</button></div>
       <small class="mut lvl-sub">${esc(c.name)}${rpGroup !== "all" ? " · المجموعة " + esc(rpGroup) : ""}</small>
       <div class="seg lvl-seg" role="group" aria-label="الحالة">${[0, 1, 2, 3, 4].map(i => `<button type="button" data-lvlt="${i}" class="${i === l ? "on" : ""}" aria-pressed="${i === l}">${CM.WARN[i].t}<i>${lvlRows(i).length}</i></button>`).join("")}</div>
       ${all.length ? `<div class="lvl-acts"><button type="button" class="btn pri sm" id="lvlWaAll">${ICO(WA_ICO)}<span>رسالة للمجموعة بالأسماء</span></button><button type="button" class="btn out sm" id="lvlCpAll">${H.I("copy")}<span>نسخ القائمة</span></button></div>
         ${all.length > 8 ? CM.fq({ id: "lvlQ", ph: "ابحث في القائمة بالاسم أو الكود", value: lvlQ }) : ""}
         <div class="card pad0 lvl-list">${rows.map((x, i) => `<div class="row lvl-it"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><div class="t"><b>${esc(x.e.name)}</b><small><bdi class="num">${esc(x.e.student_code)}</bdi>${x.e.grp ? " · المجموعة " + esc(x.e.grp) : ""} · ${x.ab ? "غياب " + x.ab + (x.ms.length ? " (م " + x.ms.join(CM.sep) + ")" : "") : "دون غياب"}</small></div>
           <div class="lvl-bt"><button type="button" class="btn sm lime" data-lvlwa="${i}" title="يفتح واتساب والرسالة مكتوبة، وتختار أنت الطالب">${ICO(WA_ICO)}<span>واتساب</span></button><button type="button" class="ib" data-lvlcp="${i}" aria-label="نسخ رسالة ${esc(x.e.name)}" title="نسخ الرسالة">${H.I("copy")}</button></div></div>`).join("") || `<div class="lvl-none">لا يوجد طالب بهذا الاسم.</div>`}</div>
-        <small class="mut lvl-hint">يفتح زر «واتساب» التطبيق والرسالة مكتوبة باسم الطالب وغيابه، وتختار أنت من ترسلها إليه. أرقام الطلبة غير مسجلة على حاضرو.</small>` : H.empty("لا يوجد طلبة في هذه الحالة", "think", "سيظهر هنا كل طالب يصل إليها.")}`;
+        <small class="mut lvl-hint">يفتح زر «واتساب» التطبيق والرسالة مكتوبة باسم الطالب وغيابه، وتختار أنت من ترسلها إليه. أرقام الطلبة غير مسجلة على حاضرو.</small>` : H.empty("لا يوجد طلبة في هذه الحالة", "think", "سيظهر هنا كل طالب يصل إليها.")}`);
     const sg = p.querySelector(".lvl-seg"), so = sg && sg.querySelector(".on");
     if (so && sg.scrollWidth > sg.clientWidth) { const a = sg.getBoundingClientRect(), r = so.getBoundingClientRect(); sg.scrollLeft += (r.left + r.width / 2) - (a.left + a.width / 2); }
     p.querySelectorAll("[data-lvlt]").forEach(b => b.onclick = () => { lvlQ = ""; lvlCur = +b.dataset.lvlt; lvlDraw(lvlCur); });
@@ -3426,7 +3426,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     p.querySelectorAll("[data-lvlcp]").forEach(b => b.onclick = () => cp(lvlMsg(c, rows[+b.dataset.lvlcp], l)));
     const wa = $("#lvlWaAll"); if (wa) wa.onclick = () => waGo(lvlGroupMsg(c, l, all));
     const ca = $("#lvlCpAll"); if (ca) ca.onclick = async () => { try { await navigator.clipboard.writeText(lvlGroupMsg(c, l, all)); H.toast("نُسخت القائمة"); } catch (e) { prompt("انسخ النص:", lvlGroupMsg(c, l, all)); } };
-    const qi = $("#lvlQ"); if (qi) qi.oninput = () => { lvlQ = qi.value; const pos = qi.selectionStart; lvlDraw(l); const n = $("#lvlQ"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+    const qi = $("#lvlQ"); if (qi) qi.oninput = () => { lvlQ = qi.value; CM.again("#lvlQ", () => lvlDraw(l)); };
   }
   function warnAnnounceText(c, p) {
     const by = [4, 3, 2, 1].map(l => [l, p.filter(x => x.l === l)]).filter(([, a]) => a.length);
@@ -3529,7 +3529,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         set: o => { if ("lec" in o) rpLec = o.lec; if ("grp" in o) rpGroup = o.grp; if ("level" in o) rpLevel = o.level; if ("q" in o) rpQ = o.q; renderReport(); }, xls: () => exportReport(rows, info, st, lv, avg), person: code => nPerson(code),
         alert: async (k, b) => { if (k === "xls" || k === "pdf") return warnSheet(c, pend, k === "pdf").catch(showErr); if (k === "copy") { const t = warnAnnounceText(c, pend); try { await navigator.clipboard.writeText(t); H.toast("نُسخ نص الإعلان، الصقه في مجموعة المادة."); } catch (e) { prompt("انسخ النص:", t); } return; }
           if (b.disabled) return; b.disabled = true; b.setAttribute("aria-busy", "true"); const codes = pend.map(x => x.e.student_code); try { const r = await rpc(k === "send" ? "warning_notify" : "warning_mark_announced", k === "send" ? { cid: c.id, p_codes: codes, p_note: "" } : { cid: c.id, p_codes: codes }); H.toast(k === "send" ? "أُرسل التنبيه إلى " + CM.n((r || {}).sent || codes.length, CM.W.student) + "." : "سُجّل أنك أبلغتهم."); loadFeed(); await loadCourse(); } catch (e) { showErr(e); b.disabled = false; b.removeAttribute("aria-busy"); } } }); }
-    el.innerHTML = `${lvlSheet()}<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
+    CM.html(el, `${lvlSheet()}<div class="rg-h"><div class="rg-ht"><h3>الغياب والإنذارات</h3><small class="mut">${CM.n(rows.length, CM.W.student)} · ${CM.n(st.length, CM.W.lecture)} محتسبة</small></div>
         <div class="rg-ha no-print">${gs.length > 1 ? `<div class="seg rp-g" role="group" aria-label="المجموعة">${[["all", "الكل"], ...gs.map(g => [g, "مجموعة " + g])].map(([k, t]) => `<button type="button" data-rpg="${esc(k)}" class="${rpGroup === k ? "on" : ""}" aria-pressed="${rpGroup === k}">${esc(t)}</button>`).join("")}</div>` : ""}
           <button type="button" class="btn sm out rp-exp" data-open="rpmore" aria-haspopup="menu" aria-label="تصدير التقرير">${H.I("download")}<span>تصدير</span></button>
           <div class="pop lecp rg-more" data-pop="rpmore" role="menu" aria-label="تصدير التقرير"><button type="button" class="mi" id="rpXls" role="menuitem" title="ملف فيه: الملخص، والإنذارات، والغائبون في كل محاضرة">${H.I("download")}<span>تصدير التقرير إلى إكسل</span></button><button type="button" class="mi" id="rpPrint" role="menuitem">${H.I("file")}<span>طباعة</span></button></div></div></div>
@@ -3560,7 +3560,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         ${list.length ? `<div class="tw rp-tw" id="rpWrap" style="max-height:520px"><table class="t"><thead><tr><th>الطالب</th>${gs.length > 1 ? `<th class="c rp-gc">المجموعة</th>` : ""}<th class="c">الغياب</th><th class="c rp-px rp-tx">الحضور</th><th>الحالة</th><th class="rp-px">الإشعار</th><th class="rp-px rp-tx">غاب في</th><th class="rp-px">التالي</th></tr></thead><tbody>
           ${list.slice(0, 100).map(x => { const sn = seenOf(x.e, x.ab); return `<tr class="${CM.lvl(x.ab) >= 4 ? "withdrawn" : ""}"><td class="nm"><span class="av xs ${H.avc(x.e.name)}">${esc(H.ini(x.e.name))}</span><span class="rp-nm"><b>${esc(x.e.name)}</b><small class="num mut">${esc(x.e.student_code)}${x.e.grp ? `<span class="rp-po"> · مجموعة ${esc(x.e.grp)} · حضور <bdi dir="ltr">${x.a.pct}%</bdi></span>` : ""}</small></span></td>${gs.length > 1 ? `<td class="c rp-gc">${esc(x.e.grp || "—")}</td>` : ""}<td class="c num"><b>${x.ab}</b></td><td class="c rp-px rp-tx"><span class="chip s ${pc(x.a.pct)}">${x.a.pct}%</span></td><td>${lvChip(x.ab) || `<span class="chip s ok">${CM.WARN[0].t}</span>`}</td><td class="small rp-px">${sn ? `<span class="rp-seen ${sn.ok ? "ok" : "no"}">${H.I(sn.ok ? "check" : "clock")}${sn.t}</span>` : "لا إشعار بعد"}</td><td class="small mut num rp-px rp-tx">${x.miss.map(n => CM.ML + n).join(CM.sep)}</td><td class="small rp-px">${next(x.ab)}</td></tr>`; }).join("")}
         </tbody></table></div>` : `<div class="rp-none">${H.I(q ? "search" : "check")}<span>${q ? "لا يوجد طالب بهذا الاسم أو الكود." : "لا يوجد طلبة لديهم غياب هنا."}</span></div>`}
-      </div>`;
+      </div>`);
     wireWarnAlert(c, rows);
     el.querySelectorAll("[data-rpg]").forEach(b => b.onclick = () => { rpGroup = b.dataset.rpg; renderReport(); });
     el.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { const v = +b.dataset.lvl; rpLevel = v === 0 ? null : v; renderReport(); lvlOpen(v); });
@@ -3568,7 +3568,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     if (lsh) { lsh.addEventListener("hd-close", () => { lvlCur = null; lvlQ = ""; }); if (lvlCur != null) { lvlDraw(lvlCur); lsh.classList.add("on"); } }
     const ra = $("#rpAll"); if (ra) ra.onclick = () => { rpLevel = null; renderReport(); };
     const rt = $("#rpTop"); if (rt) rt.onclick = ev => { ev.preventDefault(); rpLevel = null; rpQ = ""; renderReport(); const t = $("#rpList"); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); };
-    const rq = $("#rpQ"); if (rq) rq.oninput = () => { rpQ = rq.value; renderReport(); const r2 = $("#rpQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
+    const rq = $("#rpQ"); if (rq) rq.oninput = () => { rpQ = rq.value; CM.again("#rpQ", renderReport); };
     $("#rpPrint").onclick = () => { H.close(); window.print(); };
     el.querySelectorAll("[data-lec]").forEach(b => b.onclick = () => { rpLec = b.dataset.lec; renderReport(); const t = $("#rpAbs"); if (t) t.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
     const ls = $("#rpLecSel"); if (ls) ls.onchange = () => { rpLec = ls.value; renderReport(); };
@@ -3878,11 +3878,11 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const grp = (el.querySelector("#tfGrp") || {}).value || "", q = normAr(tfMinus.q.trim()), n = Object.keys(tfMinus.sel).length;
     const list = D.enroll.filter(e => (!grp || e.grp === grp || tfMinus.sel[e.student_code] != null) && (!q || (e._nn || (e._nn = normAr(e.name))).includes(q) || e.student_code.includes(q)))
       .sort((a, b) => (tfMinus.sel[b.student_code] != null) - (tfMinus.sel[a.student_code] != null) || String(a.name).localeCompare(String(b.name), "ar"));
-    box.innerHTML = `<div class="tfm-top"><label class="f"><span>قيمة الخصم (درجات)</span><input type="number" id="tfmAmt" min="0.5" step="0.5" value="${gN(tfMinus.amt)}"></label>
+    CM.html(box, `<div class="tfm-top"><label class="f"><span>قيمة الخصم (درجات)</span><input type="number" id="tfmAmt" min="0.5" step="0.5" value="${gN(tfMinus.amt)}"></label>
         <label class="f tfm-note"><span>السبب (يظهر للطالب)</span><input type="text" id="tfmNote" maxlength="300" value="${esc(tfMinus.note)}" placeholder="مثلًا: تأخير في تسليم المرحلة الأولى"></label></div>
       <div class="tfm-bar">${CM.fq({ id: "tfmQ", ph: "تصفية الطلبة بالاسم أو الكود", value: tfMinus.q })}<span class="chip ${n ? "bad" : ""}" id="tfmN">${n ? "مختار " + n : "لم تختر أحدًا"}</span>${n ? `<button type="button" class="btn xs ghost" id="tfmClr">إلغاء الكل</button>` : ""}</div>
       <div class="tfm-list">${list.map(e => { const on = tfMinus.sel[e.student_code] != null; return `<label class="tfm-it${on ? " on" : ""}"><input type="checkbox" data-mc="${esc(e.student_code)}" ${on ? "checked" : ""}><span class="tfm-nm"><b>${esc(e.name)}</b><small class="mono">${esc(e.student_code)}${e.grp ? " · " + esc(e.grp) : ""}</small></span>${on ? `<input type="number" class="tfm-v" data-mv="${esc(e.student_code)}" min="0.5" step="0.5" value="${gN(tfMinus.sel[e.student_code])}" aria-label="قيمة خصم ${esc(e.name)}">` : ""}</label>`; }).join("") || `<div class="bl-empty">لا يوجد طالب بهذا الاسم.</div>`}</div>
-      <p class="small muted" style="margin:0">يُطرح الخصم تلقائيًّا من مجموع الطالب (الدرجة + البونص − الخصم) في الكشف والتصحيح وعند الطالب، ويمكنك تغيير قيمته لكل طالب من الخانة المجاورة لاسمه. ويرى الطالب الخصم وسببه في صفحة التكليف قبل التسليم.</p>`;
+      <p class="small muted" style="margin:0">يُطرح الخصم تلقائيًّا من مجموع الطالب (الدرجة + البونص − الخصم) في الكشف والتصحيح وعند الطالب، ويمكنك تغيير قيمته لكل طالب من الخانة المجاورة لاسمه. ويرى الطالب الخصم وسببه في صفحة التكليف قبل التسليم.</p>`);
     const keepQ = () => { const i = box.querySelector("#tfmQ"), p = i.selectionStart; drawMinus(el); const j = box.querySelector("#tfmQ"); j.focus(); try { j.setSelectionRange(p, p); } catch (e) {} };
     box.querySelector("#tfmAmt").oninput = ev => { const v = Number(ev.target.value); if (v > 0) tfMinus.amt = v; };
     box.querySelector("#tfmNote").oninput = ev => { tfMinus.note = ev.target.value; };
@@ -4130,7 +4130,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const fb = $("#gbFull"); if (fb) fb.onclick = () => { gbFull = !gbFull; document.documentElement.classList.toggle("gb-lock", gbFull); renderTasks(); };
     if (!wireGb.esc) { wireGb.esc = true; document.addEventListener("keydown", e => { if (e.key === "Escape" && gbFull) { gbFull = false; document.documentElement.classList.remove("gb-lock"); renderTasks(); } }); }
     document.documentElement.classList.toggle("gb-lock", gbFull && !!$("#gbBox"));
-    const q = $("#gbQ"); if (q) q.oninput = () => { gbQ = q.value; gbFlush(); clearTimeout(q._t); q._t = setTimeout(() => { renderTasks(); const r2 = $("#gbQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } }, 180); };
+    const q = $("#gbQ"); if (q) q.oninput = () => { gbQ = q.value; gbFlush(); CM.again("#gbQ", renderTasks); };
     el.querySelectorAll("[data-gbp]").forEach(b => b.onclick = () => { gbFlush(); const [tid, code] = b.dataset.gbp.split("|"); gbPartsSheet(tid, code); });
     el.querySelectorAll("[data-gbexc]").forEach(b => b.onclick = () => { const [tid, code] = b.dataset.gbexc.split("|"), t = D.tasks.find(x => x.id === tid); if (t) excuseToggle(t, code, true, () => renderTasks()); });
     const ins = [...el.querySelectorAll(".gb-in")];
@@ -4511,7 +4511,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     if (tkStu) return renderStu(el, c);
     const totalMax = D.tasks.reduce((a, x) => a + Number(x.max_grade), 0);
     el.dataset.q = tkQ2;
-    el.innerHTML = `${NU ? "" : `<div class="rg-h"><div class="rg-ht"><h3>التكليفات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + "<span class=\"tk-sum2\">مجموع الدرجات \u2066" + gN(totalMax) + "\u2069</span>" : esc(c.name)}</small></div>
+    CM.html(el, `${NU ? "" : `<div class="rg-h"><div class="rg-ht"><h3>التكليفات</h3><small class="mut">${D.tasks.length ? CM.n(D.tasks.length, CM.W.task) + "<span class=\"tk-sum2\">مجموع الدرجات \u2066" + gN(totalMax) + "\u2069</span>" : esc(c.name)}</small></div>
       <div class="rg-ha no-print">${(D.appeals || []).length || (D.petitions || []).length ? `<button type="button" class="btn sm ${tkQ2 === "list" ? "out" : "pri"}" id="tkReqs" aria-pressed="${tkQ2 !== "list"}">${H.I("inbox")} الطلبات${apOpenL().length + ptOpenL().length ? ` <span class="chip warn small">${apOpenL().length + ptOpenL().length}</span>` : ""}</button>` : ""}${canRun(c) && !tkForm ? `<button type="button" class="btn pri sm" id="tkNew" title="تكليف جديد">${H.I("plus")}<span class="hide-ph">تكليف جديد</span><span class="only-ph">تكليف</span></button>` : ""}${CM.dd(tkBusy === "check" ? "جارٍ الفحص…" : `${H.I("more")}<span class="hide-ph">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</span>`, [`<div class="dd-title">${D.tasks.length ? "الكشوف والأدوات" : "استيراد"}</div>`, D.tasks.length ? `<div class="dd-h">كشف الكنترول وكشف المراجعة</div>${courseGroups().length > 1 ? `<label class="dd-sel"><span>المجموعة</span><select id="tkXg" aria-label="المجموعة التي يُصدَّر كشفها"><option value="all">كل المجموعات</option>${courseGroups().map(g => `<option value="${esc(g)}" ${tkXg === g ? "selected" : ""}>مجموعة ${esc(g)}</option>`).join("")}</select></label>` : ""}${tkMaxN() > 1 ? `<label class="dd-sel"><span>احذف أقل درجات</span><select id="tkBest" aria-label="عدد أقل الدرجات المحذوفة من المتوسط"><option value="">لا حذف</option>${Array.from({length:tkMaxN()-1},(_,i)=>i+1).map(n=>`<option value="${n}" ${tkBestN()===n?"selected":""}>${n}</option>`).join("")}</select></label>` : ""}${D.tasks.some(isMid) && isOwner(c) ? `<label class="dd-sel" data-keep><span>نسبة الميدترم من الأعمال الفصلية (%)</span><input id="tkMtPct" type="number" inputmode="decimal" min="1" max="99" step="1" value="${gN(mtPct(c))}" aria-label="نسبة الميدترم من الأعمال الفصلية"></label>` : ""}` : "", D.tasks.length ? `<button class="dd-i" id="tkXls" title="ملف واحد فيه كشف الكنترول (المتوسط) وكشف المراجعة (درجات كل التكليفات)">تنزيل إكسل</button>` : "", D.tasks.length ? `<button class="dd-i" id="tkPdf" title="ملف واحد فيه كشف الكنترول وكشف المراجعة">تنزيل PDF</button>` : "", canRun(c) ? `${D.tasks.length ? "<hr>" : ""}<button class="dd-i" id="tkMulti" title="ملف فيه اسم الطالب أو كوده ومجموعته، وعمود لكل تكليف باسمه وتحته الدرجات"><span class="dd-ic">⇪</span> استيراد تكليفات ودرجات</button>` : "", (() => { if (!HD.canCheck) return ""; const all = D.tasks.filter(x => x.mode === "submit").flatMap(x => Object.values(D.subs[x.id] || {}).filter(z => z.kind === "drive" && z.file_id)); if (!all.length) return ""; const un = all.filter(z => !z.check_state).length;
         return `<hr><div class="dd-h">ملفات الطلبة على Drive</div><button class="dd-i" id="tkCheckAll" title="يتحقق من أن ملف كل طالب في كل التكليفات ما زال موجودًا على Drive ولم يتغير، ومن حُذف ملفه يُطلب منه تلقائيًّا إعادة الرفع">${ICO('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')} فحص ملفات كل التكليفات${un ? ` <span class="chip warn small" title="${un} ملف لم يُفحص">${un}</span>` : ""}</button>`; })()], { end: true, cls: "tk-tools", title: D.tasks.length ? "الكشوف والأدوات" : "استيراد" })}</div></div>`}
       ${msgHtml("tasks")}${!NU && D.tasks.length && ((D.appeals || []).length || (D.petitions || []).length) ? `<div class="tk-seg only-ph" role="group" aria-label="التكليفات أو الطلبات"><button type="button" data-tkseg="list" class="${tkQ2 === "list" ? "on" : ""}" aria-pressed="${tkQ2 === "list"}">التكليفات</button><button type="button" data-tkseg="req" class="${tkQ2 !== "list" ? "on" : ""}" aria-pressed="${tkQ2 !== "list"}">الطلبات${apOpenL().length + ptOpenL().length ? ` <i>${apOpenL().length + ptOpenL().length}</i>` : ""}</button></div>` : ""}
@@ -4521,13 +4521,13 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       ${NU ? HXT.inCourse(nInCourse(), nCtab, canRun(c), tkGrpNow(), tkBusy === "check") : D.tasks.length ? tkGqHtml(c)
       : CM.empty(canRun(c) ? "لا توجد تكليفات بعد. اضغط «تكليف جديد»: إما تكليف يسلّمه الطلبة من صفحتهم، أو كشف رصد يدوي لدرجات عمل لم يُسلَّم إلكترونيًّا." : "لا توجد تكليفات في هذه المادة بعد.", "point")}
       ${tkSetCard(c)}`}
-      ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`;
+      ${!HD.ready ? `<p class="small muted">رفع الملفات إلى Google Drive لم يُفعَّل بعد في إعدادات الموقع، لذلك يسلّم الطلبة روابط فقط.</p>` : ""}`);
     wireTaskForm(el, null);
     const cka = $("#tkCheckAll"); if (cka) cka.onclick = () => checkAllFiles();
     const nb = $("#tkNew"); if (nb) nb.onclick = () => { tkForm = "new"; tkMode = "submit"; renderTasks(); };
     const mb = $("#tkMulti"); if (mb) mb.onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xls"; f.onchange = () => { if (f.files[0]) importMulti(f.files[0]); }; f.click(); };
     wireMimp(); wireAppeals(el); wirePetitions(el); wireStuPick(el); tkQSync(el);
-    const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; clearTimeout(window._tkT); window._tkT=setTimeout(()=>{renderTasks(); const r2=$("#tkFindQ"); if(r2){r2.focus(); r2.setSelectionRange(r2.value.length,r2.value.length);}},250); return; renderTasks(); const r2 = $("#tkFindQ"); if (r2) { r2.focus(); r2.setSelectionRange(r2.value.length, r2.value.length); } };
+    const fq2 = $("#tkFindQ"); if (fq2) fq2.oninput = () => { tkFind = fq2.value; CM.again("#tkFindQ", renderTasks); };
     el.querySelectorAll("[data-tkseg]").forEach(b => b.onclick = () => { tkQ2 = b.dataset.tkseg; qTask = null; qSel = null; ptDec = null; renderTasks(); });
     const rqb = $("#tkReqs"); if (rqb) rqb.onclick = () => { tkQ2 = tkQ2 === "list" ? "req" : "list"; qTask = null; qSel = null; ptDec = null; renderTasks(); };
     el.querySelectorAll("[data-gseg]").forEach(b => b.onclick = () => { gradeSeg = b.dataset.gseg; renderTasks(); });
@@ -6998,7 +6998,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
         await loadCourse(); const i = $("#stCode"); if (i) i.focus();
       } catch (e) { addErr = errText(e); renderRoster(); }
     };
-    const rq = $("#rsQ"); if (rq) { rq.oninput = () => { rv.q = rq.value; clearTimeout(rq._t); rq._t = setTimeout(() => { renderRosterTable(); const r = $("#rsQ"); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 120); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
+    const rq = $("#rsQ"); if (rq) { rq.oninput = () => { rv.q = rq.value; CM.again("#rsQ", renderRosterTable); }; if (keepQ) { rq.focus(); try { rq.setSelectionRange(selA, selB); } catch (e) {} } }
     const rc = $("#rsClear"); if (rc) rc.onclick = () => { rv.q = ""; rv.sort = { col: "code", dir: 1 }; rv.f = { grp: null, acc: null, now: null }; if (rq) rq.value = ""; closeFpop(); renderRosterTable(); };
     const rw = $("#rsWrap"); if (rw) rw.onscroll = scrollClose;
     wireRsFile(el);
@@ -7113,7 +7113,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       const sel = C.list ? (st.f[k] || new Set(vals)) : null, cntOf = v => all.filter(x => C.v(x) === v).length;
       const shown = C.list ? vals.filter(v => !q || String(C.lab(v)).includes(q)) : [];
       const allSt = !C.list ? "" : sel.size === vals.length ? "on" : sel.size ? "mix" : "";
-      p.innerHTML = `<div class="grab"></div>
+      CM.html(p, `<div class="grab"></div>
         <div class="xf-h"><span class="xf-c">${H.I(C.list ? "filter" : "sort")}</span><b>${esc(C.t)}</b><button type="button" class="ib" data-x aria-label="إغلاق">${H.I("x")}</button></div>
         <small class="xf-k">الترتيب</small>
         <div class="xf-s"><button type="button" class="${cur.col === k && cur.dir > 0 ? "on" : ""}" data-s="1">${H.I("asc")} ${esc(C.up)}</button><button type="button" class="${cur.col === k && cur.dir < 0 ? "on" : ""}" data-s="-1">${H.I("desc")} ${esc(C.down)}</button></div>
@@ -7123,7 +7123,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
             ${q ? "" : `<button type="button" class="xck all" data-all role="checkbox" aria-checked="${allSt === "on" ? "true" : allSt === "mix" ? "mixed" : "false"}">${cb(allSt)}<span>تحديد الكل</span><em>${all.length}</em></button>`}
             ${shown.map(v => `<button type="button" class="xck" data-v="${esc(v)}" role="checkbox" aria-checked="${sel.has(v)}">${cb(sel.has(v) ? "on" : "")}<span>${esc(C.lab(v))}</span><em>${cntOf(v)}</em></button>`).join("") || `<small class="xf-k">لا توجد قيم مطابقة</small>`}
           </div>` : ""}
-        <div class="xf-f"><button type="button" class="btn sm out" data-clr ${st.f && st.f[k] || cur.col === k ? "" : "disabled"}>مسح</button><button type="button" class="btn sm pri" data-x>تم</button></div>`;
+        <div class="xf-f"><button type="button" class="btn sm out" data-clr ${st.f && st.f[k] || cur.col === k ? "" : "disabled"}>مسح</button><button type="button" class="btn sm pri" data-x>تم</button></div>`);
       p.querySelectorAll("[data-x]").forEach(b => b.onclick = () => closeFpop());
       p.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { st.sort = { col: k, dir: +b.dataset.s }; closeFpop(); G.redraw(); });
       const setF = s2 => { st.f[k] = s2.size === vals.length ? null : s2; G.redraw(); draw(); };
