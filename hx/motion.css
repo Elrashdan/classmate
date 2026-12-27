@@ -65,8 +65,22 @@
 /* خروج النافذة والصفحة */
 .nu dialog.nu-bye{display:block;z-index:1300;pointer-events:none;box-shadow:0 0 0 100vmax rgba(9,10,13,.6);animation:hm-bye var(--hm-out) var(--hm-exit) forwards}
 .nu dialog.nu-page.nu-bye:not(.sm){box-shadow:none}
-.nu dialog.nu-hader.nu-bye{box-shadow:none}
+.nu dialog.nu-hader.nu-bye{box-shadow:none;animation:none}
 @keyframes hm-bye{to{opacity:0;transform:translateY(28px)}}
+
+/* حاضر: يصعد هو أولًا ثم يخرج كلامه من جهته، ويغادران معًا أسرع. انتقالات لا إطارات، فإن أُغلق أثناء دخوله رجع من حيث وصل.
+   التعتيم جزء من النافذة لا ::backdrop، لأن ذاك يختفي فجأة لحظة الإغلاق. */
+.nu .nu-hader::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(9,10,13,.6);transition:opacity .24s ease-out}
+.nu .nu-hd-r{transform-origin:50% 100%;transition:transform .44s var(--hm-ease),opacity .2s ease-out}
+.nu .nu-hd-in{transform-origin:24% 0;transition:transform .4s var(--hm-ease) .07s,opacity .2s ease-out .07s}
+@media(min-width:600px){.nu .nu-hd-in{transform-origin:0 80%}}
+@starting-style{.nu .nu-hader::before{opacity:0}.nu .nu-hd-r{opacity:0;transform:translateY(64px) scale(.96)}.nu .nu-hd-in{opacity:0;transform:translateY(16px) scale(.92)}}
+.nu .nu-hader.nu-bye::before{opacity:0;transition:opacity .22s ease-in-out}
+.nu .nu-hader.nu-bye .nu-hd-in{opacity:0;transform:translateY(12px) scale(.95);transition:transform .2s var(--hm-exit),opacity .18s ease-in}
+.nu .nu-hader.nu-bye .nu-hd-r{opacity:0;transform:translateY(44px) scale(.98);transition:transform .22s var(--hm-exit),opacity .2s ease-in}
+.nu[data-motion=off] :is(.nu-hd-r,.nu-hd-in){transition:none}
+.nu[data-motion=off] .nu-hader::before{transition:none}
+@media(prefers-reduced-motion:reduce){.nu:not([data-motion=on]) :is(.nu-hd-r,.nu-hd-in){transition:none}.nu:not([data-motion=on]) .nu-hader::before{transition:none}}
 
 /* الإجراءات السريعة: تصعد واحدًا بعد الآخر من الزر */
 .nu .nu-fab-l a{animation:hm-fab .26s var(--hm-ease) backwards}
