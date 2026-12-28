@@ -36,8 +36,8 @@
 <script src="hx/leap.js?v=b472"></script>
 <script src="hx/acct.js?v=b472"></script>
 <script src="hx/pick.js?v=b448"></script>
-<script src="hx/tasks.js?v=b477"></script>
-<script src="hx/today.js?v=b472"></script>
+<script src="hx/tasks.js?v=b481"></script>
+<script src="hx/today.js?v=b481"></script>
 <script src="hx/live.js?v=b472"></script>
 <script src="hx/staff.js?v=b472"></script>
 <script src="hx/course.js?v=b472"></script>
@@ -5164,6 +5164,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     if (!D || !D.tasks.some(x => x.id === t.id)) return;
     let f = "sub", order = graderOrder(t, f);
     if (code && !order.includes(code)) { f = "all"; order = graderOrder(t, f); }
+    // درجات معلنة وصلها تسليم جديد: يبدأ العارض به، لا بأول الكشف
+    if (!code && t.released) code = order.find(c => needsGrade(subOf(t, c)));
     grader = { tid: t.id, f, order, i: Math.max(0, code ? order.indexOf(code) : 0), msg: "", det: false, draft: {} };
     gxLook(); $("#grOv").hidden = false; document.body.classList.add("noscroll"); gxFit(); drawGrader(true);
   }

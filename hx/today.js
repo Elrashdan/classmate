@@ -8,7 +8,7 @@
     const att = l => l.forEach(x => todo.push({ k: "att", n: Number(x.n), l: [x], cids: [x.course_id] }));
     att(of("att").filter(x => x.live)); rows.filter(r => r.state === "grade" && r.left > 0).forEach(r => todo.push({ k: "grade", n: r.left, r, cids: [r.cid] }));
     one("appeal"); one("petition"); att(of("att").filter(x => !x.live)); of("warn").forEach(x => todo.push({ k: "warn", n: Number(x.n), l: [x], cids: [x.course_id] }));
-    const soon = rows.filter(r => { const d = Date.parse(r.due) - now; return r.state !== "published" && r.state !== "ready" && d > 0 && d <= WEEK; }).sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
+    const soon = rows.filter(r => { const d = Date.parse(r.due) - now; return !r.released && r.state !== "published" && r.state !== "ready" && d > 0 && d <= WEEK; }).sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
     return { todo, ready: rows.filter(r => r.state === "ready"), soon };
   };
   // أقرب محاضرة في الجدول لم ينته وقتها. gone: ما أُقيم منها اليوم
