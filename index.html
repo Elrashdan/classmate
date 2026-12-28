@@ -45,7 +45,7 @@
 <script src="drive.js?v=b472"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
-<script src="hd.js?v=b472"></script>
+<script src="hd.js?v=b482"></script>
 <script>
 (function () {
   const { $, esc, rpc, errText, store } = CM;
@@ -1169,7 +1169,7 @@
     if (ntL) ntL.querySelectorAll("[data-ntgo]").forEach(li => { const go = () => ntOpen(+li.dataset.ntgo); li.addEventListener("click", e => { if (e.target.closest("button")) return; go(); }); li.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
     const on = $("#pushOn"), on2 = $("#ntPush"); [on, on2].forEach(x => { if (x) x.onclick = enablePush; });
     wireSetup(); wireGate(); wireTT();
-    ["#helpBtn", "#helpBtn2"].forEach(id => { const hb = $(id); if (hb) hb.onclick = () => { if (hdOn()) H.close(app); if (window.HX && HX.on && id === "#helpBtn2") return stHader(); openHelp(hcUnread ? "list" : "ask"); }; });
+    ["#helpBtn", "#helpBtn2", "#helpBtn3"].forEach(id => { const hb = $(id); if (hb) hb.onclick = () => { if (hdOn()) H.close(app); if (window.HX && HX.on && id !== "#helpBtn") return stHader(); openHelp(hcUnread ? "list" : "ask"); }; });
     if (!wireNotifs.hc) { wireNotifs.hc = true; rpc("student_ticket_unread", { p_token: token }).then(n => { hcUnread = n || 0; if (hcUnread) renderHome(); }).catch(() => {}); if (location.hash === "#help") setTimeout(() => openHelp("list"), 300); }
     if (!ntTimer) { ntTimer = setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 60000); loadNotifs(); checkSub(); }
   }
@@ -1602,7 +1602,7 @@
     const sheets = home.courses.filter(c => stCan(c) || results[c.id]).map(c => (stCan(c) && !stN() ? stPick(c) + stCode(c) : "") + stRes(c)).join("");
     if (NU) acctItems.forEach(i => { if (i.dng) { i.m = "logout"; i.t = "تسجيل الخروج"; } else i.s2 = { sun: "contrast", globe: "language", finger: "fingerprint", key: "key", help: "help", file: "info" }[i.ic]; });
     return (NU ? HX : H).shell({
-      top: { title, sub, bell: { n: nt.unread, a: 'data-open="notif"' }, me: { name: home.name || "" } },
+      top: { title, sub, hader: { a: 'id="helpBtn3"' }, bell: { n: nt.unread, a: 'data-open="notif"' }, me: { name: home.name || "" } },
       nav: { brand: "حاضرو · الطالب", items, on: stN() && stab === "grades" && innerWidth < 600 ? "tasks" : stab, help: { a: 'id="helpBtn2"' }, me: { name: home.name || "", short: first, sub: home.code } },
       acct: { name: home.name || "", sub: "كود " + home.code, items: acctItems },
       body: `<div class="t-${stab}">${body}</div>`,
