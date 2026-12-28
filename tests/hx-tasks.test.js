@@ -12,7 +12,7 @@ const S = (task_id, code, grade, x) => Object.assign({ task_id, student_code: co
 const EN = ["1", "2", "3"].map(c => ({ course_id: "c", student_code: c, grp: "أ" }));
 const st = (t, subs) => HXT.build([t], subs, [], [], NOW, EN)[0].state;
 test("each state follows from the work that arrived and its grades", () => {
-  assert.equal(st(T("a", { released: true }), [S("a", "1", null)]), "published");
+  assert.equal(st(T("a", { released: true }), [S("a", "1", 15)]), "published");
   assert.equal(st(T("a"), [S("a", "1", 15), S("a", "2", 12)]), "ready");
   assert.equal(st(T("a"), [S("a", "1", 15), S("a", "2", null)]), "grade");
   assert.equal(st(T("a", { mode: "manual" }), []), "grade");
@@ -21,6 +21,16 @@ test("each state follows from the work that arrived and its grades", () => {
   assert.equal(st(T("a", { mode: "manual" }), ["1", "2", "3"].map(c => S("a", c, 9, { submitted_at: null }))), "ready");
   assert.equal(st(T("a", { parts: [{ name: "x", max: 10 }, { name: "y", max: 10 }] }), [S("a", "1", 7, { parts: [7, null] })]), "grade");
   assert.equal(st(T("a"), [S("a", "1", null, { rejected_at: day(-1) })]), "collecting");
+});
+test("work handed in after the grades were announced needs grading again, and only that work", () => {
+  const b = (t, subs) => HXT.build([t], subs, [], [], NOW, EN)[0], R = { released: true };
+  const r = b(T("a", R), [S("a", "1", 15), S("a", "2", null), S("a", "3", 0)]);
+  assert.equal(r.state, "grade"); assert.equal(r.left, 1); assert.equal(r.released, true);   // a recorded zero is a grade
+  assert.ok(HXT.inTab(r, "grade") && HXT.inTab(r, "published") && HXT.inTab(r, "all") && !HXT.inTab(r, "ready"));
+  assert.equal(b(T("a", R), [S("a", "1", 15), S("a", "2", null, { submitted_at: null })]).state, "published");
+  assert.equal(b(T("a", R), [S("a", "1", 15), S("a", "2", null, { rejected_at: day(-1) })]).state, "published");
+  assert.equal(b(T("a", { ...R, mode: "manual" }), [S("a", "1", 15)]).state, "published");
+  assert.equal(b(T("a", { ...R, parts: [{ name: "x", max: 10 }, { name: "y", max: 10 }] }), [S("a", "1", 7, { parts: [7, null] })]).state, "published");
 });
 test("work that needs grading comes first, oldest first", () => {
   const r = HXT.sort(HXT.build([T("pub", { released: true }), T("late", { due_at: day(-1), mode: "manual" }), T("col", { due_at: day(3) }), T("old", { due_at: day(-5), mode: "manual" }), T("ready")], [S("ready", "1", 9)], [], [], NOW, EN));
@@ -43,6 +53,19 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: every tab's count
   try {
     await s.page.waitForSelector(".hxt-row"); assert.equal(await s.page.locator(".hxt-row").count(), 3);
     for (const b of await s.page.locator(".hxt-tabs button").all()) { const n = +(await b.innerText()).match(/\d+/)[0]; await b.click(); assert.equal(await s.page.locator(".hxt-row").count(), n, await b.innerText()); }
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("a late submission on announced grades is counted, and the viewer opens on it", async () => {
+  const s = await list(SIZES.desktop), p = s.page;
+  try {
+    const l = s.db.submissions.filter(x => x.task_id === T3 && x.submitted_at), last = l[l.length - 1]; s.db.tasks.find(t => t.id === T3).released = true;
+    l.forEach((x, i) => { x.grade = x === last ? null : i; });
+    await p.reload(); await staffReady(p); await p.locator('.nu-list [data-sgo="tasks"]').click(); await p.locator('.hxt-tabs [data-tab="grade"]').click();
+    const row = p.locator(`.hxt-row[data-row="${T3}"]`); await row.waitFor(); assert.match(await row.innerText(), /بحاجة إلى تصحيح[\s\S]*أُعلنت الدرجات/);
+    await row.click(); assert.equal(await p.locator(".hxt-pane [data-rel]").count(), 0); await p.locator(".hxt-pane [data-grade]").first().click();
+    await p.locator("#grOv:not([hidden])").waitFor(); const name = s.db.enrollments.find(e => e.student_code === last.student_code).name;
+    await p.waitForFunction(n => document.querySelector("#grOv").innerText.includes(n), name);
     assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });
