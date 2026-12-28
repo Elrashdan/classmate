@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs"), path = require("path");
-const { boot, open, studentReady } = require("./support/harness");
+const { boot, open, studentReady, staffReady } = require("./support/harness");
 const ROOT = path.join(__dirname, "..");
 
 let env;
@@ -30,4 +30,22 @@ test("a mark is cheered only when it is a good one", async () => {
   for (const [grade, n] of [[17, 1], [6, 0]]) {
     const s = await at(db => { db.student.student_tasks.tasks[2].mine.grade = grade; }, "tasks"), p = s.page; try { await p.locator('.hxu-seg [data-stab="grades"]').click(); await p.locator(".hxu-gb button").filter({ hasText: String(grade) }).first().click(); await p.waitForSelector(".tk-grade"); assert.equal(await p.locator(".tk-gh").count(), n); } finally { await s.close(); }
   }
+});
+// The assistant is one tap away on every main screen of a phone, and takes no room from the title. Wider screens have it in the side bar.
+for (const [who, attr, tabs] of [["staff", "sgo", ["home", "tasks", "courses", "tt"]], ["student", "stab", ["home", "abs", "tasks", "tt"]]]) for (const lang of ["ar", "en"]) test(`phone, ${who}, ${lang}: Hader opens from the top bar of every main screen`, async () => {
+  const st = who === "student", s = await open(env, (st ? "index.html" : "staff.html") + "?ui=new&lang=" + lang, { viewport: { width: 360, height: 780 }, isMobile: true, ...(st ? { loggedIn: false, student: true } : {}) }), p = s.page;
+  try {
+    await (st ? studentReady : staffReady)(p);
+    for (const k of tabs) {
+      await p.locator(`.nu-nav [data-${attr}="${k}"]:visible`).first().tap(); await p.waitForTimeout(300);
+      const b = p.locator("header.top .nu-th"); assert.equal(await b.count(), 1, k);
+      const m = await p.evaluate(() => { const h = document.querySelector("header.top"), r = [...h.children].filter(e => e.offsetWidth && e.checkVisibility()).map(e => e.getBoundingClientRect()).sort((a, b) => a.x - b.x), n = h.querySelector(".nu-th").getBoundingClientRect(); return { w: n.width, h: n.height, over: h.scrollWidth - h.clientWidth, hit: r.some((x, i) => i && x.left < r[i - 1].right - 1), ttl: h.querySelector(".ttl").offsetWidth }; });
+      assert.ok(m.w >= 44 && m.h >= 44 && m.over <= 0 && !m.hit && m.ttl >= 95, k + JSON.stringify(m));
+      await b.tap(); await p.waitForSelector(".nu-hader[open]"); await p.locator(".nu-hader [data-x]").tap(); await p.waitForSelector(".nu-hader", { state: "detached" });
+    }
+    assert.deepEqual(s.errors, []);
+  } finally { await s.close(); }
+});
+test("wider screens keep Hader in the side bar only", async () => {
+  const s = await open(env, "staff.html?ui=new", { viewport: { width: 834, height: 1100 } }); try { await staffReady(s.page); assert.equal(await s.page.locator("header.top .nu-th:visible").count(), 0); assert.equal(await s.page.locator("#goHelp2:visible").count(), 1); assert.equal(await s.page.locator("header.top").count(), 1); } finally { await s.close(); }
 });
