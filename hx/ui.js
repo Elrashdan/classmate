@@ -31,7 +31,7 @@
     st.set("cm_role", null); HX.at(""); location.replace("./" + location.search); return true;
   };
   HX.toAsk = () => { st.set("cm_role", null); HX.at(""); HX.direct(false); location.replace("./" + (/[?&]ui=/.test(location.search) ? "?ui=new" : "")); };   // بعد تسجيل الخروج
-  D.write('<link rel="stylesheet" href="hx/hx.css?v=b480"><link rel="stylesheet" href="hx/motion.css?v=b479"><script src="hx/motion.js?v=b479"><\/script>');
+  D.write('<link rel="stylesheet" href="hx/hx.css?v=b483"><link rel="stylesheet" href="hx/motion.css?v=b479"><script src="hx/motion.js?v=b479"><\/script>');
 
   // أيقونات Material Symbols (Google، رخصة Apache 2.0) مرسومة داخل الصفحة لتظهر دون إنترنت.
   const ICONS = {
@@ -255,6 +255,9 @@
     el.addEventListener("cancel", e => { e.preventDefault(); me.leave(); });
     return me;
   };
+  HX.layer = layer;
+  // يغلق النوافذ المفتوحة واحدة بعد أخرى ثم ينفّذ. ما لم يُحفظ يُسأل عنه أولًا، ومن اختار البقاء يبقى
+  HX.clear = then => { const d = stack[stack.length - 1]; if (!d) return void then(); const on = () => HX.clear(then); if (d.held) d.leave(on); else d.close().then(on); };
   /* صفحة كاملة فوق الشاشة. على الأكبر من الهاتف تترك الشريط الجانبي ظاهرًا، والضغط عليه يغلقها ثم ينفّذ.
      o: {cls, label, small: نافذة في المنتصف, dirty(): فيها كلام لم يُحفظ، onClose} */
   HX.page = o => {

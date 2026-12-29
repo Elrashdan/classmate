@@ -153,7 +153,7 @@ for (const [size, vp] of Object.entries(SIZES)) test(`${size}: Hader opens over 
   try {
     const call = async () => { if (size === "phone") { assert.equal(await s.page.locator(".nu-fab").isVisible(), false, "no floating button over a phone screen"); await s.page.locator("header.top .av[data-open=acct]").click(); await s.page.locator("#goProf").click(); await s.page.locator(".hxac-r[data-sgo=help]").click(); } else await s.page.locator(".nu-foot #goHelp2").click(); await s.page.waitForSelector(".nu-hader[open]"); };
     await go(s.page, { v: "courses" }); await s.page.waitForTimeout(300); await call();
-    assert.equal(await s.page.locator(".nu-hader .nu-hd-a button").count(), 3);
+    assert.equal(await s.page.locator(".nu-hader .nu-hd-a button").count(), 4);   // three jobs, and "explain the app to me"
     await s.page.locator(".nu-hader input").fill("كلام غير مفهوم"); await s.page.keyboard.press("Enter");
     await s.page.waitForFunction(() => /أستطيع/.test(document.querySelector(".nu-hader .nu-hd-t").textContent));
     await s.page.goBack(); await s.page.waitForSelector(".nu-hader", { state: "detached" });
