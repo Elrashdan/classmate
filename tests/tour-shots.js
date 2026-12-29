@@ -2,6 +2,7 @@
 // أعد تشغيله بعد أي تغيير في شكل هذه الشاشات:  node tests/tour-shots.js
 const fs = require("fs"), path = require("path");
 const { boot, open, studentReady, staffReady, goTask, mock } = require("./support/harness");
+const art = require("./support/phone-art");
 const OUT = path.join(__dirname, "../hx/tour"), { T1, T3, CID, ME } = mock, LIVE = "44444444-4444-4444-8444-444444444444";
 const PH = { width: 390, height: 844 }, only = process.argv.slice(2);
 const ready = () => { localStorage.setItem("cm_course", "11111111-1111-4111-8111-111111111111"); localStorage.setItem("cm_hd_motion", "off"); localStorage.setItem("cm_theme", "light");
@@ -31,6 +32,9 @@ const S = {
   "s-mark": { to: p => tab(p, "grades"), at: ".hxu-gb .on, .hxu-gb button:last-child", h: 320 },
   "s-appeal": { tweak: appeal, to: async p => { await tab(p, "grades"); await p.waitForSelector("[data-ap]"); }, at: "[data-ap]", h: 330 },
   "s-why": { tweak: appeal, to: async p => { await tab(p, "grades"); await p.click("[data-ap]"); await p.waitForSelector("#tkIn .apv-bar"); }, at: "#tkIn .apv-bar .btn.primary, #tkIn .apv-bar button:last-child", h: 400 },
+  "s-pk": { student: { live: false }, login: 1, tweak: db => { db.student.student_passkey_count = 0; }, wait: "#sgate .hxin", at: "#sgPk", h: 400 },
+  "s-pkin": { out: 1, wait: "#chUg", to: async p => { await p.click("#chUg"); await p.waitForSelector("#pkIn"); }, at: "#pkIn", h: 330 },
+  ...Object.fromEntries(art.keys.map(k => [k, { art: 1, at: "[data-at]" }])),
   "t-go": { staff: 1, at: '.nu-nav [data-sgo="live"]', h: 300 },
   "t-set": { staff: 1, to: async p => { await sgo(p, "live"); await p.waitForSelector(".hxl-st [data-g]"); }, at: ".hxl-st footer .pri", h: 470 },
   "t-end": { staff: 1, tweak: running, to: live, at: ".hxl-end .nu-sw", h: 420 },
@@ -45,9 +49,9 @@ const S = {
   fs.mkdirSync(OUT, { recursive: true }); const env = await boot(), jobs = Object.entries(S).filter(([k]) => !only.length || only.includes(k)).flatMap(([k, s]) => ["ar", "en"].map(l => [k, s, l]));
   const f = path.join(__dirname, "../hx/tour-shots.js"), pos = only.length && fs.existsSync(f) ? JSON.parse(/HX\.SHOTS = (\{.*\});/.exec(fs.readFileSync(f, "utf8"))[1]) : {}, bad = [];
   const shoot = async ([k, s, lang]) => {
-    const vp = s.vp || PH, o = await open({ srv: env.srv, browser: { newContext: c => env.browser.newContext({ ...c, deviceScaleFactor: s.vp ? 1 : 2 }) } }, `${s.staff ? "staff" : "index"}.html?ui=new&lang=${lang}`, { viewport: vp, isMobile: !s.vp, requests: !!s.staff && !s.vp, ...(s.staff ? {} : { loggedIn: false, student: true }), tweak: s.tweak, init: ready }), p = o.page;
+    const vp = { ...(s.vp || PH) }, o = await open({ srv: env.srv, browser: { newContext: c => env.browser.newContext({ ...c, deviceScaleFactor: s.vp ? 1 : 2 }) } }, `${s.staff ? "staff" : "index"}.html?ui=new&lang=${lang}`, { viewport: vp, isMobile: !s.vp, requests: !!s.staff && !s.vp, ...(s.staff ? {} : s.out ? { loggedIn: false } : s.login ? { student: s.student } : { loggedIn: false, student: true }), tweak: s.tweak, init: ready }), p = o.page;
     try {
-      p.setDefaultTimeout(9000); await (s.staff ? staffReady : studentReady)(p); if (s.to) await s.to(p); await p.waitForTimeout(500);
+      p.setDefaultTimeout(9000); if (s.art) { const a = art(k, lang); s.h = a.h; await p.setViewportSize({ width: 390, height: a.h }); await p.route("**/art-page", r => r.fulfill({ contentType: "text/html", body: a.html })); await p.goto(env.srv.url + "/art-page"); await p.evaluate(() => document.fonts.ready); vp.height = a.h; } else if (s.wait) await p.waitForSelector(s.wait); else await (s.staff ? staffReady : studentReady)(p); if (s.to) await s.to(p); await p.waitForTimeout(500);
       const at = p.locator(s.at).filter({ visible: true }).first(); await at.scrollIntoViewIfNeeded(); await at.evaluate(e => { if (!e.closest(".nu-nav")) e.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(250);
       const r = await at.evaluate(e => { const l = [e, ...(e.closest(".nu-nav") ? e.children : [])].map(x => x.getBoundingClientRect()).filter(r => r.width), x = Math.min(...l.map(r => r.left)), y = Math.min(...l.map(r => r.top)); return { x, y, width: Math.max(...l.map(r => r.right)) - x, height: Math.max(...l.map(r => r.bottom)) - y }; }), h = s.full ? vp.height : s.h, y = s.full ? 0 : Math.max(0, Math.min(vp.height - h, r.y + r.height / 2 - h * .6)), clip = { x: 0, y, width: vp.width, height: h };
       const png = await p.screenshot({ clip }), webp = await p.evaluate(async b => { const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c.toDataURL("image/webp", .8).split(",")[1]; }, png.toString("base64"));

@@ -36,8 +36,34 @@
   };
   /* ---------- الدروس بالصور. shot: اسم الصورة. faq: السؤال الذي يعرض حاضر الدرس مع إجابته ---------- */
   const thr = () => (window.CM && CM.THR) || [2, 3, 4, 5];
+  // الشرح يعرض خطوات هاتف من يقرؤه وحده، وعلى الكمبيوتر يظهر الآيفون وأندرويد معًا
+  const UA = navigator.userAgent || "", AND = /Android/i.test(UA), IOS = !AND && (/iPhone|iPad|iPod/.test(UA) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // أول زر على الآيفون يختلف بالإصدار والمتصفح (CM.iosBar). وما لا نعرفه نعرض له الأشكال الثلاثة
+  const iosBar = () => {
+    const v = IOS ? CM.iosBar() : "", at = L2("تجدها بجوار عنوان الموقع في Safari. وإن رأيت زر المشاركة، وهو مربع يخرج منه سهم، فاضغطه مباشرة.", "Next to the site's address in Safari. If you see the Share button, a square with an arrow, press that instead.");
+    const M = { hd: "tablet", shot: "i-share", t: L2("اضغط «مشاركة»", "Press Share"), p: L2("تجدها في القائمة التي فُتحت.", "It is in the menu that opened.") };
+    return { chrome: [{ hd: "look", shot: "i-chr", t: L2("اضغط زر المشاركة", "Press the Share button"), p: L2("مربع يخرج منه سهم، بجوار عنوان الموقع أعلى Chrome.", "A square with an arrow, next to the site's address at the top of Chrome.") }],
+      share: [{ hd: "look", shot: "i-old", t: L2("اضغط زر المشاركة", "Press the Share button"), p: L2("مربع يخرج منه سهم، أسفل الشاشة في Safari.", "A square with an arrow, at the bottom of the screen in Safari.") }],
+      menu: [{ hd: "look", shot: "i-m27", t: L2("اضغط الخطوط الثلاثة", "Press the three lines"), p: at }, M],
+      dots: [{ hd: "look", shot: "i-m26", t: L2("اضغط النقاط الثلاث", "Press the three dots"), p: at }, M]
+    }[v] || [{ hd: "look", shot: "i-any", t: L2("افتح حاضرو في Safari", "Open Hadro in Safari"), p: L2("ثم اضغط ما تراه من هذه الأزرار بجوار عنوان الموقع. يختلف الزر بحسب إصدار الآيفون.", "Then press whichever of these you see next to the site's address. It depends on the iPhone's version.") }, M];
+  };
+  const HOME = "كيف أضيف الموقع إلى الشاشة الرئيسية؟", icon = { hd: "ok", shot: "i-icon", t: L2("افتح حاضرو من أيقونته", "Open Hadro from its icon"), p: L2("تجد الأيقونة على شاشة هاتفك. ادخل منها كل مرة، وليس من المتصفح.", "The icon is on your phone's screen. Use it every time, not the browser.") };
   const LESSONS = {
     student: c => [
+      !c.limited && { k: "pk", ic: "fingerprint", t: L2("تفعيل البصمة", "Turning on the fingerprint"), faq: "كيف أفعّل الدخول بالبصمة؟", go: "home", act: L2("افتح الرئيسية", "Open the home page"), s: [
+        { hd: "look", shot: "s-pk", t: L2("اضغط «فعّل البصمة الآن»", "Press “Turn it on now”"), p: L2("تظهر هذه الشاشة بعد دخولك إن لم تكن البصمة مفعّلة. وتجد الزر أيضًا في الصفحة الرئيسية تحت «جهّز حسابك».", "This screen appears after you sign in if the fingerprint is not on yet. The button is also on the home page, under “Set up your account”.") },
+        { hd: "think", shot: "p-ask", t: L2("وافق على سؤال الهاتف", "Accept the phone's question"), p: AND ? L2("اضغط «متابعة» أو «حفظ»، ثم ضع إصبعك أو اكتب رمز قفل الهاتف.", "Press Continue or Save, then use your finger or type your screen lock.") : L2("اضغط «متابعة»، ثم انظر إلى الهاتف أو ضع إصبعك. ويمكنك كتابة رمز القفل بدلًا منهما.", "Press Continue, then look at the phone or use your finger. You can type your passcode instead.") },
+        !AND && { hd: "tablet", shot: "p-cloud", t: L2("لم يظهر السؤال على الآيفون؟", "No question on your iPhone?"), p: L2("افتح «الإعدادات»، ثم اسمك، ثم iCloud، ثم «كلمات السر»، وشغّل المزامنة. ثم ارجع وحاول مرة أخرى.", "Open Settings, your name, iCloud, then Passwords, and turn syncing on. Then come back and try again.") },
+        { hd: "joy", shot: "s-pkin", t: L2("بعدها ادخل بلمسة", "Then sign in with a touch"), p: L2("اضغط «الدخول بالبصمة» في صفحة الدخول. وترجع بها إلى حسابك إن ظهر أنه مرتبط بهاتف آخر.", "Press “Use fingerprint” on the sign-in page. It also brings your account back if it shows as linked to another phone.") }].filter(Boolean) },
+      !AND && { k: "ios", ic: "phone_iphone", t: L2("حاضرو على شاشة الآيفون", "Hadro on the iPhone screen"), faq: HOME, go: "home", act: L2("ارجع إلى حاضرو", "Back to Hadro"), s: [...iosBar(),
+        { hd: "tablet", shot: "i-add", t: L2("اختر «إضافة إلى الشاشة الرئيسية»", "Choose “Add to Home Screen”"), p: L2("بجانبها مربع فيه علامة زائد. إن لم تجدها فاسحب القائمة لأعلى حتى تظهر، أو اضغط السهم المتجه لأسفل.", "It has a plus sign in a square. If you cannot see it, swipe the list up, or press the arrow that points down.") },
+        { hd: "send", shot: "i-ok", t: L2("اضغط «إضافة»", "Press Add"), p: L2("إن رأيت «فتح كتطبيق ويب» فاتركه مفعّلًا.", "If you see “Open as Web App”, leave it on.") }, icon,
+        !c.limited && { hd: "joy", shot: "s-pkin", t: L2("ادخل ببصمتك أول مرة", "Use your fingerprint the first time"), p: L2("اختر «طالب»، ثم «الدخول بالبصمة»، فينتقل حسابك إلى الأيقونة. لذلك فعّل البصمة قبل أن تضيف الأيقونة.", "Choose Student, then “Use fingerprint”, and your account moves to the icon. So turn the fingerprint on before you add the icon.") }].filter(Boolean) },
+      !IOS && { k: "and", ic: "phone_iphone", t: L2("حاضرو على شاشة أندرويد", "Hadro on the Android screen"), faq: HOME, go: "home", act: L2("ارجع إلى حاضرو", "Back to Hadro"), s: [
+        { hd: "look", shot: "a-bar", t: L2("اضغط النقاط الثلاث", "Press the three dots"), p: L2("تجدها بجوار عنوان الموقع أعلى Chrome.", "They are next to the site's address at the top of Chrome.") },
+        { hd: "tablet", shot: "a-menu", t: L2("اختر «التثبيت وإنشاء اختصار»", "Choose “Install and create shortcut”"), p: L2("اسمها في بعض الهواتف «إضافة إلى الشاشة الرئيسية».", "On some phones it is called “Add to Home screen”.") },
+        { hd: "send", shot: "a-ok", t: L2("اضغط «تثبيت»", "Press Install"), p: L2("انتظر قليلًا حتى تظهر الأيقونة.", "Wait a moment for the icon to appear.") }, icon] },
       !c.limited && { k: "att", ic: "qr_code_scanner", t: L2("تسجيل الحضور", "Checking in to a lecture"), faq: "كيف أسجّل حضوري في المحاضرة؟", go: "home", act: L2("افتح الرئيسية", "Open the home page"), s: [
         { hd: "look", shot: "s-wall", t: L2("انظر إلى شاشة القاعة", "Look at the hall screen"), p: L2("يعرض المحاضر هذا الرمز عند بدء المحاضرة.", "The lecturer shows this code when the lecture starts.") },
         { hd: "tablet", shot: "s-scan", t: L2("اضغط «امسح رمز الحضور»", "Press “Scan the attendance code”"), p: L2("وجّه الكاميرا إلى الرمز. وإذا طلب الهاتف إذن الكاميرا أو الموقع فاضغط «سماح».", "Point the camera at the code. If the phone asks for the camera or your location, press Allow.") },
@@ -139,8 +165,10 @@
   HX.tour = {
     // كل صفحة تعطي: who وname وgo(شاشة) وما يخص المستخدم، وquiet إن لم يكن الوقت مناسبًا للعرض
     use: f => { ctx = f; }, open: () => start({ menu: 1 }), lesson: k => start({ lesson: k }),
-    faq: (q, who) => { const c = get(), l = c && c.who === who && lessons(c).find(x => x.faq === q); return l ? [{ t: L2("شاهد الشرح بالصور", "See it in pictures"), call: () => start({ lesson: l.k }) }] : []; },
+    faq: (q, who) => { const c = get(), l = c && c.who === who ? lessons(c).filter(x => x.faq === q) : []; return l.map(x => ({ t: l.length > 1 ? x.t : L2("شاهد الشرح بالصور", "See it in pictures"), call: () => start({ lesson: x.k }) })); },
+    // زر الشرح داخل شاشات الإعداد: البصمة، أو الإضافة إلى الشاشة الرئيسية
+    see: k => `<button type="button" class="nu-b nu-see" data-tour="${k}">${HX.icon("play_circle")}<span>${L2("شاهد الشرح بالصور", "See it in pictures")}</span></button>`,
     offer: () => { if (tm) return; const c = get(); if (!c || c.quiet || seen(c.who)) return; tm = setTimeout(() => { tm = 0; const c = get(); if (!c || c.quiet || seen(c.who) || busy()) return; start({ offer: 1 }); }, 1500); }
   };
-  D.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tour]"); if (!b) return; e.preventDefault(); const a = b.closest(".app"); if (a && a.querySelector(".sht.on,.pop.on")) HDS.close(a); HX.tour.open(); });
+  D.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tour]"); if (!b) return; e.preventDefault(); const a = b.closest(".app"); if (a && a.querySelector(".sht.on,.pop.on")) HDS.close(a); b.dataset.tour ? HX.tour.lesson(b.dataset.tour) : HX.tour.open(); });
 })();

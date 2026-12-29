@@ -30,7 +30,7 @@
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b483"></script>
 <script src="hx/stu.js?v=b472"></script>
-<script src="hx/gate.js?v=b472"></script>
+<script src="hx/gate.js?v=b483"></script>
 <script src="hx/leap.js?v=b472"></script>
 <script src="hx/tour-shots.js?v=b483"></script>
 <script src="hx/tour.js?v=b483"></script>
@@ -43,7 +43,7 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b480"></script>
+<script src="common.js?v=b483"></script>
 <script src="drive.js?v=b472"></script>
 <script src="catalog.js?v=b231"></script>
 <script src="regform.js?v=b231"></script>
@@ -1042,7 +1042,7 @@
     } else if (n.push === "install") {
       ic = HOME_SVG; t = "أضف حاضرو إلى الشاشة الرئيسية";
       p = "على الآيفون تصلك الإشعارات من أيقونة حاضرو فقط، وليس من المتصفح.";
-      act = CM.iosA2HS(`افتح <b>Hadro</b> من الأيقونة الجديدة ← <b>«طالب بكالوريوس»</b> ← <b>«الدخول ببصمة الوجه أو الإصبع»</b>.`);
+      act = CM.iosA2HS(NU ? `افتح <b>Hadro</b> من الأيقونة الجديدة ← <b>«طالب»</b> ثم <b>«الدخول بالبصمة»</b>.` : `افتح <b>Hadro</b> من الأيقونة الجديدة ← <b>«طالب بكالوريوس»</b> ← <b>«الدخول ببصمة الوجه أو الإصبع»</b>.`);
       hint = "ستبقى هذه الشاشة هنا حتى تفتح حاضرو من الأيقونة.";
     } else if (n.push === "denied") {
       t = "الإشعارات مقفولة لـ حاضرو"; p = "رفضت الإشعارات من قبل، والهاتف لن يسألك مرة أخرى. شغّلها بنفسك:";
@@ -1054,7 +1054,7 @@
       act = `<button class="btn primary block mv-big" id="sgPush" ${nt.busy ? "disabled" : ""}>${nt.busy ? `<span class="spinner"></span>` : "فعّل الإشعارات"}</button>`;
     }
     const canSkip = sgFails >= 2;
-    if (window.HXIN) return HXIN.gate({ cur, t, p, act, hint, at, tot, msg: sgMsg || nt.msg ? esc(sgMsg || nt.msg) : "", skip: canSkip ? `<button type="button" class="linkish small" id="sgSkip">لا أستطيع الآن، ذكّرني في المرة القادمة</button>` : "" });
+    if (window.HXIN) return HXIN.gate({ cur, t, p, act, hint, see: !HX.tour || pkRun.busy ? "" : cur === "pk" ? HX.tour.see("pk") : n.push === "install" ? HX.tour.see("ios") : "", at, tot, msg: sgMsg || nt.msg ? esc(sgMsg || nt.msg) : "", skip: canSkip ? `<button type="button" class="linkish small" id="sgSkip">لا أستطيع الآن، ذكّرني في المرة القادمة</button>` : "" });
     return `<div class="pgate sgate" id="sgate" role="dialog" aria-modal="true" aria-labelledby="sgT"><div class="pgate-c">
       ${prog}
       <div class="pgate-ic">${ic}</div>
@@ -1232,13 +1232,13 @@
       d: k === "install" ? `<span class="small">على الآيفون تعمل الإشعارات من أيقونة الشاشة الرئيسية فقط:</span>${iosSteps}`
         : k === "denied" ? `<span class="small">افتح إعدادات المتصفح ← إعدادات المواقع ← الإشعارات، واسمح لموقع حاضرو، ثم أعد فتح الصفحة.</span>`
         : `<span class="small muted">${PUSH_WHY}</span>${nt.msg ? `<span class="small bad-t">${esc(nt.msg)}</span>` : ""}`,
-      a: k === "off" ? `<button type="button" class="btn primary sm" id="pushOn" ${nt.busy ? "disabled" : ""}>تفعيل الإشعارات</button>` : "", html: 1 });
+      a: k === "off" ? `<button type="button" class="btn primary sm" id="pushOn" ${nt.busy ? "disabled" : ""}>تفعيل الإشعارات</button>` : k === "install" && NU && HX.tour ? HX.tour.see("ios") : "", html: 1 });
     const skip = +(store.get("cm_pk_skip") || 0);
     if (!limited && pkHereNeed() && !(skip && Date.now() - skip < 14 * 864e5)) rows.push({
       t: ios ? "احمِ حسابك بالبصمة" : "ادخل ببصمتك بدل كلمة السر",
       d: ios ? "يمسح Safari بيانات المواقع التي لا تُفتح لأسبوع، فيظهر أن حسابك على هاتف آخر. البصمة ترجعه إلى هاتفك بلمسة دون موافقة أحد." : "أسرع من كلمة السر، وترجع بها إلى حسابك إن ظهر يومًا أنه «مرتبط بهاتف آخر».",
-      a: `<button type="button" class="btn primary sm" id="pkCardOn">فعّل البصمة</button><button type="button" class="btn ghost sm" id="pkCardLater">لاحقًا</button>` });
-    if (ios && k !== "install") rows.push({ t: "احفظ الموقع على الشاشة الرئيسية", d: "قد يمسح " + CM.iosBrName() + " بيانات الموقع إذا لم تفتحه بضعة أيام. " + CM.iosA2HSLine() + "، وافتحه دائمًا من الأيقونة." });
+      a: `<button type="button" class="btn primary sm" id="pkCardOn">فعّل البصمة</button><button type="button" class="btn ghost sm" id="pkCardLater">لاحقًا</button>${NU && HX.tour ? HX.tour.see("pk") : ""}` });
+    if (ios && k !== "install") rows.push({ t: "احفظ الموقع على الشاشة الرئيسية", d: "قد يمسح " + CM.iosBrName() + " بيانات الموقع إذا لم تفتحه بضعة أيام. " + CM.iosA2HSLine() + "، وافتحه دائمًا من الأيقونة.", a: NU && HX.tour ? HX.tour.see("ios") : "" });
     const gs = +(store.get("cm_gl_skip") || 0);
     if (HD.ready && !limited && !store.get("cm_glink_" + home.code) && !(gs && Date.now() - gs < 30 * 864e5)) rows.push({
       t: "اربط حساب Google", d: "لتستعيد كلمة السر بنفسك إن نسيتها.",

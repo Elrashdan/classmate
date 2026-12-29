@@ -84,3 +84,29 @@ test("motion off: Hader and the light stand still", async () => {
     assert.equal(await p.locator(T + " > .nu-tr-o").first().evaluate(e => getComputedStyle(e, "::after").animationName), "none");
   } finally { await s.close(); }
 });
+// The first button to press differs by phone: each student must see the pictures for the phone in hand.
+const ip = v => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${v} Mobile/15E148 Safari/604.1`;
+const droid = "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+for (const [name, ua, lesson, first, w, h, lang] of [["Safari 27", ip("Version/27.0"), "ios", "i-m27", 320, 640, "ar"], ["Safari 26", ip("Version/26.1"), "ios", "i-m26", 390, 844, "en"], ["Safari 18", ip("Version/18.5"), "ios", "i-old", 390, 660, "ar"], ["Chrome on iPhone", ip("CriOS/143.0.0.0"), "ios", "i-chr", 390, 844, "ar"], ["another iPhone browser", ip("FxiOS/140.0"), "ios", "i-any", 844, 390, "ar"], ["Android", droid, "and", "a-bar", 360, 740, "en"]])
+  test(`${name}: the home screen lesson starts with the button this phone has, and every picture fits`, async () => {
+    const s = await start("student", w, h, lang, { userAgent: ua, tour: false }), p = s.page; try {
+      await p.evaluate(() => HX.tour.open()); await p.waitForSelector(T);
+      const L = await p.evaluate(() => HX.tour.faq("كيف أضيف الموقع إلى الشاشة الرئيسية؟", "student").length); assert.equal(L, 1);
+      await p.locator(T + ' [data-b="x"]').first().tap(); await p.waitForSelector(".nu-tour", { state: "detached" });
+      for (const k of ["pk", lesson]) {
+        await p.evaluate(k => HX.tour.lesson(k), k); await p.waitForSelector(T + ".pic"); const src = [];
+        for (;;) { await check(p, k); src.push(await p.locator(T + " .nu-tr-f img").first().getAttribute("src")); if (!await p.locator(T + ' [data-b="n"]').count()) break; await hit(p, T + ' [data-b="n"]'); }
+        if (k === lesson) assert.ok(src[0].includes(`/${first}-${lang}.`), src[0]); else assert.equal(src.some(x => x.includes("p-cloud")), ua !== droid);
+        await hit(p, T + ' [data-b="x"]'); await p.waitForSelector(".nu-tour", { state: "detached" });
+      }
+      assert.deepEqual(s.errors, []);
+    } finally { await s.close(); }
+  });
+test("the set-up screens open their own lesson, and closing it returns to the same screen", async () => {
+  for (const [keys, title] of [[0, "فعّل البصمة الآن"], [1, "اضغط النقاط الثلاث"]]) {
+    const s = await open(env, "index.html?ui=new&lang=ar", { viewport: { width: 390, height: 844 }, isMobile: true, userAgent: ip("Version/26.1"), student: { live: false }, tweak: db => { db.student.student_passkey_count = keys; } }), p = s.page; p.setDefaultTimeout(8000); try {
+      await p.locator("#sgate .nu-see").tap(); await p.waitForSelector(T + ".pic"); await check(p, title); assert.ok((await p.locator(T).innerText()).includes(title), title);
+      await hit(p, T + ' [data-b="x"]'); await p.waitForSelector(".nu-tour", { state: "detached" }); assert.ok(await p.locator("#sgate").isVisible()); assert.deepEqual(s.errors, []);
+    } finally { await s.close(); }
+  }
+});
