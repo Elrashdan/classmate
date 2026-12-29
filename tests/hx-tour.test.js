@@ -23,11 +23,13 @@ test("each lesson opened from a how-to answer matches a real question", () => {
 });
 // Every step: Hader's words are on the screen, never over the lit button, and nothing is cut.
 const check = async (p, name) => {
+  if (p !== check.page) { check.page = p; check.fresh = true; }
   await p.waitForTimeout(p.viewportSize().width < 1000 ? 650 : 750);
   const r = await p.evaluate(() => { const t = document.querySelector(".nu-tour[open]"), b = t.querySelector(".nu-hd-in"), B = b.getBoundingClientRect(), f = t.querySelector(".nu-tr-f:not([hidden])"), im = t.querySelector(".nu-tr-r img"), H = im.getBoundingClientRect();
     const L = [...t.querySelectorAll(":scope>.nu-tr-o:not([hidden])")].map(e => e.getBoundingClientRect()), over = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1;
     return { in: B.left >= 0 && B.top >= 0 && B.right <= innerWidth + .5 && B.bottom <= innerHeight + .5, over: L.some(l => over(l, B)), cut: [...b.querySelectorAll("h2,p,.nu-b")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), wrap: new Set([...b.querySelectorAll("footer .nu-b")].map(e => Math.round(e.getBoundingClientRect().top))).size,
-      hader: im.complete && im.naturalWidth > 0 && H.top >= -1, pic: !f || (() => { const F = f.getBoundingClientRect(), i = f.querySelector("img"); return i.naturalWidth > 0 && F.width > 120 && F.top >= 0 && F.left >= 0 && F.right <= innerWidth && !over(F, B); })(), lit: L.length, h: t.querySelector("h2").textContent, B: [B.left, B.top, B.right, B.bottom].map(Math.round) }; });
+      size: Math.round(t.querySelector(".nu-tr-r").getBoundingClientRect().height), body: Math.round(H.height * ({ ok: 417 / 420, send: 417 / 421, scan: 353 / 400 }[im.dataset.k] || 356 / 400)), hader: im.complete && im.naturalWidth > 0 && H.top >= -1, pic: !f || (() => { const F = f.getBoundingClientRect(), i = f.querySelector("img"); return i.naturalWidth > 0 && F.width > 120 && F.top >= 0 && F.left >= 0 && F.right <= innerWidth && !over(F, B); })(), lit: L.length, h: t.querySelector("h2").textContent, B: [B.left, B.top, B.right, B.bottom].map(Math.round) }; });
+  assert.ok(Math.abs(r.size - r.body) <= 1, name + " Hader " + r.body + " of " + r.size); if (r.size !== check.size && name !== "hello" && !check.fresh) assert.equal(r.size, check.size, name); check.size = r.size; check.fresh = false;
   assert.ok(r.in && !r.over && !r.cut.length && r.wrap <= 1 && r.hader && r.pic, name + " " + JSON.stringify(r)); return r;
 };
 for (const [who, w, h, lang, o] of [["student", 390, 844, "ar"], ["student", 411, 780, "ar", { init: big }], ["student", 320, 640, "en"], ["student", 1169, 780, "ar"], ["staff", 411, 780, "ar", { init: big }], ["staff", 360, 740, "en"], ["staff", 820, 1180, "ar"], ["staff", 1440, 900, "en"], ["staff", 844, 390, "ar"]])
