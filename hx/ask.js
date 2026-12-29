@@ -234,7 +234,7 @@
     // أمر صريح بالفتح
     const op = R.c.has("OPEN") && !R.c.has("HOW") && M.route && M.route(o.text); if (op) return { k: "go", go: { nav: op }, ok: true };
     if (o.course && M.who === "student") R.toks.push({ w: "", i: 99, k: null, stop: true });
-    const gd = B.guide(B.read(o.text, M.now), M.who, CM.FAQ), top = gd[0], card = (l, k) => ({ k: "guide", say: L(l[0].f.q, CM.t(l[0].f.q)), html: l[0].f.a, near: l.slice(1, 3).filter(x => x.s > .4 * l[0].s).map(x => x.f.q), top: l[0].f.q, ok: true });
+    const gd = B.guide(B.read(o.text, M.now), M.who, CM.FAQ), top = gd[0], card = (l, k) => ({ k: "guide", say: L(l[0].f.q, CM.t(l[0].f.q)), html: l[0].f.a, acts: window.HX && HX.tour ? HX.tour.faq(l[0].f.q, M.who) : [], near: l.slice(1, 3).filter(x => x.s > .4 * l[0].s).map(x => x.f.q), top: l[0].f.q, ok: true });
     const how = R.c.has("HOW") || R.c.has("WHY") && !R.neg || R.c.has("BROKE") || R.c.has("LOSE") || R.c.has("PW") || R.c.has("CHANGE") || R.neg && (R.c.has("NOTIF") || R.c.has("SHOW"));
     if (top && (how && top.s >= .42 || top.s >= .97 && word.length > 2 && !R.c.has("MANY"))) return card(gd);
     let r = null; if (M.ready !== false) { if (o.course && M.who === "student") { M = { ...M, courses: M.courses.filter(c => String(c.id) === String(o.course)) }; } r = await (M.who === "student" ? student : staff)(R, M, ctx); }

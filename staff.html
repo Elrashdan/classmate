@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b477"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b483"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,13 +28,15 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b472">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b480"></script>
+<script src="hx/ui.js?v=b483"></script>
 <script src="hx/brain.js?v=b472"></script>
-<script src="hx/ask.js?v=b475"></script>
+<script src="hx/ask.js?v=b483"></script>
 <script>/* من لم يسجّل دخوله يبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */window.HX&&HX.on&&HX.door("staff",/^sb-.*-auth-token$/)</script>
-<script src="hx/gate.js?v=b472"></script>
+<script src="hx/gate.js?v=b483"></script>
 <script src="hx/leap.js?v=b472"></script>
-<script src="hx/acct.js?v=b472"></script>
+<script src="hx/tour-shots.js?v=b483"></script>
+<script src="hx/tour.js?v=b483"></script>
+<script src="hx/acct.js?v=b483"></script>
 <script src="hx/pick.js?v=b448"></script>
 <script src="hx/tasks.js?v=b481"></script>
 <script src="hx/today.js?v=b481"></script>
@@ -74,7 +76,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
 <script src="vendor/supabase.js?v=b231"></script>
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b480"></script>
+<script src="common.js?v=b483"></script>
 <script src="drive.js?v=b472"></script>
 <script src="pack.js?v=b474"></script>
 <script src="catalog.js?v=b231"></script>
@@ -1894,10 +1896,12 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     ctab = g.student ? "students" : g.tab || (NU ? "over" : "live"); if (g.student) rv = { cid: g.course, q: g.student, sort: { col: "code", dir: 1 }, f: { grp: null, acc: null, now: null } };
     if (view === "admin" || view === "timetable") stopLoops(); store.set("cm_tab", ctab); view = "course"; sview = ctab === "live" ? "live" : "courses"; render(); if (!same) loadCourse().then(() => H.scrollTop()).catch(showErr); else H.scrollTop();
   }
+  // شرح التطبيق (hx/tour.js): يُعرض مرة على صفحة اليوم، ولا يظهر أثناء محاضرة جارية
+  if (window.HX && HX.tour) HX.tour.use(() => me ? { who: "staff", name: "", run: courses.some(canRun), quiet: view !== "home" || !!(D && running()) || HXD.running().length > 0, go: sGo } : null);
   function nHader(go, q) {
     const T = { live: "ابدأ محاضرة", tasks: "صحّح التكليفات", new: "تكليف جديد", requests: "راجع التظلمات", warnings: "افتح الإنذارات", students: "افتح الطلبة", tt: "افتح الجدول" };
     const here = nNavOn(), pick = [...(here === "tasks" ? ["new", "requests", "warnings"] : here === "live" ? ["students", "tasks", "warnings"] : ["live", "tasks", "requests", "new"])].filter(k => k !== here && (k !== "new" || courses.some(canRun))).slice(0, 3);
-    HX.hader({ name: (myStaff().name || me.name || "").split(" ").slice(0, 2).join(" "), q, ask: nAsk, log: (t, r) => HXA.log(t, r, "staff"), contact: () => openStaffHelp("new"), tips: pick.map(k => ({ t: T[k], go: k })), keys: ["live", "new", "requests", "warnings", "msgs", "tt", "tasks", "students", "team", "courses", "home"], go: typeof go === "function" ? go : sGo,
+    HX.hader({ name: (myStaff().name || me.name || "").split(" ").slice(0, 2).join(" "), q, ask: nAsk, log: (t, r) => HXA.log(t, r, "staff"), contact: () => openStaffHelp("new"), tips: pick.map(k => ({ t: T[k], go: k })).concat(HX.tour ? [{ t: "اشرح لي التطبيق", call: HX.tour.open }] : []), keys: ["live", "new", "requests", "warnings", "msgs", "tt", "tasks", "students", "team", "courses", "home"], go: typeof go === "function" ? go : sGo,
       can: "لم أفهم سؤالك. أستطيع إخبارك بمن غاب ومن لم يسلّم، وما ينتظر التصحيح، وحالة أي طالب، ومواعيد محاضراتك، وطريقة استخدام حاضرو." });
   }
   // يفتح قسمًا في المادة الحالية من الشريط، ثم ينفّذ then بعد أن تصبح بياناتها جاهزة
@@ -2213,6 +2217,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     gradeSeg = keep.gradeSeg; tkQ2 = keep.tkQ2; ctab = keep.ctab; sview = keep.sview;
   }
   function render() {
+    if (NU && HX.tour) HX.tour.offer();
     unlockScroll();
     const c = course();
     if (!feed && !loadFeed.tried && ["home", "grade", "courses"].includes(view)) loadFeed();
@@ -6884,7 +6889,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       <span class="push-bar" role="img" aria-label="${pct}% فعّلوا الإشعارات"><i style="width:${pct}%"></i></span></span>
       ${off ? `<button type="button" class="btn sm out" id="pushCopy">${H.I("copy")}<span>نسخ تذكير</span></button>` : ""}</div>`;
   }
-  const pushText = (c, off) => `تذكير لطلبة مادة «${c.name}»: فعّلوا الإشعارات على حاضرو حتى يصلكم تنبيه بدء المحاضرة وإنذارات الغياب والدرجات.\nافتح الموقع واضغط «تفعيل الإشعارات». على الآيفون: من Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح حاضرو من الأيقونة ثم فعّلها.\n\nلم يفعّلها بعد (${off.length}):\n` + off.map(e => `- ${e.student_code} ${e.name}`).join("\n");
+  const pushText = (c, off) => `تذكير لطلبة مادة «${c.name}»: فعّلوا الإشعارات على حاضرو حتى يصلكم تنبيه بدء المحاضرة وإنذارات الغياب والدرجات.\nافتح الموقع واضغط «تفعيل الإشعارات». على الآيفون: من Safari اضغط زر المشاركة (أو القائمة بجوار عنوان الموقع ثم «مشاركة») ثم «إضافة إلى الشاشة الرئيسية»، وافتح حاضرو من الأيقونة ثم فعّلها.\n\nلم يفعّلها بعد (${off.length}):\n` + off.map(e => `- ${e.student_code} ${e.name}`).join("\n");
   function wirePushSum(c) {
     const b = $("#pushCopy"); if (!b) return;
     b.onclick = async () => {

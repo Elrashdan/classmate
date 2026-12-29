@@ -25,6 +25,7 @@ async function open(env, pathName, o = {}) {
   if ((o.speech || "fake") === "fake") await ctx.addInitScript({ path: path.join(__dirname, "fake-speech.js") });
   if (o.speech === "none") await ctx.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined }); });
   if (!o.first) await ctx.addInitScript(() => { try { sessionStorage.setItem("cm_direct", "1"); } catch (e) {} });   // straight to the sign in. o.first: as a visitor who is signed out meets it: Hader asks who you are, then that group's own welcome
+  if (!o.tour) await ctx.addInitScript(() => { try { localStorage.setItem("cm_tour_student", "1"); localStorage.setItem("cm_tour_staff", "1"); } catch (e) {} });   // Hader's offer to explain the app. o.tour: as someone who has not seen it
   if (o.init) await ctx.addInitScript(o.init);
   const m = await mock.install(ctx, { loggedIn: o.loggedIn, failRpc: o.failRpc, student: o.student, longNames: o.longNames, noCourses: o.noCourses, tours: o.first === true, feed: o.feed, requests: o.requests }); if (o.tweak) o.tweak(m.db);
   const page = await ctx.newPage();
