@@ -154,14 +154,18 @@ test("final sheet: a moved student's marks are all there, and coursework is out 
     // a workbook that only remembers the values written in it
     await s.page.evaluate(() => {
       const col = n => { let o = ""; for (; n; n = Math.floor((n - 1) / 26)) o = String.fromCharCode(65 + (n - 1) % 26) + o; return o; };
-      window.BOOK = {};
+      window.BOOK = {}; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.NAMED = this.download; click.call(this); };
       window.ExcelJS = { Workbook: class { constructor() { this.worksheets = []; this.xlsx = { writeBuffer: async () => new ArrayBuffer(8) }; }
         eachSheet(f) { this.worksheets.forEach(f); }
-        addWorksheet(name) { const R = {}, C = {}, w = { name, mergeCells() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { number: r, cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
+        removeWorksheet(id) { this.worksheets = this.worksheets.filter(w => w.id !== id); window.LEFT = this.worksheets.map(w => w.name); }
+        addWorksheet(name) { const R = {}, C = {}, w = { id: Object.keys(window.BOOK).length + 1, name, mergeCells() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { number: r, cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
       const st = { v: "course", t: "tasks", sv: "courses" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st }));
     });
     await s.page.locator(".pg:not([data-kept]) #tkTools").locator("visible=true").first().click();
-    const done = s.page.waitForEvent("download"); await s.page.locator('dialog [data-nt="xls"]').first().click(); await done;
+    // the review sheet and the control sheet are two files, each with nothing of the other
+    const save = async k => { const w = s.page.waitForEvent("download"); await s.page.locator(`dialog [data-nt="${k}-xls"]`).first().click(); await w; await s.page.waitForFunction(() => !document.querySelector('dialog [aria-busy="true"]')); return s.page.evaluate(() => [NAMED.split(" - ")[0], LEFT]); };
+    assert.deepEqual(await save("ctl"), ["كشف الكنترول", ["كشف الكنترول"]]); await s.page.evaluate(() => { window.BOOK = {}; });
+    assert.deepEqual(await save("rev"), ["كشف المراجعة", ["كشف المراجعة", "تفاصيل التسليم"]]);
     const r = await s.page.evaluate(code => {
       const v = x => x && x.value && typeof x.value === "object" && "result" in x.value ? x.value.result : x && x.value, at = (n, c) => Object.values(BOOK[n]).find(r => String(v(r.cells[c])) === code).cells;
       const row = at("كشف المراجعة", 2), head = BOOK["كشف المراجعة"][6].cells, find = t => Object.keys(head).find(k => String(head[k].value).startsWith(t));
