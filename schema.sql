@@ -2284,7 +2284,7 @@ insert into public.bylaw_courses(id, prog, code, prefix, name, level, sem, track
 (1,'عام','40102','ديك','التشكيل و أسس التصميم 1',1,1,'','',2,100,0),
 (2,'عام','40103','ديك','دراسة المرئيات 1',1,1,'','',2,100,0),
 (3,'عام','40104','ديك','الإسقاط الهندسي 1',1,1,'','',2,100,0),
-(4,'عام','40105','','التشريح الفنى',1,1,'','',2,60,40),
+(4,'عام','40105','','التشريح الفنى',1,1,'','',2,100,0),
 (5,'عام','40106','تفن','تاريخ الفن 1',1,1,'','',2,60,40),
 (6,'عام','40107','','لغة أجنبية 1',1,1,'','',2,60,40),
 (7,'عام','40108','','الكيمياء الصناعية',1,1,'','',2,60,40),
@@ -8731,3 +8731,14 @@ revoke all on function public.trg_reset_notify() from public, anon, authenticate
 create or replace trigger password_resets_notify after insert on public.password_resets for each row execute function public.trg_reset_notify();
 
 notify pgrst, 'reload schema';
+
+
+-- Hadro: التشريح الفنى (40105) بلا امتحان: أعمال فصلية من 100 (تعديل لائحة القسم، 2026-12-30)
+-- نسبة الميدترم (midterm_pct) والتكليفات والدرجات المرصودة لا تتغير. المقرر «سج 40105» (تاريخ الأزياء 1) مقرر آخر ولا يُمس.
+update public.bylaw_courses set cw = 100, ex = 0 where id = 4 and code = '40105' and prefix = '';
+with u as (
+  update public.courses set cw_max = 100, exam_max = 0
+   where bylaw_code = '40105' and not archived and academic_year = '2026/2027' and cw_max = 60 and exam_max = 40
+  returning id)
+insert into public.audit(actor, course_id, action)
+  select 'النظام', id, 'تعديل اللائحة: المادة بلا امتحان · أعمال فصلية 100 بدل 60 · امتحان 0 بدل 40' from u;
