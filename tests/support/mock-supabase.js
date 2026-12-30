@@ -79,7 +79,7 @@ function rpcResult(db, name, args, calls) {
     case "dept_overview": return db.courses.filter(c => !c.archived).map((c, i) => { const l = db.sessions.filter(x => x.course_id === c.id); return { course_id: c.id, students: db.enrollments.filter(e => e.course_id === c.id).length, lectures: l.length, last_at: l.length ? l[l.length - 1].started_at : null, live: false, avg_pct: l.length ? 82 - i : null, tasks: db.tasks.filter(t => t.course_id === c.id).length, graded_tasks: 1 }; });
     case "admin_staff_requests": return db.staffReqs || []; case "admin_tickets": return db.tickets || [];
     case "staff_push_status": return !!db.push; case "staff_update_me": return null; case "my_warning_alerts": return [];
-    case "course_bindings2": case "course_bindings": case "course_reset_requests": case "course_push_status":
+    case "course_bindings2": case "course_bindings": case "course_push_status":
     case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
     case "course_appeals": return (db.appeals || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
     case "course_petitions": return (db.petitions || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
@@ -98,6 +98,8 @@ function rpcResult(db, name, args, calls) {
     case "delete_task": db.tasks.splice(db.tasks.findIndex(x => x.id === args.tid), 1); return null;
     case "tt_list": return db.tt ? [{ id: "tt1", published: true }] : null;
     case "tt_get": return db.tt || null;
+    case "course_reset_requests": return (db.resets || []).filter(r => db.enrollments.some(e => e.course_id === args.cid && e.student_code === r.student_code));
+    case "decide_reset": { if (!(db.resets || []).some(r => r.id === args.rid)) return { __error: "not_found" }; db.resets = db.resets.filter(r => r.id !== args.rid); if (db.feed) db.feed.mine = db.feed.mine.filter(x => x.ref !== args.rid); return null; }
     case "staff_feed": return db.feed || { mine: [], notes: [], unread: 0 };
     case "grade_many": {
       if (calls.failGrade) return { __error: "network down" };

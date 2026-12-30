@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b483"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b485"><\/script>');}}catch(e){}</script>
 <title>حاضرو · المحاضرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b472">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b483"></script>
+<script src="hx/ui.js?v=b485"></script>
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b483"></script>
 <script>/* من لم يسجّل دخوله يبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */window.HX&&HX.on&&HX.door("staff",/^sb-.*-auth-token$/)</script>
@@ -39,7 +39,7 @@
 <script src="hx/acct.js?v=b483"></script>
 <script src="hx/pick.js?v=b448"></script>
 <script src="hx/tasks.js?v=b481"></script>
-<script src="hx/today.js?v=b481"></script>
+<script src="hx/today.js?v=b485"></script>
 <script src="hx/live.js?v=b472"></script>
 <script src="hx/staff.js?v=b472"></script>
 <script src="hx/course.js?v=b472"></script>
@@ -627,20 +627,53 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     try { const r = await rpc("course_reset_requests", { cid }) || []; if (!D || D.cid !== cid) return;
       if (JSON.stringify(r.map(x => x.id)) !== JSON.stringify((D.resets || []).map(x => x.id))) { D.resets = r; drawResets(); } } catch (e) {}
   }
+  const rsCode = id => String(id).replace(/-/g, "").slice(0, 6).toUpperCase();
+  const RS_ASK = "تأكّد أن الطالب أمامك وأن «رقم التحقق» على شاشته هو نفسه، ثم وافق، فيكتب كلمة سر جديدة من هاتفه.";
+  // البطاقة نفسها في صفحة المادة وفي الجرس. r: { id, student_code, name, device_label, created_at, course }
+  function rsBox(L) {
+    return `<section class="nu-rs"><header>${HX.icon("lock_reset")}<h3>طلبات استعادة كلمة السر</h3><i class="nu-bdg">${L.length}</i></header><p>${RS_ASK}</p>
+      <div class="nu-rs-l">${L.map(r => `<article data-rs="${esc(r.id)}"><div class="w"><b data-keep dir="auto">${esc(r.name)}</b><small><bdi dir="ltr">${esc(r.student_code)}</bdi></small>${r.course ? `<small data-keep dir="auto">${esc(r.course)}</small>` : ""}</div>
+        <div class="c"><small>رقم التحقق</small><b dir="ltr" data-keep>${esc(rsCode(r.id))}</b></div>
+        <div class="m"><small><bdi dir="ltr">${esc(String(r.device_label || "").replace(/ · /g, " • "))}</bdi></small><small>${ago(r.created_at)}</small></div>
+        <div class="a"><button type="button" class="nu-b pri" data-rsok="${esc(r.id)}">موافقة</button><button type="button" class="nu-b" data-rsno="${esc(r.id)}">رفض</button></div></article>`).join("")}</div></section>`;
+  }
   function drawResets() {
     const el = $("#rsReqs"); if (!el || !D) return;
     const L = D.resets || [];
     el.hidden = !L.length;
-    el.innerHTML = L.length ? `<div class="msg warn rs-reqs"><b>طلبات استعادة كلمة السر (${L.length})</b>
-      <span class="small">تأكّد أن الطالب أمامك وأن «رقم التحقق» على شاشته هو نفسه، ثم وافق، فيكتب كلمة سر جديدة من هاتفه.</span>
-      ${L.map(r => `<div class="rs-req"><b class="mono">${esc(String(r.id).replace(/-/g, "").slice(0, 6).toUpperCase())}</b><span>${esc(r.name)} <span class="mono muted small">${esc(r.student_code)}</span><small class="muted">${esc(r.device_label || "")} · ${CM.fmtT(r.created_at)}</small></span>
-        <button class="btn sm primary" data-rsok="${r.id}">موافقة</button><button class="btn sm ghost" data-rsno="${r.id}">رفض</button></div>`).join("")}</div>` : "";
-    el.querySelectorAll("[data-rsok],[data-rsno]").forEach(b => b.onclick = async () => {
-      const id = b.dataset.rsok || b.dataset.rsno, ok = !!b.dataset.rsok; b.disabled = true;
-      try { await rpc("decide_reset", { rid: id, p_ok: ok }); D.resets = D.resets.filter(x => x.id !== id); drawResets(); toast(ok ? "تمت الموافقة. يكتب الطالب كلمة السر الجديدة من هاتفه الآن." : "رُفض الطلب."); }
-      catch (e) { b.disabled = false; showErr(e); }
-    });
+    el.innerHTML = !L.length ? "" : NU ? rsBox(L) : `<div class="msg warn rs-reqs"><b>طلبات استعادة كلمة السر (${L.length})</b>
+      <span class="small">${RS_ASK}</span>
+      ${L.map(r => `<div class="rs-req"><b class="mono">${esc(rsCode(r.id))}</b><span>${esc(r.name)} <span class="mono muted small">${esc(r.student_code)}</span><small class="muted">${esc(r.device_label || "")} · ${CM.fmtT(r.created_at)}</small></span>
+        <button class="btn sm primary" data-rsok="${r.id}">موافقة</button><button class="btn sm ghost" data-rsno="${r.id}">رفض</button></div>`).join("")}</div>`;
   }
+  // القرار من صفحة المادة أو من الجرس: يختفي الطلب من المكانين معًا
+  async function rsDecide(b) {
+    const id = b.dataset.rsok || b.dataset.rsno, ok = !!b.dataset.rsok, both = [...b.parentElement.querySelectorAll("[data-rsok],[data-rsno]")];
+    both.forEach(x => x.disabled = true); b.setAttribute("aria-busy", "true"); let gone = false;
+    try { await rpc("decide_reset", { rid: id, p_ok: ok }); }
+    catch (e) { gone = /not_found/.test(String(e && e.message || e)); if (!gone) { both.forEach(x => x.disabled = false); b.removeAttribute("aria-busy"); return showErr(e); } }
+    if (D) D.resets = (D.resets || []).filter(x => x.id !== id);
+    if (feed) for (const k of ["mine", "dept"]) if (feed[k]) feed[k] = feed[k].filter(x => !(x.kind === "reset" && x.ref === id));
+    drawResets(); bellBadge(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (NU && window.HXD) HXD.draw();
+    if (gone) note("رُدّ على هذا الطلب من قبل."); else toast(ok ? "تمت الموافقة. يكتب الطالب كلمة السر الجديدة من هاتفه الآن." : "رُفض الطلب.");
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-rsok],[data-rsno]"); if (b && !b.disabled) rsDecide(b); });
+  // الطلب الواحد يصل من كل مادة للطالب معك: يُعرض مرة واحدة، ومعه أسماء المواد
+  function rsMerge(f) {
+    const seen = new Map(), one = l => (l || []).filter(x => { if (x.kind !== "reset") return true; const o = seen.get(x.ref); if (o) { if (o.l === l) o.x.course += CM.sep + x.course; return false; } seen.set(x.ref, { x, l }); return true; });
+    f.mine = one(f.mine); if (f.dept) f.dept = one(f.dept); return f;
+  }
+  const rsOf = l => l.filter(x => x.kind === "reset").map(x => ({ id: x.ref, student_code: x.code, name: x.title, device_label: x.device, created_at: x.since, course: x.course }));
+  // إشعار الهاتف يفتح staff.html#reset=…: يُفتح الجرس على الطلب
+  function rsLink() {
+    const m = /^#reset=([\w-]+)/.exec(location.hash); if (!m || !feed) return;
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    bellTab = feed.mine.some(x => x.ref === m[1]) || !(feed.dept || []).some(x => x.ref === m[1]) ? "mine" : "dept"; bellF = "all";
+    if (![...feed.mine, ...(feed.dept || [])].some(x => x.ref === m[1])) note("رُدّ على هذا الطلب من قبل."); bellOpen();
+  }
+  window.addEventListener("hashchange", () => { if (/^#reset=/.test(location.hash) && me) loadFeed(); });
+  // وصل إشعار والصفحة مفتوحة: يتحدث الجرس فورًا
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.hadro === "push" && me) loadFeed(); });
   // b422: التحديث الدوري كان بيجمّد الصفحة كل 5 ثوانٍ: بيجيب كل الأعمدة
   // ويرسم الحضور والكشف والطلبة كلهم حتى لو مخفيين وحتى لو مفيش أي تغيير.
   // دلوقتي: أعمدة خفيفة، منع تراكب الطلبات، مقارنة بصمة قبل أي رسم،
@@ -1334,7 +1367,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     att: { t: "حضور معلّق", ic: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', tab: "live", u: "طالب" },
     warn: { t: "إنذار غياب", ic: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/>', tab: "report", u: "طالب" },
     petition: { t: "التماس تسليم", ic: '<path d="M4 4h16v12H8l-4 4z"/><path d="M9 9h6M9 12h4"/>', tab: "tasks", u: "طالب" },
-    grade: { t: "تصحيح", ic: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', tab: "tasks", u: "تسليم" }
+    grade: { t: "تصحيح", ic: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', tab: "tasks", u: "تسليم" },
+    reset: { t: "استعادة كلمة السر", ic: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', tab: "students", u: "طلب" }
   };
   const ago = ts => { if (!ts) return ""; const at = new Date(ts).getTime(); if (!isFinite(at)) return ""; const m = Math.max(0, (Date.now() - at) / 6e4); if (m < 1) return "الآن"; if (m < 60) return "منذ " + CM.n(Math.round(m), CM.W.minute) + "";
     const h = m / 60; if (h < 24) return "منذ " + (Math.round(h) === 1 ? "ساعة" : Math.round(h) === 2 ? "ساعتين" : CM.n(Math.round(h), CM.W.hour) + ""); const d = Math.floor(h / 24); return "منذ " + (d === 1 ? "يوم" : d === 2 ? "يومين" : d <= 10 ? CM.n(d, CM.W.day) + "" : d + " يومًا"); };
@@ -1356,7 +1390,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
   // feedErr: فشل أول تحميل (شبكة متقطعة). قبل كده شاشة التصحيح كانت تفضل «جارٍ التحميل» لحد الاستطلاع الجاي بعد دقيقتين؛
   // دلوقتي رسالة واضحة وزر «أعد المحاولة»، ومحاولة تلقائية بعد ثوانٍ
   let feedErr = null, feedRetryT = null;
-  async function loadFeed() { loadFeed.tried = 1; const had = !!feed; try { feed = await rpc("staff_feed"); feedErr = null; } catch (e) { if (!feed) { feed = null; feedErr = errText(e); clearTimeout(feedRetryT); feedRetryT = setTimeout(() => { if (!feed) loadFeed(); }, 8000); if (view === "grade" || view === "courses") render(); } } bellBadge(); if (view === "all") HXT.draw(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (view === "home") dhRefresh(); else if (!had && (view === "grade" || view === "courses")) render(); }
+  async function loadFeed() { loadFeed.tried = 1; const had = !!feed; try { feed = rsMerge(await rpc("staff_feed")); feedErr = null; rsLink(); } catch (e) { if (!feed) { feed = null; feedErr = errText(e); clearTimeout(feedRetryT); feedRetryT = setTimeout(() => { if (!feed) loadFeed(); }, 8000); if (view === "grade" || view === "courses") render(); } } bellBadge(); if (view === "all") HXT.draw(); const p = $("#bellPop"); if (p && !p.hidden) bellRender(); if (view === "home") dhRefresh(); else if (!had && (view === "grade" || view === "courses")) render(); }
   function bellBadge() { meRefresh(); const n = bellCount(), b = $("#bellN"); if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; } const bt = $("#bellBtn"); if (NU && HX.bell) setTimeout(() => HX.bell(document.getElementById("bellBtn"), bellCount()));
     if (bt) { bt.classList.toggle("on", !!n); if (NU) { let i = bt.querySelector(".dot"); if (n && !i) { i = document.createElement("span"); i.className = "dot"; bt.append(i); } if (i && !n) i.remove(); else if (i) i.textContent = n > 9 ? "9+" : n; bt.setAttribute("aria-label", "الإشعارات" + (n ? " (" + n + " غير مقروءة)" : "")); } } }
   function bellItem(it, dept) {
@@ -1379,20 +1413,20 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const kinds = ["all", ...Object.keys(FK)], filt = l => bellF === "all" ? l : bellF === "late" ? l.filter(it => lateCls(it) === " late") : l.filter(it => it.kind === bellF);
     let body = "";
     if (bellTab === "mine") {
-      const vm = bVis(feed.mine), hid = feed.mine.length - vm.length;
+      const vm = bVis(feed.mine), hid = feed.mine.length - vm.length, rs = NU ? rsOf(vm) : [], vr = NU ? vm.filter(x => x.kind !== "reset") : vm;
       const dupNote = n => n.go && n.go.go === "course" && feed.mine.some(it => String(it.course_id) === String(n.go.cid) && it.kind === n.go.k && String(it.ref || "") === String(n.go.ref || ""));
       const notes = feed.notes.filter(n => !dupNote(n));
-      body = `<h4 class="bl-sec">مطلوب منك ${vm.length ? `<span class="chip warn">${vm.length}</span>` : ""}${hid ? `<button class="btn xs ghost bl-sa" id="blUnhide">إظهار المخفي (${hid})</button>` : ""}</h4>${vm.length ? bellGroups(vm, false) : `<div class="bl-empty">${hid ? "أخفيت كل المطلوب منك، وسيظهر مجددًا إذا استجد شيء." : "لا شيء ينتظر ردّك في موادك الآن."}</div>`}
+      body = `<h4 class="bl-sec">مطلوب منك ${vm.length ? `<span class="chip warn">${vm.length}</span>` : ""}${hid ? `<button class="btn xs ghost bl-sa" id="blUnhide">إظهار المخفي (${hid})</button>` : ""}</h4>${rs.length ? rsBox(rs) : ""}${vr.length ? bellGroups(vr, false) : vm.length ? "" : `<div class="bl-empty">${hid ? "أخفيت كل المطلوب منك، وسيظهر مجددًا إذا استجد شيء." : "لا شيء ينتظر ردّك في موادك الآن."}</div>`}
         <h4 class="bl-sec">الإشعارات ${feed.unread ? `<span class="chip warn">${feed.unread} جديد</span>` : ""}</h4>
         ${notes.length ? `<div class="bl-notes">${notes.map(n => `<div class="bl-n${n.read ? "" : " new"}${n.go ? " go" : ""}" data-sw="n:${n.id}" data-bln="${n.id}" role="button" tabindex="0"><div class="bl-ntx"><span class="bl-kind">إشعار</span><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<small>${n.read ? "مقروء · " : `<em class="bl-new">جديد</em> · `}${ago(n.at)}${n.go ? " · اضغط للفتح" : ""}</small></div><button class="btn xs ghost bl-del" data-bldel="n:${n.id}" title="حذف" aria-label="حذف">${ICO(TRASH)}</button></div>`).join("")}</div>` : `<div class="bl-empty">لا توجد إشعارات أخرى. ما ينتظر ردك معروض مرة واحدة في «مطلوب منك» أعلاه.</div>`}
-        ${notes.length || vm.length ? `<p class="small muted bl-hint">اسحب أي إشعار يمينًا أو يسارًا، أو اضغط سلة المهملات، لحذفه.</p>` : ""}
+        ${notes.length || vr.length ? `<p class="small muted bl-hint">اسحب أي إشعار يمينًا أو يسارًا، أو اضغط سلة المهملات، لحذفه.</p>` : ""}
         ${feed.notes.length ? `<div class="bl-delall-row"><button class="btn xs ghost" id="blDelAll">حذف كل الإشعارات</button></div>` : ""}`;
     } else {
-      const d = bVis(feed.dept), a = feed.admin || {}, list = filt(d), late = d.filter(it => lateCls(it) === " late").length;
+      const d = bVis(feed.dept), a = feed.admin || {}, list = filt(d), late = d.filter(it => lateCls(it) === " late").length, rs = NU ? rsOf(list) : [], lr = NU ? list.filter(x => x.kind !== "reset") : list;
       body = `${a.requests || a.tickets ? `<div class="bl-q">${a.requests ? `<button class="walert-c info" data-goat="requests"><span><b>طلبات تسجيل (${a.requests})</b><small>معيدون ومحاضرون بانتظار موافقتك</small></span><em>مراجعة ←</em></button>` : ""}${a.tickets ? `<button class="walert-c info" data-goat="inbox"><span><b>رسائل بانتظار ردك (${a.tickets})</b><small>استفسارات وشكاوى ومقترحات</small></span><em>فتح ←</em></button>` : ""}</div>` : ""}
         <p class="small muted bl-hint">ما ينتظر الرد في مواد الزملاء، الأقدم أولًا. «تذكير الفريق» يرسل لهم إشعارًا على الهاتف، و«فتح» يدخلك المادة لتتصرف بنفسك.</p>
         <div class="cchips bl-f">${kinds.filter(k => k === "all" || d.some(it => it.kind === k)).map(k => `<button type="button" class="cchip" data-blf="${k}" aria-pressed="${bellF === k}">${k === "all" ? "الكل " + d.length : FK[k].t + " " + d.filter(it => it.kind === k).length}</button>`).join("")}${late ? `<button type="button" class="cchip" data-blf="late" aria-pressed="${bellF === "late"}">متأخر ${late}</button>` : ""}</div>
-        ${list.length ? bellGroups(list, true) : `<div class="bl-empty">${d.length ? "لا شيء في هذا التصنيف." : "كل المواد مُتابَعة، لا شيء متأخر."}</div>`}`;
+        ${rs.length ? rsBox(rs) : ""}${lr.length ? bellGroups(lr, true) : list.length ? "" : `<div class="bl-empty">${d.length ? "لا شيء في هذا التصنيف." : "كل المواد مُتابَعة، لا شيء متأخر."}</div>`}`;
     }
     p.innerHTML = `<div class="bl-h"><b>التنبيهات</b><button class="btn xs ${bellCount() ? "primary" : "ghost"}" id="bellAll" title="يصفّر عداد الجرس">قراءة الكل</button><button class="btn xs ghost" id="bellRef" title="تحديث التنبيهات" aria-label="تحديث التنبيهات">↻ تحديث</button><button class="btn xs ghost" id="bellX" aria-label="إغلاق">✕</button></div>
       ${adm ? `<div class="bl-tabs" role="tablist"><button role="tab" data-blt="mine" aria-selected="${bellTab === "mine"}">تنبيهاتي <i>${bVis(feed.mine).length + (feed.unread || 0)}</i></button><button role="tab" data-blt="dept" aria-selected="${bellTab === "dept"}">متابعة القسم <i>${bVis(feed.dept).length + (+feed.admin.requests || 0) + (+feed.admin.tickets || 0)}</i></button></div>` : ""}
@@ -1430,6 +1464,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
   function bellGo(cid, kind, ref, code) {
     bellClose();
     if (!courses.some(c => c.id === cid)) { note("هذه المادة غير متاحة في قائمتك."); return; }
+    if (NU && kind === "reset") { bellTab = "mine"; return bellOpen(); }
     if (NU && (kind === "appeal" || kind === "petition")) return nReqs({ tab: kind === "appeal" ? "ap" : "pt", cid: ref ? "" : cid, tid: ref || "", code });
     retSave();
     curId = cid; store.set("cm_course", curId); ctab = (FK[kind] || FK.appeal).tab; store.set("cm_tab", ctab); view = "course"; if (sview === "live") sview = "courses";
@@ -1738,7 +1773,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     HXT.use(nCtx()); const off = (fYear !== "all" && fYear !== nowYear()) || (fTerm !== "all" && fTerm !== String(nowTerm()));
     HXD.mount({ ...nCtx(), course: id => courses.find(c => String(c.id) === String(id)), feed: () => feed && bVis(feed.mine), feedErr: () => feedErr, reload: loadFeed, canStart: () => courses.some(canRun), timetable: () => myTT === undefined ? null : myTT === null ? null : myTT || {},
       period: () => off ? `<bdi>${esc(CM.t(nTermT(fTerm)))}</bdi> · <bdi dir="ltr">${esc(fYear === "all" ? CM.t("كل الأعوام") : fYear)}</bdi>` : "", thisTerm: () => { fYear = nowYear(); fTerm = String(nowTerm()); fLvl = fTrk = "all"; store.set("cm_year", fYear); store.set("cm_term", fTerm); render(); },
-      openLive: nLiveGo, openItem: x => bellGo(x.course_id, x.kind, x.ref || "", (x.codes || [])[0] || ""), admin: nTodayAdm });
+      openLive: nLiveGo, openItem: x => bellGo(x.course_id, x.kind, x.ref || "", (x.codes || [])[0] || ""), admin: nTodayAdm, openResets: () => { bellTab = "mine"; bellOpen(); } });
   }
   function nTodayAdm() {
     if (me.role !== "admin" || !feed) return []; const a = feed.admin || {}, to = t => () => { atab = t; store.set("cm_atab", atab); view = "admin"; sview = "admin"; stopLoops(); render(); }, L = (ar, en) => CM.lang === "en" ? en : ar, l = [];

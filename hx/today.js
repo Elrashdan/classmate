@@ -1,12 +1,12 @@
 // شاشة «اليوم»: المحاضرة، ثم المطلوب الآن من كل المواد، ثم الجاهز للإعلان، ثم المواعيد القريبة. الحساب منفصل عن الرسم ليُختبر وحده.
 (function () {
   "use strict";
-  const HXD = {}, WEEK = 7 * 864e5, KEEP = ["appeal", "petition", "att", "warn"];
+  const HXD = {}, WEEK = 7 * 864e5, KEEP = ["reset", "appeal", "petition", "att", "warn"];
   const sum = l => l.reduce((a, x) => a + (Number(x.n) || 0), 0), min = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
   HXD.build = (rows, feed, now) => {
     const of = k => (feed || []).filter(x => x.kind === k && Number(x.n) > 0), todo = [], one = k => { const l = of(k); if (l.length) todo.push({ k, n: sum(l), l, cids: [...new Set(l.map(x => x.course_id))] }); };
     const att = l => l.forEach(x => todo.push({ k: "att", n: Number(x.n), l: [x], cids: [x.course_id] }));
-    att(of("att").filter(x => x.live)); rows.filter(r => r.state === "grade" && r.left > 0).forEach(r => todo.push({ k: "grade", n: r.left, r, cids: [r.cid] }));
+    one("reset"); att(of("att").filter(x => x.live)); rows.filter(r => r.state === "grade" && r.left > 0).forEach(r => todo.push({ k: "grade", n: r.left, r, cids: [r.cid] }));
     one("appeal"); one("petition"); att(of("att").filter(x => !x.live)); of("warn").forEach(x => todo.push({ k: "warn", n: Number(x.n), l: [x], cids: [x.course_id] }));
     const soon = rows.filter(r => { const d = Date.parse(r.due) - now; return !r.released && r.state !== "published" && r.state !== "ready" && d > 0 && d <= WEEK; }).sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
     return { todo, ready: rows.filter(r => r.state === "ready"), soon };
@@ -28,6 +28,7 @@
   const root = () => document.getElementById("hxd"), el = q => root() && root().querySelector(q);
   const names = ids => ids.slice(0, 2).map(id => own((C.course(id) || {}).name || "")).join(L2(" و", ", ")) + (ids.length > 2 ? L2(` و${cn(ids.length - 2, "مادة أخرى", "مادتين أخريين", "مواد أخرى", "مادة أخرى")}`, ` +${ids.length - 2}`) : "");
   const W = {
+    reset: x => [cn(x.n, "طالب ينتظر استعادة كلمة السر", "طالبان ينتظران استعادة كلمة السر", "طلبة ينتظرون استعادة كلمة السر", "طالبًا ينتظرون استعادة كلمة السر", "student waiting to reset a password", "students waiting to reset their passwords"), "lock_reset", "warn"],
     att: x => [cn(x.n, "طلب حضور معلّق", "طلبا حضور معلّقان", "طلبات حضور معلّقة", "طلب حضور معلّقًا", "attendance request waiting", "attendance requests waiting"), "person_check", "bad"],
     grade: x => [x.r.mode === "submit" ? cn(x.n, "تسليم واحد بحاجة إلى تصحيح", "تسليمان بحاجة إلى تصحيح", "تسليمات بحاجة إلى تصحيح", "تسليمًا بحاجة إلى تصحيح", "submission to grade", "submissions to grade") : cn(x.n, "درجة واحدة لم تُرصد", "درجتان لم تُرصدا", "درجات لم تُرصد", "درجة لم تُرصد", "mark not entered", "marks not entered"), "rate_review", "acc"],
     appeal: x => [cn(x.n, "تظلّم واحد بانتظار المراجعة", "تظلّمان بانتظار المراجعة", "تظلّمات بانتظار المراجعة", "تظلّمًا بانتظار المراجعة", "appeal to review", "appeals to review"), "gavel", "warn"],
@@ -82,6 +83,6 @@
       if (d.rel) return HXT.act("release", d.rel); if (d.id) return C.openTask(HXT.task(d.id).course_id, d.id);
       const x = d.k && model().todo[+d.i]; if (!x) return;
       if (x.k === "grade") return x.r.mode === "submit" ? C.openGrader(x.r.cid, x.r.id) : C.openTask(x.r.cid, x.r.id);
-      if (x.k === "adm") return x.go(b); if (x.k === "appeal" || x.k === "petition") return C.openRequests({ tab: x.k === "appeal" ? "ap" : "pt" }); C.openItem(x.l[0]); };
+      if (x.k === "adm") return x.go(b); if (x.k === "reset") return C.openResets(); if (x.k === "appeal" || x.k === "petition") return C.openRequests({ tab: x.k === "appeal" ? "ap" : "pt" }); C.openItem(x.l[0]); };
   };
 })();
