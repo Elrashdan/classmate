@@ -4441,6 +4441,8 @@ window.HADRO_EN = {
   "أحد التكليفين ميدترم والآخر لا. وحّد هذا الاختيار ثم أعد المحاولة.": "One assignment is the midterm and the other isn't. Make this the same, then try again.",
   "لطالب واحد تظلم مفتوح في كل من التكليفين. رُدّ على أحدهما ثم أعد المحاولة.": "A student has an open appeal in both assignments. Answer one of them, then try again.",
   "تغيّرت الدرجات أثناء فتح النافذة. حدّث الصفحة ثم أعد الدمج.": "Marks changed while this window was open. Refresh the page, then merge again.",
+  "تغيّرت الدرجات أثناء فتح النافذة. اختر الدرجة الصحيحة ثم أعد الدمج.": "Marks changed while this window was open. Choose the right mark, then merge again.",
+  "للاسمين تظلم مفتوح في التكليف نفسه. رُدّ على أحدهما ثم أعد المحاولة.": "Both names have an open appeal in the same assignment. Answer one of them, then try again.",
   "رُفع على Google Drive: {0}": "Uploaded to Google Drive: {0}",
   "أكمل تسجيل التسليم": "Finish recording the submission",
   "أرسله إلى المحاضر": "Send it to the lecturer",
