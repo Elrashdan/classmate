@@ -13,7 +13,7 @@
 <meta name="copyright" content="© 2026 أحمد محمد راشد حامد. جميع الحقوق محفوظة.">
 <meta name="description" content="حاضرو: نظام إدارة الحضور. تصميم وتطوير أحمد محمد راشد حامد.">
 <script>try{var t=localStorage.getItem("cm_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}try{var L=JSON.parse(localStorage.getItem("cm_look")||"{}");if(!L||L.skin!=="classic"){var P={lime:["#f5f6f1","#d4f23b","#121614"],hadro:["#eef2f0","#9fe3c8","#122320"],sun:["#efebe6","#ff8a3d","#1b1752"],violet:["#ecebf3","#b9a6ff","#17142a"],sky:["#e8edf3","#7cc8ff","#0f1a2b"],rose:["#f3eaee","#ff9ec4","#1d1418"],sand:["#efe8dc","#e9c46a","#23201a"],mint:["#e9f0ec","#5fe3a1","#0b1d16"]};var c=L.pal==="own"&&L.own&&L.own.length===3?L.own:(P[L.pal]||P.lime),r=document.documentElement;r.dataset.skin="nx";r.style.setProperty("--nx-base",c[0]);r.style.setProperty("--nx-hi",c[1]);r.style.setProperty("--nx-dark",c[2]);if(L.motion===false)r.dataset.motion="off";}}catch(e){}</script>
-<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b488"><\/script>');}}catch(e){}</script>
+<script>window.HADRO_I18N=1;try{var q=/[?&]lang=(en|ar)(&|$)/.exec(location.search);if(q){if(q[1]==="en")localStorage.setItem("cm_lang","en");else localStorage.removeItem("cm_lang");localStorage.setItem("cm_i18n","1");}if(localStorage.getItem("cm_lang")==="en"||(q&&q[1]==="en")){window.HADRO_LANG="en";var h=document.documentElement;h.lang="en";h.dir="ltr";document.write('<script src="i18n-en.js?v=b492"><\/script>');}}catch(e){}</script>
 <title>Hadro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -24,12 +24,12 @@
 <link rel="stylesheet" href="ui.css?v=b231">
 <link rel="stylesheet" href="ui-legacy.css?v=b231">
 <link rel="stylesheet" href="hd.css?v=b449">
-<link rel="stylesheet" href="hd-2.css?v=b484">
+<link rel="stylesheet" href="hd-2.css?v=b492">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b485"></script>
+<script src="hx/ui.js?v=b492"></script>
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b490"></script>
-<script src="hx/stu.js?v=b472"></script>
+<script src="hx/stu.js?v=b492"></script>
 <script src="hx/gate.js?v=b483"></script>
 <script src="hx/leap.js?v=b472"></script>
 <script src="hx/tour-shots.js?v=b483"></script>
@@ -43,7 +43,7 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b490"></script>
+<script src="common.js?v=b492"></script>
 <script src="drive.js?v=b472"></script>
 <script src="catalog.js?v=b486"></script>
 <script src="regform.js?v=b231"></script>
@@ -1579,7 +1579,7 @@
     return { courses: home.courses, tasks: tasks == null ? null : stMine(), tasksErr, tt: myTT, pick: ttDay, days: TDAY, appeals, petitions, wins: apWins, limited, busy, results, drafts, at: home.now_ms ? Number(home.now_ms) : 0, notes: nt.items, unread: nt.unread, group: ntGroup,
       can: stCan, why: stWhy, slotOf: stSlotOf, match: slotMatch, day: stDay, from: pFrom, to: pTo, t12: tt12, next: nextLec, att: stAtt, pct: stPct, avg: stAvg, after: afterTxt, absText: c => `غبت ${CM.times(c.absences)}${missedTxt(c)}. ${afterTxt(c.absences)}`,
       cat: tkCat, state: tkState, order: tkOrder, rel: relDue, now: nowS, cname: stCn, g: gNum, tot, pres: presTxt, dueShort,
-      canAp: t => !limited && !!(apWins[t.id] || {}).open && !doneAp(t.id),
+      canAp: t => !limited && !!(apWins[t.id] || {}).open && !doneAp(t.id), again: t => apPrev(t.id),
       canPt: t => { const m = t.mine || {}, l = petitions.filter(p => p.task_id === t.id); return !(limited || t.mode === "manual" || m.grade != null || m.fix || canSubmit(t) || (m.submitted_at && !t.refused)) && !(l[0] && l[0].status === "pending") && l.filter(p => p.status !== "withdrawn").length < 3; },
       top: stLimBanner() + msgs, setup: stSetup() };
   }
@@ -2006,20 +2006,24 @@
   /* ---------- التظلم على الدرجة ---------- */
   const AP_S = { not_graded: "لا تظهر لي درجة رغم أنني سلّمت في الموعد", wrong_grade: "الدرجة هنا تختلف عن المكتوبة على مشروعي", other: "سأكتب السبب بنفسي" };
   // b244: نافذة التظلم صفحة مستقلة مركّزة داخل نافذة التكليف: ثلاث خطوات مرقّمة وشريط أزرار ثابت بالأسفل
+  // آخر تظلم رُدّ عليه في التكليف: منه نعرف أن التقديم إعادة، ونعرض الرد عليه بجانب النموذج
+  const apPrev = id => appeals.find(a => a.task_id === id && (a.status === "rejected" || a.status === "accepted")) || null;
+  const apLeft = id => Math.max(0, 3 - appeals.filter(a => a.task_id === id && a.status !== "withdrawn").length);
   function appealView(t) {
-    const m = t.mine || {}, w = apWins[t.id], oth = ap.reason === "other", viaFile = HD.ready && ap.mode !== "link";
+    const pv = apPrev(t.id), m = t.mine || {}, w = apWins[t.id], oth = ap.reason === "other", viaFile = HD.ready && ap.mode !== "link";
     const fmtW = d => new Date(d).toLocaleString(CM.LOC, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     const isImg = ap.file && /^image\//.test(ap.file.type);
     if (ap.prev && (!ap.file || ap.prevOf !== ap.file)) { URL.revokeObjectURL(ap.prev); ap.prev = null; }
     if (isImg && !ap.prev) { ap.prev = URL.createObjectURL(ap.file); ap.prevOf = ap.file; }
     return `<div class="grab"></div>
-      <div class="ch tk-h apv-h"><button class="ib" id="apBack" ${up ? "disabled" : ""} aria-label="رجوع إلى التكليف">${H.I("chev", "flip")}</button><div class="tk-ht"><small>تقديم تظلم</small><h4 id="tkTitle">${esc(t.title)}</h4></div></div>
+      <div class="ch tk-h apv-h"><button class="ib" id="apBack" ${up ? "disabled" : ""} aria-label="رجوع إلى التكليف">${H.I("chev", "flip")}</button><div class="tk-ht"><small>${pv ? "إعادة تقديم التظلم" : "تقديم تظلم"}</small><h4 id="tkTitle">${esc(t.title)}</h4></div></div>
       <div class="apv-sum"><div><small>درجتك المرصودة</small><b>${m.grade != null ? `${gNum(tot(m))} <span>من ${gNum(t.max)}</span>` : `<span>لم تُرصد بعد</span>`}</b></div>${w && w.open && w.until ? `<div><small>آخر موعد للتظلم</small><b class="apv-d">${esc(fmtW(w.until))}</b></div>` : ""}</div>
       ${w && w.grant ? `<p class="tk-note ok">${H.I("check")}<span>فُتح لك تظلم جديد على هذا التكليف، ويمكنك تقديمه مرة واحدة.</span></p>` : ""}
+      ${pv ? `<div class="apv-pv"><small>${pv.status === "rejected" ? "رُفض تظلمك السابق" : "قُبل تظلمك السابق"}</small>${pv.reply ? `<b data-keep dir="auto">${esc(pv.reply)}</b>` : ""}</div>` : ""}
       <section class="apv-s"><div class="apv-n"><i>١</i><b>سبب التظلم</b></div>
         <div class="apv-rs" role="radiogroup" aria-label="سبب التظلم">${Object.entries(AP_R).map(([k, l]) => `<label class="apv-r"><input type="radio" name="apR" value="${k}" ${ap.reason === k ? "checked" : ""}><span class="apv-o" aria-hidden="true"></span><span class="apv-t"><b>${l}</b><small>${AP_S[k]}</small></span></label>`).join("")}</div></section>
       <section class="apv-s"><div class="apv-n"><i>٢</i><b>${oth ? "اكتب السبب" : "توضيح"}</b><em${oth ? ' class="req"' : ""}>${oth ? "مطلوب" : "اختياري"}</em></div>
-        <textarea id="apNote" rows="3" maxlength="1000" aria-label="${oth ? "السبب" : "توضيح"}" placeholder="${oth ? "اشرح سبب التظلم في سطر أو سطرين" : "مثال: الدرجة المكتوبة على المشروع ١٨ من ٢٠"}">${esc(ap.note || "")}</textarea></section>
+        <textarea id="apNote" rows="3" maxlength="1000" aria-label="${oth ? "السبب" : "توضيح"}" placeholder="${pv ? "اذكر ما الجديد في طلبك ردًا على القرار السابق" : oth ? "اشرح سبب التظلم في سطر أو سطرين" : "مثال: الدرجة المكتوبة على المشروع ١٨ من ٢٠"}">${esc(ap.note || "")}</textarea></section>
       <section class="apv-s"><div class="apv-n"><i>٣</i><b>صورة المشروع</b><em class="req">مطلوبة</em></div>
         <p class="apv-hint">يظهر فيها <b>اسمك</b> و<b>الدرجة المكتوبة</b> على المشروع بوضوح.</p>
         ${viaFile ? `<label class="filepick apv-drop${ap.file ? " has" : ""}"><input type="file" id="apFile" accept="image/*,application/pdf">${ap.file
@@ -2054,7 +2058,8 @@
       return out + `<div class="ap-win muted">${soon ? `باب التظلم على هذه الدرجة يُفتح ${esc(fmtW(w.from))} ويُغلق ${esc(fmtW(w.until))}.` : w.mode === "window" ? "انتهت مهلة التظلم على هذه الدرجة." : "باب التظلم على هذه الدرجة مغلق."}</div>`;
     }
     if (w && w.open && w.until) out += `<div class="ap-win">باب التظلم مفتوح حتى <b>${esc(fmtW(w.until))}</b>.</div>`;
-    if (!ap || ap.tid !== t.id) return out + `<button class="btn block ap-open" id="apOpen">${last ? "تظلم مرة أخرى" : m.grade != null ? "تظلم على درجتي" : "لم تُرصد درجتي؟ قدّم تظلمًا"}</button>`;
+    if (apPrev(t.id) && !grant) out += `<div class="ap-win" data-left>${["", "يمكنك إعادة تقديم التظلم مرة واحدة أخرى.", "يمكنك إعادة تقديم التظلم مرتين أخريين."][apLeft(t.id)] || ""}</div>`;
+    if (!ap || ap.tid !== t.id) return out + `<button class="btn block ap-open" id="apOpen">${apPrev(t.id) ? "إعادة تقديم التظلم" : last ? "تظلم مرة أخرى" : m.grade != null ? "تظلم على درجتي" : "لم تُرصد درجتي؟ قدّم تظلمًا"}</button>`;
     return out + `<div class="ap-form" id="apForm"><h3>تظلم على درجة «${esc(t.title)}»</h3>
       <div class="ap-rs" role="radiogroup">${Object.entries(AP_R).map(([k, l]) => `<label class="ap-r"><input type="radio" name="apR" value="${k}" ${ap.reason === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
       <label class="f"><span>${ap.reason === "other" ? "اكتب السبب" : "توضيح (اختياري)"}</span><textarea id="apNote" rows="2" maxlength="1000">${esc(ap.note || "")}</textarea></label>
@@ -2066,7 +2071,7 @@
       <div class="row"><button class="btn primary" id="apGo" data-fly>إرسال التظلم</button><button class="btn ghost" id="apX">إلغاء</button></div></div>`;
   }
   function wireAppeal(t) {
-    const o = $("#apOpen"); if (o) o.onclick = () => { ap = { tid: t.id, reason: (t.mine || {}).grade != null ? "wrong_grade" : "not_graded", note: "", file: null, mode: "file" }; renderTask(); };
+    const o = $("#apOpen"); if (o) o.onclick = () => { ap = { tid: t.id, reason: apPrev(t.id) ? apPrev(t.id).reason : (t.mine || {}).grade != null ? "wrong_grade" : "not_graded", note: "", file: null, mode: "file" }; renderTask(); };
     const wd = $("#apWd"); if (wd) wd.onclick = async () => { if (!confirm("سحب التظلم؟")) return; try { const a = appeals.find(x => x.task_id === t.id && x.status === "pending"); await rpc("student_appeal_withdraw", { p_token: token, aid: a.id }); appeals = await rpc("student_appeals", { p_token: token }) || []; } catch (e) { tkMsg = { k: "bad", t: errText(e) }; } renderTask(); };
     if (!$("#apNote") && !$("#apUrl") && !$("#apFile")) return;
     const bk = $("#apBack"); if (bk) bk.onclick = () => { if (up) return; if (ap && ap.prev) URL.revokeObjectURL(ap.prev); ap = null; renderTask(); };
