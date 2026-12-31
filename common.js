@@ -271,6 +271,7 @@
     merge_max: "الدرجة العظمى مختلفة بين التكليفين. وحّدها من «تعديل التكليف» ثم أعد المحاولة.",
     merge_parts: "تقسيم الدرجة على مشاريع فرعية مختلف بين التكليفين. وحّده من «تعديل التكليف» ثم أعد المحاولة.",
     merge_released: "درجات أحد التكليفين معلنة والآخر غير معلنة. أعلن درجات الاثنين أو أخفهما ثم أعد المحاولة.",
+    merge_exam: "الامتحان السري لا يُدمج إلا مع امتحان من نوعه.", exam_secret: "هذا امتحان سري، لا يُعلن للطلبة ولا يصلهم عنه شيء.", exam_fixed: "لا يتحول امتحان سري إلى تكليف، ولا تكليف إلى امتحان سري. احذفه وأنشئ غيره.",
     merge_midterm: "أحد التكليفين ميدترم والآخر لا. وحّد هذا الاختيار ثم أعد المحاولة.",
     merge_appeals: "لطالب واحد تظلم مفتوح في كل من التكليفين. رُدّ على أحدهما ثم أعد المحاولة.",
     merge_pick: "تغيّرت الدرجات أثناء فتح النافذة. حدّث الصفحة ثم أعد الدمج.",
@@ -1544,9 +1545,9 @@ CM.altGraded = (t, all, graded) => {
 CM.grpAt = (e, at) => { const m = (e.grp_moves || []).filter(x => Date.parse(x.at) > at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]; return m ? m.from : e.grp; };
 // e: تسجيل الطالب في المادة · يُسأل فقط عن تكليف لمجموعته الحالية لا عمل له فيه ولا مهلة مفتوحة
 CM.notAsked = (t, e, all, graded) => {
-  const due = Date.parse(t.due_at); if (!t.grp || t.grp !== e.grp || !(due < Date.now())) return false;
+  const due = Date.parse(t.due_at); if (t.exam_kind || !t.grp || t.grp !== e.grp || !(due < Date.now())) return false;
   if ((e.spared || []).includes(t.id)) return true;
-  const g = CM.grpAt(e, due); return !!g && g !== t.grp || !!CM.altGraded(t, all, graded);
+  const g = CM.grpAt(e, due); return !!g && g !== t.grp || !!CM.altGraded(t, all.filter(x => !x.exam_kind), graded);
 };
 // يقرأ أعمدة النقل إن وُجدت في القاعدة، وإلا قرأ الباقي بدونها
 CM.withMoves = (cols, run) => run(cols + ",grp_moves,spared").catch(e => { if (/grp_moves|spared|permission denied/.test(String(e && e.message)) || /^(42703|42501)$/.test(String(e && e.code))) return run(cols); throw e; });
