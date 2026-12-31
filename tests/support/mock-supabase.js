@@ -127,6 +127,19 @@ function rpcResult(db, name, args, calls) {
       db.tasks.push(Object.assign({}, db.tasks[0], { id, course_id: args.cid, title: args.p_title, details: "", max_grade: args.p_max, due_at: new Date().toISOString(), late: "close", grp: args.p_grp, mode: "manual", exam_kind: args.p_kind, released: false, at_home: true, created_at: new Date().toISOString(), parts: null }));
       return id;
     }
+    // Same outcome as the database functions (their own rules are tested in tests/sql/merge-students.sql)
+    case "student_dups": return (db.dups || []).filter(d => [d.from, d.into].every(c => db.enrollments.some(e => e.course_id === args.cid && e.student_code === c)));
+    case "student_dup_skip": db.dups = (db.dups || []).filter(d => ![d.from, d.into].every(c => [args.p_a, args.p_b].includes(c))); return null;
+    case "merge_student_look": case "merge_student": {
+      const ids = db.tasks.filter(t => t.course_id === args.cid).map(t => t.id), ses = db.sessions.filter(x => x.course_id === args.cid).map(x => x.id), two = [args.p_from, args.p_into], en = c => db.enrollments.find(e => e.course_id === args.cid && e.student_code === c), F = en(args.p_from), T = en(args.p_into);
+      const sub = c => db.submissions.filter(s => ids.includes(s.task_id) && s.student_code === c && s.grade != null), clash = sub(args.p_from).map(f => ({ f, i: sub(args.p_into).find(s => s.task_id === f.task_id) })).filter(x => x.i && x.i.grade !== x.f.grade), att = db.attendance.filter(r => ses.includes(r.session_id) && two.includes(r.student_code));
+      if (!F || !T) return { __error: "not_found" };
+      if (name === "merge_student_look") return { att: new Set(att.map(r => r.session_id)).size, marks: new Set(two.flatMap(c => sub(c).map(s => s.task_id))).size, grp: T.grp || F.grp || "", clash: clash.map(x => ({ id: x.f.task_id, title: db.tasks.find(t => t.id === x.f.task_id).title, from: x.f.grade, into: x.i.grade })) };
+      if (clash.some(x => !two.includes((args.p_pick || {})[x.f.task_id]))) return { __error: "dup_pick" };
+      const mine = (l, k, keep) => l.filter(r => !(r.student_code === args.p_from && l.some(y => y !== r && y[k] === r[k] && y.student_code === args.p_into) && !keep(r)) && !(r.student_code === args.p_into && l.some(y => y !== r && y[k] === r[k] && y.student_code === args.p_from && keep(y))));
+      db.submissions = mine(db.submissions, "task_id", r => (args.p_pick || {})[r.task_id] === args.p_from); db.attendance = mine(db.attendance, "session_id", () => false);
+      [...db.submissions, ...db.attendance].forEach(r => { if (r.student_code === args.p_from) r.student_code = args.p_into; }); T.grp = T.grp || F.grp; db.enrollments = db.enrollments.filter(e => e !== F); return null;
+    }
     case "create_task": {
       const id = "99999999-9999-4999-8999-" + String(db.tasks.length).padStart(12, "0");
       db.tasks.push(Object.assign({}, db.tasks[0], { id, course_id: args.cid, title: args.p_title, details: args.p_details, max_grade: args.p_max, due_at: args.p_due || new Date().toISOString(), late: args.p_late, grp: args.p_grp, mode: args.p_mode, created_at: new Date().toISOString(), parts: null }));
