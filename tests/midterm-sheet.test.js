@@ -16,8 +16,9 @@ async function review(marks, o = {}) {
   try {
     const t0 = s.db.tasks[0], s0 = s.db.submissions[0], es = s.db.enrollments.slice(0, marks.length), c = s.db.courses.find(c => c.id === mock.CID);
     Object.assign(c, { cw_max: o.cw || 100, exam_max: 0, midterm_pct: 20 }); s.db.enrollments = es; if (o.midGrp) es.forEach((e, i) => { e.grp = i ? "أ" : "ب"; });
-    s.db.tasks = ["المشروع الأول", "المشروع الثاني", "المشروع الثالث", "امتحان الميدترم"].map((title, i) => ({ ...t0, id: id(i), title, grp: i === 3 && o.midGrp ? o.midGrp : null, mode: "manual", max_grade: 100, due_at: PAST, released: true, parts: null, is_midterm: i === 3 && !o.noMid }));
-    s.db.submissions = es.flatMap((e, r) => marks[r].map((grade, i) => ({ ...s0, task_id: id(i), student_code: e.student_code, kind: null, url: null, submitted_at: null, grade, bonus: 0, late_penalty: 0, parts: null })).filter(x => x.grade != null));
+    s.db.tasks = ["المشروع الأول", "المشروع الثاني", "المشروع الثالث", "امتحان الميدترم"].slice(0, o.only3 ? 3 : 4).map((title, i) => ({ ...t0, id: id(i), title, grp: i === 3 && o.midGrp ? o.midGrp : null, mode: "manual", max_grade: o.parts && o.parts[i] ? o.parts[i].reduce((a, b) => a + b, 0) : 100, due_at: PAST, released: true, parts: o.parts && o.parts[i] ? o.parts[i].map((max, k) => ({ name: "جزء " + (k + 1), max })) : null, is_midterm: i === 3 && !o.noMid }));
+    if (o.minus) s.db.tasks[0].minus = { [es[0].student_code]: o.minus };
+    s.db.submissions = es.flatMap((e, r) => marks[r].map((m, i) => ({ g: Array.isArray(m) ? m.reduce((a, b) => a + (b || 0), 0) : m, p: Array.isArray(m) ? m : null, i })).map(({ g: grade, p: parts, i }) => ({ ...s0, task_id: id(i), student_code: e.student_code, kind: null, url: null, submitted_at: null, grade, bonus: (o.bonus || [])[i] || 0, late_penalty: 0, parts })).filter(x => x.grade != null));
     await s.page.evaluate(([k, best]) => localStorage.setItem(k, best), ["cm_tkbest_" + mock.CID, String(o.drop ?? 1)]);
     await s.page.reload({ waitUntil: "load" }); await staffReady(s.page);
     await s.page.evaluate(() => {   // a workbook that only remembers the values written in it
@@ -28,12 +29,13 @@ async function review(marks, o = {}) {
       const st = { v: "course", t: "tasks", sv: "courses" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st }));
     });
     await s.page.locator(".pg:not([data-kept]) #tkTools").locator("visible=true").first().click();
+    const drops = await s.page.locator("dialog #ntDrop option").count();
     const w = s.page.waitForEvent("download"); await s.page.locator('dialog [data-nt="rev-xls"]').first().click(); await w;
     const out = await s.page.evaluate(codes => {
       const B = BOOK["كشف المراجعة"], v = x => x && x.value && typeof x.value === "object" ? x.value.result : x && x.value, heads = Object.values(B[6].cells).map(x => x.value), at = t => heads.findIndex(h => String(h).startsWith(t)) + 1;
-      return { heads, note: B[4].cells[1].value, rows: codes.map(code => { const r = Object.values(B).find(r => String(v(r.cells[2])) === String(code)).cells; return ["المشاريع", "الميدترم", "الأعمال الفصلية", "متوسط الدرجات"].map(t => at(t) ? v(r[at(t)]) : undefined); }) };
+      return { heads, note: B[4].cells[1].value, struck: codes.map(code => Object.entries(Object.values(B).find(r => String(v(r.cells[2])) === String(code)).cells).filter(([, x]) => x.font && x.font.strike).map(([k, x]) => +k + ":" + v(x))), rows: codes.map(code => { const r = Object.values(B).find(r => String(v(r.cells[2])) === String(code)).cells; return ["المشاريع", "الميدترم", "الأعمال الفصلية", "متوسط الدرجات"].map(t => at(t) ? v(r[at(t)]) : undefined); }) };
     }, es.map(e => e.student_code));
-    assert.deepEqual(s.errors, []); return out;
+    assert.deepEqual(s.errors, []); return { ...out, drops };
   } finally { await s.close(); }
 }
 
@@ -58,4 +60,36 @@ test("a student whose group has no midterm: projects are of 100, and the note sa
 test("a course with no midterm keeps its total column", async () => {
   const r = await review([[80, 70, 60, 90]], { noMid: true, drop: 0 });
   assert.ok(r.heads.some(h => String(h).startsWith("مجموع التكليفات"))); assert.deepEqual(r.rows, [[undefined, undefined, 75, 75]]);
+});
+
+// Every sub-mark is a whole project: three assignments of three marks are nine projects, and the lowest are dropped out of the nine.
+const P3 = [100, 100, 100], NINE = [[[90, 80, 40], [70, 100, 60], [50, 90, 80]]];
+test("three assignments of three sub-marks: the lowest two of the nine go, not a whole assignment", async () => {
+  const r = await review(NINE.map(x => [...x, null]), { noMid: true, parts: [P3, P3, P3], drop: 2, only3: true });
+  assert.equal(r.drops, 9);   // no drop, then 1 to 8
+  assert.deepEqual(r.struck, [["7:40", "13:50"]]);   // the two sub-marks alone: neither their neighbours nor the totals
+  assert.deepEqual(r.rows[0].slice(2), [81, 81]);   // 570 of 700
+  assert.ok(r.note.includes("كل درجة فرعية في التكليف المقسّم تُحسب مشروعًا كاملًا"));
+});
+
+test("nothing dropped: a split assignment weighs what it did, and the midterm is never touched", async () => {
+  const o = { parts: [P3, null, null], drop: 0 }, m = [[[90, 60, 30], 80, 70, 50]];
+  assert.deepEqual((await review(m, o)).rows, [[52.8, 10, 63, 63]]);   // 330 of 500, of 80
+  const r = await review(m, { ...o, drop: 1 }); assert.deepEqual(r.rows, [[60, 10, 70, 70]]); assert.deepEqual(r.struck, [["7:30"]]);   // 300 of 400
+});
+
+test("a missing sub-mark is a zero and goes first; a deduction and a bonus are shared among the sub-marks", async () => {
+  const o = { noMid: true, parts: [P3, null, null], drop: 1, only3: true };
+  assert.deepEqual((await review([[[90, 60, null], 80, 70, null]], o)).rows[0].slice(2), [75, 75]);   // 300 of 400
+  // 180 - 18 + 30: 91, 64 and 37 of 100; dropping 37 leaves 155 + 150 of 400
+  assert.deepEqual((await review([[[90, 60, 30], 80, 70, null]], { ...o, minus: 18, bonus: [30] })).rows[0].slice(2), [76, 76]);
+});
+
+test("the average a student sees counts a split assignment by its recorded sub-marks", async () => {
+  const s = await open(env, "staff.html", { ui: null });
+  try {
+    const v = await s.page.evaluate(() => { const P = [100, 100, 100].map(max => ({ max })), one = { max: 100, grade: 40, total: 40 };
+      return [CM.workAvg([{ parts: P, got: [90, 80, 70], max: 300, grade: 240, total: 240 }, one], true), CM.workAvg([{ parts: P, got: [90, null, 70], max: 300, grade: 160, total: 160 }], true), CM.workAvg([one, { max: 100, grade: 60, total: 60 }], true), CM.workAvg([{ max: 100, grade: null }], true)].map(x => x == null ? x : Math.round(x * 1000) / 10); });
+    assert.deepEqual(v, [70, 80, 50, null]);
+  } finally { await s.close(); }
 });
