@@ -2227,6 +2227,8 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
   // عند إخفاء شاشة نحذف المحفوظة القديمة من عائلتها فقط (رئيسية/تكليفات)، ونبقي العائلة الأخرى جاهزة
   function pgDropFamily(key) { const fam = key.startsWith("home::") ? "home::" : "course:tasks:"; Object.keys(pgKept).forEach(k => { if (k !== key && k.startsWith(fam)) { pgKept[k].remove(); delete pgKept[k]; } }); }
   function tkCacheDrop() {
+    // الدرجة قد تُحدَّث في مكانها (الرصد بالصوت وكشف المادة)، فتُعاد إحصائيات التكليفات أيضًا وإلا بقي عدد «بلا درجة» قديمًا
+    if (D) D._stats = null;
     Object.keys(pgCache).forEach(k => { if (k.startsWith("course:tasks:")) delete pgCache[k]; });
     Object.keys(pgKept).forEach(k => { if (k.startsWith("course:tasks:")) { pgKept[k].remove(); delete pgKept[k]; } });
   }
@@ -6391,7 +6393,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const q = await sb.from("submissions").select("task_id,student_code,grade,bonus,parts,feedback,rejected_at").eq("task_id", t.id).in("student_code", codes);
     if (q.error) throw q.error;
     const m = D.subs[t.id] = D.subs[t.id] || {};
-    codes.forEach(c => { const x = q.data.find(y => y.student_code === c); if (x) m[c] = Object.assign(m[c] || {}, x); else delete m[c]; });
+    codes.forEach(c => { const x = q.data.find(y => y.student_code === c); if (x) m[c] = Object.assign(m[c] || {}, x); else delete m[c]; }); tkCacheDrop();
   }
   const vcValid = (t, e) => e.saved || (e.sure && vcAsk(t, e)) ? false : e.code && e.sure && e.reject ? true : e.code && e.sure && !(D.enroll.find(x => x.student_code === e.code) && refusedFor(t, D.enroll.find(x => x.student_code === e.code))) && !vcWhy(t, e);
   function drawVoice() {
