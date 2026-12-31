@@ -1549,5 +1549,23 @@ CM.notAsked = (t, e, all, graded) => {
   if ((e.spared || []).includes(t.id)) return true;
   const g = CM.grpAt(e, due); return !!g && g !== t.grp || !!CM.altGraded(t, all, graded);
 };
+/* ===== كل درجة فرعية مشروع كامل =====
+   التكليف المقسّم تجميع لعدة مشاريع تحت اسم واحد: في المتوسط وفي حذف أقل الدرجات تُعدّ كل درجة فرعية مشروعًا مستقلًّا.
+   parts = tasks.parts · got = submissions.parts · grade الدرجة المرصودة · net بعد الخصم وقبل البونص · bonus البونص.
+   الخصم يوزَّع بنسبة درجات المشاريع والبونص بنسبة عظماها، فمجموعها دائمًا هو درجة التكليف. g = null: لم تُرصد */
+CM.subUnits = (parts, got, max, grade, net, bonus) => {
+  const P = Array.isArray(parts) && parts.length ? parts : null, has = grade != null;
+  if (!P) return [{ k: null, max: Number(max), g: has ? net + bonus : null }];
+  const v = P.map((_, i) => has && Array.isArray(got) && got[i] != null ? Number(got[i]) : null), raw = v.reduce((a, x) => a + (x || 0), 0);
+  // درجة إجمالية بلا تفصيل: كل المشاريع بنسبتها نفسها
+  const on = has && v.every(x => x == null) ? P.map(() => true) : v.map(x => x != null), den = P.reduce((a, p, i) => a + (on[i] ? Number(p.max) : 0), 0);
+  return P.map((p, i) => ({ k: i, max: Number(p.max), g: on[i] ? (raw === net ? v[i] || 0 : (raw ? v[i] / raw : Number(p.max) / den) * net) + (bonus ? Number(p.max) / den * bonus : 0) : null }));
+};
+// متوسط نسب الأعمال المرصودة (0 إلى 1)، والتكليف المقسّم فيه بعدد مشاريعه المرصودة. works = [{parts, got, max, grade, total}] · cap: لا تتجاوز النسبة 100%
+CM.workAvg = (works, cap) => {
+  let s = 0, n = 0;
+  works.forEach(w => { if (w.grade == null) return; const u = CM.subUnits(w.parts, w.got, w.max, w.grade, w.total, 0).filter(x => x.g != null), m = u.reduce((a, x) => a + x.max, 0); if (!(m > 0)) return; const p = w.total / m; s += (cap ? Math.min(1, p) : p) * u.length; n += u.length; });
+  return n ? s / n : null;
+};
 // يقرأ أعمدة النقل إن وُجدت في القاعدة، وإلا قرأ الباقي بدونها
 CM.withMoves = (cols, run) => run(cols + ",grp_moves,spared").catch(e => { if (/grp_moves|spared|permission denied/.test(String(e && e.message)) || /^(42703|42501)$/.test(String(e && e.code))) return run(cols); throw e; });
