@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
 <script src="hx/ui.js?v=b485"></script>
 <script src="hx/brain.js?v=b472"></script>
-<script src="hx/ask.js?v=b483"></script>
+<script src="hx/ask.js?v=b490"></script>
 <script src="hx/stu.js?v=b472"></script>
 <script src="hx/gate.js?v=b483"></script>
 <script src="hx/leap.js?v=b472"></script>
@@ -43,7 +43,7 @@
 
 <script src="vendor/qrcode.js?v=b231"></script>
 <script src="config.js?v=b231"></script>
-<script src="common.js?v=b488"></script>
+<script src="common.js?v=b490"></script>
 <script src="drive.js?v=b472"></script>
 <script src="catalog.js?v=b486"></script>
 <script src="regform.js?v=b231"></script>
@@ -1333,7 +1333,7 @@
   const stMine = () => (tasks || []).filter(t => home.courses.some(c => c.id === t.course_id));
   const stCan = c => { const s = c.session; return !!s && !limited && !s.mine && s.open && (s.own || s.allow_makeup) && s.tries_left > 0; };
   function stAtt() { let h = 0, a = 0; home.courses.forEach(c => { h += c.held || 0; a += Math.min(c.absences || 0, c.held || 0); }); return { h, p: h - a, pct: h ? Math.round((h - a) / h * 100) : null }; }
-  function stAvg(list) { const g = list.filter(t => t.mine && t.mine.grade != null && Number(t.max) > 0); return g.length ? Math.round(g.reduce((s, t) => s + Math.min(1, tot(t.mine) / Number(t.max)), 0) / g.length * 100) : null; }
+  function stAvg(list) { const g = list.filter(t => t.mine && t.mine.grade != null && Number(t.max) > 0); const v = CM.workAvg(g.map(t => ({ parts: t.parts, got: t.mine.parts, max: t.max, grade: t.mine.grade, total: tot(t.mine) })), true); return v == null ? null : Math.round(v * 100); }
   const lvCol = l => l >= 2 ? "var(--red)" : l === 1 ? "var(--amber)" : "var(--limeink)";
   const slotMatch = (s, c) => { const a = String(s.title || "").trim(), b = String(c.name || "").trim(); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
   const pFrom = s => (myTT.periods[s.p_from - 1] || {}).from, pTo = s => (myTT.periods[(s.p_to || s.p_from) - 1] || {}).to;
