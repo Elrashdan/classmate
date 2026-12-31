@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="hd.css?v=b449">
 <link rel="stylesheet" href="hd-2.css?v=b484">
 <link rel="stylesheet" href="editor-overrides.css?v=b409">
-<script src="hx/ui.js?v=b489"></script>
+<script src="hx/ui.js?v=b492"></script>
 <script src="hx/brain.js?v=b472"></script>
 <script src="hx/ask.js?v=b490"></script>
 <script>/* من لم يسجّل دخوله يبدأ من سؤال «وأنت؟» في الصفحة الرئيسية، قبل أن تُرسم أي شاشة دخول */window.HX&&HX.on&&HX.door("staff",/^sb-.*-auth-token$/)</script>
@@ -45,7 +45,7 @@
 <script src="hx/course.js?v=b488"></script>
 <script src="hx/form.js?v=b487"></script>
 <script src="hx/reqs.js?v=b490"></script>
-<script src="hx/grade.js?v=b487"></script>
+<script src="hx/grade.js?v=b492"></script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="hd-loader" role="status" aria-live="polite"><div class="hd-lmark"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-14 -6)"><path class="l1" pathLength="1" d="M92 172V130L76 34" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path class="l2" pathLength="1" d="M92 128Q92 98 121 98Q150 98 150 128V172" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld" cx="122" cy="60" r="17"/></g></svg></div><span class="hd-ltext">جارٍ التحميل…</span></div></div>
@@ -4697,7 +4697,9 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const hasExtra = rows.some(e => { const s = subOf(t, e.student_code); return s && (Number(s.bonus) || String(s.feedback || "").trim()); }) || Object.values(tkEdits).some(x => (x.bonus && String(x.bonus).trim()) || (x.feedback && String(x.feedback).trim()));
     const ex = isExam(t), full = hasExtra || !ex && (tkFull || !run), P = partsOf(t), stampCol = !man && HD.canCheck && full;
     // b226: الخطوة الحالية وزرارها الرئيسي الوحيد، والباقي في «أدوات أخرى»
-    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "kept" ? "tkSheet" : g.k === "rel" && edit ? "tkRel" : "", voiceSide = g.k === "grade";
+    const g = tkStage(t, st, man, edit), mainId = g.k === "grade" ? (man ? "tkGoSheet" : "tkGrader") : g.k === "kept" ? "tkSheet" : g.k === "rel" && edit ? "tkRel" : "", voiceSide = g.k !== "empty",
+      // الكتابة والرصد بالصوت ظاهران في كل مرحلة، حتى بعد الإعلان. وفي التكليف المدموج قد تُرصد مجموعة يدويًّا والأخرى ترفع ملفات
+      sheetSide = voiceSide && mainId !== "tkGoSheet" && (mainId !== "tkGrader" || tkGrps(t).some(([, x]) => isManual(x)));
     // إعلان المرصود دون انتظار درجة كل طالب: الزرار ظاهر بمجرد رصد درجة واحدة
     const relSide = edit && !ex && !t.released && g.k === "grade" && st.graded > 0;
     const topItems = [
@@ -4762,7 +4764,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       ${extFor && extFor.tid === t.id ? extBox(t) : ""}
       ${lnk && lnk.tid === t.id ? linkBox(t) : ""}
       ${gimp && gimp.tid === t.id ? impBox(t) : ""}`;
-    if (NU) nTaskPage(el, c, t, { rows, list, st, g, FT, run, edit, man, full, P, stampCol, mainId, relSide, voiceSide, chips, acts, more, extraOut, info, pre });
+    if (NU) nTaskPage(el, c, t, { rows, list, st, g, FT, run, edit, man, full, P, stampCol, mainId, relSide, voiceSide, sheetSide, chips, acts, more, extraOut, info, pre });
     else el.innerHTML = `<div class="tkh">
         <button class="btn icon ghost tkh-back no-print" id="tkBack" aria-label="رجوع لكل التكليفات" title="رجوع لكل التكليفات">${ICO('<path d="M9 5l7 7-7 7"/>')}</button>
         <div class="tkh-t"><div class="eyebrow">${esc(c.name)}${t.grp ? " · مجموعة " + esc(t.grp) : ""}${ex ? " · " + examKind(t) : man ? " · رصد يدوي" : ""}</div><h2><span data-keep dir="auto">${esc(t.title)}</span>${midChip(t)}${examChip(t)}</h2>${tkSumLine(t, man, run) ? `<p class="small muted tk-sum">${tkSumLine(t, man, run)}</p>` : ""}</div>
@@ -4888,7 +4890,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const B = { grade: [isExam(t) ? "لم يكتمل الرصد" : "بحاجة إلى تصحيح", "warn"], wait: ["بانتظار التسليم", "info"], rel: ["جاهز للإعلان", "info"], done: ["الدرجات معلنة", "ok"], kept: ["اكتمل الرصد", "ok"], empty: ["بلا طلبة", "info"] }[g.k], at = (man ? { grade: 1, rel: 2, kept: 2, done: 3 } : { wait: 1, grade: 2, rel: 3, done: 4 })[g.k] || 0, cls = i => i < at || (t.released && i === (man ? 2 : 3)) ? "done" : i === at ? "on" : "";
     el.innerHTML = HXG.task({ run, course: c.name, max, grp: t.grp, dates: tkGrps(t).map(([k, y]) => [k, tkDateTxt(y) || "رصد يدوي", tkRuleTxt(y)]), title: t.title, mid: midChip(t) + (isExam(t) ? " " + examChip(t) : ""), hader: true, more: x.more, warn: x.chips.length ? `<div class="walerts tk-warns no-print">${x.chips.join("")}</div>` : "", pre: x.pre, info: x.info, appeal: x.acts, badge: B,
       count: man ? L(`${st.graded}/${st.n} مرصود`, `${st.graded}/${st.n} graded`) : L(`${st.sub}/${st.n} سلّم · ${st.subGraded || 0}/${Math.max(0, st.sub - (st.rejected || 0))} مصحّح`, `${st.sub}/${st.n} submitted · ${st.subGraded || 0}/${Math.max(0, st.sub - (st.rejected || 0))} graded`),
-      steps: (isExam(t) ? ["① الرصد", "② كشف الإكسل"] : man ? ["① الرصد", "② الإعلان"] : ["① التسليمات", "② التصحيح", "③ الإعلان"]).map((l, i) => [l, cls(i + 1)]), txt: g.k === "grade" ? (isExam(t) ? "سري: لا يظهر للطلبة ولا يمكن إعلانه" : "") : g.txt, main: x.mainId, voice: x.voiceSide, rel: x.relSide, sheet: isExam(t) && x.mainId !== "tkSheet", busy: tkBusy === "dl" ? "جارٍ التنزيل…" : tkBusy === "check" ? "جارٍ الفحص…" : "", filters: x.FT, filter: tkFilter, find: CM.fq({ id: "tkQ", ph: "ابحث بالاسم أو الكود", value: tkQ }),
+      steps: (isExam(t) ? ["① الرصد", "② كشف الإكسل"] : man ? ["① الرصد", "② الإعلان"] : ["① التسليمات", "② التصحيح", "③ الإعلان"]).map((l, i) => [l, cls(i + 1)]), txt: g.k === "grade" ? (isExam(t) ? "سري: لا يظهر للطلبة ولا يمكن إعلانه" : "") : g.txt, main: x.mainId, voice: x.voiceSide, rel: x.relSide, sheet: x.sheetSide, xl: isExam(t) && x.mainId !== "tkSheet", busy: tkBusy === "dl" ? "جارٍ التنزيل…" : tkBusy === "check" ? "جارٍ الفحص…" : "", filters: x.FT, filter: tkFilter, find: CM.fq({ id: "tkQ", ph: "ابحث بالاسم أو الكود", value: tkQ }),
       split: !!P, full, add: tkAddOpen === t.id && x.extraOut.length ? `<div class="tk-addx no-print small"><span class="muted">طالب من مجموعة أخرى سلّم مع هذه المجموعة؟</span><select id="tkAddX" data-spick="ابحث عن الطالب لإضافته استثناءً…"><option value="">أضفه إلى الكشف استثناءً…</option>${x.extraOut.map(e => `<option value="${esc(e.student_code)}">${esc(e.name)} · ${esc(e.student_code)}${e.grp ? " · مجموعة " + esc(e.grp) : ""}</option>`).join("")}</select><button class="btn sm ghost" id="tkAddX0">إغلاق</button></div>` : "",
       rows: x.list.map(e => { const s = subOf(t, e.student_code), code = e.student_code, V = k => valOf(code, k, s), hand = man || isManual(tkFor(t, code)), ck = s && s.kind === "drive" ? CHECK[s.check_state] : null;
         return HXG.row({ run, name: e.name, code, nn: e._nn || (e._nn = normAr(e.name)), grp: groupsOf().length > 1 && !t.grp ? e.grp : "", dirty: !!tkEdits[code], dis: refusedFor(t, e), max, work: !!(s && s.url),
