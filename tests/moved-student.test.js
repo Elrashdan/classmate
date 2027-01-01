@@ -156,9 +156,10 @@ test("final sheet: a moved student's marks are all there, and coursework is out 
       const col = n => { let o = ""; for (; n; n = Math.floor((n - 1) / 26)) o = String.fromCharCode(65 + (n - 1) % 26) + o; return o; };
       window.BOOK = {}; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.NAMED = this.download; click.call(this); };
       window.ExcelJS = { Workbook: class { constructor() { this.worksheets = []; this.xlsx = { writeBuffer: async () => new ArrayBuffer(8) }; }
+        addImage() { return 1; }
         eachSheet(f) { this.worksheets.forEach(f); }
         removeWorksheet(id) { this.worksheets = this.worksheets.filter(w => w.id !== id); window.LEFT = this.worksheets.map(w => w.name); }
-        addWorksheet(name) { const R = {}, C = {}, w = { id: Object.keys(window.BOOK).length + 1, name, mergeCells() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { number: r, cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
+        addWorksheet(name) { const R = {}, C = {}, w = { id: Object.keys(window.BOOK).length + 1, name, mergeCells() {}, addImage() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { number: r, cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
       const st = { v: "course", t: "tasks", sv: "courses" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st }));
     });
     await s.page.locator(".pg:not([data-kept]) #tkTools").locator("visible=true").first().click();

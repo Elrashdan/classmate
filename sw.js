@@ -3,16 +3,16 @@
  */
 // Hadro offline cache: the student page (and its QR) must open with no internet.
 // Network first (so updates arrive), cache as fallback. Never touches Supabase API calls.
-const CACHE = "hadro-v300";
+const CACHE = "hadro-v301";
 const CDN = [];
 // ملفات الـJS والـCSS بتتطلب برقم النسخة (?v=bNN)، فينفع تتاخد من الذاكرة على طول من غير ما نستنى الشبكة.
 // القائمة دي لازم تطابق الروابط اللي في index.html وstaff.html بالحرف (نفس ?v=)، وإلا التخزين المسبق
 // بيحفظ نسخة محدش بيطلبها والصفحة متفتحش بدون إنترنت. tests/offline.test.js بيتأكد من التطابق.
-const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "manifest.json", "vendor/jsQR.js",
+const LOCAL = ["./", "index.html", "staff.html", "icon.svg", "icon-192.png", "logos/capital-university.png?v=b492", "logos/fine-arts.png?v=b492", "manifest.json", "vendor/jsQR.js",
   "ui.css?v=b231", "ui-legacy.css?v=b231", "ui-staff.css?v=b231", "ui-tools.css?v=b476", "hd.css?v=b449", "hd-2.css?v=b492", "editor-overrides.css?v=b409",
   "hx/ui.js?v=b492", "hx/brain.js?v=b472", "hx/ask.js?v=b490", "hx/pick.js?v=b448", "hx/tasks.js?v=b481", "hx/today.js?v=b485", "hx/live.js?v=b472", "hx/staff.js?v=b472", "hx/course.js?v=b488", "hx/stu.js?v=b492", "hx/gate.js?v=b483", "hx/leap.js?v=b472", "hx/tour-shots.js?v=b483", "hx/tour.js?v=b483", "hx/corridor.js?v=b472", "hx/run.webp", "hx/acct.js?v=b483", "hx/form.js?v=b472", "hx/reqs.js?v=b492", "hx/grade.js?v=b491", "hx/hx.css?v=b492", "hx/motion.css?v=b479", "hx/motion.js?v=b479", "hx/mark.webp", "hx/hader-talk.webp", "hx/hi.webp", "hx/cairo-ar.woff2", "hx/cairo-lat.woff2",
   "config.js?v=b231", "vendor/supabase.js?v=b231", "vendor/qrcode.js?v=b231", "common.js?v=b492", "hd.js?v=b482", "i18n-en.js?v=b492",
-  "catalog.js?v=b486", "regform.js?v=b231", "drive.js?v=b472", "pack.js?v=b474", "research.js?v=b451", "timetable.js?v=b472", "voice.js?v=b435"];
+  "catalog.js?v=b486", "regform.js?v=b231", "drive.js?v=b472", "pack.js?v=b492", "research.js?v=b451", "timetable.js?v=b472", "voice.js?v=b435"];
 const CACHE_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
