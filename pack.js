@@ -271,7 +271,8 @@
     const probe = document.createElement("canvas").getContext("2d");
     const L = layoutSheet(ws, probe);
     // ws.hadroPage = { head: [سطور أعلى اليمين], sign: [[نص، اسم تحته]…] }: ترويسة وتوقيعات في كل صفحة (من اليمين للشمال)
-    const deco = ws.hadroPage || null, HEADH = deco && deco.head ? deco.head.length * 26 + 22 : 0, SIGNH = deco && deco.sign ? 86 : 0;
+    // logos: [{ img } يمين، { img } يسار]: شعاران على الطرفين والسطور في المنتصف بينهما
+    const deco = ws.hadroPage || null, LOGOH = 130, lg = deco && deco.logos, HEADH = lg ? LOGOH + 14 : deco && deco.head ? deco.head.length * 26 + 22 : 0, SIGNH = deco && deco.sign ? 86 : 0;
     const scale = Math.min(1.7, (PW - 2 * MARGIN) / L.tableW), avail = (PH - 2 * MARGIN - FOOT - HEADH - SIGNH) / scale;
     const head = L.h1 ? Array.from({ length: L.h2 - L.h1 + 1 }, (_, i) => L.h1 + i) : [];
     const pre = Array.from({ length: Math.max(0, (L.h1 || 1) - 1) }, (_, i) => i + 1);
@@ -283,8 +284,11 @@
     return pages.map((rows, i) => {
       const cv = document.createElement("canvas"); cv.width = PW; cv.height = PH;
       const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PW, PH);
-      ctx.save(); ctx.translate(PW - MARGIN - L.tableW * scale, MARGIN + HEADH); ctx.scale(scale, scale); drawRows(ctx, L, rows, 0); ctx.restore();
-      if (HEADH) { ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillStyle = "#16231f";
+      ctx.save(); ctx.translate(lg ? (PW - L.tableW * scale) / 2 : PW - MARGIN - L.tableW * scale, MARGIN + HEADH); ctx.scale(scale, scale); drawRows(ctx, L, rows, 0); ctx.restore();
+      if (lg) { const top = MARGIN - 22; ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#16231f";
+        lg.forEach((g, j) => { const h = j ? LOGOH - 10 : LOGOH, w = h * g.img.width / g.img.height; ctx.drawImage(g.img, j ? MARGIN : PW - MARGIN - w, top + (LOGOH - h) / 2, w, h); });
+        deco.head.forEach((t, j) => { ctx.font = (j ? "600 22px " : "700 26px ") + FONT; ctx.fillText(t, PW / 2, top + LOGOH / 2 + (j - (deco.head.length - 1) / 2) * 38); });
+      } else if (HEADH) { ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillStyle = "#16231f";
         deco.head.forEach((t, j) => { ctx.font = (j ? "600 " : "700 ") + (j ? 19 : 21) + "px " + FONT; ctx.fillText(t, PW - MARGIN, MARGIN - 18 + j * 26); }); }
       if (SIGNH) { const n = deco.sign.length, y = PH - MARGIN - FOOT - 44; ctx.direction = "rtl"; ctx.textBaseline = "middle"; ctx.fillStyle = "#16231f";
         deco.sign.forEach(([t, nm], j) => {

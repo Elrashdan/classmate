@@ -78,7 +78,7 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
 <script src="config.js?v=b231"></script>
 <script src="common.js?v=b490"></script>
 <script src="drive.js?v=b472"></script>
-<script src="pack.js?v=b474"></script>
+<script src="pack.js?v=b492"></script>
 <script src="catalog.js?v=b486"></script>
 <script src="voice.js?v=b435"></script>
 <script src="timetable.js?v=b472"></script>
@@ -3211,12 +3211,18 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
     const buf = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  function sheetTitle(ws, cols, title, sub) {
-    ws.mergeCells(1, 1, 1, cols); ws.mergeCells(2, 1, 2, cols);
-    Object.assign(ws.getCell(1, 1), { value: title }); ws.getCell(1, 1).font = { name: "Arial", size: 15, bold: true, color: { argb: XC.title } };
-    Object.assign(ws.getCell(2, 1), { value: sub }); ws.getCell(2, 1).font = { name: "Arial", size: 10, color: { argb: XC.muted } };
-    ws.getRow(1).height = 26; ws.getRow(2).height = 18;
-    [1, 2].forEach(r => ws.getCell(r, 1).alignment = { horizontal: "right", vertical: "middle", readingOrder: "rtl" });
+  // شعارا الجامعة والكلية لترويسة كشف الكنترول: [يمين، يسار]
+  const sheetLogos = () => Promise.all(["logos/capital-university.png?v=b492", "logos/fine-arts.png?v=b492"].map(async u => {
+    const res = await fetch(u).catch(() => null); if (!res || !res.ok) throw { message: "تعذّر تحميل شعار الجامعة أو الكلية. تأكّد من الاتصال بالإنترنت وأعد المحاولة." };
+    const b = await res.blob(), url = await new Promise((ok, bad) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = bad; f.readAsDataURL(b); });
+    const img = new Image(); img.src = url; await img.decode(); return { url, img };
+  }));
+  function sheetTitle(ws, cols, title, sub, o = 0) {   // o: صفوف ترويسة فوق العنوان
+    const a = 1 + o, b = 2 + o; ws.mergeCells(a, 1, a, cols); ws.mergeCells(b, 1, b, cols);
+    Object.assign(ws.getCell(a, 1), { value: title }); ws.getCell(a, 1).font = { name: "Arial", size: 15, bold: true, color: { argb: XC.title } };
+    Object.assign(ws.getCell(b, 1), { value: sub }); ws.getCell(b, 1).font = { name: "Arial", size: 10, color: { argb: XC.muted } };
+    ws.getRow(a).height = 26; ws.getRow(b).height = 18;
+    [a, b].forEach(r => ws.getCell(r, 1).alignment = { horizontal: "right", vertical: "middle", readingOrder: "rtl" });
   }
   function headRow(ws, r, vals, wrap) {
     const row = ws.getRow(r); vals.forEach((v, j) => { row.getCell(j + 1).value = v; }); row.height = wrap ? 46 : 22;
@@ -6759,25 +6765,35 @@ if(window.HXK&&HX.came==="new"&&HXK.can()&&!Object.keys(localStorage).some(funct
       const signs = [["أستاذ المادة/ ……………………", profOf(c0).name || ""], ["رئيس القسم/ ……………………", ""]];
       const pageDeco = (w, rev) => {
         const U = String((window.CLASSMATE || {}).UNIVERSITY_NAME || "كلية الفنون الجميلة").replace(/\s*·\s*/g, " ");
-        w.hadroPage = { head: [U, "قسم الديكور"], sign: rev ? [signs[0], ["المراجع/ ……………………", ""], signs[1]] : signs };
+        w.hadroPage = { head: [U, "قسم الديكور"], logos: rev ? null : LOGO, sign: rev ? [signs[0], ["المراجع/ ……………………", ""], signs[1]] : signs };
         w.headerFooter = { oddHeader: "&R&\"Arial,Bold\"&10" + U + "\n" + "قسم الديكور",
           oddFooter: "&R&\"Arial,Bold\"&11أستاذ المادة/ ……………………" + (rev ? "&C&\"Arial,Bold\"&11المراجع/ ……………………" : "") + "&L&\"Arial,Bold\"&11رئيس القسم/ ……………………" };
       };
-      const wk = wb.addWorksheet("كشف الكنترول", { views: [{ rightToLeft: true, state: "frozen", ySplit: 6 }] });
-      sheetTitle(wk, 4, "كشف درجات الأعمال الفصلية · " + c.name, courseSub(c));
-      wk.mergeCells(3, 1, 3, 4);
-      wk.getCell(3, 1).value = [c.bylaw_code ? "كود المقرر " + c.bylaw_code : "", MTt].filter(Boolean).join(" · ") || " ";
-      wk.getCell(3, 1).font = { name: "Arial", size: 10.5, bold: true, color: { argb: XC.title } }; wk.getCell(3, 1).alignment = { horizontal: "right", readingOrder: "rtl" };
-      headRow(wk, 6, ["مسلسل", "كود الطالب", "اسم الطالب", "متوسط الدرجات\n(من " + tgt + ")"], true);
+      // كشف الكنترول لا يذكر الميدترم إطلاقًا (طلب أ. أحمد). الترويسة: شعار الجامعة يمينًا، وشعار الكلية يسارًا، والكلام في النص:
+      // في الـPDF تُرسم فوق كل صفحة (hadroPage)، وفي الإكسل صف أول داخل الورقة، فصفوفه كلها تنزل صفًّا (o)
+      const LOGO = rev ? null : await sheetLogos(), o = pdf ? 0 : 1;
+      const wk = wb.addWorksheet("كشف الكنترول", { views: [{ rightToLeft: true, state: "frozen", ySplit: 6 + o }] });
+      sheetTitle(wk, 4, "كشف درجات الأعمال الفصلية · " + c.name, courseSub(c), o);
+      wk.mergeCells(3 + o, 1, 3 + o, 4);
+      wk.getCell(3 + o, 1).value = c.bylaw_code ? "كود المقرر " + c.bylaw_code : " ";
+      wk.getCell(3 + o, 1).font = { name: "Arial", size: 10.5, bold: true, color: { argb: XC.title } };
+      [1, 2, 3].forEach(r => { wk.getCell(r + o, 1).alignment = { horizontal: "center", vertical: "middle", readingOrder: "rtl" }; });
+      headRow(wk, 6 + o, ["مسلسل", "كود الطالب", "اسم الطالب", "متوسط الدرجات\n(من " + tgt + ")"], true);
       rows.forEach((e, i) => {
-        const r = wk.getRow(7 + i), v = avgOf(e);
+        const r = wk.getRow(7 + o + i), v = avgOf(e);
         [i + 1, isNaN(+e.student_code) ? e.student_code : +e.student_code, e.name, v].forEach((x, j) => { const cl = r.getCell(j + 1); cl.value = x; cl.border = box; cl.font = { name: "Arial", size: 11, bold: j === 3 }; cl.alignment = { horizontal: j === 2 ? "right" : "center", vertical: "middle", readingOrder: "rtl" }; if (i % 2) cl.fill = fill(XC.band); });
         if (v != null) { const ok = v / tgt * 100 >= 60, cl = r.getCell(4); cl.fill = fill(ok ? "FFD8F0DC" : "FFF8D3D3"); cl.font = { name: "Arial", size: 11, bold: true, color: { argb: ok ? "FF16602F" : "FFA11B1B" } }; }
         r.height = 20;
       });
       pageDeco(wk, false);
+      if (o && LOGO) {
+        wk.mergeCells(1, 1, 1, 4); wk.getRow(1).height = 88;
+        Object.assign(wk.getCell(1, 1), { value: wk.hadroPage.head.join("\n"), font: { name: "Arial", size: 14, bold: true, color: { argb: XC.title } }, alignment: { horizontal: "center", vertical: "middle", wrapText: true, readingOrder: "rtl" } });
+        // الورقة من اليمين لليسار: العمود الأول على اليمين
+        LOGO.forEach((g, j) => { const h = j ? 92 : 108; wk.addImage(wb.addImage({ base64: g.url, extension: "png" }), { tl: { col: j ? 3.02 : 0.2, row: j ? 0.1 : 0.04 }, ext: { width: Math.round(h * g.img.width / g.img.height), height: h }, editAs: "oneCell" }); });
+      }
       [8, 14, 38, 16].forEach((w, j) => { wk.getColumn(j + 1).width = w; });
-      wk.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, printTitlesRow: "6:6", margins: { left: 0.5, right: 0.5, top: 0.9, bottom: 0.9, header: 0.3, footer: 0.35 } };
+      wk.pageSetup = { orientation: "portrait", horizontalCentered: true, fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, printTitlesRow: (6 + o) + ":" + (6 + o), margins: { left: 0.5, right: 0.5, top: 0.9, bottom: 0.9, header: 0.3, footer: 0.35 } };
       const ws = wb.addWorksheet("كشف المراجعة", { views: [{ rightToLeft: true, state: "frozen", xSplit: 3, ySplit: 7 }] });
       // كل تكليف عمود واحد، والتكليف المقسّم: اسمه فوق أعمدة مشاريعه الفرعية ثم عمود مجموعه
       const blocks = []; let cc = 5;
