@@ -24,8 +24,8 @@ async function review(marks, o = {}) {
     await s.page.evaluate(() => {   // a workbook that only remembers the values written in it
       const col = n => { let r = ""; for (; n; n = Math.floor((n - 1) / 26)) r = String.fromCharCode(65 + (n - 1) % 26) + r; return r; };
       window.BOOK = {};
-      window.ExcelJS = { Workbook: class { constructor() { this.worksheets = []; this.xlsx = { writeBuffer: async () => new ArrayBuffer(8) }; } eachSheet(f) { this.worksheets.forEach(f); } removeWorksheet(i) { this.worksheets = this.worksheets.filter(w => w.id !== i); }
-        addWorksheet(name) { const R = {}, C = {}, w = { id: name, name, mergeCells() {}, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
+      window.ExcelJS = { Workbook: class { constructor() { this.worksheets = []; this.xlsx = { writeBuffer: async () => new ArrayBuffer(8) }; } addImage(o) { return (window.IMGS = window.IMGS || []).push(o.base64.slice(0, 22)); } eachSheet(f) { this.worksheets.forEach(f); } removeWorksheet(i) { this.worksheets = this.worksheets.filter(w => w.id !== i); }
+        addWorksheet(name) { const R = {}, C = {}, w = { id: name, name, mergeCells() {}, addImage(i, o) { (window.PUT = window.PUT || []).push([i, o.tl.col]); }, getColumn: i => C[i] = C[i] || { letter: col(i) }, getCell: (r, c) => w.getRow(r).getCell(c), getRow: r => R[r] = R[r] || { cells: {}, getCell(c) { return this.cells[c] = this.cells[c] || { value: null }; }, eachCell(o, f) { Object.entries(this.cells).forEach(([k, x]) => (f || o)(x, +k)); } } }; window.BOOK[name] = R; this.worksheets.push(w); return w; } } };
       const st = { v: "course", t: "tasks", sv: "courses" }; history.pushState(st, ""); dispatchEvent(new PopStateEvent("popstate", { state: st }));
     });
     await s.page.locator(".pg:not([data-kept]) #tkTools").locator("visible=true").first().click();
@@ -35,7 +35,13 @@ async function review(marks, o = {}) {
       const B = BOOK["كشف المراجعة"], v = x => x && x.value && typeof x.value === "object" ? x.value.result : x && x.value, heads = Object.values(B[6].cells).map(x => x.value), at = t => heads.findIndex(h => String(h).startsWith(t)) + 1;
       return { heads, note: B[4].cells[1].value, struck: codes.map(code => Object.entries(Object.values(B).find(r => String(v(r.cells[2])) === String(code)).cells).filter(([, x]) => x.font && x.font.strike).map(([k, x]) => +k + ":" + v(x))), rows: codes.map(code => { const r = Object.values(B).find(r => String(v(r.cells[2])) === String(code)).cells; return ["المشاريع", "الميدترم", "الأعمال الفصلية", "متوسط الدرجات"].map(t => at(t) ? v(r[at(t)]) : undefined); }) };
     }, es.map(e => e.student_code));
-    assert.deepEqual(s.errors, []); return { ...out, drops };
+    // the control sheet: what it says, and the header of its PDF
+    const w2 = s.page.waitForEvent("download"); await s.page.locator('dialog [data-nt="ctl-xls"]').first().click(); await w2;
+    await s.page.waitForFunction(() => !document.querySelector('dialog [aria-busy="true"]'));
+    await s.page.evaluate(() => { HP.wbToPdf = async (wb, l, name) => { const h = l[0].hadroPage; window.DECO = { name, head: h.head, logos: (h.logos || []).map(g => g.img.width > 0 && g.url.slice(0, 22)) }; }; });
+    await s.page.locator('dialog [data-nt="ctl-pdf"]').first().click(); await s.page.waitForFunction(() => window.DECO);
+    const ctl = await s.page.evaluate(code => { const R = Object.values(BOOK["كشف الكنترول"]), cells = R.flatMap(r => Object.values(r.cells)); return { text: cells.map(x => x.value).join("|"), avg: R.find(r => String((r.cells[2] || {}).value) === String(code)).cells[4].value, imgs: window.IMGS, put: window.PUT, pdf: DECO }; }, es[0].student_code);
+    assert.deepEqual(s.errors, []); return { ...out, drops, ctl };
   } finally { await s.close(); }
 }
 
@@ -44,6 +50,13 @@ test("equal raw totals (236): the two weighted columns show why the averages dif
   assert.deepEqual(r.rows, [[58.8, 17.8, 77, 77], [61.2, 16.6, 78, 78], [57.6, 18.4, 76, 76]]);
   assert.ok(r.heads.includes("المشاريع بعد حذف أقل درجة\n(من 80)") && r.heads.includes("الميدترم\n(من 20)"));
   assert.ok(!r.heads.some(h => String(h).startsWith("مجموع"))); assert.ok(!r.note.includes("ليس له ميدترم"));
+});
+
+test("the control sheet never mentions the midterm, and carries the university logo on the right and the faculty's on the left", async () => {
+  const { ctl, rows } = await review([[80, 67, 60, 89]]), png = "data:image/png;base64,";
+  assert.ok(!/ميد|midterm|20%/i.test(ctl.text + ctl.pdf.name + ctl.pdf.head), ctl.text); assert.equal(ctl.avg, rows[0][3]);   // same average as the review sheet
+  assert.deepEqual(ctl.imgs, [png, png]); assert.ok(ctl.put[0][1] < 1 && ctl.put[1][1] >= 3);   // the sheet runs right to left: column 0 is on the right
+  assert.deepEqual(ctl.pdf.logos, [png, png]);
 });
 
 test("coursework of 60 with nothing dropped: the columns are of 48 and 12; a missing midterm is a zero, no marks at all is blank", async () => {
