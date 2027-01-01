@@ -123,6 +123,11 @@ function rpcResult(db, name, args, calls) {
       db.tasks = db.tasks.filter(t => t !== gone); Object.assign(keep, { title: args.p_title, grp: null, terms: { groups: { [keep.grp]: terms(keep), [gone.grp]: terms(gone) }, who } });
       return { id: keep.id, graded: db.submissions.filter(s => s.task_id === keep.id && s.grade != null).length };
     }
+    case "create_exam": {
+      const id = "99999999-9999-4999-8999-" + String(db.tasks.length).padStart(12, "0");
+      db.tasks.push(Object.assign({}, db.tasks[0], { id, course_id: args.cid, title: args.p_title, details: "", max_grade: args.p_max, due_at: new Date().toISOString(), late: "close", grp: args.p_grp, mode: "manual", exam_kind: args.p_kind, released: false, at_home: true, created_at: new Date().toISOString(), parts: null }));
+      return id;
+    }
     // Same outcome as the database functions (their own rules are tested in tests/sql/merge-students.sql)
     case "student_dups": return (db.dups || []).filter(d => [d.from, d.into].every(c => db.enrollments.some(e => e.course_id === args.cid && e.student_code === c)));
     case "student_dup_skip": db.dups = (db.dups || []).filter(d => ![d.from, d.into].every(c => [args.p_a, args.p_b].includes(c))); return null;
