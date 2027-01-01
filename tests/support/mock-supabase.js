@@ -82,6 +82,7 @@ function rpcResult(db, name, args, calls) {
     case "course_bindings2": case "course_bindings": case "course_push_status":
     case "course_locked_students": case "course_upload_failures": case "staff_tickets": return [];
     case "course_appeals": return (db.appeals || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
+    case "appeal_grant": return null;
     case "course_petitions": return (db.petitions || []).filter(a => db.tasks.some(t => t.id === a.task_id && t.course_id === args.cid));
     case "appeal_decide": case "petition_decide": {
       const l = name === "appeal_decide" ? db.appeals : db.petitions, x = l.find(y => y.id === (args.aid || args.pid)); if (calls.decided) { x.status = "accepted"; return { __error: "appeal_decided" }; }
